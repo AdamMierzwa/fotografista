@@ -39,7 +39,7 @@ uses
      frmAmigaGradientDlg, frmAgonyDlg, frmAmigaBGDlg, frmAmigaBGSDlg,
       frmC64Dlg, frmZXSpectrumDlg, frmGameBoyDlg, frmNESDlg, uDistort, frmDistortDlg,
       frmWaterRippleDlg, frmLauncherDlg, frmShortcutsDlg, frmBenchmarkDlg, uTitleBar,
-      uCanvasTools, frmToolsDlg, frmUsunTloDlg, frmSelDlg
+      uCanvasTools, frmToolsDlg, frmUsunTloDlg, frmSelDlg, uEffectScale
       {$IFDEF DEBUG}, uLayoutCheck, uParamCheck{$ENDIF};
 
 type
@@ -499,6 +499,14 @@ type
     FWandDebounceTimer: TTimer;
     FSelecting: Boolean;
     FSelMode: string;
+    // glebokosc historii Cofnij w chwili powstania zaznaczenia - Cofnij kroku
+    // sprzed zaznaczenia najpierw usuwa samo zaznaczenie (2026-11-24)
+    FSelUndoDepth: Integer;
+    // zaznaczenie uzyte do kadrowania - wraca po Cofnij tego kadrowania
+    FCropSelValid: Boolean;
+    FCropSelX1, FCropSelY1, FCropSelX2, FCropSelY2: Double;
+    FCropSelShape: THitShape;
+    FCropUndoDepth: Integer;
     FSelHandle: THitHandle;
     FSelMoveOx, FSelMoveOy: Double;
     FSelMoveW, FSelMoveH: Double;
@@ -580,10 +588,15 @@ type
     procedure SetSelectionShape(AShape: THitShape);
     procedure RecomputeWandFromSeed;
     function NeedEffectBackup: Boolean;
+    function RunOnSelectionCrop(const Run: TFunc<TBitmap, Boolean>;
+      AtSelection: Boolean = False; Margin: Integer = -1): Boolean;
     procedure RestoreOutsideSelection(Backup: TBitmap);
     procedure InvalidatePaintRect(R: TRect);
     procedure EnsureAlphaMask;
     procedure EnsureProtMask;
+    // zwolnienie maski bez tworzenia nowej (maska powstaje przy pierwszym uzyciu)
+    procedure ResetAlphaMask;
+    procedure ResetProtMask;
     procedure RecalcProtCoverCount;
     procedure RecalcAlphaDirtyRect;
     procedure ProtFlipH;
@@ -1130,6 +1143,7 @@ begin
       FOwner.InvalidatePaintRect(FOwner.SelectionScreenRect);
     FOwner.FSelection.SetRegionFromSeed(FOwner.FBitmap, Round(IX), Round(IY),
       FOwner.FRetouchTolerance * 51 div 20);
+    FOwner.FSelUndoDepth := UndoDepth;  // krok usuniecia zaznaczenia w Cofnij
     if FOwner.FSelection.Active then
     begin
       FOwner.InvalidatePaintRect(FOwner.SelectionScreenRect);
@@ -1183,6 +1197,7 @@ begin
         FOwner.InvalidatePaintRect(FOwner.SelectionScreenRect);
       FOwner.FSelection.Clear;
       FOwner.FSelection.SetRect(IX, IY, IX, IY);
+      FOwner.FSelUndoDepth := UndoDepth;  // krok usuniecia zaznaczenia w Cofnij
       FOwner.FSelecting := True;
     end;
   end;
@@ -1338,8 +1353,11 @@ begin
     FOwner.FSelecting := False;
     FOwner.FSelMode := 'new';
     if Length(FOwner.FLassoPts) >= 3 then
+    begin
       FOwner.FSelection.SetRegionFromPolygon(FOwner.FLassoPts,
         FOwner.FBitmap.Width, FOwner.FBitmap.Height);
+      FOwner.FSelUndoDepth := UndoDepth;  // krok usuniecia zaznaczenia w Cofnij
+    end;
     SetLength(FOwner.FLassoPts, 0);
     if FOwner.FSelection.Active and FOwner.FSelection.IsValid then
     begin
@@ -1532,6 +1550,11 @@ procedure TEraserTool.MouseDown(Shift: TShiftState; X, Y: Integer);
 begin
   if FStrokeActive then Exit;
   if (FOwner.FBitmap.Width = 0) or (FOwner.FBitmap.Height = 0) then Exit;
+  // maska alfa powstaje przy pierwszym uzyciu Gumki
+  if (FOwner.FAlphaMask = nil) or
+     (FOwner.FAlphaMask.Width <> FOwner.FBitmap.Width) or
+     (FOwner.FAlphaMask.Height <> FOwner.FBitmap.Height) then
+    FOwner.EnsureAlphaMask;
   if FOwner.FAlphaMask = nil then Exit;
   FStrokeActive := True;
   FBrushSize := FOwner.FRetouchBrushSize;
@@ -2721,6 +2744,11 @@ begin
   FActiveTool := TSelectionTool.Create(Self);
   OnCloseQuery := FormCloseQuery;
   DoubleBuffered := True;
+  // PaintBox nieprzezroczysty: Invalidate bez wymazywania tla pod obrazem -
+  // po efekcie stary obraz zostaje, az nowy podglad bedzie gotowy (wczesniej
+  // tlo migalo na czas przeliczania podgladu, Vcl.Controls.pas:7199-7200).
+  // PaintBox = dokladnie wymiary obrazu, PaintBoxPaint wypelnia go w calosci.
+  PaintBox.ControlStyle := PaintBox.ControlStyle + [csOpaque];
 
   UndoInit;
   LoadPrefs;
@@ -3960,22 +3988,51 @@ var
   OldW, OldH: Integer;
 begin
   if FBitmap.Width = 0 then Exit;
+  // zaznaczenie zrobione po ostatnim kroku historii znika jako osobny krok,
+  // zanim Cofnij cofnie krok sprzed niego (np. obrot) - bez wpisu w historii
+  if FSelection.Active and (UndoDepth <= FSelUndoDepth) then
+  begin
+    InvalidatePaintRect(SelectionScreenRect);
+    FSelection.Clear;
+    FSelecting := False;
+    FSelMode := 'new';
+    PaintBox.Invalidate;
+    UpdateStatusBar;
+    UpdateUndoStatus;
+    Exit;
+  end;
   OldW := FBitmap.Width;
   OldH := FBitmap.Height;
   if Undo(FBitmap, FAlphaMask, FProtMask) then
   begin
     if (FAlphaMask <> nil) and
        ((FAlphaMask.Width <> FBitmap.Width) or (FAlphaMask.Height <> FBitmap.Height)) then
-      EnsureAlphaMask;
+      ResetAlphaMask;
     if (FProtMask <> nil) and
        ((FProtMask.Width <> FBitmap.Width) or (FProtMask.Height <> FBitmap.Height)) then
-      EnsureProtMask;
+      ResetProtMask;
     RecalcProtCoverCount;
     RecalcAlphaDirtyRect;
     // Zmiana rozmiaru (np. cofniete kadrowanie) = dopasowanie do okna, jak po kadrowaniu;
     // ten sam rozmiar = samo odrysowanie, widok zostaje w miejscu (2026-10-27)
     if (FBitmap.Width <> OldW) or (FBitmap.Height <> OldH) then
-      NotifyBitmapResized
+    begin
+      // inne wymiary (cofniety obrot, kadrowanie, rozmiar): zaznaczenie nie
+      // jest krokiem historii i nie pasowaloby do obrazu - jak przy obrocie
+      FSelection.Clear;
+      // cofniete wlasnie kadrowanie: wraca jego zaznaczenie, do poprawienia
+      if FCropSelValid and (UndoDepth = FCropUndoDepth - 1) then
+      begin
+        if FCropSelShape = hsEllipse then
+          FSelection.Shape := hsEllipse
+        else if FSelection.Shape = hsEllipse then
+          FSelection.Shape := hsRect;
+        FSelection.Active := True;
+        FSelection.SetRect(FCropSelX1, FCropSelY1, FCropSelX2, FCropSelY2);
+        FSelUndoDepth := UndoDepth;  // kolejne Cofnij najpierw je usuwa
+      end;
+      NotifyBitmapResized;
+    end
     else
       PaintBox.Invalidate;
     FRasterPreview := False;
@@ -3995,15 +4052,20 @@ begin
   begin
     if (FAlphaMask <> nil) and
        ((FAlphaMask.Width <> FBitmap.Width) or (FAlphaMask.Height <> FBitmap.Height)) then
-      EnsureAlphaMask;
+      ResetAlphaMask;
     if (FProtMask <> nil) and
        ((FProtMask.Width <> FBitmap.Width) or (FProtMask.Height <> FBitmap.Height)) then
-      EnsureProtMask;
+      ResetProtMask;
     RecalcProtCoverCount;
     RecalcAlphaDirtyRect;
     // jak w mnuEditUndoClick: UpdateLayout tylko przy zmianie rozmiaru
     if (FBitmap.Width <> OldW) or (FBitmap.Height <> OldH) then
-      NotifyBitmapResized
+    begin
+      // inne wymiary (cofniety obrot, kadrowanie, rozmiar): zaznaczenie nie
+      // jest krokiem historii i nie pasowaloby do obrazu - jak przy obrocie
+      FSelection.Clear;
+      NotifyBitmapResized;
+    end
     else
       PaintBox.Invalidate;
     FRasterPreview := False;
@@ -4054,8 +4116,8 @@ begin
   FPasteOriginal.Free;
   FPasteOriginal := TBitmap.Create;
   FPasteOriginal.Assign(Bmp);
-  EnsureAlphaMask;
-  EnsureProtMask;
+  ResetAlphaMask;
+  ResetProtMask;
   FDirty := True;
   FFilePath := '';
   UpdateCaption;
@@ -4097,8 +4159,8 @@ begin
     end;
     ApplyMaxResolution(FBitmap);
   end;
-  EnsureAlphaMask;
-  EnsureProtMask;
+  ResetAlphaMask;
+  ResetProtMask;
 
   // obraz ze schowka nie jest zapisany - po przywroceniu dalej niezapisany
   FDirty := FromPaste;
@@ -4482,8 +4544,8 @@ begin
     if (FAlphaMask = nil) or
        (FAlphaMask.Width <> FBitmap.Width) or
        (FAlphaMask.Height <> FBitmap.Height) then
-      EnsureAlphaMask;
-    EnsureProtMask;
+      ResetAlphaMask;
+    ResetProtMask;
     FSelection.Clear;
 
     NotifyBitmapResized;
@@ -4585,6 +4647,7 @@ var
   DstRow, SrcRow: PRGBTripleArray;
   MP: PByte;
   SelValid, Coverage, ShapeSel: Boolean;
+  SelRow: TBytes;  // przynaleznosc wiersza do zaznaczenia (RowMask)
 begin
   if (Backup = nil) or (Backup.Width <> FBitmap.Width) or (Backup.Height <> FBitmap.Height) then
     Exit;
@@ -4597,6 +4660,8 @@ begin
     R := FSelection.ClampedRect(FBitmap.Width, FBitmap.Height)
   else
     R := Rect(0, 0, -1, -1);
+  if ShapeSel and (R.Right >= R.Left) then
+    SetLength(SelRow, R.Right - R.Left + 1);
   for Y := 0 to FBitmap.Height - 1 do
   begin
     DstRow := FBitmap.ScanLine[Y];
@@ -4612,10 +4677,13 @@ begin
         Move(SrcRow[X], DstRow[X], (FBitmap.Width - X) * 3);
       // eliptyczne/lasso/różdżka: piksele wewnątrz bboxa, ale poza kształtem,
       // przywracane z Backup (efekt działa tylko w obrębie kształtu)
-      if ShapeSel then
+      if ShapeSel and (Length(SelRow) > 0) then
+      begin
+        FSelection.RowMask(Y, R.Left, R.Right, @SelRow[0]);
         for X := R.Left to R.Right do
-          if not FSelection.Contains(X + 0.5, Y + 0.5) then
+          if SelRow[X - R.Left] = 0 then
             DstRow[X] := SrcRow[X];
+      end;
     end
     else if SelValid then
       Move(SrcRow[0], DstRow[0], FBitmap.Width * 3);
@@ -4627,6 +4695,107 @@ begin
         if MP[X] <> 0 then
           DstRow[X] := SrcRow[X];
     end;
+  end;
+end;
+
+// Efekt przy zaznaczeniu liczony tylko na prostokacie zaznaczenia ze stalym
+// marginesem (sasiedztwo pikseli: krawedzie, wytlaczanie, blask do 20 px).
+// Run dostaje wycinek; po True wycinek wraca na miejsce, a piksele poza
+// ksztaltem i chronione przywraca jak dotad RestoreOutsideSelection w handlerze.
+// Bez zaznaczenia Run dostaje cale zdjecie. Tylko efekty, ktorych ustawienia
+// nie zaleza od wymiarow obrazu (etap 1, 2026-11-24).
+// AtSelection (etap 2, grupa 4): efekty zalezne od polozenia (winieta,
+// znieksztalcenia, gradienty, Bokeh, Makieta) - wycinek bez marginesu, wiec
+// srodek, pas i promien licza sie wzgledem zaznaczenia.
+// Margin (2026-11-28, jak w Photoshopie): zasieg sasiedztwa efektu w pikselach
+// calego zdjecia, z najwiekszej wartosci suwaka - piksele spoza zaznaczenia sa
+// dostepne, wiec wynik w zaznaczeniu jak na calym zdjeciu. Bez AtSelection co
+// najmniej cMargin; -1 = domyslnie (cMargin, przy AtSelection 0). AtSelection z
+// marginesem: polozenie zaznaczenia w wycinku w gEffectGeom* (Bokeh, Makieta).
+function TfrmMain.RunOnSelectionCrop(const Run: TFunc<TBitmap, Boolean>;
+  AtSelection: Boolean; Margin: Integer): Boolean;
+const
+  cMargin = 64;
+var
+  R: TRect;
+  M, X0, Y0, X1, Y1, X, Y: Integer;
+  Sub: TBitmap;
+  P, MP: PByte;
+  ShapeSel, Prot: Boolean;
+begin
+  if not FSelection.IsValid then
+    Exit(Run(FBitmap));
+  R := FSelection.ClampedRect(FBitmap.Width, FBitmap.Height);
+  if Margin >= 0 then M := Margin
+  else if AtSelection then M := 0
+  else M := cMargin;
+  if not AtSelection then M := Max(M, cMargin);
+  X0 := Max(0, R.Left - M);
+  Y0 := Max(0, R.Top - M);
+  X1 := Min(FBitmap.Width - 1, R.Right + M);
+  Y1 := Min(FBitmap.Height - 1, R.Bottom + M);
+  if (X1 < X0) or (Y1 < Y0) then
+    Exit(Run(FBitmap));
+  Sub := TBitmap.Create;
+  try
+    Sub.PixelFormat := pf24bit;
+    Sub.SetSize(X1 - X0 + 1, Y1 - Y0 + 1);
+    Sub.Canvas.CopyRect(Rect(0, 0, Sub.Width, Sub.Height), FBitmap.Canvas,
+      Rect(X0, Y0, X1 + 1, Y1 + 1));
+    // efekty z promieniem liczonym z szerokosci licza go wzgledem calego zdjecia
+    gEffectRefScale := FBitmap.Width / Sub.Width;
+    gEffectRefScaleY := FBitmap.Height / Sub.Height;
+    // maska podgladu: ksztalt zaznaczenia i ochrona (jak RestoreOutsideSelection)
+    gEffectSelW := Sub.Width;
+    gEffectSelH := Sub.Height;
+    SetLength(gEffectSelMask, Sub.Width * Sub.Height);   // zera
+    ShapeSel := FSelection.HasRegion or (FSelection.Shape = hsEllipse);
+    Prot := (FProtCoverCount > 0) and (FProtMask <> nil) and
+      (FProtMask.Width = FBitmap.Width) and (FProtMask.Height = FBitmap.Height);
+    for Y := Max(Y0, R.Top) to Min(Y1, R.Bottom) do
+    begin
+      P := @gEffectSelMask[(Y - Y0) * Sub.Width + (R.Left - X0)];
+      if ShapeSel then
+        FSelection.RowMask(Y, R.Left, R.Right, P)
+      else
+        FillChar(P^, R.Right - R.Left + 1, 1);
+    end;
+    if Prot then
+      for Y := Y0 to Y1 do
+      begin
+        MP := FProtMask.ScanLine[Y];
+        P := @gEffectSelMask[(Y - Y0) * Sub.Width];
+        for X := X0 to X1 do
+          if MP[X] <> 0 then
+            P[X - X0] := 0;
+      end;
+    // siatki rastrow od rogu zdjecia (uEffectScale.EffectOrgX/Y)
+    gEffectOrgFX := X0 / Sub.Width;
+    gEffectOrgFY := Y0 / Sub.Height;
+    if AtSelection then
+    begin
+      gEffectGeomL := (R.Left - X0) / Sub.Width;
+      gEffectGeomT := (R.Top - Y0) / Sub.Height;
+      gEffectGeomR := (R.Right + 1 - X0) / Sub.Width;
+      gEffectGeomB := (R.Bottom + 1 - Y0) / Sub.Height;
+    end;
+    try
+      Result := Run(Sub);
+    finally
+      gEffectRefScale := 1.0;
+      gEffectRefScaleY := 1.0;
+      gEffectGeomL := 0.0;  gEffectGeomT := 0.0;
+      gEffectGeomR := 1.0;  gEffectGeomB := 1.0;
+      gEffectSelMask := nil;
+      gEffectSelW := 0;
+      gEffectSelH := 0;
+      gEffectOrgFX := 0.0;
+      gEffectOrgFY := 0.0;
+    end;
+    if Result then
+      FBitmap.Canvas.Draw(X0, Y0, Sub);
+  finally
+    Sub.Free;
   end;
 end;
 
@@ -4645,7 +4814,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowContrastDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowContrastDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Contrast'), Elapsed);
@@ -4663,7 +4833,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowBrightnessDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowBrightnessDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Brightness'), Elapsed);
@@ -4681,7 +4852,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowGammaDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowGammaDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Gamma correction'), Elapsed);
@@ -4699,7 +4871,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowLevelsDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowLevelsDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Levels'), Elapsed);
@@ -4717,7 +4890,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowWBDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowWBDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('White balance'), Elapsed);
@@ -4735,7 +4909,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowHSBDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowHSBDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('HSB balance'), Elapsed);
@@ -4753,7 +4928,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowSharpenDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowSharpenDlg(B, Elapsed); end, False,
+    Round(30 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Sharpen'), Elapsed);
@@ -4771,7 +4948,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowHDR1Dlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowHDR1Dlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Vivid'), Elapsed);
@@ -4789,7 +4967,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowWzmocnienieDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowWzmocnienieDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Photo enhancement'), Elapsed);
@@ -4807,7 +4986,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowEmergoDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowEmergoDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Emergo'), Elapsed);
@@ -4837,7 +5017,10 @@ begin
       if FSelection.Active then
         FSelection.SetSizeKeepTopLeft(W, H, FBitmap.Width, FBitmap.Height)
       else
+      begin
         FSelection.SetSizeCentered(W, H, FBitmap.Width, FBitmap.Height);
+        FSelUndoDepth := UndoDepth;  // krok usuniecia zaznaczenia w Cofnij
+      end;
       UpdateStatusBar;
       PaintBox.Invalidate;
     end;
@@ -4855,6 +5038,19 @@ begin
   if Cropped <> nil then
   begin
     R := FSelection.ClampedRect(FBitmap.Width, FBitmap.Height);
+    // zaznaczenie kadru do przywrocenia po Cofnij (rozdzka/lasso -> prostokat kadru)
+    if FSelection.HasRegion then
+    begin
+      FCropSelX1 := R.Left;  FCropSelY1 := R.Top;
+      FCropSelX2 := R.Right + 1;  FCropSelY2 := R.Bottom + 1;
+      FCropSelShape := hsRect;
+    end
+    else
+    begin
+      FCropSelX1 := FSelection.X1;  FCropSelY1 := FSelection.Y1;
+      FCropSelX2 := FSelection.X2;  FCropSelY2 := FSelection.Y2;
+      FCropSelShape := FSelection.Shape;
+    end;
     ProtCrop(R);
     AlphaCrop(R);
     FSelection.Clear;
@@ -4863,6 +5059,8 @@ begin
     NotifyBitmapResized;
     UpdateStatusBar;
     FinishEffect(T('Crop to selection'), 0);
+    FCropUndoDepth := UndoDepth;   // krok kadrowania po zatwierdzeniu
+    FCropSelValid := True;
   end;
 end;
 
@@ -4990,8 +5188,8 @@ begin
   begin
     UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
     ImageTile(FBitmap, NewW, NewH, TileW, TileH);
-    EnsureAlphaMask;
-    EnsureProtMask;
+    ResetAlphaMask;
+    ResetProtMask;
     FSelection.Clear;
     UpdateZoomFit; FinishEffect(T('Tiling'), 0);
   end;
@@ -5012,7 +5210,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowKolorowanieDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowKolorowanieDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Colorize'), Elapsed);
@@ -5030,7 +5229,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowDuotoneDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowDuotoneDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Duotone'), Elapsed);
@@ -5048,7 +5248,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowTritoneDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowTritoneDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Tritone'), Elapsed);
@@ -5066,7 +5267,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowQuadToneDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowQuadToneDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Quad-tone'), Elapsed);
@@ -5084,7 +5286,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowSepiaDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowSepiaDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Sepia'), Elapsed);
@@ -5347,7 +5550,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  DoOrton(FBitmap);
+  RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin DoOrton(B); Result := True; end, False,
+    Min(FBitmap.Width, FBitmap.Height) div 20 + 2);
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
   FinishEffect(T('Orton'), 0);
 end;
@@ -5362,7 +5567,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowBWDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowBWDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Black & white'), Elapsed);
@@ -5440,7 +5646,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowSolarizeDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowSolarizeDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Solarize'), Elapsed);
@@ -5458,7 +5665,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowFilmGrainDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowFilmGrainDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Film grain'), Elapsed);
@@ -5476,7 +5684,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowOleoDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowOleoDlg(B, Elapsed); end, False,
+    Round(10 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Oil paint'), Elapsed);
@@ -5488,13 +5698,19 @@ procedure TfrmMain.mnuCharcoalClick(Sender: TObject);
 var
   Elapsed: Double;
   Backup: TBitmap;
+  OK: Boolean;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowCharcoalDlg(FBitmap, Elapsed) then
+  // Zaznaczenie: Wegiel na wycinku z marginesem (najgrubsza kreska + rozmycie
+  // + zapas), kreska wg szerokosci calego zdjecia (RefWidth)
+  OK := RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowCharcoalDlg(B, Elapsed, FBitmap.Width); end, False,
+    Round(30 * FBitmap.Width / 1000) + Max(1, Round(2 * FBitmap.Width / 1000)) + 32);
+  if OK then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Charcoal'), Elapsed);
@@ -5512,7 +5728,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowObrysDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowObrysDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Outline'), Elapsed);
@@ -5530,7 +5747,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowBlurDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowBlurDlg(B, Elapsed); end, False,
+    Round(30 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Blur'), Elapsed);
@@ -5548,7 +5767,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowEmbossDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowEmbossDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Emboss'), Elapsed);
@@ -5566,7 +5786,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowReliefDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowReliefDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Relief'), Elapsed);
@@ -5584,7 +5805,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowPixelateDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowPixelateDlg(B, Elapsed); end, False,
+    Round(50 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Pixelate'), Elapsed);
@@ -5620,7 +5843,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowVignetteDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowVignetteDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Vignette'), Elapsed);
@@ -5638,7 +5862,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowBokehDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowBokehDlg(B, Elapsed); end, True,
+    Round(50 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Fake bokeh'), Elapsed);
@@ -5656,7 +5882,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowMakietaDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowMakietaDlg(B, Elapsed); end, True,
+    Round(50 * FBitmap.Width / 1000) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Tilt-shift (miniature)'), Elapsed);
@@ -5674,7 +5902,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowComicDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowComicDlg(B, Elapsed); end, False,
+    Round(Sqrt(Int64(FBitmap.Width) * FBitmap.Height) * (40 / 600 + 1 / 120)) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     // nazwa stylu z tabeli stylow okna Komiksu (frmComicDlg.cComicStyles)
@@ -5693,7 +5923,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowQuantizeDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowQuantizeDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Posterize'), Elapsed);
@@ -5711,7 +5942,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowEdgeDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowEdgeDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Edge detection'), Elapsed);
@@ -5729,7 +5961,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowGlowDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowGlowDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Glow'), Elapsed);
@@ -5747,7 +5980,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowCrossProcessDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowCrossProcessDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Incorrect development'), Elapsed);
@@ -5765,7 +5999,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowGlitchDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowGlitchDlg(B, Elapsed); end, False,
+    Round(0.17 * FBitmap.Width) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Glitch'), Elapsed);
@@ -5783,7 +6019,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowBlendDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowBlendDlg(B, Elapsed); end, False,
+    Min(FBitmap.Width, FBitmap.Height) div 20 + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Effect Blend'), Elapsed);
@@ -5805,7 +6043,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowCmykDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowCmykDlg(B, Elapsed); end, False,
+    Round(0.02 * Max(FBitmap.Width, FBitmap.Height)) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('CMYK misregistration'), Elapsed);
@@ -5823,7 +6063,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowLinocutDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowLinocutDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Threshold'), Elapsed);
@@ -5841,7 +6082,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowLinocut2Dlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowLinocut2Dlg(B, Elapsed); end, False,
+    Round(0.12 * Max(FBitmap.Width, FBitmap.Height)) + 2) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Linocut'), Elapsed);
@@ -5859,7 +6102,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowStencilDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowStencilDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Mimeograph'), Elapsed);
@@ -5877,7 +6121,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowEngravingDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowEngravingDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Engraving'), Elapsed);
@@ -5895,7 +6140,9 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowLineRasterDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowLineRasterDlg(B, Elapsed); end, False,
+    200) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Line raster'), Elapsed);
@@ -5913,7 +6160,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRasterPunktowyDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRasterPunktowyDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Dot raster'), Elapsed);
@@ -5931,7 +6179,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowPoissonDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowPoissonDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Dotted raster'), Elapsed);
@@ -5949,7 +6198,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRasterKrzyzowyDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRasterKrzyzowyDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Cross raster'), Elapsed);
@@ -5967,7 +6217,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowCrosshatchDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowCrosshatchDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Crosshatch'), Elapsed);
@@ -5985,7 +6236,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowHalftoneDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowHalftoneDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Halftone'), Elapsed);
@@ -6003,7 +6255,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowStippleDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowStippleDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Stipple'), Elapsed);
@@ -6021,7 +6274,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowDiceDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowDiceDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Dice'), Elapsed);
@@ -6039,7 +6293,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowDiceImgDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowDiceImgDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Image from dice'), Elapsed);
@@ -6057,7 +6312,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowScreenPrintDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowScreenPrintDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Screen print'), Elapsed);
@@ -6077,7 +6333,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRastrCmykDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRastrCmykDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Raster CMYK'), Elapsed);
@@ -6097,7 +6354,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRisoDlg(FBitmap, rvV1, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRisoDlg(B, rvV1, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Risograph v1'), Elapsed);
@@ -6117,7 +6375,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRisoDlg(FBitmap, rvV2, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRisoDlg(B, rvV2, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Risograph v2'), Elapsed);
@@ -6137,7 +6396,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowRisoV3Dlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowRisoV3Dlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Risograph v3'), Elapsed);
@@ -6157,7 +6417,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowTshirtDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowTshirtDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('T-Shirt Design'), Elapsed);
@@ -6921,8 +7182,8 @@ begin
       inna bitmape, a maski naleza do obrazu otwartego w edytorze. }
     if Bitmap = FBitmap then
     begin
-      EnsureAlphaMask;
-      EnsureProtMask;
+      ResetAlphaMask;
+      ResetProtMask;
       FSelection.Clear;
     end;
   end
@@ -6931,8 +7192,8 @@ begin
     ApplyAmigaBackgroundStretch(Bitmap, StrToIntDef(P[0], 0), StrToIntDef(P[1], 0));
     if Bitmap = FBitmap then
     begin
-      EnsureAlphaMask;
-      EnsureProtMask;
+      ResetAlphaMask;
+      ResetProtMask;
       FSelection.Clear;
     end;
   end
@@ -6958,7 +7219,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowLensDistortDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowLensDistortDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Barrel distortion'), Elapsed);
@@ -6976,7 +7238,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowArcDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowArcDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Arc distortion'), Elapsed);
@@ -6994,7 +7257,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowSwirlDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowSwirlDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Swirl'), Elapsed);
@@ -7012,7 +7276,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowWaterRippleDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowWaterRippleDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Water ripple'), Elapsed);
@@ -7030,7 +7295,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowFisheyeDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowFisheyeDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Fisheye'), Elapsed);
@@ -7048,7 +7314,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowPolarDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowPolarDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Polar distortion'), Elapsed);
@@ -7234,7 +7501,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowAmigaGradientDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowAmigaGradientDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Amiga gradient'), Elapsed);
@@ -7252,7 +7520,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowAgonyDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowAgonyDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Amiga gradient (Agony)'), Elapsed);
@@ -7268,8 +7537,8 @@ begin
   UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
   if ShowAmigaBGDlg(FBitmap, Elapsed) then
   begin
-    EnsureAlphaMask;
-    EnsureProtMask;
+    ResetAlphaMask;
+    ResetProtMask;
     FSelection.Clear;
     UpdateZoomFit; FinishEffect(T('Amiga background'), Elapsed);
   end;
@@ -7283,8 +7552,8 @@ begin
   UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
   if ShowAmigaBGSDlg(FBitmap, Elapsed) then
   begin
-    EnsureAlphaMask;
-    EnsureProtMask;
+    ResetAlphaMask;
+    ResetProtMask;
     FSelection.Clear;
     UpdateZoomFit; FinishEffect(T('Amiga background (stretched, MagicWB)'), Elapsed);
   end;
@@ -7304,7 +7573,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowC64Dlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowC64Dlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('C64 — Pepto / Colodore'), Elapsed);
@@ -7322,7 +7592,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowZXSpectrumDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowZXSpectrumDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('ZX Spectrum'), Elapsed);
@@ -7340,7 +7611,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowGameBoyDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowGameBoyDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Game Boy — DMG / Pocket'), Elapsed);
@@ -7358,7 +7630,8 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  if ShowNESDlg(FBitmap, Elapsed) then
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowNESDlg(B, Elapsed); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('NES (Nestopia)'), Elapsed);
@@ -7612,6 +7885,7 @@ var
   R: TRect;
   Y, X: Integer;
   MP: PByte;
+  SelRow: TBytes;  // przynaleznosc wiersza do zaznaczenia (RowMask)
 begin
   if FBitmap = nil then Exit;
   if FBitmap.Width = 0 then Exit;
@@ -7625,11 +7899,13 @@ begin
   R := FSelection.ClampedRect(FBitmap.Width, FBitmap.Height);
   if (R.Right < R.Left) or (R.Bottom < R.Top) then Exit;
   UndoPushMasked(FBitmap, FAlphaMask, FProtMask, T('Protect selection'));
+  SetLength(SelRow, R.Right - R.Left + 1);
   for Y := R.Top to R.Bottom do
   begin
     MP := FProtMask.ScanLine[Y];
+    FSelection.RowMask(Y, R.Left, R.Right, @SelRow[0]);
     for X := R.Left to R.Right do
-      if FSelection.Contains(X + 0.5, Y + 0.5) then
+      if SelRow[X - R.Left] <> 0 then
         MP[X] := 255;
   end;
   FSelection.Clear;
@@ -7646,6 +7922,7 @@ var
   R: TRect;
   Y, X: Integer;
   MP: PByte;
+  SelRow: TBytes;  // przynaleznosc wiersza do zaznaczenia (RowMask)
 begin
   if FBitmap = nil then Exit;
   if FBitmap.Width = 0 then Exit;
@@ -7660,11 +7937,13 @@ begin
   R := FSelection.ClampedRect(FBitmap.Width, FBitmap.Height);
   if (R.Right < R.Left) or (R.Bottom < R.Top) then Exit;
   UndoPushMasked(FBitmap, FAlphaMask, FProtMask, T('Unprotect'));
+  SetLength(SelRow, R.Right - R.Left + 1);
   for Y := R.Top to R.Bottom do
   begin
     MP := FProtMask.ScanLine[Y];
+    FSelection.RowMask(Y, R.Left, R.Right, @SelRow[0]);
     for X := R.Left to R.Right do
-      if FSelection.Contains(X + 0.5, Y + 0.5) then
+      if SelRow[X - R.Left] <> 0 then
         MP[X] := 0;
   end;
   FSelection.Clear;
@@ -7694,6 +7973,7 @@ begin
   if FActiveToolKind <> tkSelection then
     ActivateTool(tkSelection);
   FSelection.SetRegionFromMask(FProtMask);
+  FSelUndoDepth := UndoDepth;  // krok usuniecia zaznaczenia w Cofnij
   FProtMask.Canvas.Brush.Color := clBlack;
   FProtMask.Canvas.FillRect(Rect(0, 0, FProtMask.Width, FProtMask.Height));
   RecalcProtCoverCount;
@@ -8019,14 +8299,18 @@ begin
     FBitmap.Free;
     FBitmap := NewBitmap;
     NewBitmap := nil;
-    EnsureAlphaMask;
-    EnsureProtMask;
+    ResetAlphaMask;
+    ResetProtMask;
     FRasterPreview := False;
     InvalidatePreviewCache;
     FFilePath := APath;
     FreeAndNil(FPasteOriginal);
     FDirty := False;
     UndoClear;
+    FCropSelValid := False;
+    // zaznaczenie poprzedniego obrazka nie przechodzi na nowy (jak CloseImage)
+    FSelection.Clear;
+    FSelecting := False;
     UpdateCaption;
     // przegladanie folderu nie zapycha listy ostatnich plikow
     if AddToRecent then
@@ -8111,6 +8395,23 @@ begin
     P := FAlphaMask.ScanLine[Y];
     FillChar(P^, FAlphaMask.Width, 255);
   end;
+end;
+
+// Maski tworzone przy pierwszym uzyciu (2026-11-28): brak maski alfa = cale
+// zdjecie kryjace, brak maski ochrony = nic nie chronione. Reset* tylko zwalnia.
+procedure TfrmMain.ResetAlphaMask;
+begin
+  FAlphaDirtyRect := Rect(0, 0, 0, 0);
+  FAlphaMask.Free;
+  FAlphaMask := nil;
+end;
+
+procedure TfrmMain.ResetProtMask;
+begin
+  FProtDirtyRect := Rect(0, 0, 0, 0);
+  FProtCoverCount := 0;
+  FProtMask.Free;
+  FProtMask := nil;
 end;
 
 procedure TfrmMain.EnsureProtMask;
@@ -8255,7 +8556,10 @@ begin
       Row[FAlphaMask.Width - 1 - X] := Tmp;
     end;
   end;
-  FAlphaDirtyRect := Rect(0, 0, FAlphaMask.Width, FAlphaMask.Height);
+  // prostokat dziur odbity jak piksele (nie cale zdjecie - wolne odrysowanie)
+  if FAlphaDirtyRect.Right > FAlphaDirtyRect.Left then
+    FAlphaDirtyRect := Rect(FAlphaMask.Width - FAlphaDirtyRect.Right, FAlphaDirtyRect.Top,
+      FAlphaMask.Width - FAlphaDirtyRect.Left, FAlphaDirtyRect.Bottom);
 end;
 
 procedure TfrmMain.AlphaFlipV;
@@ -8273,7 +8577,10 @@ begin
       FAlphaMask.ScanLine[Y]^, RowSize);
     Move(TmpRow[0], FAlphaMask.ScanLine[FAlphaMask.Height - 1 - Y]^, RowSize);
   end;
-  FAlphaDirtyRect := Rect(0, 0, FAlphaMask.Width, FAlphaMask.Height);
+  // prostokat dziur odbity jak piksele (nie cale zdjecie - wolne odrysowanie)
+  if FAlphaDirtyRect.Bottom > FAlphaDirtyRect.Top then
+    FAlphaDirtyRect := Rect(FAlphaDirtyRect.Left, FAlphaMask.Height - FAlphaDirtyRect.Bottom,
+      FAlphaDirtyRect.Right, FAlphaMask.Height - FAlphaDirtyRect.Top);
 end;
 
 procedure TfrmMain.ProtRotateLeft;
@@ -8282,6 +8589,7 @@ var
   X, Y, W, H: Integer;
   SrcRow: PByte;
   New: TBitmap;
+  DstRows: array of PByte;  // wiersze celu raz, nie ScanLine na piksel
 begin
   if FProtMask = nil then Exit;
   W := FProtMask.Width;
@@ -8291,11 +8599,14 @@ begin
   try
     New.PixelFormat := pf8bit;
     New.SetSize(H, W);
+    SetLength(DstRows, W);
+    for X := 0 to W - 1 do
+      DstRows[X] := New.ScanLine[X];
     for Y := 0 to H - 1 do
     begin
       SrcRow := Src.ScanLine[Y];
       for X := 0 to W - 1 do
-        PByte(New.ScanLine[W - 1 - X])[Y] := SrcRow[X];
+        DstRows[W - 1 - X][Y] := SrcRow[X];
     end;
     FProtMask.Free;
     FProtMask := New;
@@ -8311,6 +8622,7 @@ var
   X, Y, W, H: Integer;
   SrcRow: PByte;
   New: TBitmap;
+  DstRows: array of PByte;  // wiersze celu raz, nie ScanLine na piksel
 begin
   if FProtMask = nil then Exit;
   W := FProtMask.Width;
@@ -8319,11 +8631,14 @@ begin
   try
     New.PixelFormat := pf8bit;
     New.SetSize(H, W);
+    SetLength(DstRows, W);
+    for X := 0 to W - 1 do
+      DstRows[X] := New.ScanLine[X];
     for Y := 0 to H - 1 do
     begin
       SrcRow := FProtMask.ScanLine[Y];
       for X := 0 to W - 1 do
-        PByte(New.ScanLine[X])[H - 1 - Y] := SrcRow[X];
+        DstRows[X][H - 1 - Y] := SrcRow[X];
     end;
     FProtMask.Free;
     FProtMask := New;
@@ -8823,6 +9138,7 @@ var
   X, Y, W, H: Integer;
   SrcRow: PByte;
   New: TBitmap;
+  DstRows: array of PByte;  // wiersze celu raz, nie ScanLine na piksel
 begin
   if FAlphaMask = nil then Exit;
   W := FAlphaMask.Width;
@@ -8832,13 +9148,17 @@ begin
   try
     New.PixelFormat := pf8bit;
     New.SetSize(H, W);
+    SetLength(DstRows, W);
+    for X := 0 to W - 1 do
+      DstRows[X] := New.ScanLine[X];
     for Y := 0 to H - 1 do
     begin
       SrcRow := Src.ScanLine[Y];
       for X := 0 to W - 1 do
-        PByte(New.ScanLine[W - 1 - X])[Y] := SrcRow[X];
+        DstRows[W - 1 - X][Y] := SrcRow[X];
     end;
-    FAlphaDirtyRect := Rect(0, 0, H, W);
+    // prostokat dziur obracany jak piksele (nie cale zdjecie - wolne odrysowanie)
+    FAlphaDirtyRect := Rect(FAlphaDirtyRect.Top, W - FAlphaDirtyRect.Right, FAlphaDirtyRect.Bottom, W - FAlphaDirtyRect.Left);
     FAlphaMask.Free;
     FAlphaMask := New;
   except
@@ -8852,6 +9172,7 @@ var
   X, Y, W, H: Integer;
   SrcRow: PByte;
   New: TBitmap;
+  DstRows: array of PByte;  // wiersze celu raz, nie ScanLine na piksel
 begin
   if FAlphaMask = nil then Exit;
   W := FAlphaMask.Width;
@@ -8860,13 +9181,17 @@ begin
   try
     New.PixelFormat := pf8bit;
     New.SetSize(H, W);
+    SetLength(DstRows, W);
+    for X := 0 to W - 1 do
+      DstRows[X] := New.ScanLine[X];
     for Y := 0 to H - 1 do
     begin
       SrcRow := FAlphaMask.ScanLine[Y];
       for X := 0 to W - 1 do
-        PByte(New.ScanLine[X])[H - 1 - Y] := SrcRow[X];
+        DstRows[X][H - 1 - Y] := SrcRow[X];
     end;
-    FAlphaDirtyRect := Rect(0, 0, H, W);
+    // prostokat dziur obracany jak piksele (nie cale zdjecie - wolne odrysowanie)
+    FAlphaDirtyRect := Rect(H - FAlphaDirtyRect.Bottom, FAlphaDirtyRect.Left, H - FAlphaDirtyRect.Top, FAlphaDirtyRect.Right);
     FAlphaMask.Free;
     FAlphaMask := New;
   except
@@ -8895,7 +9220,8 @@ begin
       for X := 0 to W - 1 do
         DstRow[W - 1 - X] := SrcRow[X];
     end;
-    FAlphaDirtyRect := Rect(0, 0, W, H);
+    // prostokat dziur obracany jak piksele (nie cale zdjecie - wolne odrysowanie)
+    FAlphaDirtyRect := Rect(W - FAlphaDirtyRect.Right, H - FAlphaDirtyRect.Bottom, W - FAlphaDirtyRect.Left, H - FAlphaDirtyRect.Top);
   finally
     Src.Free;
   end;
@@ -8924,9 +9250,10 @@ begin
       for X := 0 to W - 1 do
         DstRow[X] := SrcRow[R.Left + X];
     end;
-    FAlphaDirtyRect := Rect(0, 0, W, H);
     FAlphaMask.Free;
     FAlphaMask := New;
+    // prostokat dziur z nowej maski (nie cale zdjecie - wolne odrysowanie)
+    RecalcAlphaDirtyRect;
   except
     New.Free;
     raise;
@@ -8961,9 +9288,10 @@ begin
         DstRow[X] := SrcRow[SX];
       end;
     end;
-    FAlphaDirtyRect := Rect(0, 0, NewW, NewH);
     FAlphaMask.Free;
     FAlphaMask := New;
+    // prostokat dziur z nowej maski (nie cale zdjecie - wolne odrysowanie)
+    RecalcAlphaDirtyRect;
   except
     New.Free;
     raise;
@@ -9027,9 +9355,10 @@ begin
         SrcRow := Scaled.ScanLine[CropY + Y];
         Move((SrcRow + CropX)^, New.ScanLine[Y]^, TargetW);
       end;
-      FAlphaDirtyRect := Rect(0, 0, TargetW, TargetH);
       FAlphaMask.Free;
       FAlphaMask := New;
+      // prostokat dziur z nowej maski (nie cale zdjecie - wolne odrysowanie)
+      RecalcAlphaDirtyRect;
     except
       New.Free;
       raise;
@@ -9530,8 +9859,17 @@ end;
 // Pole paska stanu: co cofnie Cofnij i co przywroci Ponow - jak sb_undo
 // w Hollywood (image_undo.hws, p_UpdateUndoMenu). Szerokosc z tekstu.
 procedure TfrmMain.UpdateUndoStatus;
+  // 1,2 GB / 850 MB
+  function MemStr(B: Int64): string;
+  begin
+    if B >= Int64(1024) * 1024 * 1024 then
+      Result := Format('%.1f GB', [B / (1024 * 1024 * 1024)])
+    else
+      Result := Format('%d MB', [B div (1024 * 1024)]);
+  end;
 var
   S, R: string;
+  N: Integer;
 begin
   // Jak p_UpdateUndoMenu: dostepnosc Cofnij/Ponow w menu wg stosow
   // (wczesniej ustawiana tylko w Wyczysc historie - potem juz nie wracala).
@@ -9540,13 +9878,25 @@ begin
   if StatusBar.Panels.Count <= 4 then Exit;
   S := UndoTopName;
   if S <> '' then
-    S := T('Undo') + ': ' + S;
+  begin
+    // kroki w historii / limit z ustawien (2026-11-28)
+    if UndoGetLimit > 0 then
+      S := T('Undo') + ': ' + S + Format(' (%d/%d)', [UndoDepth, UndoGetLimit])
+    else
+      S := T('Undo') + ': ' + S + Format(' (%d)', [UndoDepth]);
+  end;
   R := RedoTopName;
   if R <> '' then
   begin
     if S <> '' then S := S + '    ';
     S := S + T('Redo') + ': ' + R;
   end;
+  // wolna pamiec i komunikat bezpiecznika cofania (uUndo.UndoEnsureMemory)
+  if S <> '' then S := S + '    ';
+  S := S + Format(T('Memory: %s free'), [MemStr(UndoFreeMemory)]);
+  N := UndoDroppedForMemory;
+  if N > 0 then
+    S := S + '    ' + Format(T('Not enough memory - oldest undo steps removed: %d'), [N]);
   StatusBar.Panels[4].Text := S;
   StatusBar.Canvas.Font.Assign(StatusBar.Font);
   if S = '' then

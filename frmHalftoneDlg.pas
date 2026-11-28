@@ -32,6 +32,7 @@ type
     FZoomBmp: TBitmap;
     FTiles: THalftoneTileMap;
     FTileSize: Integer;
+    FPadX, FPadY: Integer;   // przesuniecie siatki mapy (uEffectScale)
     FSize: Integer;
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
@@ -50,7 +51,7 @@ procedure DoHalftone(Bitmap: TBitmap; CellSize: Integer);
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -105,6 +106,7 @@ end;
 
 procedure DoHalftone(Bitmap: TBitmap; CellSize: Integer);
 var
+  GPX, GPY: Integer;
   W, H, SIZE, NTiles, cols, rows, lv, ti, tj, ti2, tj2: Integer;
   tiles: THalftoneTileMap;
   small: TBitmap;
@@ -123,6 +125,13 @@ begin
 
   // Sufit (nie podłoga): częściowy kafelek przy krawędzi jest renderowany
   // w całości — inaczej na krawędzi obrazu zostaje biały pasek.
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  if EffectGridPad(W, H, SIZE, SIZE, GPX, GPY) then
+  begin
+    EffectAlignedRun(Bitmap, SIZE, SIZE,
+      procedure(B: TBitmap) begin DoHalftone(B, CellSize); end);
+    Exit;
+  end;
   cols := (W + SIZE - 1) div SIZE;
   rows := (H + SIZE - 1) div SIZE;
 
@@ -395,6 +404,7 @@ end;
 // jazda myszą nie przelicza całego obrazu.
 procedure THalftoneDlg.RebuildZoomCache;
 var
+  Pad: TBitmap;
   sW, sH: Integer;
 begin
   if FSourceBmp = nil then Exit;
@@ -406,8 +416,20 @@ begin
     FMapBmp := TBitmap.Create;
   FMapBmp.PixelFormat := pf24bit;
   // Sufit: częściowy kafelek przy krawędzi obrazu ma próbkę w mapie.
-  FMapBmp.SetSize((sW + FTileSize - 1) div FTileSize, (sH + FTileSize - 1) div FTileSize);
-  FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  EffectGridPad(sW, sH, FTileSize, FTileSize, FPadX, FPadY);
+  FMapBmp.SetSize((sW + FPadX + FTileSize - 1) div FTileSize, (sH + FPadY + FTileSize - 1) div FTileSize);
+  if (FPadX > 0) or (FPadY > 0) then
+  begin
+    Pad := EffectPadBitmap(FSourceBmp, FPadX, FPadY);
+    try
+      FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), Pad);
+    finally
+      Pad.Free;
+    end;
+  end
+  else
+    FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
 end;
 
 // Renderuje fragment FZoomBmp (1:1, wymiary nawigatora) z globalnym offsetem
@@ -440,7 +462,7 @@ begin
     gy := FZoomY + Y;
     if (gy >= 0) and (gy < FSourceBmp.Height) then
     begin
-      tj2 := gy div SIZE;
+      tj2 := (gy + FPadY) div SIZE;
       if tj2 < rows then
       begin
         for X := 0 to W - 1 do
@@ -449,7 +471,7 @@ begin
           Black := False;
           if (gx >= 0) and (gx < FSourceBmp.Width) then
           begin
-            ti2 := gx div SIZE;
+            ti2 := (gx + FPadX) div SIZE;
             if ti2 < cols then
             begin
               px := mapLines[tj2][ti2].R;
@@ -457,8 +479,8 @@ begin
               lv := Trunc((255 - gray) * nTiles / 256);
               if lv < 0 then lv := 0;
               if lv > nTiles - 1 then lv := nTiles - 1;
-              tx := gx - ti2 * SIZE;
-              ty := gy - tj2 * SIZE;
+              tx := gx + FPadX - ti2 * SIZE;
+              ty := gy + FPadY - tj2 * SIZE;
               Black := FTiles[lv][ty * SIZE + tx] = 0;
             end;
           end;
@@ -504,6 +526,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -517,6 +541,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

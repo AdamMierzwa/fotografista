@@ -99,7 +99,7 @@ function ComicMacroDetails(const Params: string): TArray<string>;
 implementation
 
 uses
-  uComicCzarnoBialy, uComicGazeta, uComicKomiks1, uComicKomiks2;
+  uComicCzarnoBialy, uComicGazeta, uComicKomiks1, uComicKomiks2, uEffectScale;
 
 type
   TComicStyleProc = procedure(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
@@ -754,6 +754,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -785,6 +787,8 @@ begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
 
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

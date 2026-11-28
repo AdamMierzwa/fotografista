@@ -32,6 +32,7 @@ implementation
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes, System.Math,
+  System.Types,  // Point inline (H2443)
   System.Hash, System.TypInfo, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls,
   Vcl.ComCtrls, Vcl.Graphics, Vcl.Menus, uI18n;
 

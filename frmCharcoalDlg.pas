@@ -35,6 +35,9 @@ type
     FEffValid: Boolean;
     FZoomTimer: TTimer;
     FZoomDirty: Boolean;
+    // szerokosc wzorcowa / szerokosc zrodla: 1 dla calego zdjecia; dla wycinka
+    // (zaznaczenie) > 1, zeby kreska byla taka jak na calym zdjeciu
+    FRefScale: Double;
     procedure ApplyPreview;
     procedure ApplyFull;
     procedure RenderFragment;
@@ -44,13 +47,14 @@ type
     procedure InvalidateNavRect(aRect: TRect);
   end;
 
-function ShowCharcoalDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoCharcoal(Bitmap: TBitmap; Pct: Integer);
+// RefWidth: szerokosc calego zdjecia, gdy Bitmap to wycinek (0 = Bitmap.Width)
+function ShowCharcoalDlg(Bitmap: TBitmap; out ElapsedSec: Double; RefWidth: Integer = 0): Boolean;
+procedure DoCharcoal(Bitmap: TBitmap; Pct: Integer; RefWidth: Integer = 0);
 
 implementation
 
 uses
-  uConvolution, uMacros;
+  uConvolution, uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -254,17 +258,20 @@ begin
   end;
 end;
 
-procedure DoCharcoal(Bitmap: TBitmap; Pct: Integer);
-// Promień skaluje się do szerokości obrazu (REFERENCE_WIDTH = 1000px).
+procedure DoCharcoal(Bitmap: TBitmap; Pct: Integer; RefWidth: Integer);
+// Promień skaluje się do szerokości obrazu (REFERENCE_WIDTH = 1000px); przy
+// wycinku - do szerokości całego zdjęcia (RefWidth).
 var
-  Radius, BlurRadius: Integer;
+  Radius, BlurRadius, RW: Integer;
   Tmp: TBitmap;
 begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
 
   Pct := Max(1, Min(100, Pct));
-  Radius := ScaledRadius(Round(Pct / 100 * 30), Bitmap.Width);
-  BlurRadius := Max(1, Round(2 * Bitmap.Width / REFERENCE_WIDTH));
+  RW := RefWidth;
+  if RW <= 0 then RW := Bitmap.Width;
+  Radius := ScaledRadius(Round(Pct / 100 * 30), RW);
+  BlurRadius := Max(1, Round(2 * RW / REFERENCE_WIDTH));
 
   Tmp := TBitmap.Create;
   try
@@ -275,7 +282,7 @@ begin
   end;
 end;
 
-function ShowCharcoalDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
+function ShowCharcoalDlg(Bitmap: TBitmap; out ElapsedSec: Double; RefWidth: Integer): Boolean;
 var
   Dlg: TCharcoalDlg;
   Scale: Double;
@@ -292,6 +299,10 @@ begin
   try
     Dlg := TCharcoalDlg.Create(Application);
     Dlg.FSourceBmp := Bitmap;
+    if RefWidth > 0 then
+      Dlg.FRefScale := RefWidth / Bitmap.Width
+    else
+      Dlg.FRefScale := 1.0;
 
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
@@ -415,7 +426,7 @@ begin
   FWorkingPreview.Assign(FOriginalPreview);
   // Radius skaluje się do szerokości podglądu, więc podgląd (400px) wygląda
   // tak samo względnie jak pełny oryginał.
-  DoCharcoal(FWorkingPreview, tbAmount.Position);
+  DoCharcoal(FWorkingPreview, tbAmount.Position, Round(FWorkingPreview.Width * FRefScale));
   FEffValid := False;   // zmiana parametrów — region podglądu 100% do przeliczenia
   RenderFragment;
   pboxPreview.Invalidate;
@@ -424,7 +435,7 @@ end;
 
 procedure TCharcoalDlg.ApplyFull;
 begin
-  DoCharcoal(FSourceBmp, tbAmount.Position);
+  DoCharcoal(FSourceBmp, tbAmount.Position, Round(FSourceBmp.Width * FRefScale));
 end;
 
 procedure TCharcoalDlg.pboxPreviewPaint(Sender: TObject);
@@ -435,6 +446,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
@@ -525,8 +538,8 @@ var
   SrcRegion, DstRegion: TBitmap;
 begin
   if (FZoomBmp = nil) or (FSourceBmp = nil) then Exit;
-  Radius := ScaledRadius(Round(tbAmount.Position / 100 * 30), FSourceBmp.Width);
-  BlurRadius := Max(1, Round(2 * FSourceBmp.Width / REFERENCE_WIDTH));
+  Radius := ScaledRadius(Round(tbAmount.Position / 100 * 30), Round(FSourceBmp.Width * FRefScale));
+  BlurRadius := Max(1, Round(2 * FSourceBmp.Width * FRefScale / REFERENCE_WIDTH));
   Margin := Radius + BlurRadius + 32;
   if Margin < 64 then Margin := 64;
   if (not FEffValid) or (FEffBmp = nil)
@@ -602,6 +615,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;

@@ -41,7 +41,7 @@ procedure DoCmykMisreg(Bitmap: TBitmap; CVal, MVal, YVal, FullW, FullH: Integer)
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -228,14 +228,14 @@ procedure TCmykDlg.ApplyPreview;
 begin
   FWorkingPreview.Assign(FOriginalPreview);
   DoCmykMisreg(FWorkingPreview, tbC.Position, tbM.Position, tbY.Position,
-    FSourceBmp.Width, FSourceBmp.Height);
+    Round(FSourceBmp.Width * gEffectRefScale), Round(FSourceBmp.Height * gEffectRefScaleY));
   pboxPreview.Invalidate;
 end;
 
 procedure TCmykDlg.ApplyFull;
 begin
   DoCmykMisreg(FSourceBmp, tbC.Position, tbM.Position, tbY.Position,
-    FSourceBmp.Width, FSourceBmp.Height);
+    Round(FSourceBmp.Width * gEffectRefScale), Round(FSourceBmp.Height * gEffectRefScaleY));
 end;
 
 procedure TCmykDlg.pboxPreviewPaint(Sender: TObject);
@@ -251,6 +251,8 @@ begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
 
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

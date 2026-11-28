@@ -57,6 +57,9 @@ function ShowLinocut2Dlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 
 implementation
 
+uses
+  uEffectScale;
+
 {$R *.dfm}
 
 function ShowLinocut2Dlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -288,6 +291,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -301,6 +306,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FSourceBmp);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

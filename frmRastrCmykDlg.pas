@@ -52,7 +52,7 @@ function ShowRastrCmykDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -76,7 +76,7 @@ begin
   if (Bitmap = nil) or (Bitmap.Width = 0) then Exit;
   // Grid domyślny wg rozdzielczości wejścia (~240 komórek w poprzek, jak
   // Cell w uPixelEngine): małe zdjęcia dostają mniejszą komórkę, duże większą.
-  RcGrid := Min(32, Max(1, Round(Sqrt(Bitmap.Width * Bitmap.Height) / 700.0) * 4));
+  RcGrid := Min(32, Max(1, Round(Sqrt(Bitmap.Width * Bitmap.Height) * EffectAreaScale / 700.0) * 4));
   Dlg := TRastrCmykDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
@@ -368,6 +368,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -381,6 +383,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

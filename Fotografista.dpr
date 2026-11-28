@@ -74,6 +74,12 @@ uses
 
 {$R *.res}
 
+// Win32: do 4 GB pamieci na 64-bitowym Windows zamiast 2 GB (duze zdjecia,
+// historia Cofnij). IMAGE_FILE_LARGE_ADDRESS_AWARE = $0020.
+{$IFDEF WIN32}
+{$SETPEFLAGS $0020}
+{$ENDIF}
+
 begin
   Application.Initialize;
   Application.MainFormOnTaskbar := True;

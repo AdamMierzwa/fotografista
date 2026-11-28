@@ -60,7 +60,7 @@ procedure DoLineRaster(Bitmap: TBitmap; Angle, CellSize, MaxThick, Follow: Integ
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -347,7 +347,9 @@ end;
 
 procedure DoLineRaster(Bitmap: TBitmap; Angle, CellSize, MaxThick, Follow: Integer);
 begin
-  LineRasterBitmap(Bitmap, Angle, CellSize, MaxThick, Follow, 0, 0, -1, -1);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  LineRasterBitmap(Bitmap, Angle, CellSize, MaxThick, Follow,
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height), -1, -1);
 end;
 
 function ShowLineRasterDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -529,7 +531,8 @@ procedure TLineRasterDlg.ApplyPreview;
 begin
   if FSourceBmp = nil then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  LineRasterBitmap(FWorkingPreview, FAngle, FSize, FThick, FFollow, 0, 0,
+  LineRasterBitmap(FWorkingPreview, FAngle, FSize, FThick, FFollow,
+    EffectOrgX(FWorkingPreview.Width), EffectOrgY(FWorkingPreview.Height),
     FStretchLo, FStretchHi);
   RenderFragment;
   pboxPreview.Invalidate;
@@ -627,7 +630,8 @@ begin
     Tmp.SetSize(RegW, RegH);
     Tmp.Canvas.CopyRect(Rect(0, 0, RegW, RegH), FSourceBmp.Canvas,
       Rect(RegX, RegY, RegX + RegW, RegY + RegH));
-    LineRasterBitmap(Tmp, FAngle, FSize, FThick, FFollow, RegX, RegY,
+    LineRasterBitmap(Tmp, FAngle, FSize, FThick, FFollow,
+      RegX + EffectOrgX(FSourceBmp.Width), RegY + EffectOrgY(FSourceBmp.Height),
       FStretchLo, FStretchHi);
     FZoomBmp.Canvas.Draw(0, 0, Tmp);
   finally
@@ -652,6 +656,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -665,6 +671,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

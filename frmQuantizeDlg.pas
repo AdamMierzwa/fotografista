@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uPreviewFit, uQuantize, uI18n, uTitleBar, uMacros;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, Vcl.Themes, uPreviewFit, uQuantize, uI18n, uTitleBar, uMacros;
 
 type
   TQuantizeDlg = class(TFotoForm)
@@ -32,6 +32,9 @@ type
 function ShowQuantizeDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 
 implementation
+
+uses
+  uEffectScale;
 
 {$R *.dfm}
 
@@ -108,6 +111,11 @@ begin
   tbColors.Max := 64;
   tbColors.Position := 8;
   lblCValue.Caption := IntToStr(tbColors.Position);
+  // odczyt nieprzezroczysty: zmiana liczby przy kazdym kroku suwaka nie
+  // wymazuje tla (przezroczysty TLabel - Vcl.Controls.pas:7199-7200), przez
+  // co podglad migal; kolor tla z motywu
+  lblCValue.Transparent := False;
+  lblCValue.Color := StyleServices.GetSystemColor(clBtnFace);
   rgDither.Items.Add(T('With dither'));
   rgDither.Items.Add(T('Without dither'));
   rgDither.ItemIndex := 0;
@@ -153,6 +161,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

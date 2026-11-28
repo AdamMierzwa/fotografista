@@ -39,7 +39,7 @@ procedure DoEmergo(Bitmap: TBitmap; Saturation: Integer; Brighten: Integer = 100
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -242,6 +242,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

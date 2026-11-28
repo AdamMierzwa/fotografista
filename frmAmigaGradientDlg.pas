@@ -31,6 +31,9 @@ function ShowAmigaGradientDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 
 implementation
 
+uses
+  uEffectScale;
+
 {$R *.dfm}
 
 function ShowAmigaGradientDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -135,6 +138,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

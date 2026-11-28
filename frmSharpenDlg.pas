@@ -33,7 +33,7 @@ procedure DoSharpen(Bitmap: TBitmap; Level: Integer);
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -65,7 +65,8 @@ const
 
 function ScaledRadius(SliderValue, ImageWidth: Integer): Integer;
 begin
-  Result := Max(1, Round(SliderValue * ImageWidth / REFERENCE_WIDTH));
+  // skala wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  Result := Max(1, Round(SliderValue * ImageWidth * gEffectRefScale / REFERENCE_WIDTH));
 end;
 
 // Box blur (separable, horizontal then vertical, sliding window with edge clamping)
@@ -328,6 +329,8 @@ begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
 
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

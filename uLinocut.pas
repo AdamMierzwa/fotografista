@@ -54,7 +54,7 @@ implementation
 
 uses
   System.SysUtils, System.Types, System.Math, GR32_Polygons,
-  uConvolution, frmLinocutDlg;
+  uConvolution, frmLinocutDlg, uEffectScale;
 
 type
   PRGBTripleArray = ^TRGBTripleArray;
@@ -105,7 +105,8 @@ var
   end;
 
 begin
-  Tiles := Min(cClaheTiles, Min(W, H));
+  // kafelki tej wielkosci co na calym zdjeciu - przy wycinku zaznaczenia mniej
+  Tiles := Min(Max(1, Round(cClaheTiles / EffectAreaScale)), Min(W, H));
   if Tiles < 1 then Exit;
   SetLength(TY, Tiles + 1); SetLength(TX, Tiles + 1);
   for I := 0 to Tiles do
@@ -352,7 +353,8 @@ begin
   Shapes.SmallW := 0; Shapes.SmallH := 0; Shapes.Loops := nil; Shapes.Removed := 0;
   if (Src = nil) or (Src.Width = 0) or (Src.Height = 0) then Exit;
   L := LinocutWorkSize(Simplify);
-  S := Min(1.0, L / Max(Src.Width, Src.Height));
+  // zmniejszenie wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  S := Min(1.0, L / Max(Src.Width * gEffectRefScale, Src.Height * gEffectRefScaleY));
   W := Max(8, Round(Src.Width * S));
   H := Max(8, Round(Src.Height * S));
 

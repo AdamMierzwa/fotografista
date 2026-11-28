@@ -85,6 +85,9 @@ type
     procedure SetRegionFromPolygon(const Pts: array of TPoint; ImgW, ImgH: Integer);
     procedure ClearRegion;
     function HasRegion: Boolean;
+    // przynaleznosc wiersza Y (kolumny X0..X1) do zaznaczenia: Dst[X - X0] = 1/0,
+    // jak Contains(X + 0.5, Y + 0.5), ale wiersz regionu pobierany raz
+    procedure RowMask(Y, X0, X1: Integer; Dst: PByte);
     procedure SetRegionFromSeed(Bitmap: TBitmap; X, Y, Tolerance: Integer);
     // region z maski 1 B/px (<> 0 = zaznaczone), np. z maski ochronnej
     procedure SetRegionFromMask(const Mask: TBitmap);
@@ -749,6 +752,36 @@ begin
   Y := Floor(Py);
   if (X < 0) or (Y < 0) or (X >= FRegion.Width) or (Y >= FRegion.Height) then Exit;
   Result := PByte(FRegion.ScanLine[Y])[X] <> 0;
+end;
+
+procedure TSelection.RowMask(Y, X0, X1: Integer; Dst: PByte);
+var
+  X, RX, RY: Integer;
+  Row: PByte;
+begin
+  if X1 < X0 then Exit;
+  FillChar(Dst^, X1 - X0 + 1, 0);
+  if not FActive then Exit;
+  if FRegion <> nil then
+  begin
+    // jak RegionAt: Floor(X + 0.5 - delta) = X - delta dla calkowitych X
+    RY := Y;
+    if FMoveActive then RY := Y - FMoveDy;
+    if (RY < 0) or (RY >= FRegion.Height) then Exit;
+    Row := FRegion.ScanLine[RY];
+    for X := X0 to X1 do
+    begin
+      RX := X;
+      if FMoveActive then RX := X - FMoveDx;
+      if (RX >= 0) and (RX < FRegion.Width) and (Row[RX] <> 0) then
+        Dst[X - X0] := 1;
+    end;
+    Exit;
+  end;
+  // prostokat / elipsa - sama matematyka, bez ScanLine
+  for X := X0 to X1 do
+    if Contains(X + 0.5, Y + 0.5) then
+      Dst[X - X0] := 1;
 end;
 
 procedure TSelection.BeginRegionMove;

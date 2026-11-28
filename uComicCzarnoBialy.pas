@@ -26,7 +26,7 @@ procedure DoComicCzarnoBialy(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer
 implementation
 
 uses
-  System.Math, uQuantize, uTransform, uComicTools;
+  System.Math, uQuantize, uTransform, uComicTools, uEffectScale;
 
 procedure DoComicCzarnoBialy(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
 const
@@ -71,6 +71,7 @@ var
   Tot, BestTot: Double;
   BigReg, Rn, MinLen, LongLen, NearCnt, Rji, Dl, Ri, Tn, B: Integer;
   Rj, SigmaS, Cell, Cum, Total, Bound, U, V, Du, Dv, Cv: Double;
+  GOX, GOY: Integer;
   Strong, NearB: TArray<Boolean>;
   Keep: Boolean;
   Thr: array[0..2] of Integer;
@@ -127,7 +128,8 @@ begin
   Work := TBitmap.Create;
   Mask := TBitmap.Create;
   try
-    Scale := Sqrt(Int64(W) * H) / cRefSize;
+    // x EffectAreaScale: przy wycinku zaznaczenia skala jak na calym zdjeciu
+    Scale := Sqrt(Int64(W) * H) * EffectAreaScale / cRefSize;
     Work.Assign(Bitmap);
     Work.PixelFormat := pf24bit;
     if Scale > 1.0 then
@@ -485,7 +487,10 @@ begin
     // 5. pelna rozdzielczosc: plama o najwiekszej sumie wag 4 sasiadow (jak
     //    Komiks 1/2), jej pokrycie -> kropki Ben-Day rownej wielkosci na siatce
     //    45 st. (pole kropki = pokrycie * T^2), papier bialy, tusz czarny
-    Cell := Max(cMinCell, Sqrt(Int64(W) * H) / cCells);
+    Cell := Max(cMinCell, Sqrt(Int64(W) * H) * EffectAreaScale / cCells);
+    // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+    GOX := EffectOrgX(W);
+    GOY := EffectOrgY(H);
     Bitmap.SetSize(W, H);
     SetLength(Lines, H);
     for Y := 0 to H - 1 do
@@ -527,8 +532,8 @@ begin
           A := 255
         else
         begin
-          U := (X + Y) * Sqrt(0.5);
-          V := (Y - X) * Sqrt(0.5);
+          U := ((X + GOX) + (Y + GOY)) * Sqrt(0.5);
+          V := ((Y + GOY) - (X + GOX)) * Sqrt(0.5);
           Du := U - Cell * Floor(U / Cell + 0.5);
           Dv := V - Cell * Floor(V / Cell + 0.5);
           if Sqr(Du) + Sqr(Dv) <= Cv * Cell * Cell / Pi then

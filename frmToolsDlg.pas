@@ -46,6 +46,9 @@ type
     procedure btnColorChooseClick(Sender: TObject);
     procedure btnColorChoose2Click(Sender: TObject);
     procedure chkRetainShadingClick(Sender: TObject);
+  protected
+    // panel aktywny = narzedzie wybrane w Retuszu (para z TSelDlg.Activate)
+    procedure Activate; override;
   public
     procedure RefitButtons; override;
   private
@@ -379,6 +382,13 @@ procedure TToolsDlg.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   Action := caHide;
   frmMain.ActivateTool(tkSelection);
+end;
+
+procedure TToolsDlg.Activate;
+begin
+  inherited;
+  if (frmMain <> nil) and not FUpdating then
+    ApplyFamily;
 end;
 
 procedure TToolsDlg.FormShow(Sender: TObject);

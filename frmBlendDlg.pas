@@ -6,7 +6,7 @@ uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
   Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uPreviewFit,
-  uConvolution, uAmiga, uI18n, uTitleBar;
+  uConvolution, uAmiga, uI18n, uTitleBar, uEffectScale;
 
 type
   TBlendDlg = class(TFotoForm)
@@ -279,7 +279,8 @@ begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
-  Radius := Max(1, Min(W, H) div 20);
+  // krotszy bok calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  Radius := Max(1, Round(EffectMinSide(W, H)) div 20);
   Blurred := TBitmap.Create;
   try
     Blurred.PixelFormat := pf24bit;
@@ -579,6 +580,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

@@ -38,6 +38,10 @@ type
     procedure chkShowProtClick(Sender: TObject);
     procedure btnClearProtClick(Sender: TObject);
     procedure btnDeselectClick(Sender: TObject);
+  protected
+    // panel aktywny = narzedzie zaznaczenia (przy otwartym Retuszu zostawala
+    // gumka/pedzel i nie dalo sie zaznaczac; 2026-11-24)
+    procedure Activate; override;
   private
     FUpdating: Boolean;
     procedure FillShapes;
@@ -236,6 +240,25 @@ procedure TSelDlg.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   Action := caHide;
   frmMain.ActivateTool(tkSelection);
+  // Zamkniety panel = zwykle klikniecie: rozdzka i lasso nie dzialaja dalej
+  // (decyzja wlasciciela 2026-11-24). Ksztalt wraca do prostokata (zaznacza
+  // dopiero przeciagniecie). Aktywna elipsa zostaje - jej obrys liczony jest
+  // z biezacego ksztaltu, zmiana zamienilaby ja w prostokat.
+  case frmMain.GetSelectionShape of
+    hsWand, hsLasso:
+      frmMain.DoSetSelectionShape(hsRect);
+    hsEllipse:
+      if not frmMain.FSelection.Active then
+        frmMain.DoSetSelectionShape(hsRect);
+  end;
+end;
+
+procedure TSelDlg.Activate;
+begin
+  inherited;
+  // ActivateTool przy tym samym narzedziu nic nie robi - zaznaczenie zostaje
+  if frmMain <> nil then
+    frmMain.ActivateTool(tkSelection);
 end;
 
 procedure TSelDlg.cmbSelShapeChange(Sender: TObject);

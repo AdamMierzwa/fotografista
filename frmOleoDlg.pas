@@ -51,7 +51,7 @@ procedure DoOilPaintScaled(Bitmap: TBitmap; SliderValue: Integer);
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -71,7 +71,8 @@ const
 
 function ScaledRadius(SliderValue, ImageWidth: Integer): Integer;
 begin
-  Result := Max(1, Round(SliderValue * ImageWidth / REFERENCE_WIDTH));
+  // skala wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  Result := Max(1, Round(SliderValue * ImageWidth * gEffectRefScale / REFERENCE_WIDTH));
 end;
 
 { Krok makra OILPAINT: zapisana jest wartosc suwaka, promien liczony
@@ -382,6 +383,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
@@ -537,6 +540,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;

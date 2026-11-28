@@ -25,6 +25,9 @@ procedure ApplyNES(Bitmap: TBitmap; Dither: Boolean);
 
 implementation
 
+uses
+  uEffectScale;
+
 type
   PRGBTripleArray = ^TRGBTripleArray;
   TRGBTripleArray = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
@@ -929,6 +932,7 @@ procedure ApplyC64(Bitmap: TBitmap; PalType, DitherMode: Integer);
 // PalType: 0 = Pepto, 1 = Colodore.
 // DitherMode: 0 = Floyd-Steinberg, 1 = bez roztrząsania, 2 = wzór 2x2 (retro).
 var
+  GOX, GOY: Integer;
   W, H, X, Y, I, Dr, Dg, Db, D: Integer;
   R, G, B: Byte;
   Lum: Double;
@@ -943,6 +947,9 @@ begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
   if Bitmap.PixelFormat <> pf24bit then Bitmap.PixelFormat := pf24bit;
   W := Bitmap.Width;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(Bitmap.Width);
+  GOY := EffectOrgY(Bitmap.Height);
   H := Bitmap.Height;
 
   if PalType = 1 then
@@ -995,7 +1002,7 @@ begin
         end;
         if MLight = MaxInt then NearestLight := NearestDark;
         if MDark = MaxInt then NearestDark := NearestLight;
-        Threshold := Bayer[(X mod 2) * 2 + (Y mod 2)];
+        Threshold := Bayer[((X + GOX) mod 2) * 2 + ((Y + GOY) mod 2)];
         if Lum > Threshold then I := NearestLight else I := NearestDark;
         Row[X].rgbtRed := PalR[I];
         Row[X].rgbtGreen := PalG[I];

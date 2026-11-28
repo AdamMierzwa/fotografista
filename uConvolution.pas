@@ -19,7 +19,8 @@ implementation
 uses
   System.Math,
   GR32,
-  GR32.Blur;
+  GR32.Blur,
+  uEffectScale;
 
 const
   REFERENCE_WIDTH = 1000;
@@ -86,7 +87,7 @@ var
   OutBmp: TBitmap;
   OutLines: array of PRGBTripleArray;
   Radii: array[0..3] of Integer;
-  CenterX, CenterY, BandCenY, Rad, BandH, PowExp: Double;
+  CenterX, CenterY, BandCenY, Rad, BandH, PowExp, GX, GY, GW, GH: Double;
   dx, dy, t, lf, Frac: Double;
 begin
   W := Bitmap.Width;
@@ -95,7 +96,8 @@ begin
   if Bitmap.PixelFormat <> pf24bit then Bitmap.PixelFormat := pf24bit;
 
   Strength := Max(1, Min(100, Strength));
-  MaxR := Max(2, Round(Strength / 100.0 * 50 * W / REFERENCE_WIDTH));
+  // sila rozmycia wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  MaxR := Max(2, Round(Strength / 100.0 * 50 * W * gEffectRefScale / REFERENCE_WIDTH));
 
   Radii[0] := 0;
   Radii[1] := Max(1, Round(MaxR * 0.15));
@@ -134,11 +136,17 @@ begin
       for Y := 0 to H - 1 do
         OutLines[Y] := OutBmp.ScanLine[Y];
 
-      CenterX := cx_norm * W;
-      CenterY := cy_norm * H;
-      BandCenY := band_y_norm * H;
-      Rad := Max(5, size_norm * 1.5 * Min(W, H));
-      BandH := Max(5, size_norm * 0.4 * H);
+      // geometria wzgledem prostokata zaznaczenia w wycinku (uEffectScale;
+      // domyslnie caly obraz - wynik jak dotad)
+      GX := gEffectGeomL * W;
+      GY := gEffectGeomT * H;
+      GW := (gEffectGeomR - gEffectGeomL) * W;
+      GH := (gEffectGeomB - gEffectGeomT) * H;
+      CenterX := GX + cx_norm * GW;
+      CenterY := GY + cy_norm * GH;
+      BandCenY := GY + band_y_norm * GH;
+      Rad := Max(5, size_norm * 1.5 * Min(GW, GH));
+      BandH := Max(5, size_norm * 0.4 * GH);
       PowExp := 0.5 + falloff_norm * 2.5;
 
       for Y := 0 to H - 1 do

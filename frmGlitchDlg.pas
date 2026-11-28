@@ -57,7 +57,7 @@ procedure DoGlitchValues(Bitmap: TBitmap; RGBShift, Jitter, Noise, Scanlines,
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -112,7 +112,8 @@ begin
   // Zmiana samego RGB shift (nie zuzywa Random) nie przemieszcza pasm.
   RandSeed := $12345678;
 
-  Scale := W / 720.0;
+  // wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  Scale := W * gEffectRefScale / 720.0;
 
   SetLength(SrcArr, W * H);
   SetLength(DstArr, W * H);
@@ -147,7 +148,7 @@ begin
   if (P.Noise > 0) or (P.Scanlines > 0) then
   begin
     if P.Scanlines > 0 then
-      ScanStep := Max(2, Trunc(H / 288 + 0.5))
+      ScanStep := Max(2, Trunc(H * gEffectRefScaleY / 288 + 0.5))
     else
       ScanStep := 0;
     for Y := 0 to H - 1 do
@@ -206,7 +207,8 @@ begin
   // --- 4. Utrata blokow ---
   if P.BlockLoss > 0 then
   begin
-    NBlocks := Trunc(P.BlockLoss / 8) + 1;
+    // na wycinku tyle blokow, ile wypadloby na jego powierzchni calego zdjecia
+    NBlocks := Max(1, Round((Trunc(P.BlockLoss / 8) + 1) / (gEffectRefScale * gEffectRefScaleY)));
     for Blk := 0 to NBlocks - 1 do
     begin
       Bx := Random(W);
@@ -232,7 +234,7 @@ begin
     TEff := Max(1, Trunc(P.Tracking * PreviewScale));
   if TEff > 0 then
   begin
-    NSlices := Trunc(TEff / 8) + 1;
+    NSlices := Max(1, Round((Trunc(TEff / 8) + 1) / gEffectRefScaleY));
     MaxShift := Max(1, Trunc(120 * Scale * TEff / 100));
     for Sl := 0 to NSlices - 1 do
     begin
@@ -476,6 +478,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

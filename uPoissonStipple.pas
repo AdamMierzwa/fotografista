@@ -21,6 +21,9 @@ procedure DoPoissonStipplePx(Bitmap: TBitmap; DiamPx: Double; GammaPct: Integer;
 
 implementation
 
+uses
+  uEffectScale;
+
 type
   TRGBTriple = packed record
     B: Byte;
@@ -37,7 +40,7 @@ const
 procedure DoPoissonStipple(Bitmap: TBitmap; SizeTenths, GammaPct: Integer; const ACancel: TFunc<Boolean>);
 begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) or (SizeTenths < 1) then Exit;
-  DoPoissonStipplePx(Bitmap, SizeTenths / 1000.0 * Min(Bitmap.Width, Bitmap.Height), GammaPct, 0, ACancel);
+  DoPoissonStipplePx(Bitmap, SizeTenths / 1000.0 * EffectMinSide(Bitmap.Width, Bitmap.Height), GammaPct, 0, ACancel);
 end;
 
 procedure DoPoissonStipplePx(Bitmap: TBitmap; DiamPx: Double; GammaPct: Integer; MinDiamPx: Double; const ACancel: TFunc<Boolean>);

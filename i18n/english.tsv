@@ -1129,3 +1129,5 @@
 1235	Remove red eye
 1236	Select the pupil first.
 1237	Brightening (0-100):
+1238	Memory: %s free
+1239	Not enough memory - oldest undo steps removed: %d

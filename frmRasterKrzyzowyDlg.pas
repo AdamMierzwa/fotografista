@@ -45,6 +45,7 @@ type
     FSourceBmp: TBitmap;
     FMapBmp: TBitmap;
     FMapCell: Integer;
+    FPadX, FPadY: Integer;   // przesuniecie siatki mapy (uEffectScale)
     FZoomBmp: TBitmap;
     FCell: Integer;
     FThick: Integer;
@@ -67,7 +68,7 @@ procedure DoRasterKrzyzowy(Bitmap: TBitmap; CellSize, MaxThick, Angle1, Angle2: 
 implementation
 
 uses
-  uMacros, uI18n;
+  uMacros, uI18n, uEffectScale;
 
 {$R *.dfm}
 
@@ -146,6 +147,8 @@ end;
 // piksele wyniku: 0 = czarny, 255 = bialy.
 procedure DoRasterKrzyzowy(Bitmap: TBitmap; CellSize, MaxThick, Angle1, Angle2: Integer);
 var
+  GOX, GOY, GPX, GPY: Integer;
+  Pad: TBitmap;
   W, H, cols, rows, X, Y, cx, cy: Integer;
   P: TRasterParams;
   small: TBitmap;
@@ -160,8 +163,12 @@ begin
 
   P := MakeRasterParams(CellSize, MaxThick, Angle1, Angle2);
   // Sufit: czesciowa komorka przy krawedzi jest renderowana w calosci.
-  cols := (W + P.Cell - 1) div P.Cell;
-  rows := (H + P.Cell - 1) div P.Cell;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
+  EffectGridPad(W, H, P.Cell, P.Cell, GPX, GPY);
+  cols := (W + GPX + P.Cell - 1) div P.Cell;
+  rows := (H + GPY + P.Cell - 1) div P.Cell;
 
   small := TBitmap.Create;
   try
@@ -169,7 +176,17 @@ begin
     small.SetSize(cols, rows);
     SetStretchBltMode(small.Canvas.Handle, HALFTONE);
     SetBrushOrgEx(small.Canvas.Handle, 0, 0, nil);
-    small.Canvas.StretchDraw(Rect(0, 0, cols, rows), Bitmap);
+    if (GPX > 0) or (GPY > 0) then
+    begin
+      Pad := EffectPadBitmap(Bitmap, GPX, GPY);
+      try
+        small.Canvas.StretchDraw(Rect(0, 0, cols, rows), Pad);
+      finally
+        Pad.Free;
+      end;
+    end
+    else
+      small.Canvas.StretchDraw(Rect(0, 0, cols, rows), Bitmap);
 
     SetLength(smallLines, rows);
     for Y := 0 to rows - 1 do
@@ -181,11 +198,11 @@ begin
 
     for Y := 0 to H - 1 do
     begin
-      cy := Y div P.Cell;
+      cy := (Y + GPY) div P.Cell;
       for X := 0 to W - 1 do
       begin
-        cx := X div P.Cell;
-        if RasterBlack(P, X, Y, ToneLevel(smallLines[cy][cx].R,
+        cx := (X + GPX) div P.Cell;
+        if RasterBlack(P, X + GOX, Y + GOY, ToneLevel(smallLines[cy][cx].R,
           smallLines[cy][cx].G, smallLines[cy][cx].B)) then
           C := 0
         else
@@ -459,6 +476,7 @@ end;
 // zmianie rozmiaru komorki. Kreski liczone sa w RenderFragment z katow i grubosci.
 procedure TRasterKrzyzowyDlg.RebuildZoomCache;
 var
+  Pad: TBitmap;
   sW, sH: Integer;
 begin
   if FSourceBmp = nil then Exit;
@@ -468,10 +486,22 @@ begin
   if FMapBmp = nil then
     FMapBmp := TBitmap.Create;
   FMapBmp.PixelFormat := pf24bit;
-  FMapBmp.SetSize((sW + FCell - 1) div FCell, (sH + FCell - 1) div FCell);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  EffectGridPad(sW, sH, FCell, FCell, FPadX, FPadY);
+  FMapBmp.SetSize((sW + FPadX + FCell - 1) div FCell, (sH + FPadY + FCell - 1) div FCell);
   SetStretchBltMode(FMapBmp.Canvas.Handle, HALFTONE);
   SetBrushOrgEx(FMapBmp.Canvas.Handle, 0, 0, nil);
-  FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
+  if (FPadX > 0) or (FPadY > 0) then
+  begin
+    Pad := EffectPadBitmap(FSourceBmp, FPadX, FPadY);
+    try
+      FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), Pad);
+    finally
+      Pad.Free;
+    end;
+  end
+  else
+    FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
   FMapCell := FCell;
 end;
 
@@ -505,9 +535,9 @@ begin
         C := 255
       else
       begin
-        cx := gx div P.Cell;
-        cy := gy div P.Cell;
-        if RasterBlack(P, gx, gy, ToneLevel(mapLines[cy][cx].R,
+        cx := (gx + FPadX) div P.Cell;
+        cy := (gy + FPadY) div P.Cell;
+        if RasterBlack(P, gx + EffectOrgX(FSourceBmp.Width), gy + EffectOrgY(FSourceBmp.Height), ToneLevel(mapLines[cy][cx].R,
           mapLines[cy][cx].G, mapLines[cy][cx].B)) then
           C := 0
         else
@@ -535,6 +565,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -548,6 +580,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

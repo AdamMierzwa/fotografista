@@ -54,6 +54,9 @@ function TshirtColorStr(C: TColor): string;
 
 implementation
 
+uses
+  uEffectScale;
+
 type
   TColorFreq = record
     Color: Cardinal; // 24-bit $RRGGBB
@@ -590,6 +593,7 @@ end;
 function TshirtRender(Bitmap: TBitmap; const Palette, Inks: TShirtColors; CellMult: Double;
   MinArea: Integer = 0): Integer;
 var
+  GOX, GOY: Integer;
   W, H, X, Y, N, I, BestI, T: Integer;
   Dr, Dg, Db, D, BestD, Lum, Coverage, Bias: Double;
   Qb, SrcBmp, MapBmp: TBitmap;
@@ -603,6 +607,9 @@ begin
   Result := 0;
   W := Bitmap.Width;
   H := Bitmap.Height;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
   N := Min(Length(Palette), Length(Inks));
   if (W = 0) or (H = 0) or (N < 2) then Exit;
   Bitmap.PixelFormat := pf24bit;
@@ -614,7 +621,8 @@ begin
   // żeby nie wybijać dziur w cieniach: 0,25 -> więcej tkaniny, 1,0 -> naturalne
   // krycie, 4,0 -> pełne krycie. Rozmiar kropki T jest bazowy (z wielkości
   // obrazu) i niezależny od suwaka.
-  T := Max(4, Round(Sqrt(W * H) / 700.0) * 4);
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  T := Max(4, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * 4);
   Tile := TshirtInitTile(T);
   Bias := (CellMult - 1.0) * 0.6;                // korektor krycia, ±0.6
 
@@ -727,7 +735,7 @@ begin
           Coverage := Coverage + Bias;
           if Coverage < 0 then Coverage := 0;
           if Coverage > 1 then Coverage := 1;
-          Painted := Coverage >= TshirtThresh(Tile, X, Y);
+          Painted := Coverage >= TshirtThresh(Tile, X + GOX, Y + GOY);
           if Painted then
             SetPixel(DstLines[Y], X, InkRgb[BestI]);
         end;

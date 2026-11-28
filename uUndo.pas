@@ -3,7 +3,7 @@
 interface
 
 uses
-  Vcl.Graphics;
+  Winapi.Windows, Vcl.Graphics;   // Windows przed Graphics: TBitmap = Vcl.Graphics.TBitmap
 
 procedure UndoInit;
 // Limit krokow Cofnij z ustawien (Ustawienia > Wydajnosc, Prefs.UndoLimit):
@@ -16,15 +16,27 @@ procedure UndoPush(ABmp: TBitmap; const AName: string = '');
 procedure UndoPushMasked(ABmp, AMask: TBitmap; AProt: TBitmap = nil;
   const AName: string = '');
 procedure UndoCommit(const AName: string);
-function Undo(ABmp: TBitmap; AMask: TBitmap = nil; AProt: TBitmap = nil): Boolean;
-function Redo(ABmp: TBitmap; AMask: TBitmap = nil; AProt: TBitmap = nil): Boolean;
+// AMask/AProt var: maska z historii wraca takze, gdy obecnie jej nie ma (nil -
+// maski tworzone przy pierwszym uzyciu). Krok bez maski (nil) = maska bez zmian.
+function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
+function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
 function UndoRestoreOriginal(ABmp: TBitmap): Boolean;
 function UndoCanUndo: Boolean;
+// liczba zatwierdzonych krokow Cofnij (bez kroku wstepnego otwartego okna efektu)
+function UndoDepth: Integer;
 function UndoCanRedo: Boolean;
 // Nazwa operacji, ktora cofnie Cofnij / przywroci Ponow ('' gdy brak).
 function UndoTopName: string;
 function RedoTopName: string;
 procedure UndoClear;
+// Limit krokow z ustawien (0 = bez limitu) - do wyswietlenia n/limit.
+function UndoGetLimit: Integer;
+// Bezpiecznik pamieci (2026-11-28): ile pamieci program moze jeszcze dostac -
+// mniejsza z wolnej przestrzeni adresowej procesu (Win32: 2/4 GB) i wolnej
+// pamieci zatwierdzalnej (RAM + plik wymiany).
+function UndoFreeMemory: Int64;
+// Ile najstarszych krokow Cofnij usunal ostatni zapis z braku pamieci (0 = zaden).
+function UndoDroppedForMemory: Integer;
 
 implementation
 
@@ -44,8 +56,73 @@ var
   // Wierzch UndoStack to stan wstepny (UndoPush bez nazwy, przed oknem
   // efektu), jeszcze nie zatwierdzony przez UndoCommit.
   UndoPending: Boolean;
+  // kroki usuniete przez bezpiecznik przy ostatnim zapisie (UndoDroppedForMemory)
+  LastDropped: Integer;
 
 procedure UndoClearRedo; forward;
+
+function UndoGetLimit: Integer;
+begin
+  Result := UndoLimit;
+end;
+
+function UndoDroppedForMemory: Integer;
+begin
+  Result := LastDropped;
+end;
+
+function UndoFreeMemory: Int64;
+var
+  MS: TMemoryStatusEx;
+begin
+  FillChar(MS, SizeOf(MS), 0);
+  MS.dwLength := SizeOf(MS);
+  if not GlobalMemoryStatusEx(MS) then
+    Exit(High(Int64));
+  if MS.ullAvailVirtual < MS.ullAvailPageFile then
+    Result := Int64(MS.ullAvailVirtual)
+  else
+    Result := Int64(MS.ullAvailPageFile);
+end;
+
+// rozmiar pikseli bitmapy w bajtach (wiersze wyrownane do 4 bajtow)
+function BmpBytes(B: TBitmap): Int64;
+var
+  Bpp: Integer;
+begin
+  if (B = nil) or (B.Width = 0) or (B.Height = 0) then Exit(0);
+  case B.PixelFormat of
+    pf8bit: Bpp := 1;
+    pf24bit: Bpp := 3;
+  else
+    Bpp := 4;
+  end;
+  Result := Int64((B.Width * Bpp + 3) and not 3) * B.Height;
+end;
+
+// Przed zapisem kroku: gdy po nim zostaloby za malo pamieci na efekt (zapas
+// = 5 x krok + 128 MB), najpierw zwalnia Ponow (i tak znika po zatwierdzeniu),
+// potem usuwa najstarsze kroki Cofnij. Liczbe usunietych pokazuje pasek stanu.
+procedure UndoEnsureMemory(Need: Int64);
+var
+  Reserve: Int64;
+begin
+  LastDropped := 0;
+  Reserve := Need * 5 + Int64(128) * 1024 * 1024;
+  if UndoFreeMemory >= Reserve then Exit;
+  UndoClearRedo;
+  while (Length(UndoStack) > 0) and (UndoFreeMemory < Reserve) do
+  begin
+    UndoStack[0].Free;
+    UndoMaskStack[0].Free;
+    UndoProtStack[0].Free;
+    Delete(UndoStack, 0, 1);
+    Delete(UndoMaskStack, 0, 1);
+    Delete(UndoProtStack, 0, 1);
+    Delete(UndoNames, 0, 1);
+    Inc(LastDropped);
+  end;
+end;
 
 procedure UndoInit;
 begin
@@ -115,6 +192,7 @@ var
   Bmp: TBitmap;
 begin
   UndoDiscardPending;
+  UndoEnsureMemory(BmpBytes(ABmp));
   Bmp := TBitmap.Create;
   Bmp.Assign(ABmp);
   SetLength(UndoStack, Length(UndoStack) + 1);
@@ -132,6 +210,7 @@ var
   Bmp, Msk, Prot: TBitmap;
 begin
   UndoDiscardPending;
+  UndoEnsureMemory(BmpBytes(ABmp) + BmpBytes(AMask) + BmpBytes(AProt));
   Bmp := TBitmap.Create;
   Bmp.Assign(ABmp);
   Msk := nil;
@@ -157,7 +236,7 @@ begin
   UndoPushFinish(AName);
 end;
 
-function Undo(ABmp: TBitmap; AMask: TBitmap; AProt: TBitmap): Boolean;
+function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
 var
   Bmp, Msk, Prot: TBitmap;
 begin
@@ -194,26 +273,24 @@ begin
   // Restore
   ABmp.Assign(Bmp);
   Bmp.Free;
-  if AMask <> nil then
+  if Msk <> nil then
   begin
-    if Msk <> nil then
-      AMask.Assign(Msk);
+    if AMask = nil then
+      AMask := TBitmap.Create;
+    AMask.Assign(Msk);
     Msk.Free;
-  end
-  else if Msk <> nil then
-    Msk.Free;
-  if AProt <> nil then
+  end;
+  if Prot <> nil then
   begin
-    if Prot <> nil then
-      AProt.Assign(Prot);
+    if AProt = nil then
+      AProt := TBitmap.Create;
+    AProt.Assign(Prot);
     Prot.Free;
-  end
-  else if Prot <> nil then
-    Prot.Free;
+  end;
   Result := True;
 end;
 
-function Redo(ABmp: TBitmap; AMask: TBitmap; AProt: TBitmap): Boolean;
+function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
 var
   Bmp, Msk, Prot: TBitmap;
 begin
@@ -250,22 +327,20 @@ begin
   // Restore
   ABmp.Assign(Bmp);
   Bmp.Free;
-  if AMask <> nil then
+  if Msk <> nil then
   begin
-    if Msk <> nil then
-      AMask.Assign(Msk);
+    if AMask = nil then
+      AMask := TBitmap.Create;
+    AMask.Assign(Msk);
     Msk.Free;
-  end
-  else if Msk <> nil then
-    Msk.Free;
-  if AProt <> nil then
+  end;
+  if Prot <> nil then
   begin
-    if Prot <> nil then
-      AProt.Assign(Prot);
+    if AProt = nil then
+      AProt := TBitmap.Create;
+    AProt.Assign(Prot);
     Prot.Free;
-  end
-  else if Prot <> nil then
-    Prot.Free;
+  end;
   Result := True;
 end;
 
@@ -353,6 +428,11 @@ end;
 function UndoCanUndo: Boolean;
 begin
   Result := Length(UndoStack) - Ord(UndoPending) > 0;
+end;
+
+function UndoDepth: Integer;
+begin
+  Result := Length(UndoStack) - Ord(UndoPending);
 end;
 
 function UndoCanRedo: Boolean;

@@ -13,7 +13,7 @@ procedure DoComic1(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
 implementation
 
 uses
-  System.Math, uQuantize, uTransform, uComicTools;
+  System.Math, uQuantize, uTransform, uComicTools, uEffectScale;
 
 // PRL - lagodny (styl 2 w cComicStyles) - przepis zatwierdzony 2026-10-20
 // (tools\tmp\comic_proto\KOMIKS1.md, prototyp cartoon2.py):
@@ -110,7 +110,8 @@ begin
   Work := TBitmap.Create;
   Mask := TBitmap.Create;
   try
-    Scale := Sqrt(Int64(W) * H) / cRefSize;
+    // x EffectAreaScale: przy wycinku zaznaczenia skala jak na calym zdjeciu
+    Scale := Sqrt(Int64(W) * H) * EffectAreaScale / cRefSize;
     Work.Assign(Bitmap);
     Work.PixelFormat := pf24bit;
     if Scale > 1.0 then

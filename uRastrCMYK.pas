@@ -21,6 +21,9 @@ procedure DoRastrCmyk(Bitmap: TBitmap; Grid, ScalePct: Integer);
 
 implementation
 
+uses
+  uEffectScale;
+
 const
   // Minimalny promień kropki (px). Przeciwdziała znikaniu kropki do pojedynczego
   // piksela szumu przy bardzo niskim pokryciu kanału. Przy krzywej area-linear
@@ -54,6 +57,7 @@ end;
 
 procedure DoRastrCmyk(Bitmap: TBitmap; Grid, ScalePct: Integer);
 var
+  GOX, GOY: Integer;
   W, H, X, Y, Ch, Kc, Kr, Ku0, Ku1, Kv0, Kv1: Integer;
   GridD, Rmax, Margin, A, Ca, Sa, Umin, Umax, Vmin, Vmax, Uc, Vc, Xf, Yf: Double;
   Xc, Yc, X0, X1, Y0, Y1, Xx, Yy, Idx: Integer;
@@ -70,6 +74,9 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
   if (W = 0) or (H = 0) or (Grid < 1) then Exit;
   Bitmap.PixelFormat := pf24bit;
 
@@ -110,6 +117,11 @@ begin
     Umax := Max(0.0, Max(W * Ca, Max(-H * Sa, W * Ca - H * Sa)));
     Vmin := Min(0.0, Min(W * Sa, Min(H * Ca, W * Sa + H * Ca)));
     Vmax := Max(0.0, Max(W * Sa, Max(H * Ca, W * Sa + H * Ca)));
+    // obrys wycinka w ukladzie calego zdjecia (siatka od rogu zdjecia)
+    Umin := Umin + GOX * Ca - GOY * Sa;
+    Umax := Umax + GOX * Ca - GOY * Sa;
+    Vmin := Vmin + GOX * Sa + GOY * Ca;
+    Vmax := Vmax + GOX * Sa + GOY * Ca;
 
     // indeksy komórek; dolna granica przez negację, bo Trunc() obcina do zera
     Ku0 := -Trunc((Margin - Umin) / GridD);
@@ -126,6 +138,9 @@ begin
         // obrót środka komórki do przestrzeni obrazu (spec §5b, kąt -a)
         Xf := Uc * Ca + Vc * Sa;
         Yf := -Uc * Sa + Vc * Ca;
+        // srodek komorki z ukladu zdjecia do ukladu wycinka
+        Xf := Xf - GOX;
+        Yf := Yf - GOY;
         Xc := Trunc(Xf + 0.5);          // ⌊·⌉ zaokrąglenie wg spec
         Yc := Trunc(Yf + 0.5);
         if Xc < 0 then Xc := 0;

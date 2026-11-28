@@ -68,7 +68,7 @@ procedure DoRasterPunktowy(Bitmap: TBitmap; CellSize, AngleDeg, RadPct, GammaPct
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -108,22 +108,23 @@ end;
 // Wartosc piksela wyniku (0 = czarny, 255 = bialy) dla pikselu (x, y) siatki obroconej.
 // Ton z lokalnego srodka komorki w ukladzie zrodla; przy Soft > 0 krawedz miekka.
 function PunktPixel(const Pr: TPunktParams; const SrcLines: array of PRGBTripleArray;
-  W, H, x, y: Integer): Byte;
+  W, H, x, y: Integer; OX: Integer = 0; OY: Integer = 0): Byte;
+// OX/OY: rog obrazu w calym zdjeciu - siatka od rogu zdjecia (uEffectScale)
 var
   u, v, uc, vc, xc, yc, dd, r, dist, cov: Double;
   i, j, sx, sy, gray: Integer;
   px: TRGBTriple;
 begin
-  u := (x + 0.5) * Pr.C + (y + 0.5) * Pr.S;
-  v := -(x + 0.5) * Pr.S + (y + 0.5) * Pr.C;
+  u := (x + OX + 0.5) * Pr.C + (y + OY + 0.5) * Pr.S;
+  v := -(x + OX + 0.5) * Pr.S + (y + OY + 0.5) * Pr.C;
   i := Floor(u / Pr.Cell);
   j := Floor(v / Pr.Cell);
   uc := (i + 0.5) * Pr.Cell;
   vc := (j + 0.5) * Pr.Cell;
   xc := uc * Pr.C - vc * Pr.S;
   yc := uc * Pr.S + vc * Pr.C;
-  sx := EnsureRange(Floor(xc), 0, W - 1);
-  sy := EnsureRange(Floor(yc), 0, H - 1);
+  sx := EnsureRange(Floor(xc) - OX, 0, W - 1);
+  sy := EnsureRange(Floor(yc) - OY, 0, H - 1);
   px := SrcLines[sy][sx];
   gray := (Integer(px.R) * 299 + Integer(px.G) * 587 + Integer(px.B) * 114) div 1000;
   dd := Power(1.0 - gray / 255.0, Pr.Gam);
@@ -141,6 +142,7 @@ end;
 // Przetwarza cala bitmape. Zrodlo = kopia wejscia (ton), wynik zapisywany w Bitmap.
 procedure DoRasterPunktowy(Bitmap: TBitmap; CellSize, AngleDeg, RadPct, GammaPct, SoftTenths: Integer);
 var
+  GOX, GOY: Integer;
   W, H, X, Y: Integer;
   Pr: TPunktParams;
   src: TBitmap;
@@ -150,6 +152,9 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
   if (W = 0) or (H = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
   Pr := MakePunktParams(CellSize, AngleDeg, RadPct, GammaPct, SoftTenths);
@@ -170,7 +175,7 @@ begin
     for Y := 0 to H - 1 do
       for X := 0 to W - 1 do
       begin
-        C := PunktPixel(Pr, srcLines, W, H, X, Y);
+        C := PunktPixel(Pr, srcLines, W, H, X, Y, GOX, GOY);
         outLines[Y][X].R := C;
         outLines[Y][X].G := C;
         outLines[Y][X].B := C;
@@ -464,7 +469,7 @@ begin
       if (gx < 0) or (gx >= SW) or (gy < 0) or (gy >= SH) then
         C := 255
       else
-        C := PunktPixel(Pr, srcLines, SW, SH, gx, gy);
+        C := PunktPixel(Pr, srcLines, SW, SH, gx, gy, EffectOrgX(SW), EffectOrgY(SH));
       outLines[Y][X].R := C;
       outLines[Y][X].G := C;
       outLines[Y][X].B := C;
@@ -487,6 +492,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -500,6 +507,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

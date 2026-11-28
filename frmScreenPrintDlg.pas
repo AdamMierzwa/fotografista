@@ -55,6 +55,9 @@ procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer)
 
 implementation
 
+uses
+  uEffectScale;
+
 {$R *.dfm}
 
 type
@@ -135,8 +138,10 @@ begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
-  Cell := Max(2, Round(Sqrt(W * H) / 700.0));
-  ApplyScreenPrint(Bitmap, Ink, Paper, Threshold, Cell, 0, 0);
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0));
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  ApplyScreenPrint(Bitmap, Ink, Paper, Threshold, Cell, EffectOrgX(W), EffectOrgY(H));
 end;
 
 function ShowScreenPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -341,6 +346,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
@@ -438,14 +445,15 @@ begin
   CW := X1 - X0;
   CH := Y1 - Y0;
   if (CW <= 0) or (CH <= 0) then Exit;
-  Cell := Max(2, Round(Sqrt(FSourceBmp.Width * FSourceBmp.Height) / 700.0));
+  Cell := Max(2, Round(Sqrt(FSourceBmp.Width * FSourceBmp.Height) * EffectAreaScale / 700.0));
   SrcRegion := TBitmap.Create;
   try
     SrcRegion.PixelFormat := pf24bit;
     SrcRegion.SetSize(CW, CH);
     SrcRegion.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
       Rect(X0, Y0, X0 + CW, Y0 + CH));
-    ApplyScreenPrint(SrcRegion, FInk, FPaper, tbThresh.Position, Cell, X0, Y0);
+    ApplyScreenPrint(SrcRegion, FInk, FPaper, tbThresh.Position, Cell,
+      X0 + EffectOrgX(FSourceBmp.Width), Y0 + EffectOrgY(FSourceBmp.Height));
     FZoomBmp.Canvas.CopyRect(Rect(0, 0, CW, CH), SrcRegion.Canvas,
       Rect(0, 0, CW, CH));
   finally
@@ -481,6 +489,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;

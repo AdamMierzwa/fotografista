@@ -41,6 +41,7 @@ type
     FZoomBmp: TBitmap;
     FTiles: TDiceImgTileMap;
     FTileSize: Integer;
+    FPadX, FPadY: Integer;   // przesuniecie siatki mapy (uEffectScale)
     FCell: Integer;
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
@@ -61,7 +62,7 @@ function DiceImgCount(W, H, CellSize: Integer): Int64;
 implementation
 
 uses
-  uMacros, uI18n;
+  uMacros, uI18n, uEffectScale;
 
 {$R *.dfm}
 
@@ -159,6 +160,7 @@ end;
 
 procedure DoDiceImage(Bitmap: TBitmap; CellSize: Integer);
 var
+  GPX, GPY: Integer;
   W, H, cols, rows, lv, ti, tj, ti2, tj2, X, Y, gray: Integer;
   tiles: TDiceImgTileMap;
   small: TBitmap;
@@ -174,6 +176,13 @@ begin
   BuildDiceImgTiles(CellSize, tiles);
 
   // Sufit: czesciowa kostka przy krawedzi jest renderowana w calosci.
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  if EffectGridPad(W, H, CellSize, CellSize, GPX, GPY) then
+  begin
+    EffectAlignedRun(Bitmap, CellSize, CellSize,
+      procedure(B: TBitmap) begin DoDiceImage(B, CellSize); end);
+    Exit;
+  end;
   cols := (W + CellSize - 1) div CellSize;
   rows := (H + CellSize - 1) div CellSize;
 
@@ -444,6 +453,7 @@ end;
 // Mapa (oryginal w skali komorki) i kafle przebudowywane tylko przy zmianie rozmiaru kostki.
 procedure TDiceImgDlg.RebuildZoomCache;
 var
+  Pad: TBitmap;
   sW, sH: Integer;
 begin
   if FSourceBmp = nil then Exit;
@@ -455,10 +465,22 @@ begin
   if FMapBmp = nil then
     FMapBmp := TBitmap.Create;
   FMapBmp.PixelFormat := pf24bit;
-  FMapBmp.SetSize((sW + FTileSize - 1) div FTileSize, (sH + FTileSize - 1) div FTileSize);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  EffectGridPad(sW, sH, FTileSize, FTileSize, FPadX, FPadY);
+  FMapBmp.SetSize((sW + FPadX + FTileSize - 1) div FTileSize, (sH + FPadY + FTileSize - 1) div FTileSize);
   SetStretchBltMode(FMapBmp.Canvas.Handle, HALFTONE);
   SetBrushOrgEx(FMapBmp.Canvas.Handle, 0, 0, nil);
-  FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
+  if (FPadX > 0) or (FPadY > 0) then
+  begin
+    Pad := EffectPadBitmap(FSourceBmp, FPadX, FPadY);
+    try
+      FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), Pad);
+    finally
+      Pad.Free;
+    end;
+  end
+  else
+    FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
 end;
 
 // Fragment FZoomBmp (1:1) z offsetem FZoomX/FZoomY w obrazie wynikowym.
@@ -496,8 +518,8 @@ begin
         C := 255
       else
       begin
-        ti2 := gx div SIZE;
-        tj2 := gy div SIZE;
+        ti2 := (gx + FPadX) div SIZE;
+        tj2 := (gy + FPadY) div SIZE;
         if (ti2 >= cols) or (tj2 >= rows) then
           C := 255
         else
@@ -507,8 +529,8 @@ begin
           lv := Trunc((255 - gray) * nTiles / 256);
           if lv < 0 then lv := 0;
           if lv > nTiles - 1 then lv := nTiles - 1;
-          tx := gx - ti2 * SIZE;
-          ty := gy - tj2 * SIZE;
+          tx := gx + FPadX - ti2 * SIZE;
+          ty := gy + FPadY - tj2 * SIZE;
           C := FTiles[lv][ty * SIZE + tx];
         end;
       end;
@@ -534,6 +556,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -547,6 +571,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

@@ -32,6 +32,9 @@ function GetRisoPalette(Idx: Integer): TRisoPalette;
 
 implementation
 
+uses
+  uEffectScale;
+
 type
   PRGBTriple = ^TRGBTriple;
   TRGBTriple = packed record
@@ -165,6 +168,7 @@ end;
 // separacja wg luminancji na pasma, offset per warstwa, raster radialny (d2/Dmax2, Cell >= 2).
 procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
 var
+  GOX, GOY: Integer;
   W, H, N, B, X, Y, Sx, Sy, BandIdx: Integer;
   Cell, T: Integer;
   BandSpan, BandStart, Lum, BandPos: Double;
@@ -174,13 +178,17 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
 
   BandSpan := 256.0 / N;
 
-  Cell := Max(2, Round(Sqrt(W * H) / 700.0) * CellMult);
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
   T := 4 * Cell;
   Tile := InitScreenTile(T);
 
@@ -219,7 +227,7 @@ begin
               BandPos := (Lum - BandStart) / BandSpan;
               if BandPos < 0 then BandPos := 0;
               if BandPos > 1 then BandPos := 1;
-              if BandPos < 1.0 - ScreenThresh(Tile, X, Y) then
+              if BandPos < 1.0 - ScreenThresh(Tile, X + GOX, Y + GOY) then
               begin
                 DstLines[Y][X].R := Pal[B].R;
                 DstLines[Y][X].G := Pal[B].G;
@@ -246,6 +254,7 @@ procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer =
 const
   cRisoV2LowChroma = 20.0 / 255.0;
 var
+  GOX, GOY: Integer;
   W, H, N, B, X, Y, Sx, Sy, DarkInk: Integer;
   Cell, T: Integer;
   HueDist, HueWeight, Falloff, Coverage, HsvH, HsvS, HsvV: Double;
@@ -256,6 +265,9 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
@@ -270,7 +282,8 @@ begin
       DarkInk := B;
   end;
 
-  Cell := Max(2, Round(Sqrt(W * H) / 700.0) * CellMult);
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
   T := 4 * Cell;
   Tile := InitScreenTile(T);
 
@@ -325,7 +338,7 @@ begin
               // więc dysk nigdy nie wychodzi poza swój kafelek), każda farba dostaje
               // 1/N komórek. NIE (X+Y) mod N (poziom piksela): rozbiłoby kropkę na
               // 1-px przekątne pasy wszystkich farb = tekstura "solankowa" (1px < T).
-              if ((X div T) + (Y div T)) mod N = B then
+              if (((X + GOX) div T) + ((Y + GOY) div T)) mod N = B then
                 HueWeight := 1.0
               else
                 HueWeight := 0.0;
@@ -333,7 +346,7 @@ begin
             if HueWeight > 0 then
             begin
               Coverage := HueWeight * (1.0 - HsvV);
-              if Coverage > ScreenThresh(Tile, X, Y) then
+              if Coverage > ScreenThresh(Tile, X + GOX, Y + GOY) then
               begin
                 DstLines[Y][X].R := Pal[B].R;
                 DstLines[Y][X].G := Pal[B].G;

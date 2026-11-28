@@ -1,5 +1,227 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [28-11.2026] — wersja 1.6.0
+
+### Changed
+
+**Otwarcie obrazka usuwa zaznaczenie** (`fMain.pas`) — zaznaczenie zrobione
+na poprzednim obrazku zostawało po otwarciu innego. Teraz jest usuwane, tak jak
+przy zamknięciu obrazka.
+
+**Bez migotania obrazu po efekcie** (`fMain.pas`) — po zastosowaniu efektu
+obraz znikał (puste tło) na czas przeliczania podglądu i pojawiał się już
+zmieniony; przy rastrach (np. Risografia v2) wyraźnie, bo podgląd jest
+dodatkowo wygładzany. Przyczyna: `PaintBox.Invalidate` bez `csOpaque` kazał
+Windows wymazać tło pod obrazem. Teraz PaintBox jest nieprzezroczysty — stary
+obraz zostaje, aż nowy jest gotowy (jak w Photoshopie).
+
+**Bez migotania podglądu przy ruchu suwakiem** (`uPreviewFit.pas`) — w oknach
+efektów i korekcji (np. Balans HSB) podgląd trzepotał przy szybkim ruchu
+suwaka: przeliczał się przy każdym kroku, a na ekran trafiał nierówno. Teraz
+wspólny timer (`TPreviewThrottle`) przelicza podgląd najwyżej co 30 ms
+(ok. 30 klatek/s) i od razu go rysuje; po puszczeniu suwaka zawsze widać
+ostatnią pozycję. Podpinany automatycznie do suwaków we wszystkich 38 oknach,
+które ustawiają podgląd przez `FitPreviewToDialog` — okna bez zmian. Podgląd
+jest też nieprzezroczysty (`csOpaque`), bez wymazywania tła pod nim.
+W Posteryzacji (`frmQuantizeDlg.pas`) podgląd migał dodatkowo przez szeroką,
+przezroczystą liczbę pod suwakiem — jej zmiana wymazywała tło; teraz jest
+nieprzezroczysta, w kolorze tła motywu.
+Obie poprawki działają teraz we **wszystkich oknach** (`uTitleBar.pas`): przy
+otwarciu każde okno dostaje wspólny timer na swoje suwaki, a odczyty liczbowe
+przy suwakach i same podglądy są nieprzezroczyste (Węgiel migał jak
+stroboskop) — także w oknach z własnym układem podglądu
+(np. Ziarno filmowe, gdzie migotanie było najlepiej widać przy zaznaczeniu).
+
+**Maski tworzone przy pierwszym użyciu** (`fMain.pas`, `uUndo.pas`) — maska
+przezroczystości i maska ochronna powstawały w pełnym rozmiarze przy każdym
+wczytaniu, wklejeniu, Kafelkach, tle Amigi itd. (zdjęcie 36 Mpx: 2 × 36 MB),
+choć większość zdjęć nigdy nie używa Gumki ani Ochrony. Teraz brak maski
+oznacza „całe zdjęcie kryjące” / „nic nie chronione” (`ResetAlphaMask`,
+`ResetProtMask`), a maska powstaje dopiero przy Gumce, Ochronie, Ochroń
+zaznaczenie i Usuń tło. Cofnij/Ponów (`var AMask, AProt`) przywracają maskę
+z historii także wtedy, gdy w tej chwili jej nie ma (wcześniej np. starta
+gumką przezroczystość ginęłaby po Cofnij Kafelków).
+
+**Efekty przy zaznaczeniu — siatka od rogu zdjęcia** (`uEffectScale.pas`,
+`fMain.pas`, `uRiso.pas`, `frmScreenPrintDlg.pas`, `uTshirt.pas`,
+`uRastrCMYK.pas`, `frmRasterPunktowyDlg.pas`, `frmRasterKrzyzowyDlg.pas`,
+`frmHalftoneDlg.pas`, `frmCrosshatchDlg.pas`, `frmStippleDlg.pas`,
+`frmEngravingDlg.pas`, `frmDiceDlg.pas`, `frmDiceImgDlg.pas`,
+`frmPixelateDlg.pas`, `uComicGazeta.pas`, `uComicCzarnoBialy.pas`,
+`uAmiga.pas`, `frmReliefDlg.pas`, `frmLineRasterDlg.pas`) — przy zaznaczeniu
+siatka rastrów, kafelków i komórek zaczynała się w rogu wycinka, więc wzór
+był przesunięty względem tego samego efektu na całym zdjęciu. Teraz, jak w
+Photoshopie, liczy się od rogu zdjęcia (`gEffectOrgFX/FY`, `EffectOrgX/Y`):
+Risografia v1/v2, Sitodruk, Tworzenie nadruku, Raster CMYK (też w Komiksie
+PRL — raster), Raster punktowy, Raster krzyżowy, Raster, Krzyżowanie,
+Kropkowanie, Grawerowanie, Kostkowanie, Obraz z kostek, Pikselizacja, kropki
+Komiksu, wzór 2×2 C64, ziarno Płaskorzeźby, Raster liniowy — także w
+podglądzie 100%. Kafelki: obraz poszerzony o brakującą część komórki
+(`EffectAlignedRun`, `EffectPadBitmap`). Risografia v3 celowo bez zmian.
+Bez zaznaczenia i w makrach bez zmian.
+
+**Cofnij — bezpiecznik pamięci i informacja na pasku stanu** (`uUndo.pas`,
+`fMain.pas`, `Fotografista.dpr`) — każdy krok Cofnij to pełna kopia zdjęcia
+(36 Mpx ≈ 108 MB, z maskami więcej), więc limit kroków nie chronił przed
+brakiem pamięci: wersja 32-bitowa kończyła pamięć po ok. 10 krokach. Teraz
+przed zapisem kroku program sprawdza wolną pamięć (`UndoFreeMemory`: mniejsza
+z wolnej przestrzeni adresowej i pamięci zatwierdzalnej); gdy brakuje zapasu
+na efekt, zwalnia Ponów i usuwa najstarsze kroki Cofnij. Pasek stanu pokazuje
+liczbę kroków i limit (np. „Cofnij: Węgiel (7/20)”), wolną pamięć oraz
+komunikat, gdy bezpiecznik usunął kroki. Wersja 32-bitowa z flagą
+`IMAGE_FILE_LARGE_ADDRESS_AWARE` — do 4 GB na 64-bitowym Windows.
+
+**Obracanie o 90° i 180° — szybsze** (`fMain.pas`) — przy każdym zdjęciu program
+trzyma dwie maski w pełnym rozmiarze (przezroczystości i ochronną), tworzone
+przy otwarciu. Obrót o 90° obracał je wywołując `ScanLine` dla każdego piksela
+(5000×7000 ≈ 70 mln wywołań) — teraz wiersze liczone raz, jak przy samym
+obrazie. Po obrocie obszar startych pikseli był ustawiany na całe zdjęcie,
+więc każde odrysowanie przeglądało całą maskę (ociężałość z gumką i ochroną
+aż do Cofnij/Ponów) — teraz ten obszar obraca się razem z maską.
+
+**Efekty i ochrona przy zaznaczeniu różdżką, lasso albo maską — szybsze**
+(`uSelection.pas`, `fMain.pas`) — przywracanie pikseli spoza zaznaczenia po
+efekcie oraz Chroń zaznaczenie / Odwołaj ochronę sprawdzały przynależność
+każdego piksela osobno, z `ScanLine` na każde wywołanie. Nowe
+`TSelection.RowMask` liczy cały wiersz naraz; prostokąt i elipsa bez zmian.
+
+**Lustra, kadrowanie, zmiana rozmiaru i dopasowanie z przycięciem po gumce**
+(`fMain.pas`) — obszar startych pikseli nie jest już ustawiany na całe
+zdjęcie: przy lustrach odbija się jak piksele, przy pozostałych jest
+przeliczany z nowej maski (ta sama ociężałość co przy obrocie).
+
+**Cofnij/Ponów zmieniające wymiary obrazu czyszczą zaznaczenie** (`fMain.pas`) —
+zaznaczenie nie jest krokiem historii; po cofnięciu obrotu (kadrowania,
+zmiany rozmiaru) zaznaczenie zrobione na obróconym obrazie zostawało
+i nie pasowało do zdjęcia (wyraźne przy różdżce). Teraz znika, jak przy
+samym obrocie. Cofnięcie efektu bez zmiany wymiarów zostawia zaznaczenie.
+Decyzja właściciela: bez wpisu zaznaczenia do historii (wpływ na makra).
+Dodatkowo (`uUndo.pas`: `UndoDepth`) zaznaczenie zapamiętuje, przy którym
+kroku historii powstało: Cofnij kroku sprzed zaznaczenia najpierw usuwa samo
+zaznaczenie (obrót → różdżka → Węgiel: Cofnij = Węgiel, Cofnij = zaznaczenie,
+Cofnij = obrót). Ponów nie przywraca usuniętego zaznaczenia.
+
+**Węgiel przy zaznaczeniu — liczony na wycinku** (`fMain.pas`, `frmCharcoalDlg.pas`) —
+dotąd każdy efekt liczył się na całym zdjęciu (także podgląd), a zaznaczenie
+działało dopiero przy przywracaniu pikseli (7020×5100, mała legitymacja: ponad
+9 s). Teraz Węgiel dostaje prostokąt zaznaczenia z marginesem (najgrubsza
+kreska + rozmycie + zapas), podgląd pokazuje ten fragment; grubość kreski
+liczona z szerokości całego zdjęcia (`RefWidth`), kontrast — w obrębie
+wycinka. Bez zaznaczenia i w makrach bez zmian. Próba — pozostałe efekty
+po przeglądzie, które nie zależą od całego zdjęcia.
+
+**Podgląd efektów przy zaznaczeniu — efekt tylko w zaznaczeniu**
+(`fMain.pas`, `uEffectScale.pas`, 60 okien efektów `frm*Dlg.pas`) — podgląd w
+oknie efektu pokazywał efekt na całym wycinku, także na marginesie wokół
+zaznaczenia. Teraz, jak w Photoshopie, poza zaznaczeniem (i na pikselach
+chronionych) podgląd i podgląd 100% pokazują oryginał. `RunOnSelectionCrop`
+buduje maskę wycinka (kształt zaznaczenia i ochrona, jak
+`RestoreOutsideSelection`); okna przed narysowaniem podglądu wołają
+`EffectMaskPreview` / `EffectMaskZoom`. Węgiel przechodzi na
+`RunOnSelectionCrop` (margines jak dotąd). Bez zaznaczenia i w makrach bez
+zmian.
+
+**Efekty przy zaznaczeniu — margines według zasięgu efektu** (`fMain.pas`,
+`uEffectScale.pas`, `uConvolution.pas`) — wycinek miał stały margines 64 px,
+a efekty o większym zasięgu przy brzegu zaznaczenia nie widziały dalszych
+sąsiadów (słabsze rozmycie, poświata). Teraz, jak w Photoshopie, margines
+równa się zasięgowi efektu przy największej wartości suwaka w pełnej
+rozdzielczości: Rozmycie, Wyostrzenie (3% szerokości), Obraz olejny (1%),
+Pikselizacja (5%), Orton i Mieszanie efektów (1/20 krótszego boku), Błąd
+CMYK (2% dłuższego boku), Komiks (skala robocza), Glitch (17% szerokości),
+Linoryt (12% dłuższego boku), Raster liniowy (200 px); pozostałe co najmniej
+64 px. Sztuczne bokeh i Makieta: rozmycie bierze piksele spoza zaznaczenia
+(margines 5% szerokości), a środek i pas nadal liczone względem zaznaczenia
+(`gEffectGeom*` w `RenderGraduatedBlur`). Bez zaznaczenia i w makrach bez
+zmian.
+
+**Efekty przy zaznaczeniu — etap 2, grupa 4: efekty zależne od położenia
+względem zaznaczenia** (`fMain.pas`, `uConvolution.pas`) — Winietowanie,
+Sztuczne bokeh, Makieta, Dystorsja, Dystorsja łukowa, Wir, Fale wodne, Rybie
+oko, Zniekształcenie biegunowe, Gradient Amiga i Gradient Amiga (Agony) przy
+zaznaczeniu liczą się na prostokącie zaznaczenia bez marginesu
+(`RunOnSelectionCrop(..., True)`): środek, pas i promień wyznacza
+zaznaczenie, a nie całe zdjęcie (wcześniej np. winieta przyciemniała brzegi
+zdjęcia, a do zaznaczenia trafiał tylko jej fragment). Sztuczne bokeh i
+Makieta: siła rozmycia nadal jak na całym zdjęciu (`RenderGraduatedBlur` ×
+`gEffectRefScale`). Znak wodny i Stereogram bez zmian — liczone na całym
+zdjęciu. Bez zaznaczenia i w makrach bez zmian.
+
+**Efekty przy zaznaczeniu — etap 2, grupa 3: Komiks, Glitch, Próg, Linoryt,
+Raster liniowy, Orton, Mieszanie efektów na wycinku** (`fMain.pas`,
+`uComicCzarnoBialy.pas`, `uComicGazeta.pas`, `uComicKomiks1.pas`,
+`uComicKomiks2.pas`, `frmGlitchDlg.pas`, `uLinocut.pas`, `frmBlendDlg.pas`) —
+przy zaznaczeniu liczone tylko na prostokącie zaznaczenia z marginesem.
+Komiks: skala robocza, kropka Ben-Day i siatka rastra z powierzchni całego
+zdjęcia. Glitch: przesunięcia, linie kineskopu i bloki jak na całym zdjęciu,
+liczba bloków i pasm według powierzchni wycinka. Linoryt: zmniejszenie i
+kafelki wyrównania kontrastu jak na całym zdjęciu. Orton (też w Mieszaniu
+efektów): promień rozmycia z krótszego boku całego zdjęcia. Próg i Raster
+liniowy mają stałe wielkości w pikselach — tylko wycinek. Bez zaznaczenia i
+w makrach bez zmian.
+
+**Efekty przy zaznaczeniu — etap 2, grupa 2: rastry na wycinku** (`uEffectScale.pas`,
+`fMain.pas`, `frmScreenPrintDlg.pas`, `uRiso.pas`, `uTshirt.pas`,
+`frmRastrCmykDlg.pas`, `uPoissonStipple.pas`, `frmCmykDlg.pas`) — Sitodruk,
+Risografia v1/v2, Tworzenie nadruku, Raster CMYK, Raster kropkowany i Błąd
+CMYK liczą wielkość kropki (przesunięcie) z powierzchni albo krótszego boku
+obrazu; wycinek ma inne proporcje niż zdjęcie. Nowe w `uEffectScale`: skala
+wysokości, `EffectAreaScale` (dla `Sqrt(W * H)`) i `EffectMinSide` (dla
+`Min(W, H)`) — kropka na wycinku jak na całym zdjęciu. Paleta Tworzenia
+nadruku liczona z zaznaczenia. Bez zaznaczenia i w makrach bez zmian.
+
+**Efekty przy zaznaczeniu — etap 2, grupa 1: Rozmycie, Wyostrzenie,
+Pikselizacja, Obraz olejny na wycinku** (`uEffectScale.pas` — nowy, `fMain.pas`,
+`frmBlurDlg.pas`, `frmSharpenDlg.pas`, `frmPixelateDlg.pas`, `frmOleoDlg.pas`) —
+promień tych efektów liczony jest z szerokości obrazu (`ScaledRadius`); na
+wycinku byłby mniejszy. Wspólna skala `gEffectRefScale` (szerokość zdjęcia /
+szerokość wycinka, ustawiana przez `RunOnSelectionCrop` na czas okna, poza tym
+1) mnożona w `ScaledRadius` — promień jak na całym zdjęciu, w podglądzie,
+podglądzie 100% i wyniku. Bez zaznaczenia i w makrach bez zmian.
+
+**Cofnij kadrowania przywraca zaznaczenie kadru** (`fMain.pas`) — po Cofnij
+zaznaczenie znikało i nie dało się poprawić kadru. Teraz kadrowanie zapamiętuje
+zaznaczenie; Cofnij tego kadrowania przywraca je z uchwytami (prostokąt
+i elipsa jak były, po różdżce/lasso — prostokąt kadru). Kolejne Cofnij usuwa
+samo zaznaczenie. Ponów kadrowania — zaznaczenie znika jak przy zmianie wymiarów.
+
+**Efekty przy zaznaczeniu — etap 1: 38 efektów liczonych na wycinku**
+(`fMain.pas`) — wspólna procedura `RunOnSelectionCrop`: przy aktywnym
+zaznaczeniu okno efektu dostaje prostokąt zaznaczenia ze stałym marginesem
+64 px, podgląd pokazuje ten fragment, wynik wraca na miejsce, reszta jak
+dotąd. Efekty, których ustawienia nie zależą od wymiarów obrazu: Kontrast,
+Jasność, Gamma, Poziomy, Balans bieli, HSB, Wzmocnienie zdjęcia (oba),
+Emergo, Kolorowanie, Dwu/Trój/Czterokolor, Sepia, Czarno-biały, Solaryzacja,
+Ziarno filmowe, Kontur, Wytłaczanie, Płaskorzeźba, Detekcja krawędzi, Blask,
+Posteryzacja, Błędne wywołanie, Szablon, Grawerowanie, Raster punktowy,
+Raster krzyżowy, Krzyżowanie, Raster, Kropkowanie, Kostkowanie, Obraz
+z kostek, Risografia v3, C64, ZX Spectrum, Game Boy, NES. Statystyki
+(poziomy, kolory Dwukoloru itp.) liczone z zaznaczenia. Efekty bez okna
+(palety, HAM, Szarość, Negatyw…) bez zmian — jeden szybki przebieg.
+Etap 2 (później): efekty z promieniem/kropką/położeniem względem całego
+zdjęcia, w tym Błąd CMYK (przesunięcie względem pełnych wymiarów).
+
+**Zamknięcie panelu Zaznaczenie przywraca prostokąt** (`frmSelDlg.pas`) —
+różdżka i lasso działały dalej po zamknięciu panelu (kliknięcie tworzyło
+zaznaczenie). Teraz kształt wraca do prostokąta: samo kliknięcie nic nie
+zaznacza. Aktywne zaznaczenie eliptyczne zostaje (decyzja właściciela).
+
+**Panele Zaznaczenie i Retusz** (`frmSelDlg.pas`, `frmToolsDlg.pas`) — przy obu
+otwartych panelach przejście do Zaznaczenia zostawiało gumkę lub pędzel
+z Retuszu i nie dało się zaznaczać. Teraz panel, który staje się aktywny,
+ustawia swoje narzędzie.
+
+**Kontrola parametrów** (`uParamCheck.pas`) — `System.Types` w `uses`
+(podpowiedź kompilatora H2443 przy `Point`).
+
+**Wersja 1.6.0** (`Fotografista.dproj`, `AboutBoxUnit.pas`, `tools/build_msix.cmd`,
+`tools/setup_win32.iss`, `tools/setup_win64.iss`,
+`instrukcja/skrocona-instrukcja.html`, `instrukcja/skrocona-instrukcja.pdf`,
+`packaging/x64/AppxManifest.xml` poza gitem) — numer ustawiony we wszystkich
+miejscach (decyzja właściciela: zakres zmian od 1.5.0 to nowe funkcje, nie same
+poprawki; 1.5.1 wydana tylko w repozytorium release, symulator RZ370 = 1.7.0).
+`check_version.ps1`: zgodne.
+
 ## [08-11.2026] — wersja 1.5.1
 
 ### Added

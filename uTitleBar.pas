@@ -52,7 +52,56 @@ procedure PaintTitleBarCaption(Canvas: TCanvas; const ARect: TRect; AForm: TCust
 implementation
 
 uses
-  System.SysUtils, System.Math, Winapi.Windows, Vcl.Themes, Vcl.ComCtrls, uI18n;
+  System.SysUtils, System.Math, Winapi.Windows, Vcl.Themes, Vcl.ComCtrls, uI18n,
+  uPreviewFit;
+
+// Odczyty liczbowe przy suwakach (TLabel z AutoSize = False, tlo okna) jako
+// nieprzezroczyste: przezroczysty TLabel przy kazdej zmianie Caption kaze
+// wymazac tlo pod soba (Vcl.Controls.pas:7199-7200), przez co podglad migal
+// (Posteryzacja, Ziarno filmowe). Etykiety opisowe maja AutoSize = True - bez
+// zmian. Kolor tla z motywu.
+procedure MakeReadoutsOpaque(Host: TWinControl);
+var
+  I: Integer;
+  C: TControl;
+  L: TLabel;
+begin
+  for I := 0 to Host.ControlCount - 1 do
+  begin
+    C := Host.Controls[I];
+    if C is TLabel then
+    begin
+      L := TLabel(C);
+      if (not L.AutoSize) and L.Transparent and (L.Color = clBtnFace) then
+      begin
+        L.Transparent := False;
+        L.Color := StyleServices.GetSystemColor(clBtnFace);
+      end;
+    end
+    else if C is TWinControl then
+      MakeReadoutsOpaque(TWinControl(C));
+  end;
+end;
+
+// Podglady (pboxPreview, pboxZoom) nieprzezroczyste: Invalidate bez wymazania
+// tla pod obrazem - inaczej podglad bez FitPreviewToDialog migal jak stroboskop
+// (Wegiel). Audyt 2026-11-28 (tools/tmp/paintbox_audit.txt): kazda procedura
+// malujaca tych kontrolek zamalowuje caly obszar (FillRect albo Draw bitmapy
+// o rozmiarze podgladu), wiec nic nie zostaje po poprzedniej klatce.
+procedure MakePreviewsOpaque(Host: TWinControl);
+var
+  I: Integer;
+  C: TControl;
+begin
+  for I := 0 to Host.ControlCount - 1 do
+  begin
+    C := Host.Controls[I];
+    if (C is TPaintBox) and (SameText(C.Name, 'pboxPreview') or SameText(C.Name, 'pboxZoom')) then
+      C.ControlStyle := C.ControlStyle + [csOpaque]
+    else if C is TWinControl then
+      MakePreviewsOpaque(TWinControl(C));
+  end;
+end;
 
 const
   cTextOffset = 6;
@@ -339,6 +388,13 @@ begin
   end;
   inherited DoShow;
   RefitButtons;
+  // podglady bez migotania we wszystkich oknach (AGENTS.md: Podglad - migotanie)
+  if Self <> Application.MainForm then
+  begin
+    HookPreviewThrottle(Self, nil);
+    MakeReadoutsOpaque(Self);
+    MakePreviewsOpaque(Self);
+  end;
   // tylko przycisk, ktory moze przyjac fokus - wylaczony OK (np. Znak wodny bez
   // tekstu i logo) dawal EInvalidOperation 'Cannot focus a disabled or invisible
   // window' (Vcl.Forms.pas SetActiveControl; kontrola ukladu 2026-11-08)

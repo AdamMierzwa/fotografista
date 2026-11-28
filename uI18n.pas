@@ -57,7 +57,7 @@ uses
 
 const
   // BEGIN GENERATED TEXTABLE - nie edytować ręcznie, generuje tools\gen_i18n.ps1
-  TextTable: array[0..1130] of TTextRec = (
+  TextTable: array[0..1132] of TTextRec = (
     (EN: 'File'; PL: 'Plik'; CS: 'Soubor';
      FR: 'Fichier'; DE: 'Datei'; IT: 'File';
      ES: 'Archivo'; PT: 'Ficheiro'; AF: 'Lêer'),
@@ -3450,7 +3450,13 @@ const
      ES: 'Selecciona primero la pupila.'; PT: 'Selecione primeiro a pupila.'; AF: 'Kies eers die pupil.'),
     (EN: 'Brightening (0-100):'; PL: 'Rozjaśnienie (0–100):'; CS: 'Zesvětlení (0-100):';
      FR: 'Éclaircissement (0-100) :'; DE: 'Aufhellung (0-100):'; IT: 'Schiarimento (0-100):';
-     ES: 'Aclarado (0-100):'; PT: 'Clareamento (0-100):'; AF: 'Verheldering (0-100):')
+     ES: 'Aclarado (0-100):'; PT: 'Clareamento (0-100):'; AF: 'Verheldering (0-100):'),
+    (EN: 'Memory: %s free'; PL: 'Pamięć: %s wolne'; CS: 'Paměť: %s volné';
+     FR: 'Mémoire : %s libre'; DE: 'Speicher: %s frei'; IT: 'Memoria: %s libera';
+     ES: 'Memoria: %s libre'; PT: 'Memória: %s livre'; AF: 'Geheue: %s vry'),
+    (EN: 'Not enough memory - oldest undo steps removed: %d'; PL: 'Za mało pamięci – usunięte najstarsze kroki cofania: %d'; CS: 'Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d';
+     FR: 'Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d'; DE: 'Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d'; IT: 'Memoria insufficiente – rimossi i passi Annulla più vecchi: %d';
+     ES: 'Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d'; PT: 'Memória insuficiente – removidos os passos Anular mais antigos: %d'; AF: 'Te min geheue – oudste Ontdoen-stappe verwyder: %d')
   );
   // END GENERATED TEXTABLE
 type

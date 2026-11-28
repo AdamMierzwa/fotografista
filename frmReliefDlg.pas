@@ -53,7 +53,7 @@ function ReliefMaterialName(Index: Integer): string;
 implementation
 
 uses
-  uMacros, uI18n;
+  uMacros, uI18n, uEffectScale;
 
 {$R *.dfm}
 
@@ -202,7 +202,8 @@ end;
 
 procedure DoRelief(Bitmap: TBitmap; DepthPct: Integer; Material: Integer);
 begin
-  ReliefCore(Bitmap, DepthPct, Material, 0, 0);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  ReliefCore(Bitmap, DepthPct, Material, EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
 end;
 
 function ShowReliefDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -402,7 +403,8 @@ begin
     Crop.PixelFormat := pf24bit;
     Crop.SetSize(R.Right - R.Left, R.Bottom - R.Top);
     Crop.Canvas.CopyRect(Rect(0, 0, Crop.Width, Crop.Height), FSourceBmp.Canvas, R);
-    ReliefCore(Crop, tbDepth.Position, cbMaterial.ItemIndex, R.Left, R.Top);
+    ReliefCore(Crop, tbDepth.Position, cbMaterial.ItemIndex,
+      R.Left + EffectOrgX(FSourceBmp.Width), R.Top + EffectOrgY(FSourceBmp.Height));
     FZoomBmp.Canvas.CopyRect(Rect(0, 0, FZoomW, FZoomH), Crop.Canvas,
       Rect(FZoomX - R.Left, FZoomY - R.Top, FZoomX - R.Left + FZoomW,
         FZoomY - R.Top + FZoomH));
@@ -424,6 +426,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
@@ -463,6 +467,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then

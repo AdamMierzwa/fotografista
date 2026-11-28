@@ -49,7 +49,7 @@ procedure DoBokeh(Bitmap: TBitmap; Strength, CxPct, CyPct, RadPct, FalloffPct: I
 implementation
 
 uses
-  uConvolution, uMacros;
+  uConvolution, uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -196,6 +196,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
     begin
       SrcW := FWorkingPreview.Width;

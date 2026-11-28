@@ -13,7 +13,7 @@ procedure DoComic2(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
 implementation
 
 uses
-  System.Math, uQuantize, uTransform, uRastrCMYK, uComicTools;
+  System.Math, uQuantize, uTransform, uRastrCMYK, uComicTools, uEffectScale;
 
 // PRL - raster (styl 3 w cComicStyles) - WLASNA KOPIA potoku Komiksu 1 (zmiana
 // Komiksu 1 tego stylu nie rusza). Przepis bazy zatwierdzony 2026-10-20
@@ -134,7 +134,8 @@ begin
   Work := TBitmap.Create;
   Mask := TBitmap.Create;
   try
-    Scale := Sqrt(Int64(W) * H) / cRefSize;
+    // x EffectAreaScale: przy wycinku zaznaczenia skala jak na calym zdjeciu
+    Scale := Sqrt(Int64(W) * H) * EffectAreaScale / cRefSize;
     Work.Assign(Bitmap);
     Work.PixelFormat := pf24bit;
     if Scale > 1.0 then
@@ -540,7 +541,7 @@ begin
     // podgladzie ~400 px dawal siatke 1 px = inne kolory). Min. 2 px.
     if Raster then
     begin
-      Grid := Min(32, Max(2, Round(Sqrt(Int64(W) * H) / 175.0)));
+      Grid := Min(32, Max(2, Round(Sqrt(Int64(W) * H) * EffectAreaScale / 175.0)));
       DoRastrCmyk(Bitmap, Grid, 100);
       if Bitmap.PixelFormat <> pf24bit then
         Bitmap.PixelFormat := pf24bit;

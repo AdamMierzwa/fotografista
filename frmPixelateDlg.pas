@@ -50,7 +50,7 @@ procedure DoPixelate(Bitmap: TBitmap; Pct: Integer);
 implementation
 
 uses
-  uMacros;
+  uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -69,7 +69,8 @@ const
 
 function ScaledRadius(SliderValue, ImageWidth: Integer): Integer;
 begin
-  Result := Max(1, Round(SliderValue * ImageWidth / REFERENCE_WIDTH));
+  // skala wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  Result := Max(1, Round(SliderValue * ImageWidth * gEffectRefScale / REFERENCE_WIDTH));
 end;
 
 // Rdzen pikselizacji: blokowa srednia o zadanym rozmiarze komorki (w px),
@@ -78,6 +79,7 @@ end;
 // Cell ma identyczna faze siatki jak pelny obraz.
 procedure ApplyPixelate(Bitmap: TBitmap; Cell: Integer);
 var
+  GPX, GPY, XS, YS: Integer;
   W, H, X, Y, BX, BY, MaxX, MaxY, Count: Integer;
   SumR, SumG, SumB: Int64;
   Tmp: TBitmap;
@@ -87,6 +89,9 @@ begin
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
   if Cell < 1 then Cell := 1;
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GPX := EffectOrgX(W) mod Cell;
+  GPY := EffectOrgY(H) mod Cell;
 
   // ScanLine czytany jako 3 bajty/piksel (PRGBTripleArray) — wymus pf24bit.
   if Bitmap.PixelFormat <> pf24bit then
@@ -105,17 +110,19 @@ begin
       DstLines[Y] := Tmp.ScanLine[Y];
     end;
 
-    Y := 0;
+    Y := -GPY;
     while Y < H do
     begin
       MaxY := Min(Y + Cell, H) - 1;
-      X := 0;
+      YS := Max(0, Y);
+      X := -GPX;
       while X < W do
       begin
         MaxX := Min(X + Cell, W) - 1;
+        XS := Max(0, X);
         SumR := 0; SumG := 0; SumB := 0; Count := 0;
-        for BY := Y to MaxY do
-          for BX := X to MaxX do
+        for BY := YS to MaxY do
+          for BX := XS to MaxX do
           begin
             Inc(SumR, SrcLines[BY][BX].R);
             Inc(SumG, SrcLines[BY][BX].G);
@@ -125,8 +132,8 @@ begin
         SumR := SumR div Count;
         SumG := SumG div Count;
         SumB := SumB div Count;
-        for BY := Y to MaxY do
-          for BX := X to MaxX do
+        for BY := YS to MaxY do
+          for BX := XS to MaxX do
           begin
             DstLines[BY][BX].R := Byte(SumR);
             DstLines[BY][BX].G := Byte(SumG);
@@ -312,6 +319,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxPreview.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
       Draw(0, 0, FWorkingPreview);
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
@@ -469,6 +478,8 @@ begin
   begin
     Brush.Color := clBtnFace;
     FillRect(pboxZoom.ClientRect);
+    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
+    EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
       Draw(0, 0, FZoomBmp);
   end;
