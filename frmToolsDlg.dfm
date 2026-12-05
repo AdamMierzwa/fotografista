@@ -194,4 +194,22 @@
     TabOrder = 9
     OnClick = chkRetainShadingClick
   end
+  object chkShowProt: TCheckBox
+    Left = 12
+    Top = 76
+    Width = 180
+    Height = 17
+    Caption = 'Show protection mask'
+    TabOrder = 11
+    OnClick = chkShowProtClick
+  end
+  object btnClearProt: TButton
+    Left = 12
+    Top = 76
+    Width = 150
+    Height = 25
+    Caption = 'Clear protection mask'
+    TabOrder = 10
+    OnClick = btnClearProtClick
+  end
 end

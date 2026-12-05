@@ -60,7 +60,9 @@ begin
     for i := 0 to MacrosCount - 1 do
       Dlg.cbMacro.Items.Add(MacrosGet(i).Name);
     if Dlg.cbMacro.Items.Count > 0 then
-      Dlg.cbMacro.ItemIndex := 0;
+      Dlg.cbMacro.ItemIndex := 0
+    else
+      Dlg.chkNoMacro.Checked := True;   // brak makr: przebieg bez makra
     Dlg.edEdge.Text := '1920';
     Dlg.chkScaleClick(nil);
     if Dlg.ShowModal = mrOk then
@@ -124,9 +126,18 @@ begin
     MessageDlg(T('Fill in all fields.'), mtWarning, [mbOK], 0);
     Exit;
   end;
-  if cbMacro.ItemIndex < 0 then
+  // makro wymagane tylko wtedy, gdy ma byc uzyte
+  if (cbMacro.ItemIndex < 0) and not chkNoMacro.Checked then
   begin
     MessageDlg(T('Fill in all fields.'), mtWarning, [mbOK], 0);
+    Exit;
+  end;
+  // ten sam folder = wynik nadpisalby oryginaly; zapis ma byc swiadomy
+  if SameText(IncludeTrailingPathDelimiter(ExpandFileName(Trim(edSrc.Text))),
+              IncludeTrailingPathDelimiter(ExpandFileName(Trim(edDst.Text)))) then
+  begin
+    MessageDlg(T('The output folder must be different from the source folder.'),
+      mtWarning, [mbOK], 0);
     Exit;
   end;
 

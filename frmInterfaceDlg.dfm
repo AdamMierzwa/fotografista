@@ -122,6 +122,27 @@
     Caption = 'Show crosshair in brush outline'
     TabOrder = 6
   end
+  object chkLoadICC: TCheckBox
+    Left = 16
+    Top = 428
+    Width = 300
+    Height = 17
+    Caption = 'Use embedded colour profiles (ICC)'
+    TabOrder = 7
+  end
+  object lblLoadICCInfo: TLabel
+    Left = 16
+    Top = 450
+    Width = 300
+    Height = 48
+    AutoSize = False
+    Caption =
+      'Converts files with an embedded RGB, CMYK or greyscale colour pr' +
+      'ofile to sRGB when opening. Files without a profile are not affe' +
+      'cted.'
+    StyleElements = [seClient, seBorder]
+    WordWrap = True
+  end
   object btnOK: TButton
     Left = 150
     Top = 440
@@ -130,7 +151,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 7
+    TabOrder = 8
   end
   object btnCancel: TButton
     Left = 242
@@ -140,6 +161,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 8
+    TabOrder = 9
   end
 end

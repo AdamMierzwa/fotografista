@@ -241,6 +241,14 @@
         Caption = 'Smooth preview scaling'
         OnClick = mnuViewSmoothClick
       end
+      object mnuViewSepProof: TMenuItem
+        Caption = '-'
+      end
+      object mnuViewPrintPreview: TMenuItem
+        Caption = 'Print preview...'
+        Hint = 'Show print preview'
+        OnClick = mnuViewPrintPreviewClick
+      end
     end
     object mnuCorrector: TMenuItem
       Caption = 'Adjust'
@@ -778,6 +786,10 @@
       object mnuWatermark: TMenuItem
         Caption = 'Watermark...'
         OnClick = mnuWatermarkClick
+      end
+      object mnuCompareTwoImages: TMenuItem
+        Caption = 'Compare two images...'
+        OnClick = mnuCompareTwoImagesClick
       end
     end
     object mnuAmiga: TMenuItem

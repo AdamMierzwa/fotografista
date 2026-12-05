@@ -37,13 +37,19 @@ type
     { Quality }
     JPGQuality: Integer;
     WebPQuality: Integer;
-    TIFFCompression: Integer; // 0=LZW, 1=Flate, 2=JPEG
+    TIFFCompression: Integer; // 0=LZW, 1=bez kompresji, 2=JPEG
     TIFFJPEGQuality: Integer;
+    KeepMetadata: Boolean;    // EXIF z otwartego pliku przy zapisie JPEG/TIFF/WebP
+    StripGPS: Boolean;        // przy tym bez lokalizacji GPS
     { Performance }
     MaxResolution: string;
     SmoothPreview: Boolean;
     UseGPU: Boolean;        // karta graficzna tam, gdzie funkcja ja obsluguje (dzis: koder wideo Timelapse)
     UndoLimit: Integer;   // kroki Cofnij: 0 = bez limitu, 20 / 50 / 100
+    { Colour }
+    LoadICCProfile: Boolean;  // profil ICC przy otwieraniu pliku (domyslnie wlaczone)
+    ProofProfile: string;     // Podglad wydruku: pelna sciezka profilu druku; '' = domyslny
+    ProofGamut: Boolean;      // Podglad wydruku: zaznaczanie kolorow poza gama
     { Tools }
     WatermarkParams: string;  // ostatnie ustawienia Znaku wodnego (uWatermark.WatermarkParamsToStr); '' = domyslne
     { Effects }
@@ -105,12 +111,17 @@ begin
     Prefs.RecentFiles[I] := '';
   Prefs.JPGQuality := 90;
   Prefs.WebPQuality := 90;
+  Prefs.KeepMetadata := True;
+  Prefs.StripGPS := False;
   Prefs.TIFFCompression := 0;
   Prefs.TIFFJPEGQuality := 85;
   Prefs.MaxResolution := 'original';
   Prefs.SmoothPreview := True;
   Prefs.UseGPU := True;
   Prefs.UndoLimit := cUndoLimitDefault;
+  Prefs.LoadICCProfile := True;
+  Prefs.ProofProfile := '';
+  Prefs.ProofGamut := False;
   Prefs.ThemeName := 'Windows';
   Prefs.Language := -1;
   Prefs.BrushCursorMode := 0;
@@ -133,12 +144,17 @@ begin
       Prefs.RecentFiles[I] := Ini.ReadString('Recent', IntToStr(I), '');
     Prefs.JPGQuality := Ini.ReadInteger('Quality', 'JPGQuality', Prefs.JPGQuality);
     Prefs.WebPQuality := Ini.ReadInteger('Quality', 'WebPQuality', Prefs.WebPQuality);
+    Prefs.KeepMetadata := Ini.ReadBool('Quality', 'KeepMetadata', Prefs.KeepMetadata);
+    Prefs.StripGPS := Ini.ReadBool('Quality', 'StripGPS', Prefs.StripGPS);
     Prefs.TIFFCompression := Ini.ReadInteger('Quality', 'TIFFCompression', Prefs.TIFFCompression);
     Prefs.TIFFJPEGQuality := Ini.ReadInteger('Quality', 'TIFFJPEGQuality', Prefs.TIFFJPEGQuality);
     Prefs.MaxResolution := Ini.ReadString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Prefs.SmoothPreview := Ini.ReadBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
     Prefs.UseGPU := Ini.ReadBool('Performance', 'UseGPU', Prefs.UseGPU);
     Prefs.UndoLimit := Ini.ReadInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
+    Prefs.LoadICCProfile := Ini.ReadBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
+    Prefs.ProofProfile := Ini.ReadString('Colour', 'ProofProfile', Prefs.ProofProfile);
+    Prefs.ProofGamut := Ini.ReadBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     // Base64 z UTF-8: TIniFile zapisuje ANSI, a tekst znaku moze miec dowolne litery
     try
       Prefs.WatermarkParams := TNetEncoding.Base64String.Decode(
@@ -194,12 +210,17 @@ begin
       Ini.WriteString('Recent', IntToStr(I), Prefs.RecentFiles[I]);
     Ini.WriteInteger('Quality', 'JPGQuality', Prefs.JPGQuality);
     Ini.WriteInteger('Quality', 'WebPQuality', Prefs.WebPQuality);
+    Ini.WriteBool('Quality', 'KeepMetadata', Prefs.KeepMetadata);
+    Ini.WriteBool('Quality', 'StripGPS', Prefs.StripGPS);
     Ini.WriteInteger('Quality', 'TIFFCompression', Prefs.TIFFCompression);
     Ini.WriteInteger('Quality', 'TIFFJPEGQuality', Prefs.TIFFJPEGQuality);
     Ini.WriteString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Ini.WriteBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
     Ini.WriteBool('Performance', 'UseGPU', Prefs.UseGPU);
     Ini.WriteInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
+    Ini.WriteBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
+    Ini.WriteString('Colour', 'ProofProfile', Prefs.ProofProfile);
+    Ini.WriteBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     Ini.WriteString('Tools', 'Watermark',
       TNetEncoding.Base64String.Encode(Prefs.WatermarkParams));
     Ini.WriteInteger('Window', 'Left', Prefs.WinLeft);

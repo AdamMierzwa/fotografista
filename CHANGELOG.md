@@ -1,5 +1,315 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [05-12.2026] — wersja 1.7.0
+
+### Added
+
+**Porównaj dwa obrazy** (`frmCompareDlg.pas`, `frmCompareDlg.dfm` — nowe,
+`fMain.pas`, `fMain.dfm`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — nowa pozycja na końcu
+menu Narzędzia, dostępna także bez wczytanego obrazu (jak Timelapse). Okno:
+pola Lewy obraz i Prawy obraz, każde z przyciskiem Wybierz… (okno Otwórz dla
+jednego pliku, startuje w folderze z pola albo drugiego obrazu), ścieżkę można
+też wpisać lub wkleić (cudzysłowy z „Kopiuj jako ścieżkę” są pomijane);
+przycisk Zamień przekłada obrazy między stronami; OK aktywne, gdy oba pliki
+istnieją. Ścieżki pamiętane do zamknięcia programu. Układ z czcionki
+(`RefitButtons`, wzorzec `frmSelSizeDlg`). Obrazy obok siebie jak w Eksporcie
+porównania (`ComposeSideBySide`). Wynik zastępuje bieżący obraz jak wklejenie
+ze schowka: poprzedni w Cofnij, Przywróć oryginał wraca do wyniku, obraz
+niezapisany, bez pliku, zaznaczenie usunięte. Klucze 1240–1244 („Compare two
+images...”, „Compare two images”, „Left image:”, „Right image:”, „Swap”)
+w 9 katalogach, reużyty „Choose...”; limit walidatora 1133 → 1138.
+
+**Osadzone profile kolorów (ICC)** (`uImageIO.pas`, `uPrefs.pas`, `fMain.pas`,
+`frmTimelapseDlg.pas`, `frmInterfaceDlg.pas`, `frmInterfaceDlg.dfm`,
+`frmFileInfoDlg.pas`, `i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`,
+`uColorICM.pas` — nowy, `Fotografista.dpr`, `Fotografista.dproj`) —
+zdjęcia z iPhone'a (Display P3) i z aparatów w Adobe RGB wyglądają wierniej,
+bez dotychczasowego przygaszenia kolorów. Nowa opcja w Ustawienia → Interfejs,
+domyślnie włączona (`[Colour] LoadICCProfile`). Pliki z profilem RGB (Adobe RGB, Display P3,
+Apple RGB, ICC v2 i v4) są przy otwieraniu przeliczane do sRGB przez GDI+
+(`GdipCreateBitmapFromFileICM`); WebP/HEIC/AVIF tą samą drogą, bo Skia
+zapisuje profil w pośrednim PNG. Pliki bez profilu i z profilem sRGB bez
+zmian. Pliki CMYK (np. z drukarni, FOGRA39) i w skali szarości z profilem
+(JPEG, TIFF) przelicza do sRGB moduł kolorów Windows (`uColorICM.pas`,
+`mscms.dll`, bez nowej biblioteki), bo GDI+ tych profili nie stosuje:
+surowe piksele z WIC (32bppCMYK / 8bppGray), konwersja wiersz po wierszu,
+obrót wg EXIF jak dotąd. `mscms.dll` ładowany dopiero przy pierwszym takim
+pliku (pełna ścieżka katalogu systemowego), nie na sztywno: brak biblioteki
+albo funkcji nie blokuje startu programu, plik otwiera się wtedy bez
+profilu. Wcześniej CMYK otwierał się z przekłamanymi kolorami
+(różnica do 111 na 255 względem Little CMS, teraz najwyżej 4). Profile
+obcięte albo uszkodzone oraz CMYK/szarość 16-bitowe nie są stosowane;
+nieudana konwersja → ponowne wczytanie bez profilu.
+Ustawienie zapamiętywane przy otwarciu pliku: Przywróć oryginał i Eksport
+porównania wczytują plik tak samo, nawet po zmianie opcji. Przetwarzanie
+wsadowe, Porównaj dwa obrazy i Timelapse odczytują opcję raz na przebieg.
+Narzut tylko dla plików z profilem (~0,2 s na zdjęcie 24 MP, czyli ~40 s
+na 200 klatek Timelapse). Zapis nie osadza profilu (zapisane piksele są
+w sRGB). Informacje o pliku: nazwa profilu z tagu `desc`/`mluc` zamiast zrzutu
+surowych bajtów oraz wiersz „Przekonwertowano do sRGB” / „Osadzony profil nie
+został zastosowany”. Klucze 1245–1248 w 9 katalogach; limit walidatora
+1138 → 1142.
+
+**Podgląd wydruku** (`frmPrintPreviewDlg.pas`, `frmPrintPreviewDlg.dfm` —
+nowe, `uColorICM.pas`, `uPrefs.pas`, `fMain.pas`, `fMain.dfm`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`) — nowa pozycja Widok → Podgląd wydruku… na końcu
+menu, za separatorem. Okno: pole Pokaż podgląd wydruku, Profil druku (lista
+profili drukarek CMYK z katalogu kolorów Windows — FOGRA27/29/39, SWOP,
+Japan Color i inne; domyślnie CoatedFOGRA39) z przyciskiem Przeglądaj… do
+pliku `.icc`/`.icm` z dysku (sprawdzany od razu, zły → „Nie można
+załadować”), pole Zaznacz na szaro kolory poza gamą druku i opis („Kolory
+na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie
+zmienia.”). Obraz na ekranie przechodzi sRGB → profil druku → sRGB przez moduł
+kolorów Windows (`mscms.dll`, intencja względna kolorymetryczna); sam obraz,
+zapis i Cofnij bez zmian. Przy pomniejszeniu z płynnym skalowaniem
+przeliczany jest tylko pomniejszony podgląd, od 100% pełna kopia obrazu
+(tylko obrazy 24-bitowe). Włączony podgląd widać na pasku stanu obok
+formatu („Podgląd wydruku: CoatedFOGRA39”), pozycja menu jest wtedy
+zaznaczona. Profil i kontrola gamy zapamiętane (`[Colour] ProofProfile`,
+`ProofGamut`), sam podgląd po starcie zawsze wyłączony. Klucze 1257–1262
+w 9 katalogach; limit walidatora 1150 → 1156.
+
+**HEIC i IFF w przetwarzaniu wsadowym i Timelapse** (`fMain.pas`,
+`frmTimelapseDlg.pas`) — oba widzą teraz pliki HEIC/HEIF/AVIF i IFF ILBM,
+czyli te same formaty co okno Otwórz (dotąd folder zdjęć z iPhone'a był dla
+nich pusty). Przetwarzanie wsadowe zapisuje je jako JPEG o tej samej nazwie — działa jak konwerter HEIC → JPEG z poprawnymi
+kolorami i obrotem. Plik wynikowy dostaje datę modyfikacji oryginału, żeby
+galerie układały zdjęcia chronologicznie (EXIF z HEIC nie jest jeszcze
+przenoszony).
+
+**Zachowanie informacji o zdjęciu przy zapisie** (`uImageIO.pas`, `uPrefs.pas`,
+`fMain.pas`, `frmQualityDlg.pas`, `frmQualityDlg.dfm`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`) — zapis JPEG i TIFF przenosi z pliku
+źródłowego datę zrobienia zdjęcia, aparat, obiektyw, parametry ekspozycji
+i lokalizację GPS (dotąd zapis JPEG gubił wszystkie metadane). Orientacja
+zapisywana jako normalna, bo piksele są już obrócone; profil ICC, miniatura
+i dane producenta nie są przenoszone. Dotyczy zapisu otwartego pliku
+i przetwarzania wsadowego. W oknie Jakość eksportu: „Zachowaj informacje
+o zdjęciu (data, aparat, miejsce)” (domyślnie włączone) i „Usuń lokalizację
+(GPS)” (domyślnie wyłączone). JPEG z metadanymi kodowany przez GDI+, bez
+metadanych jak dotąd przez `TJPEGImage`. Klucze 1249–1251 w 9 katalogach;
+limit walidatora 1142 → 1145.
+
+**Informacje o zdjęciu — WebP i HEIC** (`uImageIO.pas`, `uPrefs.pas`,
+`fMain.pas`) — zapis WebP też przenosi informacje o zdjęciu (ta sama biała
+lista i opcja bez GPS co dla JPEG/TIFF): Skia nie zapisuje metadanych, więc
+blok EXIF dopisywany jest do gotowego pliku — chunk `EXIF` od nagłówka TIFF,
+bez prefiksu `Exif\0\0` (jak libwebp), flaga EXIF w `VP8X`, a prosty WebP
+dostaje `VP8X` z wymiarami ze strumienia. Źródłem może być teraz także
+HEIC/HEIF (dotąd GDI+ go nie czytał i zapis gubił datę, aparat i GPS):
+własny odczyt kontenera (`meta`, `iinf`, `iloc`, `idat` jak w libheif;
+nagłówek TIFF pod 4 + przesunięcie z danych elementu, w obu wariantach —
+iPhone z prefiksem `Exif\0\0` i bez). Uszkodzony albo nietypowy plik — zapis
+jak dotąd, bez EXIF. Dotyczy też przetwarzania wsadowego (HEIC → JPEG/WebP).
+
+**Zapis z osadzonym profilem sRGB** (`uImageIO.pas`, `uColorICM.pas`) —
+piksele programu są w sRGB, więc zapisany plik mówi to wprost, zawsze, bez
+opcji: JPEG (segment APP2 `ICC_PROFILE`), TIFF (znacznik 34675) i WebP (chunk
+`ICCP`, flaga w `VP8X`) dostają systemowy profil Windows „sRGB IEC61966-2.1”
+(3144 bajty), PNG — chunk `sRGB` (13 bajtów). Dopisywane do gotowego pliku jak
+EXIF, przez plik tymczasowy. Plik, który ma już profil, nietypowy albo błąd
+zapisu — bez zmian. BMP i GIF bez zmian. Dotyczy też przetwarzania wsadowego
+i eksportu porównania; PDF nie.
+
+### Changed
+
+**Wersja 1.7.0** (`Fotografista.dproj`, `AboutBoxUnit.pas`, `tools/build_msix.cmd`,
+`tools/setup_win32.iss`, `tools/setup_win64.iss`,
+`instrukcja/skrocona-instrukcja.html`, `instrukcja/skrocona-instrukcja.pdf`,
+`packaging/x64/AppxManifest.xml` poza gitem) — numer ustawiony we wszystkich
+miejscach. PDF wygenerowany ponownie przez Edge: te same 7 stron i ten sam
+tekst, zmienił się tylko numer wersji.
+
+**Powiększanie bez migotania** (`fMain.pas`) — przy powiększaniu
+i pomniejszaniu (kółko myszy, menu) obraz migał: każda zmiana pozycji suwaka
+od razu kopiowała na ekran stary obraz w nowe miejsce. Teraz na czas zmiany
+układu rysowanie jest wstrzymane, stary obraz zostaje do jednego odrysowania
+nowego. Sprawdzone przez użytkownika w programie.
+
+**Informacje o zdjęciu z pliku WebP** (`uImageIO.pas`) — błąd: po zapisie
+jako WebP program traktował WebP jako bieżący plik, a kolejny zapis (np. do
+JPEG) wychodził bez daty, aparatu i GPS, bo z WebP nie były one odczytywane.
+Teraz blok EXIF z pliku WebP (chunk `EXIF`, także w wariancie z prefiksem
+`Exif`) idzie tą samą drogą co z HEIC. Sprawdzone poza programem na pliku
+WebP zapisanym przez program: data, aparat, ekspozycja i GPS na miejscu.
+
+**TIFF — data, ekspozycja i GPS widoczne w Eksploratorze** (`uImageIO.pas`) —
+błąd: koder TIFF w GDI+ zapisuje dane o zdjęciu płasko w katalogu głównym
+pliku, a lokalizację GPS pomija w ogóle. Eksplorator czyta datę wykonania,
+ekspozycję i GPS tylko z osobnych podkatalogów EXIF i GPS, więc pokazywał
+w zapisanym TIFF sam aparat. Teraz do gotowego pliku dopisywane są oba
+podkatalogi (dane zostają też w katalogu głównym, bo tylko stamtąd czyta je
+GDI+ przy kolejnym zapisie). Sprawdzone na kopii pliku TIFF z programu:
+Eksplorator pokazuje datę, czas naświetlania, przysłonę, ISO i współrzędne;
+plik otwierają GDI+ i WIC. Ograniczenie: GDI+ nie czyta GPS z żadnego TIFF,
+więc przy zapisie TIFF → JPEG data i aparat przechodzą, lokalizacja nie.
+
+**Przetwarzanie wsadowe zachowuje przezroczystość** (`fMain.pas`) — błąd:
+wsad wczytywał obrazy bez kanału alfa, więc PNG, TIFF i WebP z
+przezroczystością wychodziły bez niej. Teraz przezroczystość jest wczytywana
+jak w edytorze i idzie za obrazem w krokach makra, które zmieniają geometrię
+(odbicia, obroty, prostowanie, Zmień rozmiar i przytnij) oraz przy
+skalowaniu wsadu. Tła Amigi ją usuwają, jak w edytorze. Zapis jak Zapisz
+jako: PNG, WebP i TIFF bez kompresji JPEG z kanałem alfa, pozostałe formaty
+z białym tłem w przezroczystych miejscach.
+
+**IFF ILBM — tryb HAM** (`uILBM.pas`) — błąd: w obrazach HAM kolor startowy
+wiersza przechodził z końca poprzedniego wiersza zamiast z koloru tła
+(COLOR00), jak na Amidze, co mogło dawać przebarwienia przy lewej krawędzi.
+Pliki OCS, EHB, 2-kolorowe i 24-bitowe sprawdzone na prawdziwych plikach;
+HAM nieprzetestowany (brak pliku).
+
+**Timelapse — zapis WMV** (`frmTimelapseDlg.pas`) — błąd: gdy w systemie
+brak kodera H.264, film zapisuje się jako WMV w pliku `.wmv`, a okno
+podsumowania pokazywało ścieżkę `.mp4`, której nie ma; po przerwaniu
+zostawał niedokończony plik `.wmv`. Teraz komunikat i usuwanie dotyczą
+faktycznie zapisanego pliku.
+
+**Wklej bez obrazu w schowku** (`fMain.pas`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`) — błąd: gdy w schowku nie było obrazu (np. plik
+skopiowany w Eksploratorze), Wklej po cichu nic nie robiło. Teraz komunikat
+„Schowek nie zawiera obrazu.”. Klucz 1256 w 9 katalogach; limit walidatora
+1149 → 1150.
+
+**Generator tłumaczeń bez PowerShella** (`tools/gen_i18n.py` — nowy) —
+odpowiednik `tools/gen_i18n.ps1` w Pythonie (zasada projektu: plików
+językowych nie przepisuje PowerShell). Te same kontrole (jeden BOM, CRLF,
+identyczne ID, brak duplikatów EN i pustych tekstów), zapis bajtowy UTF-8
+z BOM i CRLF. Sprawdzony na katalogach z ostatniego commita: wynik bajt
+w bajt identyczny z `uI18n.pas` wygenerowanym przez wersję `.ps1`. Bez
+bramki `audit_i18n.ps1` (zgodność `T()` z katalogiem trzeba sprawdzić
+osobno). Uruchomienie w Git Bash: `python tools/gen_i18n.py`.
+
+**Angielskie teksty po brytyjsku** (`i18n/english.tsv`,
+`frmInterfaceDlg.dfm`, `uI18n.pas`) — klucze 1245–1246: „colour” zamiast
+„color”.
+
+**Komentarz kompresji TIFF** (`uPrefs.pas`) — komentarz mówił „1=Flate”,
+a program i okno Jakość eksportu zapisują wtedy TIFF bez kompresji;
+komentarz poprawiony, zachowanie bez zmian.
+
+**Ustawienia → Interfejs w dwóch kolumnach** (`frmInterfaceDlg.pas`) —
+okno było za wysokie. Lewa kolumna: kolor tła, zapamiętywanie okna,
+czcionka, ostatnie pliki i motyw; prawa: celownik pędzla i profile kolorów
+(ICC). Obie kolumny tej samej szerokości, przyciski pod niższą z nich.
+
+**Otwieranie HEIC, HEIF i AVIF przez kodek Windows** (`uImageIO.pas`) — błąd:
+pliki HEIC i AVIF się nie otwierały (komunikat „Brak kodeka do odczytu pliku”),
+mimo zainstalowanych rozszerzeń HEIF/HEVC, z których korzystają Eksplorator
+i IrfanView. Program dekodował je wyłącznie przez Skia, a `sk4d.dll` na
+Windows nie ma dekodera HEIC ani AVIF (sprawdzone na zdjęciach z iPhone'a
+i plikach AVIF: PNG otwiera, HEIC/AVIF odrzuca). Teraz, gdy Skia odmówi,
+plik dekoduje kodek Windows (WIC, 32 bity, przezroczystość do maski jak
+z innych formatów). WIC oddaje obraz już obrócony według kontenera, więc
+bez dodatkowego obracania. Profil kolorów (zdjęcia z iPhone'a: Display P3)
+jest przeliczany do sRGB jak w JPEG-ach: koder PNG WIC zapisuje obraz
+z profilem (`iCCP`) w pamięci, a dalej ta sama droga co dotąd ze Skia
+(GDI+ ICM, zapas bez profilu). Sprawdzone na zdjęciach z iPhone'a 12 MP:
+odczyt z profilem ok. 2–2,5 s. Przy wyłączonej opcji profili albo pliku bez
+profilu piksele idą wprost, bez pośredniego PNG.
+Komunikat o braku kodeka tylko wtedy, gdy zawiedzie także kodek Windows.
+Dotyczy też przetwarzania wsadowego, Timelapse i Przywróć oryginał.
+
+**Przetwarzanie wsadowe — brakujący folder docelowy** (`fMain.pas`) — błąd:
+folder docelowy wpisany ręcznie, którego nie było, nie był zakładany; każdy
+zapis kończył się błędem (w teście 15 z 18 plików), a pliki WebP liczone
+były jako przetworzone, choć nic nie zapisano. Teraz folder jest zakładany
+przed startem.
+
+**Zapis WebP — nieudany zapis zgłaszany jako błąd** (`uImageIO.pas`,
+`i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — błąd: Skia
+(`EncodeToFile`) nie rzuca wyjątku, tylko zwraca False, a program tego nie
+sprawdzał, więc nieudany zapis WebP (brak folderu, brak miejsca) uchodził za
+udany — przy Zapisz jako i w przetwarzaniu wsadowym. Teraz komunikat „Błąd
+zapisu WebP”. Klucz 1255 w 9 katalogach; limit walidatora 1148 → 1149.
+
+**Polskie komunikaty Timelapse — literówka** (`i18n/polish.tsv`, `uI18n.pas`)
+— siedem komunikatów o błędach wideo (klucze 1050–1056) miało „Nie mołna”
+zamiast „Nie można”.
+
+**Tworzenie nadruku — literówki** (`i18n/polish.tsv`, `uI18n.pas`) —
+„Liczba kolorow:” i „2. Mapowanie kolorow na farby” (klucze 719–720)
+poprawione na „kolorów”.
+
+**Zapis — wymazania Gumką i Usuń tło trafiają do pliku** (`fMain.pas`,
+`uImageIO.pas`, `i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — błąd:
+wymazania są tylko w masce alfa (na ekranie szachownica), a zapis brał sam
+obraz, więc plik wychodził jak oryginał. Teraz PNG, WebP i TIFF (LZW, bez
+kompresji) zapisują maskę jako kanał alfa (`BuildMaskedSaveBitmap`,
+`SaveFormatKeepsAlpha`, przezroczystość także częściowa; WebP przez
+`TSkImage.MakeRasterCopy`, TIFF przez bitmapę GDI+ ARGB), a JPEG, BMP, GIF
+i TIFF z kompresją JPEG dostają wymazane miejsca na białym tle — przed zapisem
+ostrzeżenie z nazwą formatu, Anuluj wraca do okna Zapisz jako. Bez wymazań
+zapis bez zmian. Eksport PDF, Eksport porównania i Kopiuj też dają wymazane
+miejsca na białym tle (dotąd oryginał).
+
+**Otwieranie — przezroczystość z pliku zachowana** (`uImageIO.pas`,
+`fMain.pas`) — PNG, GIF, TIFF, WebP, AVIF z przezroczystym tłem traciły je
+przy otwarciu (dekodowanie do 24 bitów), więc po zapisie tło wychodziło
+czarne albo z przypadkowymi kolorami. Teraz kanał alfa trafia do maski
+przezroczystości (ta sama co dla Gumki: szachownica na płótnie, zapis jak
+wyżej); obraz zostaje 24-bitowy. Pliki w pełni kryjące — bez maski, jak
+dotąd. Przywróć oryginał przywraca też przezroczystość pliku, a jego krok
+Cofnij zapamiętuje maski (wcześniej Cofnij po Przywróć gubiło wymazania).
+Przetwarzanie wsadowe, Timelapse i porównania czytają pliki jak dotąd, bez
+maski (`LoadImageFileEx`, `AWantAlpha`). Przy okazji `SaveBitmapAsPNG`: gałąź 32-bitowa kopiowała
+wiersz 4-bajtowy jako 3-bajtowy (kolory rozjechane; dotąd nieużywana).
+Klucz 1254; limit walidatora 1147 → 1148.
+
+**Pędzel maski ochronnej — widoczne kreskowanie** (`fMain.pas`) — pędzel
+z zestawu Retusz chronił obszar, ale nie zostawiał śladu na obrazie: czerwona
+nakładka rysuje się tylko przy włączonym podglądzie maski, a włączało go
+wyłącznie Chroń zaznaczenie. Teraz pociągnięcie pędzlem też go włącza;
+kreskowanie pojawia się po puszczeniu przycisku myszy.
+
+**Retusz — Pokaż i Wyczyść maskę ochronną przy pędzlu maski**
+(`frmToolsDlg.pas`, `frmToolsDlg.dfm`, `fMain.pas`) — maskę namalowaną
+pędzlem dało się ukryć (żeby obejrzeć obraz pod kreskowaniem) i usunąć
+w całości tylko z panelu Zaznaczenie. Teraz pole „Pokaż maskę ochronną”
+i przycisk „Wyczyść maskę ochronną” są też w panelu Retusz pod suwakiem
+rozmiaru, widoczne przy pędzlu maski ochronnej, wyszarzone bez maski (jak
+w panelu Zaznaczenie). Pole jest zgodne z polem w panelu Zaznaczenie; kolejne
+pociągnięcie pędzla włącza podgląd z powrotem. Wyczyszczenie to jeden krok
+Cofnij. Istniejące klucze i18n, bez nowych.
+
+**Przywróć oryginał czyści zaznaczenie przy zmianie wymiarów** (`fMain.pas`) —
+po obrocie, kadrowaniu albo zmianie rozmiaru Przywróć oryginał zostawiało
+zaznaczenie we współrzędnych zmienionego obrazu i nie pasowało ono do
+zdjęcia. Teraz znika, jak przy Cofnij zmieniającym wymiary. Gdy wymiary się
+nie zmieniają (cofnięte same efekty), zaznaczenie zostaje.
+
+**Przetwarzanie wsadowe — makro opcjonalne, bez cichego nadpisywania**
+(`fMain.pas`, `frmBatchDlg.pas`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`) — okno otwiera się także bez zapisanych makr
+(dotąd komunikat „Brak zapisanych makr” blokował samo skalowanie i zmianę
+formatu); makro wymagane tylko przy odznaczonym „Bez makra”, przy pustej
+liście pole jest zaznaczone. Folder docelowy nie może być folderem źródłowym
+(wynik nadpisywał oryginały). Pliki, które zostałyby nadpisane — istniejące
+w folderze docelowym albo dwa źródła o tej samej nazwie, np. `IMG_1.HEIC`
+i `IMG_1.JPG` — trzeba potwierdzić przed startem. Klucze 1252–1253;
+limit walidatora 1145 → 1147.
+
+**Wczytywanie obrazów** (`uImageIO.pas`) — wynik `LockBits` jest sprawdzany
+(wcześniej ignorowany: przy błędzie kopiowano niezainicjowane dane).
+WebP/HEIC/AVIF dekodowane z pośredniego PNG przez GDI+ zamiast `TPngImage`;
+raster Skia zwalniany przed dekodowaniem, PNG bez drugiej kopii w pamięci
+(`TBytesStream`) — mniejsze szczytowe zużycie pamięci, istotne w wersji 32-bit.
+
+**Eksport porównania — skalowanie z uśrednianiem i pionowa kreska**
+(`fMain.pas`) — sklejanie wydzielone do `ComposeSideBySide`, wspólnej
+z Porównaj dwa obrazy. Obie połówki skalowane przez `HalftoneStretch` zamiast
+`Canvas.StretchDraw` (wyrzucanie kolumn bez uśredniania, prążki). Kreska
+rozdzielająca rysowana jako pionowy pas 2 px; wcześniej `LineTo` szło
+od (x, 0) do (x+1, dół), czyli lekko ukośnie. Układ (białe tło, odstępy,
+wysokość najwyżej 1080 px) bez zmian.
+
+**Nazwa Emergo na pasku stanu i w Cofnij** (`i18n/*.tsv`, `uI18n.pas`) — klucz
+753 „Emergo” (nazwa operacji po zastosowaniu efektu) był w 7 językach
+przetłumaczony jak Blask (DE „Glow”, CS „Záře”, FR „Lueur”, IT „Bagliore”,
+ES „Resplandor”, PT „Brilho”, AF „Gloed”). Teraz wszędzie „Emergo”, jak w menu.
+
 ## [28-11.2026] — wersja 1.6.0
 
 ### Changed

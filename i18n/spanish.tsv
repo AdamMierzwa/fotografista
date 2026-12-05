@@ -648,7 +648,7 @@
 750	Risografía v2
 751	HAM8 (64 colores)
 752	HAM6 (16 colores)
-753	Resplandor
+753	Emergo
 754	Medir el rendimiento de los efectos gráficos
 755	Procesamiento
 756	Radio del pincel (1-30):
@@ -1131,3 +1131,26 @@
 1237	Aclarado (0-100):
 1238	Memoria: %s libre
 1239	Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d
+1240	Comparar dos imágenes...
+1241	Comparar dos imágenes
+1242	Imagen izquierda:
+1243	Imagen derecha:
+1244	Intercambiar
+1245	Usar perfiles de color incrustados (ICC)
+1246	Al abrir, convierte a sRGB los archivos con un perfil de color incrustado RGB, CMYK o de escala de grises. Los archivos sin perfil no se modifican.
+1247	Convertido a sRGB
+1248	Perfil incrustado no aplicado
+1249	Conservar la información de la foto (fecha, cámara, ubicación)
+1250	Eliminar la ubicación (GPS)
+1251	Error al guardar JPEG
+1252	La carpeta de destino debe ser distinta de la carpeta de origen.
+1253	Número de archivos de la carpeta de destino que se sobrescribirán: %d. ¿Continuar?
+1254	En formato %s, las zonas borradas se guardarán en blanco. ¿Continuar?
+1255	Error al guardar WebP
+1256	El portapapeles no contiene ninguna imagen.
+1257	Vista previa de impresión...
+1258	Vista previa de impresión
+1259	Mostrar vista previa de impresión
+1260	Perfil de impresión:
+1261	Resaltar en gris los colores fuera de la gama de impresión
+1262	Los colores en pantalla se convierten con el perfil de impresión elegido. El archivo en el disco no se modifica.

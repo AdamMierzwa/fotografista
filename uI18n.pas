@@ -57,7 +57,7 @@ uses
 
 const
   // BEGIN GENERATED TEXTABLE - nie edytować ręcznie, generuje tools\gen_i18n.ps1
-  TextTable: array[0..1132] of TTextRec = (
+  TextTable: array[0..1155] of TTextRec = (
     (EN: 'File'; PL: 'Plik'; CS: 'Soubor';
      FR: 'Fichier'; DE: 'Datei'; IT: 'File';
      ES: 'Archivo'; PT: 'Ficheiro'; AF: 'Lêer'),
@@ -1927,10 +1927,10 @@ const
     (EN: 'T-Shirt Design...'; PL: 'Tworzenie nadruku...'; CS: 'Návrh trička...';
      FR: 'Conception du t-shirt…'; DE: 'T-Shirt-Design...'; IT: 'Design per magliette...';
      ES: 'Diseño de camiseta...'; PT: 'Design da t-shirt...'; AF: 'T-hempontwerp...'),
-    (EN: 'Number of colors:'; PL: 'Liczba kolorow:'; CS: 'Počet barev:';
+    (EN: 'Number of colors:'; PL: 'Liczba kolorów:'; CS: 'Počet barev:';
      FR: 'Nombre de couleurs :'; DE: 'Anzahl der Farben:'; IT: 'Numero di colori:';
      ES: 'Número de colores:'; PT: 'Número de cores:'; AF: 'Aantal kleure:'),
-    (EN: '2. Color to ink mapping'; PL: '2. Mapowanie kolorow na farby'; CS: '2. Mapování barev na inkoust';
+    (EN: '2. Color to ink mapping'; PL: '2. Mapowanie kolorów na farby'; CS: '2. Mapování barev na inkoust';
      FR: '2. Correspondance couleur/encre'; DE: '2. Farbzuordnung'; IT: '2. Mappatura colore-inchiostro';
      ES: '2. Mapeo de color a tinta'; PT: '2. Mapeamento de cores para tinta'; AF: '2. Kleur-na-ink-kartering'),
     (EN: '3. Detail cleanup'; PL: '3. Oczyszczenie detalu'; CS: '3. Vyčištění detailů';
@@ -2014,9 +2014,9 @@ const
     (EN: 'HAM6 (16 colors)'; PL: 'HAM6 (16 kolorów)'; CS: 'HAM6 (16 barev)';
      FR: 'HAM6 (16 couleurs)'; DE: 'HAM6 (16 Farben)'; IT: 'HAM6 (16 colori)';
      ES: 'HAM6 (16 colores)'; PT: 'HAM6 (16 cores)'; AF: 'HAM6 (16 kleure)'),
-    (EN: 'Emergo'; PL: 'Emergo'; CS: 'Záře';
-     FR: 'Lueur'; DE: 'Glow'; IT: 'Bagliore';
-     ES: 'Resplandor'; PT: 'Brilho'; AF: 'Gloed'),
+    (EN: 'Emergo'; PL: 'Emergo'; CS: 'Emergo';
+     FR: 'Emergo'; DE: 'Emergo'; IT: 'Emergo';
+     ES: 'Emergo'; PT: 'Emergo'; AF: 'Emergo'),
     (EN: 'Measure the performance of graphic effects'; PL: 'Zmierz wydajność efektów graficznych'; CS: 'Měření výkonu grafických efektů';
      FR: 'Mesure des performances des effets graphiques'; DE: 'Leistung grafischer Effekte messen'; IT: 'Misura le prestazioni degli effetti grafici';
      ES: 'Medir el rendimiento de los efectos gráficos'; PT: 'Medir o desempenho dos efeitos gráficos'; AF: 'Meet die prestasie van grafiese effekte'),
@@ -2893,25 +2893,25 @@ const
     (EN: 'Invalid frame rate'; PL: 'Nieprawidłowa liczba klatek'; CS: 'Neplatnů počet snímků za sekundu';
      FR: 'Cadence d’images invalide'; DE: 'Ungültige Bildrate'; IT: 'Frame rate non valido';
      ES: 'Velocidad de fotogramas inválida'; PT: 'Taxa de quadros inválida'; AF: 'Ongeldige raamtempo'),
-    (EN: 'Cannot initialize video encoding'; PL: 'Nie mołna zainicjalizować kodowania wideo'; CS: 'Nelze inicializovat kódování videa';
+    (EN: 'Cannot initialize video encoding'; PL: 'Nie można zainicjalizować kodowania wideo'; CS: 'Nelze inicializovat kódování videa';
      FR: 'Impossible d’initialiser l’encodage vidéo'; DE: 'Video-Encoding kann nicht initialisiert werden'; IT: 'Impossibile inizializzare la codifica video';
      ES: 'No se puede inicializar la codificación de vídeo'; PT: 'Não é possível inicializar a codificação de vídeo'; AF: 'Kan nie video-enkodering initialiseer nie'),
-    (EN: 'Cannot create output file'; PL: 'Nie mołna utworzyć pliku wynikowego'; CS: 'Nelze vytvořit výstupní soubor';
+    (EN: 'Cannot create output file'; PL: 'Nie można utworzyć pliku wynikowego'; CS: 'Nelze vytvořit výstupní soubor';
      FR: 'Impossible de créer le fichier de sortie'; DE: 'Ausgabedatei kann nicht erstellt werden'; IT: 'Impossibile creare il file di output';
      ES: 'No se puede crear el archivo de salida'; PT: 'Não é possível criar o arquivo de saída'; AF: 'Kan nie uitsetlêer skep nie'),
-    (EN: 'Cannot create video stream'; PL: 'Nie mołna utworzyć strumienia wideo'; CS: 'Nelze vytvořit video stream';
+    (EN: 'Cannot create video stream'; PL: 'Nie można utworzyć strumienia wideo'; CS: 'Nelze vytvořit video stream';
      FR: 'Impossible de créer le flux vidéo'; DE: 'Videostream kann nicht erstellt werden'; IT: 'Impossibile creare lo stream video';
      ES: 'No se puede crear el flujo de vídeo'; PT: 'Não é possível criar o fluxo de vídeo'; AF: 'Kan nie videostroom skep nie'),
-    (EN: 'Cannot initialize video encoder'; PL: 'Nie mołna zainicjalizować enkodera wideo'; CS: 'Nelze inicializovat video enkodér';
+    (EN: 'Cannot initialize video encoder'; PL: 'Nie można zainicjalizować enkodera wideo'; CS: 'Nelze inicializovat video enkodér';
      FR: 'Impossible d’initialiser l’encodeur vidéo'; DE: 'Video-Encoder kann nicht initialisiert werden'; IT: 'Impossibile inizializzare il codificatore video';
      ES: 'No se puede inicializar el codificador de vídeo'; PT: 'Não é possível inicializar o codificador de vídeo'; AF: 'Kan nie video-enkodeerder initialiseer nie'),
-    (EN: 'Cannot start writing video'; PL: 'Nie mołna rozpocząć zapisu wideo'; CS: 'Nelze začít zapisovat video';
+    (EN: 'Cannot start writing video'; PL: 'Nie można rozpocząć zapisu wideo'; CS: 'Nelze začít zapisovat video';
      FR: 'Impossible de démarrer l’écriture de la vidéo'; DE: 'Videoaufnahme kann nicht gestartet werden'; IT: 'Impossibile avviare la scrittura del video';
      ES: 'No se puede iniciar la escritura del vídeo'; PT: 'Não é possível iniciar a gravação do vídeo'; AF: 'Kan nie begin om video te skryf nie'),
-    (EN: 'Cannot write video frame'; PL: 'Nie mołna zapisać klatki wideo'; CS: 'Nelze zapsat snímek videa';
+    (EN: 'Cannot write video frame'; PL: 'Nie można zapisać klatki wideo'; CS: 'Nelze zapsat snímek videa';
      FR: 'Impossible d’écrire la frame vidéo'; DE: 'Videoframe kann nicht geschrieben werden'; IT: 'Impossibile scrivere il frame video';
      ES: 'No se puede escribir el fotograma de vídeo'; PT: 'Não é possível gravar o quadro de vídeo'; AF: 'Kan nie videoraam skryf nie'),
-    (EN: 'Cannot save video file'; PL: 'Nie mołna zapisać pliku wideo'; CS: 'Nelze uložit video soubor';
+    (EN: 'Cannot save video file'; PL: 'Nie można zapisać pliku wideo'; CS: 'Nelze uložit video soubor';
      FR: 'Impossible d’enregistrer le fichier vidéo'; DE: 'Videodatei kann nicht gespeichert werden'; IT: 'Impossibile salvare il file video';
      ES: 'No se puede guardar el archivo de vídeo'; PT: 'Não é possível salvar o arquivo de vídeo'; AF: 'Kan nie videolêer stoor nie'),
     (EN: 'No video encoder available (H.264 or WMV)'; PL: 'Brak dostępnego enkodera wideo (H.264 lub WMV)'; CS: 'Není k dispozici video enkodér (H.264 nebo WMV)';
@@ -3456,7 +3456,76 @@ const
      ES: 'Memoria: %s libre'; PT: 'Memória: %s livre'; AF: 'Geheue: %s vry'),
     (EN: 'Not enough memory - oldest undo steps removed: %d'; PL: 'Za mało pamięci – usunięte najstarsze kroki cofania: %d'; CS: 'Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d';
      FR: 'Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d'; DE: 'Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d'; IT: 'Memoria insufficiente – rimossi i passi Annulla più vecchi: %d';
-     ES: 'Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d'; PT: 'Memória insuficiente – removidos os passos Anular mais antigos: %d'; AF: 'Te min geheue – oudste Ontdoen-stappe verwyder: %d')
+     ES: 'Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d'; PT: 'Memória insuficiente – removidos os passos Anular mais antigos: %d'; AF: 'Te min geheue – oudste Ontdoen-stappe verwyder: %d'),
+    (EN: 'Compare two images...'; PL: 'Porównaj dwa obrazy...'; CS: 'Porovnat dva obrázky...';
+     FR: 'Comparer deux images...'; DE: 'Zwei Bilder vergleichen...'; IT: 'Confronta due immagini...';
+     ES: 'Comparar dos imágenes...'; PT: 'Comparar duas imagens...'; AF: 'Vergelyk twee beelde...'),
+    (EN: 'Compare two images'; PL: 'Porównaj dwa obrazy'; CS: 'Porovnat dva obrázky';
+     FR: 'Comparer deux images'; DE: 'Zwei Bilder vergleichen'; IT: 'Confronta due immagini';
+     ES: 'Comparar dos imágenes'; PT: 'Comparar duas imagens'; AF: 'Vergelyk twee beelde'),
+    (EN: 'Left image:'; PL: 'Lewy obraz:'; CS: 'Levý obrázek:';
+     FR: 'Image de gauche :'; DE: 'Linkes Bild:'; IT: 'Immagine sinistra:';
+     ES: 'Imagen izquierda:'; PT: 'Imagem esquerda:'; AF: 'Linkerbeeld:'),
+    (EN: 'Right image:'; PL: 'Prawy obraz:'; CS: 'Pravý obrázek:';
+     FR: 'Image de droite :'; DE: 'Rechtes Bild:'; IT: 'Immagine destra:';
+     ES: 'Imagen derecha:'; PT: 'Imagem direita:'; AF: 'Regterbeeld:'),
+    (EN: 'Swap'; PL: 'Zamień'; CS: 'Prohodit';
+     FR: 'Inverser'; DE: 'Tauschen'; IT: 'Scambia';
+     ES: 'Intercambiar'; PT: 'Trocar'; AF: 'Ruil'),
+    (EN: 'Use embedded colour profiles (ICC)'; PL: 'Używaj osadzonych profili kolorów (ICC)'; CS: 'Používat vložené barevné profily (ICC)';
+     FR: 'Utiliser les profils de couleur intégrés (ICC)'; DE: 'Eingebettete Farbprofile verwenden (ICC)'; IT: 'Usa i profili colore incorporati (ICC)';
+     ES: 'Usar perfiles de color incrustados (ICC)'; PT: 'Usar perfis de cor incorporados (ICC)'; AF: 'Gebruik ingebedde kleurprofiele (ICC)'),
+    (EN: 'Converts files with an embedded RGB, CMYK or greyscale colour profile to sRGB when opening. Files without a profile are not affected.'; PL: 'Przy otwieraniu przelicza do sRGB pliki z osadzonym profilem kolorów RGB, CMYK lub skali szarości. Pliki bez profilu pozostają bez zmian.'; CS: 'Při otevírání převádí do sRGB soubory s vloženým barevným profilem RGB, CMYK nebo odstínů šedi. Soubory bez profilu zůstávají beze změny.';
+     FR: 'À l''ouverture, convertit en sRGB les fichiers avec un profil de couleur intégré RVB, CMJN ou niveaux de gris. Les fichiers sans profil ne sont pas modifiés.'; DE: 'Wandelt Dateien mit eingebettetem RGB-, CMYK- oder Graustufen-Farbprofil beim Öffnen in sRGB um. Dateien ohne Profil bleiben unverändert.'; IT: 'All''apertura converte in sRGB i file con un profilo colore incorporato RGB, CMYK o scala di grigi. I file senza profilo non vengono modificati.';
+     ES: 'Al abrir, convierte a sRGB los archivos con un perfil de color incrustado RGB, CMYK o de escala de grises. Los archivos sin perfil no se modifican.'; PT: 'Ao abrir, converte para sRGB os ficheiros com um perfil de cor incorporado RGB, CMYK ou de tons de cinzento. Os ficheiros sem perfil não são alterados.'; AF: 'Skakel lêers met ''n ingebedde RGB-, CMYK- of grysskaal-kleurprofiel by oopmaak na sRGB om. Lêers sonder ''n profiel bly onveranderd.'),
+    (EN: 'Converted to sRGB'; PL: 'Przekonwertowano do sRGB'; CS: 'Převedeno do sRGB';
+     FR: 'Converti en sRGB'; DE: 'In sRGB umgewandelt'; IT: 'Convertito in sRGB';
+     ES: 'Convertido a sRGB'; PT: 'Convertido para sRGB'; AF: 'Na sRGB omgeskakel'),
+    (EN: 'Embedded profile not applied'; PL: 'Osadzony profil nie został zastosowany'; CS: 'Vložený profil nebyl použit';
+     FR: 'Profil intégré non appliqué'; DE: 'Eingebettetes Profil nicht angewendet'; IT: 'Profilo incorporato non applicato';
+     ES: 'Perfil incrustado no aplicado'; PT: 'Perfil incorporado não aplicado'; AF: 'Ingebedde profiel nie toegepas nie'),
+    (EN: 'Keep photo information (date, camera, location)'; PL: 'Zachowaj informacje o zdjęciu (data, aparat, miejsce)'; CS: 'Zachovat informace o fotografii (datum, fotoaparát, místo)';
+     FR: 'Conserver les informations de la photo (date, appareil, lieu)'; DE: 'Fotoinformationen beibehalten (Datum, Kamera, Ort)'; IT: 'Mantieni le informazioni della foto (data, fotocamera, luogo)';
+     ES: 'Conservar la información de la foto (fecha, cámara, ubicación)'; PT: 'Manter as informações da fotografia (data, câmara, local)'; AF: 'Behou foto-inligting (datum, kamera, ligging)'),
+    (EN: 'Remove location (GPS)'; PL: 'Usuń lokalizację (GPS)'; CS: 'Odstranit polohu (GPS)';
+     FR: 'Supprimer la localisation (GPS)'; DE: 'Standort entfernen (GPS)'; IT: 'Rimuovi la posizione (GPS)';
+     ES: 'Eliminar la ubicación (GPS)'; PT: 'Remover a localização (GPS)'; AF: 'Verwyder ligging (GPS)'),
+    (EN: 'JPEG save error'; PL: 'Błąd zapisu JPEG'; CS: 'Chyba uložení JPEG';
+     FR: 'Erreur d’enregistrement JPEG'; DE: 'Fehler beim Speichern von JPEG'; IT: 'Errore di salvataggio JPEG';
+     ES: 'Error al guardar JPEG'; PT: 'Erro ao guardar JPEG'; AF: 'Fout by die stoor van JPEG'),
+    (EN: 'The output folder must be different from the source folder.'; PL: 'Folder docelowy musi być inny niż folder źródłowy.'; CS: 'Výstupní složka musí být jiná než zdrojová složka.';
+     FR: 'Le dossier de sortie doit être différent du dossier source.'; DE: 'Der Zielordner muss sich vom Quellordner unterscheiden.'; IT: 'La cartella di destinazione deve essere diversa dalla cartella sorgente.';
+     ES: 'La carpeta de destino debe ser distinta de la carpeta de origen.'; PT: 'A pasta de destino tem de ser diferente da pasta de origem.'; AF: 'Die uitvoervouer moet van die bronvouer verskil.'),
+    (EN: '%d files in the output folder will be overwritten. Continue?'; PL: 'Liczba plików w folderze docelowym, które zostaną nadpisane: %d. Kontynuować?'; CS: 'Počet souborů ve výstupní složce, které budou přepsány: %d. Pokračovat?';
+     FR: 'Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?'; DE: 'Anzahl der Dateien im Zielordner, die überschrieben werden: %d. Fortfahren?'; IT: 'Numero di file nella cartella di destinazione che verranno sovrascritti: %d. Continuare?';
+     ES: 'Número de archivos de la carpeta de destino que se sobrescribirán: %d. ¿Continuar?'; PT: 'Número de ficheiros na pasta de destino que serão sobrescritos: %d. Continuar?'; AF: 'Aantal lêers in die uitvoervouer wat oorskryf sal word: %d. Gaan voort?'),
+    (EN: 'In %s format, erased areas will be saved as white. Continue?'; PL: 'W formacie %s wymazane miejsca zostaną zapisane jako białe. Kontynuować?'; CS: 'Ve formátu %s budou vymazaná místa uložena jako bílá. Pokračovat?';
+     FR: 'Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?'; DE: 'Im Format %s werden radierte Bereiche weiß gespeichert. Fortfahren?'; IT: 'Nel formato %s le aree cancellate verranno salvate in bianco. Continuare?';
+     ES: 'En formato %s, las zonas borradas se guardarán en blanco. ¿Continuar?'; PT: 'No formato %s, as áreas apagadas serão guardadas a branco. Continuar?'; AF: 'In %s-formaat word uitgeveegde areas as wit gestoor. Gaan voort?'),
+    (EN: 'WebP save error'; PL: 'Błąd zapisu WebP'; CS: 'Chyba uložení WebP';
+     FR: 'Erreur d’enregistrement WebP'; DE: 'Fehler beim Speichern von WebP'; IT: 'Errore di salvataggio WebP';
+     ES: 'Error al guardar WebP'; PT: 'Erro ao guardar WebP'; AF: 'Fout by die stoor van WebP'),
+    (EN: 'The clipboard does not contain an image.'; PL: 'Schowek nie zawiera obrazu.'; CS: 'Schránka neobsahuje obrázek.';
+     FR: 'Le presse-papiers ne contient pas d’image.'; DE: 'Die Zwischenablage enthält kein Bild.'; IT: 'Gli appunti non contengono alcuna immagine.';
+     ES: 'El portapapeles no contiene ninguna imagen.'; PT: 'A área de transferência não contém nenhuma imagem.'; AF: 'Die knipbord bevat nie ''n beeld nie.'),
+    (EN: 'Print preview...'; PL: 'Podgląd wydruku...'; CS: 'Náhled tisku...';
+     FR: 'Aperçu d’impression…'; DE: 'Druckvorschau...'; IT: 'Anteprima di stampa...';
+     ES: 'Vista previa de impresión...'; PT: 'Pré-visualização de impressão...'; AF: 'Drukvoorskou...'),
+    (EN: 'Print preview'; PL: 'Podgląd wydruku'; CS: 'Náhled tisku';
+     FR: 'Aperçu d’impression'; DE: 'Druckvorschau'; IT: 'Anteprima di stampa';
+     ES: 'Vista previa de impresión'; PT: 'Pré-visualização de impressão'; AF: 'Drukvoorskou'),
+    (EN: 'Show print preview'; PL: 'Pokaż podgląd wydruku'; CS: 'Zobrazit náhled tisku';
+     FR: 'Afficher l’aperçu d’impression'; DE: 'Druckvorschau anzeigen'; IT: 'Mostra anteprima di stampa';
+     ES: 'Mostrar vista previa de impresión'; PT: 'Mostrar pré-visualização de impressão'; AF: 'Wys drukvoorskou'),
+    (EN: 'Printing profile:'; PL: 'Profil druku:'; CS: 'Tiskový profil:';
+     FR: 'Profil d’impression :'; DE: 'Druckprofil:'; IT: 'Profilo di stampa:';
+     ES: 'Perfil de impresión:'; PT: 'Perfil de impressão:'; AF: 'Drukprofiel:'),
+    (EN: 'Highlight out-of-gamut colours in grey'; PL: 'Zaznacz na szaro kolory poza gamą druku'; CS: 'Zvýraznit šedě barvy mimo gamut tisku';
+     FR: 'Signaler en gris les couleurs hors gamme d’impression'; DE: 'Farben außerhalb des Druckfarbraums grau markieren'; IT: 'Evidenzia in grigio i colori fuori gamma di stampa';
+     ES: 'Resaltar en gris los colores fuera de la gama de impresión'; PT: 'Destacar a cinzento as cores fora da gama de impressão'; AF: 'Merk kleure buite die drukgamma grys'),
+    (EN: 'On-screen colours are converted through the selected printing profile. The file on disk is not changed.'; PL: 'Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.'; CS: 'Barvy na obrazovce jsou přepočteny podle vybraného tiskového profilu. Soubor na disku se nemění.';
+     FR: 'Les couleurs à l’écran sont converties avec le profil d’impression choisi. Le fichier sur le disque n’est pas modifié.'; DE: 'Die Farben auf dem Bildschirm werden mit dem gewählten Druckprofil umgerechnet. Die Datei auf dem Datenträger wird nicht verändert.'; IT: 'I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.';
+     ES: 'Los colores en pantalla se convierten con el perfil de impresión elegido. El archivo en el disco no se modifica.'; PT: 'As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.'; AF: 'Kleure op die skerm word deur die gekose drukprofiel omgeskakel. Die lêer op die skyf word nie verander nie.')
   );
   // END GENERATED TEXTABLE
 type

@@ -648,7 +648,7 @@
 750	Risography v2
 751	HAM8 (64 colori)
 752	HAM6 (16 colori)
-753	Bagliore
+753	Emergo
 754	Misura le prestazioni degli effetti grafici
 755	Elaborazione
 756	Raggio del pennello (1-30):
@@ -1131,3 +1131,26 @@
 1237	Schiarimento (0-100):
 1238	Memoria: %s libera
 1239	Memoria insufficiente – rimossi i passi Annulla più vecchi: %d
+1240	Confronta due immagini...
+1241	Confronta due immagini
+1242	Immagine sinistra:
+1243	Immagine destra:
+1244	Scambia
+1245	Usa i profili colore incorporati (ICC)
+1246	All'apertura converte in sRGB i file con un profilo colore incorporato RGB, CMYK o scala di grigi. I file senza profilo non vengono modificati.
+1247	Convertito in sRGB
+1248	Profilo incorporato non applicato
+1249	Mantieni le informazioni della foto (data, fotocamera, luogo)
+1250	Rimuovi la posizione (GPS)
+1251	Errore di salvataggio JPEG
+1252	La cartella di destinazione deve essere diversa dalla cartella sorgente.
+1253	Numero di file nella cartella di destinazione che verranno sovrascritti: %d. Continuare?
+1254	Nel formato %s le aree cancellate verranno salvate in bianco. Continuare?
+1255	Errore di salvataggio WebP
+1256	Gli appunti non contengono alcuna immagine.
+1257	Anteprima di stampa...
+1258	Anteprima di stampa
+1259	Mostra anteprima di stampa
+1260	Profilo di stampa:
+1261	Evidenzia in grigio i colori fuori gamma di stampa
+1262	I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.

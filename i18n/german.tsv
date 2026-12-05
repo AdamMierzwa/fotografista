@@ -648,7 +648,7 @@
 750	Risography v2
 751	HAM8 (64 Farben)
 752	HAM6 (16 Farben)
-753	Glow
+753	Emergo
 754	Leistung grafischer Effekte messen
 755	Verarbeitung
 756	Pinselradius (1–30):
@@ -1131,3 +1131,26 @@
 1237	Aufhellung (0-100):
 1238	Speicher: %s frei
 1239	Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d
+1240	Zwei Bilder vergleichen...
+1241	Zwei Bilder vergleichen
+1242	Linkes Bild:
+1243	Rechtes Bild:
+1244	Tauschen
+1245	Eingebettete Farbprofile verwenden (ICC)
+1246	Wandelt Dateien mit eingebettetem RGB-, CMYK- oder Graustufen-Farbprofil beim Öffnen in sRGB um. Dateien ohne Profil bleiben unverändert.
+1247	In sRGB umgewandelt
+1248	Eingebettetes Profil nicht angewendet
+1249	Fotoinformationen beibehalten (Datum, Kamera, Ort)
+1250	Standort entfernen (GPS)
+1251	Fehler beim Speichern von JPEG
+1252	Der Zielordner muss sich vom Quellordner unterscheiden.
+1253	Anzahl der Dateien im Zielordner, die überschrieben werden: %d. Fortfahren?
+1254	Im Format %s werden radierte Bereiche weiß gespeichert. Fortfahren?
+1255	Fehler beim Speichern von WebP
+1256	Die Zwischenablage enthält kein Bild.
+1257	Druckvorschau...
+1258	Druckvorschau
+1259	Druckvorschau anzeigen
+1260	Druckprofil:
+1261	Farben außerhalb des Druckfarbraums grau markieren
+1262	Die Farben auf dem Bildschirm werden mit dem gewählten Druckprofil umgerechnet. Die Datei auf dem Datenträger wird nicht verändert.

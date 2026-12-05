@@ -648,7 +648,7 @@
 750	Risografia v2
 751	HAM8 (64 cores)
 752	HAM6 (16 cores)
-753	Brilho
+753	Emergo
 754	Medir o desempenho dos efeitos gráficos
 755	Processamento
 756	Raio do pincel (1-30):
@@ -1131,3 +1131,26 @@
 1237	Clareamento (0-100):
 1238	Memória: %s livre
 1239	Memória insuficiente – removidos os passos Anular mais antigos: %d
+1240	Comparar duas imagens...
+1241	Comparar duas imagens
+1242	Imagem esquerda:
+1243	Imagem direita:
+1244	Trocar
+1245	Usar perfis de cor incorporados (ICC)
+1246	Ao abrir, converte para sRGB os ficheiros com um perfil de cor incorporado RGB, CMYK ou de tons de cinzento. Os ficheiros sem perfil não são alterados.
+1247	Convertido para sRGB
+1248	Perfil incorporado não aplicado
+1249	Manter as informações da fotografia (data, câmara, local)
+1250	Remover a localização (GPS)
+1251	Erro ao guardar JPEG
+1252	A pasta de destino tem de ser diferente da pasta de origem.
+1253	Número de ficheiros na pasta de destino que serão sobrescritos: %d. Continuar?
+1254	No formato %s, as áreas apagadas serão guardadas a branco. Continuar?
+1255	Erro ao guardar WebP
+1256	A área de transferência não contém nenhuma imagem.
+1257	Pré-visualização de impressão...
+1258	Pré-visualização de impressão
+1259	Mostrar pré-visualização de impressão
+1260	Perfil de impressão:
+1261	Destacar a cinzento as cores fora da gama de impressão
+1262	As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.

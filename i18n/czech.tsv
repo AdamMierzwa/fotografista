@@ -648,7 +648,7 @@
 750	Risografie v2
 751	HAM8 (64 barev)
 752	HAM6 (16 barev)
-753	Záře
+753	Emergo
 754	Měření výkonu grafických efektů
 755	Zpracování
 756	Poloměr štětce (1-30):
@@ -1131,3 +1131,26 @@
 1237	Zesvětlení (0-100):
 1238	Paměť: %s volné
 1239	Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d
+1240	Porovnat dva obrázky...
+1241	Porovnat dva obrázky
+1242	Levý obrázek:
+1243	Pravý obrázek:
+1244	Prohodit
+1245	Používat vložené barevné profily (ICC)
+1246	Při otevírání převádí do sRGB soubory s vloženým barevným profilem RGB, CMYK nebo odstínů šedi. Soubory bez profilu zůstávají beze změny.
+1247	Převedeno do sRGB
+1248	Vložený profil nebyl použit
+1249	Zachovat informace o fotografii (datum, fotoaparát, místo)
+1250	Odstranit polohu (GPS)
+1251	Chyba uložení JPEG
+1252	Výstupní složka musí být jiná než zdrojová složka.
+1253	Počet souborů ve výstupní složce, které budou přepsány: %d. Pokračovat?
+1254	Ve formátu %s budou vymazaná místa uložena jako bílá. Pokračovat?
+1255	Chyba uložení WebP
+1256	Schránka neobsahuje obrázek.
+1257	Náhled tisku...
+1258	Náhled tisku
+1259	Zobrazit náhled tisku
+1260	Tiskový profil:
+1261	Zvýraznit šedě barvy mimo gamut tisku
+1262	Barvy na obrazovce jsou přepočteny podle vybraného tiskového profilu. Soubor na disku se nemění.

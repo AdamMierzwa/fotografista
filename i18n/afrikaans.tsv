@@ -648,7 +648,7 @@
 750	Risografie v2
 751	HAM8 (64 kleure)
 752	HAM6 (16 kleure)
-753	Gloed
+753	Emergo
 754	Meet die prestasie van grafiese effekte
 755	Verwerking
 756	Kwasradius (1-30):
@@ -1131,3 +1131,26 @@
 1237	Verheldering (0-100):
 1238	Geheue: %s vry
 1239	Te min geheue – oudste Ontdoen-stappe verwyder: %d
+1240	Vergelyk twee beelde...
+1241	Vergelyk twee beelde
+1242	Linkerbeeld:
+1243	Regterbeeld:
+1244	Ruil
+1245	Gebruik ingebedde kleurprofiele (ICC)
+1246	Skakel lêers met 'n ingebedde RGB-, CMYK- of grysskaal-kleurprofiel by oopmaak na sRGB om. Lêers sonder 'n profiel bly onveranderd.
+1247	Na sRGB omgeskakel
+1248	Ingebedde profiel nie toegepas nie
+1249	Behou foto-inligting (datum, kamera, ligging)
+1250	Verwyder ligging (GPS)
+1251	Fout by die stoor van JPEG
+1252	Die uitvoervouer moet van die bronvouer verskil.
+1253	Aantal lêers in die uitvoervouer wat oorskryf sal word: %d. Gaan voort?
+1254	In %s-formaat word uitgeveegde areas as wit gestoor. Gaan voort?
+1255	Fout by die stoor van WebP
+1256	Die knipbord bevat nie 'n beeld nie.
+1257	Drukvoorskou...
+1258	Drukvoorskou
+1259	Wys drukvoorskou
+1260	Drukprofiel:
+1261	Merk kleure buite die drukgamma grys
+1262	Kleure op die skerm word deur die gekose drukprofiel omgeskakel. Die lêer op die skyf word nie verander nie.

@@ -9,7 +9,7 @@ uses
   Vcl.StdCtrls, Vcl.ExtCtrls,
   Winapi.ActiveX,
   Winapi.GDIPAPI, Winapi.GDIPOBJ,
-  uI18n, uTitleBar;
+  uI18n, uTitleBar, uImageIO;
 
 type
   TfrmFileInfo = class(TFotoForm)
@@ -19,7 +19,9 @@ type
     procedure btnCloseClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   public
-    procedure ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap);
+    // AICCState: stan zapamietany przy otwarciu pliku (nie biezaca opcja)
+    procedure ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
+      AICCState: TICCState);
   end;
 
 implementation
@@ -274,6 +276,90 @@ begin
   end;
 end;
 
+function ReadBE32(P: PByte; Ofs: Cardinal): Cardinal;
+begin
+  Result := (Cardinal(P[Ofs]) shl 24) or (Cardinal(P[Ofs + 1]) shl 16) or
+    (Cardinal(P[Ofs + 2]) shl 8) or Cardinal(P[Ofs + 3]);
+end;
+
+// Profil ICC (tag 0x8773): nazwa z tagu 'desc' zamiast zrzutu surowych bajtow
+// (profil CMYK to ~650 KB). Typ tagu: v2 'desc' (textDescriptionType, Latin-1)
+// albo v4 'mluc' (UTF-16BE, pierwszy rekord). Kazdy offset sprawdzany wobec
+// dlugosci - uszkodzony profil daje sam rozmiar, nigdy odczyt poza buforem.
+function FormatICCProfile(Buf: PPropertyItem): string;
+var
+  P, Tg: PByte;
+  Len, Count, E, TagOfs, TagSize, N, K, StrLen, StrOfs: Cardinal;
+  I: Integer;
+  Space, Name: string;
+begin
+  Result := Format('%d bytes', [Buf.length]);
+  if (Buf.value = nil) or (Buf.length < 132) then Exit;
+  P := PByte(Buf.value);
+  Len := Buf.length;
+
+  // przestrzen danych profilu: bajty 16-19 naglowka ('RGB ', 'CMYK', 'GRAY')
+  Space := '';
+  for K := 16 to 19 do
+    if (P[K] >= 32) and (P[K] < 127) then
+      Space := Space + Char(P[K]);
+  Space := Trim(Space);
+
+  Name := '';
+  Count := ReadBE32(P, 128);
+  if Count <= (Len - 132) div 12 then
+    for I := 0 to Integer(Count) - 1 do
+    begin
+      E := 132 + Cardinal(I) * 12;
+      if not ((P[E] = Ord('d')) and (P[E + 1] = Ord('e')) and
+              (P[E + 2] = Ord('s')) and (P[E + 3] = Ord('c'))) then
+        Continue;
+      TagOfs := ReadBE32(P, E + 4);
+      TagSize := ReadBE32(P, E + 8);
+      if (TagOfs >= Len) or (TagSize > Len - TagOfs) or (TagSize < 12) then
+        Break;
+      Tg := P + TagOfs;
+      if (Tg[0] = Ord('d')) and (Tg[1] = Ord('e')) and
+         (Tg[2] = Ord('s')) and (Tg[3] = Ord('c')) then
+      begin
+        // v2: +8 dlugosc ASCII z NUL, +12 tekst
+        N := ReadBE32(Tg, 8);
+        if N > TagSize - 12 then N := TagSize - 12;
+        K := 0;
+        while (K < N) and (Tg[12 + K] <> 0) do
+        begin
+          Name := Name + Char(Tg[12 + K]);
+          Inc(K);
+        end;
+      end
+      else if (Tg[0] = Ord('m')) and (Tg[1] = Ord('l')) and
+              (Tg[2] = Ord('u')) and (Tg[3] = Ord('c')) and (TagSize >= 28) and
+              (ReadBE32(Tg, 8) > 0) then
+      begin
+        // v4: pierwszy rekord - +20 dlugosc w bajtach, +24 offset od poczatku tagu
+        StrLen := ReadBE32(Tg, 20);
+        StrOfs := ReadBE32(Tg, 24);
+        if (StrOfs < TagSize) and (StrLen <= TagSize - StrOfs) then
+        begin
+          K := 0;
+          while K + 1 < StrLen do
+          begin
+            if (Tg[StrOfs + K] = 0) and (Tg[StrOfs + K + 1] = 0) then Break;
+            Name := Name + Char((Word(Tg[StrOfs + K]) shl 8) or Tg[StrOfs + K + 1]);
+            Inc(K, 2);
+          end;
+        end;
+      end;
+      Break;
+    end;
+
+  Name := Trim(Name);
+  if Name <> '' then
+    Result := Format('%s (%s, %d bytes)', [Name, Space, Len])
+  else
+    Result := Format('%s, %d bytes', [Space, Len]);
+end;
+
 function CountUniqueColors(const ABitmap: TBitmap): Int64;
 var
   W, H, X, Y: Integer;
@@ -319,7 +405,8 @@ begin
     Close;
 end;
 
-procedure TfrmFileInfo.ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap);
+procedure TfrmFileInfo.ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
+  AICCState: TICCState);
 var
   GPImg: TGPImage;
   Count: UINT;
@@ -355,6 +442,11 @@ begin
   AddLine('');
   AddVal(T('Name'), ExtractFileName(AFilePath));
   AddVal(T('Format'), LowerCase(ExtractFileExt(AFilePath)));
+  // stan profilu ICC z chwili otwarcia; plik bez profilu - bez wiersza
+  case AICCState of
+    icsConverted: AddLine('  ' + T('Converted to sRGB'));
+    icsNotApplied: AddLine('  ' + T('Embedded profile not applied'));
+  end;
 
   try
     FileSizeMB := TFile.GetSize(AFilePath) / (1024 * 1024);
@@ -401,6 +493,8 @@ begin
 
               if (Buf.id = $9209) and (Buf.type_ = 3) then
                 Line := Line + ': ' + FormatFlash(PWord(Buf.value)^)
+              else if Buf.id = $8773 then
+                Line := Line + ': ' + FormatICCProfile(Buf)
               else
                 Line := Line + ': ' + FormatValue(Buf);
 

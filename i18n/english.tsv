@@ -1131,3 +1131,26 @@
 1237	Brightening (0-100):
 1238	Memory: %s free
 1239	Not enough memory - oldest undo steps removed: %d
+1240	Compare two images...
+1241	Compare two images
+1242	Left image:
+1243	Right image:
+1244	Swap
+1245	Use embedded colour profiles (ICC)
+1246	Converts files with an embedded RGB, CMYK or greyscale colour profile to sRGB when opening. Files without a profile are not affected.
+1247	Converted to sRGB
+1248	Embedded profile not applied
+1249	Keep photo information (date, camera, location)
+1250	Remove location (GPS)
+1251	JPEG save error
+1252	The output folder must be different from the source folder.
+1253	%d files in the output folder will be overwritten. Continue?
+1254	In %s format, erased areas will be saved as white. Continue?
+1255	WebP save error
+1256	The clipboard does not contain an image.
+1257	Print preview...
+1258	Print preview
+1259	Show print preview
+1260	Printing profile:
+1261	Highlight out-of-gamut colours in grey
+1262	On-screen colours are converted through the selected printing profile. The file on disk is not changed.

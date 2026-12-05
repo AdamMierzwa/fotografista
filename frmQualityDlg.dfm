@@ -50,6 +50,25 @@
       Caption = '90'
       StyleElements = [seClient, seBorder]
     end
+    object chkKeepMetadata: TCheckBox
+      Left = 12
+      Top = 84
+      Width = 332
+      Height = 17
+      Caption = 'Keep photo information (date, camera, location)'
+      Checked = True
+      State = cbChecked
+      TabOrder = 1
+      OnClick = chkKeepMetadataClick
+    end
+    object chkStripGPS: TCheckBox
+      Left = 32
+      Top = 104
+      Width = 312
+      Height = 17
+      Caption = 'Remove location (GPS)'
+      TabOrder = 2
+    end
   end
   object gbWebP: TGroupBox
     Left = 12

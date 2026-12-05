@@ -11,6 +11,7 @@ uses
    Vcl.StdCtrls, Vcl.Imaging.jpeg, Vcl.Themes, fpdf, uImageIO, uPrefs, uTransform, uUndo, frmInterfaceDlg, frmFileInfoDlg, frmKolorowanieDlg, uI18n, frmLanguageDlg,
   frmQualityDlg, frmPerformanceDlg, frmStraightenDlg, frmPerspectiveDlg, frmHistogramDlg, frmContrastDlg,
   frmCmykDlg,
+  uColorICM, frmPrintPreviewDlg,
   frmLinocutDlg,
   frmLinocut2Dlg, uLinocut, frmWatermarkDlg, uWatermark, uPoissonStipple,
   frmStencilDlg,
@@ -28,6 +29,7 @@ uses
   frmRastrCmykDlg,
   frmBatchDlg,
   frmTimelapseDlg,
+  frmCompareDlg,
   uQuantize, uRiso, uRastrCMYK, frmRisoDlg, frmRisoV3Dlg,
   uTshirt, frmTshirtDlg,
   frmBrightnessDlg, frmGammaDlg, frmLevelsDlg, frmWBDlg, frmHSBDlg,
@@ -98,6 +100,8 @@ type
     mnuView400: TMenuItem;
     mnuViewSepSmooth: TMenuItem;
     mnuViewSmooth: TMenuItem;
+    mnuViewSepProof: TMenuItem;
+    mnuViewPrintPreview: TMenuItem;
 
     { Korektor }
     mnuCorrector: TMenuItem;
@@ -213,6 +217,7 @@ type
     mnuRemoveBackground: TMenuItem;
     mnuRemoveRedEye: TMenuItem;
     mnuWatermark: TMenuItem;
+    mnuCompareTwoImages: TMenuItem;
     mnuToolsPanel: TMenuItem;
     mnuSelPanel: TMenuItem;
 
@@ -323,6 +328,7 @@ type
     procedure mnuView200Click(Sender: TObject);
     procedure mnuView400Click(Sender: TObject);
     procedure mnuViewSmoothClick(Sender: TObject);
+    procedure mnuViewPrintPreviewClick(Sender: TObject);
 
     { Korektor }
     procedure mnuFlipHClick(Sender: TObject);
@@ -354,6 +360,7 @@ type
     procedure mnuRemoveBackgroundClick(Sender: TObject);
     procedure mnuRemoveRedEyeClick(Sender: TObject);
     procedure mnuWatermarkClick(Sender: TObject);
+    procedure mnuCompareTwoImagesClick(Sender: TObject);
     procedure mnuProtShowClick(Sender: TObject);
     procedure mnuProtClearClick(Sender: TObject);
     procedure mnuProtFromSelClick(Sender: TObject);
@@ -475,6 +482,8 @@ type
     procedure BuildSmoothPreview;
     procedure BuildPlainPreview;
     procedure InvalidatePreviewCache;
+    procedure ProofBitmapRows(B: TBitmap);
+    procedure EnsureProofBmp;
 
   private
     FBitmap: TBitmap;
@@ -486,11 +495,24 @@ type
     FScaleCache: TBitmap;          // rozmyte+skalowane do disp (per zoom), klucz: (handle, zoom)
     FScaleCacheHandle: THandle;
     FScaleCacheZoom: Double;
+    FScaleCacheProof: Integer;     // klucz: FProofVersion przy budowie, 0 = bez podgladu wydruku
+    // Podglad wydruku (2026-12-05): tylko na ekranie, FBitmap sie nie zmienia
+    FProofer: TICMProofer;         // nil = podglad wylaczony
+    FProofVersion: Integer;        // +1 przy kazdej zmianie ustawien podgladu
+    FProofName: string;            // nazwa pliku profilu na pasek stanu
+    FProofBmp: TBitmap;            // pelny obraz przeliczony (zoom >= 100%)
+    FProofBmpHandle: THandle;      // klucz FProofBmp: uchwyt FBitmap
+    FProofBmpVersion: Integer;     // klucz FProofBmp: FProofVersion
     FRasterPreview: Boolean;       // podgląd = periodyczny raster (riso/sitodruk/nadruk) -> pre-blur przy zoom<100%
     FZoomFactor: Double;
     FWheelAnchor: TPoint;
     FWheelAnchorOn: Boolean;
     FFilePath: string;
+    // Profil ICC: ustawienie zapamietane przy otwarciu pliku (Przywroc oryginal
+    // i eksport porownania wczytuja plik tak samo, nawet po zmianie opcji)
+    // oraz stan konwersji dla okna informacji o pliku.
+    FLoadedUseICM: Boolean;
+    FLoadedICCState: TICCState;
     FFolderFiles: TArray<string>;  // zdjecia z folderu FFilePath, kolejnosc jak w Eksploratorze
     FFolderIdx: Integer;           // pozycja w FFolderFiles, -1 = brak
     FFolderKey: string;            // FFilePath, dla ktorego liczono liste
@@ -596,6 +618,8 @@ type
     procedure EnsureProtMask;
     // zwolnienie maski bez tworzenia nowej (maska powstaje przy pierwszym uzyciu)
     procedure ResetAlphaMask;
+    // przezroczystosc z pliku (LoadImageFile, AAlpha) jako FAlphaMask
+    procedure InstallLoadedAlpha(var AAlpha: TBitmap);
     procedure ResetProtMask;
     procedure RecalcProtCoverCount;
     procedure RecalcAlphaDirtyRect;
@@ -1662,6 +1686,14 @@ begin
     FOwner.FProtMask := FStrokeMaskWork;
     FStrokeMaskWork := nil;
     FOwner.RecalcProtCoverCount;
+    // podglad maski wlaczony, jak po Chron zaznaczenie - bez tego pociagniecie
+    // dzialalo, ale nie zostawialo kreskowania na obrazie
+    // (cale odrysowanie, gdy podglad byl wylaczony: wczesniejsze slady tez)
+    if not FOwner.FShowProtMask then
+    begin
+      FOwner.FShowProtMask := True;
+      FOwner.PaintBox.Invalidate;
+    end;
   end;
   RRect := FStrokeDirtyRect;
   if (RRect.Right > RRect.Left) and (RRect.Bottom > RRect.Top) then
@@ -2591,6 +2623,26 @@ begin
     (E = '.gif') or (E = '.tif') or (E = '.tiff') or (E = '.webp');
 end;
 
+// Pliki wczytywane przez przetwarzanie wsadowe: formaty zapisu plus
+// HEIC/HEIF/AVIF (zdjecia z iPhone'a) i IFF ILBM, zapisywane jako JPEG.
+function BatchExtSupported(const AName: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(AName));
+  Result := SaveExtSupported(AName) or (E = '.heic') or (E = '.heif') or
+    (E = '.avif') or (E = '.iff') or (E = '.ilbm') or (E = '.lbm');
+end;
+
+// Plik wynikowy wsadu: ta sama nazwa w folderze docelowym; formaty bez zapisu
+// (HEIC/HEIF/AVIF, IFF ILBM) jako JPEG.
+function BatchDstPath(const ADstDir, AName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(ADstDir) + AName;
+  if not SaveExtSupported(Result) then
+    Result := ChangeFileExt(Result, '.jpg');
+end;
+
 function PixelFormatBits(pf: TPixelFormat): Integer;
 begin
   case pf of
@@ -3063,6 +3115,8 @@ begin
     DragAcceptFiles(Handle, False);
   Application.OnHint := nil;
   FScaleCache.Free;
+  FProofBmp.Free;
+  FProofer.Free;
   FBacking.Free;
   FMipLevelBmp.Free;
   FMipPyramid.Free;
@@ -3135,10 +3189,17 @@ var
   DestRect, FullR: TRect;
   DispW, DispH: Integer;
   SrcRect: TRect;
-  I, Pass: Integer;
+  I, Pass, ProofKey: Integer;
+  Src: TBitmap;
 begin
   if (FBitmap.Width = 0) or (FBitmap.Height = 0) then
     Exit;
+
+  // Podglad wydruku: klucz cache = wersja ustawien, 0 = wylaczony
+  if FProofer <> nil then
+    ProofKey := FProofVersion
+  else
+    ProofKey := 0;
 
   DispW := Round(FBitmap.Width * FZoomFactor);
   DispH := Round(FBitmap.Height * FZoomFactor);
@@ -3172,12 +3233,16 @@ begin
     // obrazka przy każdym WM_PAINT, a jedynie rysuje cache + szachownicę maski.
     // Klucz (handle, zoom); maska alfa nie unieważnia cache.
     if (FScaleCache = nil) or (FScaleCacheZoom <> FZoomFactor) or
-       (FScaleCacheHandle <> FBitmap.Handle) then
+       (FScaleCacheHandle <> FBitmap.Handle) or (FScaleCacheProof <> ProofKey) then
     begin
       if FRasterPreview then
         BuildSmoothPreview
       else
         BuildPlainPreview;
+      // podglad wydruku na pomniejszonym obrazie (pf24bit z Build*Preview)
+      if (ProofKey <> 0) and (FScaleCache <> nil) then
+        ProofBitmapRows(FScaleCache);
+      FScaleCacheProof := ProofKey;
     end;
     if FScaleCache <> nil then
       FBacking.Canvas.Draw(0, 0, FScaleCache)
@@ -3186,8 +3251,15 @@ begin
   end
   else
   begin
+    Src := FBitmap;
+    if ProofKey <> 0 then
+    begin
+      EnsureProofBmp;
+      if FProofBmp <> nil then
+        Src := FProofBmp;
+    end;
     SetStretchBltMode(FBacking.Canvas.Handle, COLORONCOLOR);
-    FBacking.Canvas.StretchDraw(DestRect, FBitmap);
+    FBacking.Canvas.StretchDraw(DestRect, Src);
   end;
 
   // Szachownica jako znak przezroczystości (maska alfa); zero kosztu bez dziur.
@@ -3244,6 +3316,9 @@ begin
   // zmianie. Samo ustawienie Enabled/Checked - koszt pomijalny.
   if (SelDlgInst <> nil) and SelDlgInst.Visible then
     SelDlgInst.UpdateProtControls;
+  // to samo dla Wyczysc maske ochronna w panelu Retusz (pedzel maski)
+  if (FToolsDlg <> nil) and FToolsDlg.Visible then
+    FToolsDlg.UpdateProtControls;
 end;
 
 procedure TfrmMain.InvalidatePreviewCache;
@@ -3252,12 +3327,48 @@ begin
   FScaleCache := nil;
   FScaleCacheHandle := 0;
   FScaleCacheZoom := 0;
+  FScaleCacheProof := 0;
+  FProofBmp.Free;
+  FProofBmp := nil;
+  FProofBmpHandle := 0;
+  FProofBmpVersion := 0;
   FMipLevelBmp.Free;
   FMipLevelBmp := nil;
   FMipLevelKey := 0;
   FMipLevelIdx := -1;
   if FMipPyramid <> nil then
     FMipPyramid.Invalidate;
+end;
+
+// Podglad wydruku: wiersze bitmapy pf24bit przeliczone w miejscu.
+procedure TfrmMain.ProofBitmapRows(B: TBitmap);
+var
+  Y: Integer;
+begin
+  if (FProofer = nil) or (B = nil) or (B.PixelFormat <> pf24bit) then Exit;
+  for Y := 0 to B.Height - 1 do
+    FProofer.ProofRow(B.ScanLine[Y], B.Width);
+end;
+
+// Pelny obraz przez profil druku dla zoomu >= 100% (klucz: uchwyt + wersja
+// ustawien). Tylko pf24bit; inny format zostaje bez podgladu (FProofBmp = nil).
+procedure TfrmMain.EnsureProofBmp;
+var
+  Y: Integer;
+begin
+  if (FProofBmp <> nil) and (FProofBmpHandle = FBitmap.Handle) and
+     (FProofBmpVersion = FProofVersion) then
+    Exit;
+  FreeAndNil(FProofBmp);
+  if (FProofer = nil) or (FBitmap.PixelFormat <> pf24bit) then Exit;
+  FProofBmp := TBitmap.Create;
+  FProofBmp.PixelFormat := pf24bit;
+  FProofBmp.SetSize(FBitmap.Width, FBitmap.Height);
+  for Y := 0 to FBitmap.Height - 1 do
+    Move(FBitmap.ScanLine[Y]^, FProofBmp.ScanLine[Y]^, FBitmap.Width * 3);
+  ProofBitmapRows(FProofBmp);
+  FProofBmpHandle := FBitmap.Handle;
+  FProofBmpVersion := FProofVersion;
 end;
 
 // ⚠️ WYDAJNOŚĆ (2026-08): pierworodna wersja blurowała PEŁNE źródło przy każdym kroku
@@ -3742,9 +3853,77 @@ begin
   Msg.Result := 0;
 end;
 
+// Maska alfa (pf8bit, 255 = widoczne, 0 = wymazane Gumka / Usun tlo) nie
+// zmienia pikseli obrazu - bez niej zapis dawalby oryginal. True, gdy maska
+// pasuje do obrazu i ma choc jeden piksel ponizej 255.
+function AlphaMaskHasErased(ABmp, AMask: TBitmap): Boolean;
+var
+  X, Y: Integer;
+  P: PByte;
+begin
+  Result := False;
+  if (ABmp = nil) or (AMask = nil) then Exit;
+  if (AMask.Width <> ABmp.Width) or (AMask.Height <> ABmp.Height) then Exit;
+  for Y := 0 to AMask.Height - 1 do
+  begin
+    P := AMask.ScanLine[Y];
+    for X := 0 to AMask.Width - 1 do
+      if P[X] < 255 then
+        Exit(True);
+  end;
+end;
+
+// Kopia do zapisu: AKeepAlpha = pf32bit z maska w kanale alfa (PNG, WebP,
+// TIFF bez JPEG - SaveFormatKeepsAlpha), inaczej pf24bit z wymazanymi
+// miejscami na bialym tle (formaty bez alfy, PDF, porownanie, schowek).
+function BuildMaskedSaveBitmap(ABmp, AMask: TBitmap; AKeepAlpha: Boolean): TBitmap;
+var
+  X, Y, A: Integer;
+  Src, M, Dst: PByte;
+begin
+  Result := TBitmap.Create;
+  try
+    if AKeepAlpha then
+      Result.PixelFormat := pf32bit
+    else
+      Result.PixelFormat := pf24bit;
+    Result.SetSize(ABmp.Width, ABmp.Height);
+    for Y := 0 to ABmp.Height - 1 do
+    begin
+      Src := ABmp.ScanLine[Y];
+      M := AMask.ScanLine[Y];
+      Dst := Result.ScanLine[Y];
+      for X := 0 to ABmp.Width - 1 do
+      begin
+        A := M[X];
+        if AKeepAlpha then
+        begin
+          Dst[0] := Src[0];
+          Dst[1] := Src[1];
+          Dst[2] := Src[2];
+          Dst[3] := A;
+          Inc(Dst, 4);
+        end
+        else
+        begin
+          Dst[0] := (Src[0] * A + 255 * (255 - A)) div 255;
+          Dst[1] := (Src[1] * A + 255 * (255 - A)) div 255;
+          Dst[2] := (Src[2] * A + 255 * (255 - A)) div 255;
+          Inc(Dst, 3);
+        end;
+        Inc(Src, 3);
+      end;
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 procedure TfrmMain.mnuFileSaveAsClick(Sender: TObject);
 const
   SaveExts: array[1..6] of string = ('.png', '.jpg', '.bmp', '.gif', '.tiff', '.webp');
+  SaveNames: array[1..6] of string = ('PNG', 'JPEG', 'BMP', 'GIF', 'TIFF', 'WebP');
 var
   Dlg: TSaveDialog;
 begin
@@ -3761,6 +3940,13 @@ begin
     while Dlg.Execute do
     begin
       Dlg.FileName := ChangeFileExt(Dlg.FileName, SaveExts[Dlg.FilterIndex]);
+      // przezroczystosc z maski zapisuja PNG, WebP i TIFF bez JPEG; w innych
+      // formatach wymazane miejsca wychodza biale (BuildMaskedSaveBitmap)
+      if (not SaveFormatKeepsAlpha(Dlg.FileName)) and
+         AlphaMaskHasErased(FBitmap, FAlphaMask) then
+        if MessageDlg(Format(T('In %s format, erased areas will be saved as white. Continue?'),
+          [SaveNames[Dlg.FilterIndex]]), mtWarning, [mbOK, mbCancel], 0) <> mrOk then
+          Continue;
       if FileExists(Dlg.FileName) then
         if MessageDlg(Format(T('File "%s" already exists.'), [ExtractFileName(Dlg.FileName)]) + #13#10 +
           T('Overwrite?'), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
@@ -3817,6 +4003,7 @@ end;
 procedure TfrmMain.mnuFileExportPDFClick(Sender: TObject);
 var
   SaveDlg: TSaveDialog;
+  Masked: TBitmap;
 begin
   if (FBitmap.Width = 0) or (FBitmap.Height = 0) then
   begin
@@ -3830,7 +4017,18 @@ begin
     SaveDlg.Filter := 'PDF|*.pdf';
     if SaveDlg.Execute then
     begin
-      ExportToPdf(FBitmap, SaveDlg.FileName);
+      // wymazania (maska alfa) na bialym tle, jak przy zapisie JPEG
+      if AlphaMaskHasErased(FBitmap, FAlphaMask) then
+      begin
+        Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask, False);
+        try
+          ExportToPdf(Masked, SaveDlg.FileName);
+        finally
+          Masked.Free;
+        end;
+      end
+      else
+        ExportToPdf(FBitmap, SaveDlg.FileName);
       MessageDlg(T('PDF saved successfully.'), mtInformation, [mbOK], 0);
     end;
   finally
@@ -3838,11 +4036,44 @@ begin
   end;
 end;
 
+// Dwa obrazy obok siebie na bialym tle, rozdzielone pionowa szara kreska.
+// Wspolna wysokosc: wyzszy z obu, najwyzej 1080 px. Skalowanie z usrednianiem
+// (HalftoneStretch), nie StretchDraw - bez prazkow przy pomniejszaniu.
+// Wynik pf24bit, zwalnia wolajacy. Uzywane przez Eksport porownania
+// i Porownaj dwa obrazy.
+function ComposeSideBySide(Left, Right: TBitmap): TBitmap;
+const
+  Margin = 4;
+  SepW = 2;
+var
+  DstH, LW, RW, TotalW: Integer;
+begin
+  DstH := Min(1080, Max(Left.Height, Right.Height));
+  if DstH < 1 then DstH := 1;
+  LW := Max(1, Round(Left.Width / Max(1, Left.Height) * DstH));
+  RW := Max(1, Round(Right.Width / Max(1, Right.Height) * DstH));
+  TotalW := LW + Margin + SepW + Margin + RW;
+
+  Result := TBitmap.Create;
+  try
+    Result.PixelFormat := pf24bit;
+    Result.SetSize(TotalW, DstH);
+    Result.Canvas.Brush.Color := clWhite;
+    Result.Canvas.FillRect(Rect(0, 0, TotalW, DstH));
+    HalftoneStretch(Result.Canvas, Rect(0, 0, LW, DstH), Left);
+    Result.Canvas.Brush.Color := clSilver;
+    Result.Canvas.FillRect(Rect(LW + Margin, 0, LW + Margin + SepW, DstH));
+    HalftoneStretch(Result.Canvas,
+      Rect(LW + Margin + SepW + Margin, 0, TotalW, DstH), Right);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 procedure TfrmMain.mnuFileExportComparisonClick(Sender: TObject);
 var
-  Orig, ScaledOrig, ScaledCurrent, Combined: TBitmap;
-  OrigW, OrigH, CurrW, CurrH, DstH: Integer;
-  SOrigW, SCurrW, TotalW, Margin, SepW: Integer;
+  Orig, Combined, Masked: TBitmap;
   SaveDlg: TSaveDialog;
 begin
   if (FBitmap.Width = 0) or (FBitmap.Height = 0) then
@@ -3856,76 +4087,104 @@ begin
     Exit;
   end;
 
-  Orig := LoadImageFile(FFilePath);
+  Orig := LoadImageFile(FFilePath, FLoadedUseICM);
   if Orig = nil then
   begin
     MessageDlg(T('Unsupported file format.'), mtError, [mbOK], 0);
     Exit;
   end;
   try
-    OrigW := Orig.Width;
-    OrigH := Orig.Height;
-    CurrW := FBitmap.Width;
-    CurrH := FBitmap.Height;
-
-    DstH := Min(1080, Max(OrigH, CurrH));
-    if DstH < 1 then DstH := 1;
-
-    SOrigW := Max(1, Round(OrigW / OrigH * DstH));
-    SCurrW := Max(1, Round(CurrW / CurrH * DstH));
-
-    ScaledOrig := TBitmap.Create;
-    try
-      ScaledOrig.SetSize(SOrigW, DstH);
-      ScaledOrig.Canvas.StretchDraw(Rect(0, 0, SOrigW, DstH), Orig);
-
-      ScaledCurrent := TBitmap.Create;
+    // wymazania (maska alfa) na bialym tle, jak przy zapisie JPEG
+    if AlphaMaskHasErased(FBitmap, FAlphaMask) then
+    begin
+      Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask, False);
       try
-        ScaledCurrent.SetSize(SCurrW, DstH);
-        ScaledCurrent.Canvas.StretchDraw(Rect(0, 0, SCurrW, DstH), FBitmap);
-
-        Margin := 4;
-        SepW := 2;
-        TotalW := SOrigW + SepW + Margin * 2 + SCurrW;
-
-        Combined := TBitmap.Create;
-        try
-          Combined.SetSize(TotalW, DstH);
-          Combined.Canvas.Brush.Color := clWhite;
-          Combined.Canvas.FillRect(Rect(0, 0, TotalW, DstH));
-          Combined.Canvas.Draw(0, 0, ScaledOrig);
-
-          Combined.Canvas.Pen.Color := clSilver;
-          Combined.Canvas.MoveTo(SOrigW + Margin, 0);
-          Combined.Canvas.LineTo(SOrigW + Margin + SepW - 1, DstH - 1);
-
-          Combined.Canvas.Draw(SOrigW + Margin + SepW + Margin, 0, ScaledCurrent);
-
-          SaveDlg := TSaveDialog.Create(nil);
-          try
-            SaveDlg.Title := T('Export comparison');
-            SaveDlg.DefaultExt := '.png';
-            SaveDlg.Filter := 'PNG|*.png';
-            if SaveDlg.Execute then
-            begin
-              SaveImageFile(Combined, SaveDlg.FileName);
-              MessageDlg(T('Comparison saved successfully.'), mtInformation, [mbOK], 0);
-            end;
-          finally
-            SaveDlg.Free;
-          end;
-        finally
-          Combined.Free;
+        Combined := ComposeSideBySide(Orig, Masked);
+      finally
+        Masked.Free;
+      end;
+    end
+    else
+      Combined := ComposeSideBySide(Orig, FBitmap);
+    try
+      SaveDlg := TSaveDialog.Create(nil);
+      try
+        SaveDlg.Title := T('Export comparison');
+        SaveDlg.DefaultExt := '.png';
+        SaveDlg.Filter := 'PNG|*.png';
+        if SaveDlg.Execute then
+        begin
+          SaveImageFile(Combined, SaveDlg.FileName);
+          MessageDlg(T('Comparison saved successfully.'), mtInformation, [mbOK], 0);
         end;
       finally
-        ScaledCurrent.Free;
+        SaveDlg.Free;
       end;
     finally
-      ScaledOrig.Free;
+      Combined.Free;
     end;
   finally
     Orig.Free;
   end;
+end;
+
+// Narzedzia -> Porownaj dwa obrazy: okno z polami Lewy obraz / Prawy obraz
+// (frmCompareDlg), dostepne takze bez wczytanego obrazu. Wynik zastepuje
+// biezacy obraz jak wklejenie ze schowka: poprzedni w Cofnij, Przywroc
+// oryginal wraca do wyniku, obraz niezapisany i bez pliku.
+procedure TfrmMain.mnuCompareTwoImagesClick(Sender: TObject);
+var
+  LeftPath, RightPath: string;
+  A, B, Combined: TBitmap;
+  UseICM: Boolean;
+begin
+  if not ShowCompareDlg(LeftPath, RightPath) then Exit;
+
+  A := nil;
+  B := nil;
+  UseICM := Prefs.LoadICCProfile;   // jedno ustawienie dla obu polowek
+  try
+    try
+      A := LoadImageFile(LeftPath, UseICM);
+      B := LoadImageFile(RightPath, UseICM);
+      Combined := ComposeSideBySide(A, B);
+    except
+      on E: Exception do
+      begin
+        MessageDlg(T('Cannot load image:') + sLineBreak + E.Message,
+          mtError, [mbOK], 0);
+        Exit;
+      end;
+    end;
+  finally
+    A.Free;
+    B.Free;
+  end;
+
+  UndoPush(FBitmap, T('Compare two images'));
+  FBitmap.Free;
+  FBitmap := Combined;
+  FPasteOriginal.Free;
+  FPasteOriginal := TBitmap.Create;
+  FPasteOriginal.Assign(Combined);
+  ResetAlphaMask;
+  ResetProtMask;
+  FDirty := True;
+  FFilePath := '';
+  FLoadedICCState := icsNoProfile;
+  FCropSelValid := False;
+  FSelection.Clear;
+  FSelecting := False;
+  UpdateCaption;
+  UpdateZoomFit;
+  UpdateStatusBar;
+  FRasterPreview := False;
+  InvalidatePreviewCache;
+  PaintBox.Invalidate;
+  UpdateMenuState;
+  if Assigned(SelDlgInst) then
+    SelDlgInst.SyncStatus;
+  SetOperationInfo(T('Compare two images'), 0);
 end;
 
 procedure TfrmMain.mnuFileInfoClick(Sender: TObject);
@@ -3940,7 +4199,7 @@ begin
 
   Dlg := TfrmFileInfo.Create(nil);
   try
-    Dlg.ShowFileInfo(FFilePath, FBitmap);
+    Dlg.ShowFileInfo(FFilePath, FBitmap, FLoadedICCState);
     Dlg.ShowModal;
   finally
     Dlg.Free;
@@ -4075,16 +4334,35 @@ begin
 end;
 
 procedure TfrmMain.mnuEditCopyClick(Sender: TObject);
+var
+  Masked: TBitmap;
 begin
   if FBitmap.Width = 0 then Exit;
-  Clipboard.Assign(FBitmap);
+  // wymazania (maska alfa) na bialym tle, jak przy zapisie JPEG
+  if AlphaMaskHasErased(FBitmap, FAlphaMask) then
+  begin
+    Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask, False);
+    try
+      Clipboard.Assign(Masked);
+    finally
+      Masked.Free;
+    end;
+  end
+  else
+    Clipboard.Assign(FBitmap);
 end;
 
 procedure TfrmMain.mnuEditPasteClick(Sender: TObject);
 var
   Bmp, Tmp: TBitmap;
 begin
-  if not Clipboard.HasFormat(CF_BITMAP) then Exit;
+  // bez obrazu w schowku (np. skopiowany plik w Eksploratorze) Wklej po cichu
+  // nic nie robilo (2026-12-02)
+  if not Clipboard.HasFormat(CF_BITMAP) then
+  begin
+    MessageDlg(T('The clipboard does not contain an image.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
   Bmp := TBitmap.Create;
   try
     Bmp.LoadFromClipboardFormat(CF_BITMAP, Clipboard.GetAsHandle(CF_BITMAP), 0);
@@ -4120,6 +4398,7 @@ begin
   ResetProtMask;
   FDirty := True;
   FFilePath := '';
+  FLoadedICCState := icsNoProfile;
   UpdateCaption;
   UpdateZoomFit;
   UpdateStatusBar;
@@ -4132,9 +4411,11 @@ end;
 procedure TfrmMain.mnuEditRevertClick(Sender: TObject);
 var
   SW: TStopwatch;
-  Loaded: TBitmap;
+  Loaded, LoadedAlpha: TBitmap;
   FromPaste: Boolean;
+  OldW, OldH: Integer;
 begin
+  LoadedAlpha := nil;
   // obraz ze schowka (brak pliku): kopia zapamietana przy wklejeniu
   FromPaste := (FFilePath = '') and (FPasteOriginal <> nil);
   if (not FromPaste) and ((FFilePath = '') or (not FileExists(FFilePath))) then
@@ -4145,13 +4426,18 @@ begin
 
   SW := TStopwatch.StartNew;
 
-  UndoPush(FBitmap, T('Revert to original'));
+  // z maskami: Cofnij przywraca wymazania sprzed przywrocenia (krok bez maski
+  // zostawilby maske z pliku na starym obrazie)
+  UndoPushMasked(FBitmap, FAlphaMask, FProtMask, T('Revert to original'));
+  OldW := FBitmap.Width;
+  OldH := FBitmap.Height;
 
   if FromPaste then
     FBitmap.Assign(FPasteOriginal)
   else
   begin
-    Loaded := LoadImageFile(FFilePath);
+    // ustawienie z chwili otwarcia, nie biezaca opcja (patrz FLoadedUseICM)
+    Loaded := LoadImageFile(FFilePath, FLoadedUseICM, FLoadedICCState, LoadedAlpha);
     try
       FBitmap.Assign(Loaded);
     finally
@@ -4161,6 +4447,15 @@ begin
   end;
   ResetAlphaMask;
   ResetProtMask;
+  // przezroczystosc pliku wraca razem z obrazem
+  InstallLoadedAlpha(LoadedAlpha);
+  // inne wymiary (przywrocenie sprzed obrotu, kadrowania, rozmiaru): zaznaczenie
+  // nie pasowaloby do obrazu - jak przy Cofnij zmieniajacym wymiary
+  if (FBitmap.Width <> OldW) or (FBitmap.Height <> OldH) then
+  begin
+    FSelection.Clear;
+    FSelecting := False;
+  end;
 
   // obraz ze schowka nie jest zapisany - po przywroceniu dalej niezapisany
   FDirty := FromPaste;
@@ -4254,6 +4549,35 @@ begin
   SavePrefs;
   InvalidatePreviewCache;
   PaintBox.Invalidate;
+end;
+
+// Podglad wydruku (2026-12-05): profil i kontrola gamy zapamietane w
+// ustawieniach, sam podglad po starcie programu zawsze wylaczony.
+procedure TfrmMain.mnuViewPrintPreviewClick(Sender: TObject);
+var
+  Show, Gamut: Boolean;
+  Path: string;
+begin
+  Show := FProofer <> nil;
+  Path := Prefs.ProofProfile;
+  Gamut := Prefs.ProofGamut;
+  if not ShowPrintPreviewDlg(Show, Path, Gamut) then Exit;
+  Prefs.ProofProfile := Path;
+  Prefs.ProofGamut := Gamut;
+  SavePrefs;
+  FreeAndNil(FProofer);
+  if Show then
+  begin
+    FProofer := TICMProofer.CreateFor(Path, Gamut);
+    if FProofer = nil then
+      MessageDlg(Format(T('Cannot load: %s'), [Path]), mtError, [mbOK], 0);
+  end;
+  Inc(FProofVersion);
+  FProofName := ChangeFileExt(ExtractFileName(Path), '');
+  mnuViewPrintPreview.Checked := FProofer <> nil;
+  InvalidatePreviewCache;
+  PaintBox.Invalidate;
+  UpdateStatusBar;
 end;
 
 { ========================================================================= }
@@ -6498,11 +6822,7 @@ procedure TfrmMain.mnuBatchClick(Sender: TObject);
 var
   Opts: TBatchOptions;
 begin
-  if MacrosCount = 0 then
-  begin
-    MessageDlg(T('No saved macros.'), mtInformation, [mbOK], 0);
-    Exit;
-  end;
+  // makro jest opcjonalne ("Bez makra"): okno otwiera sie takze bez makr
   if ShowBatchDlg(Opts) then
     BatchProcess(Opts);
 end;
@@ -6541,7 +6861,68 @@ var
   BtnAbort: TButton;
   LblW, TH, Margin, BtnW, BtnH: Integer;
   Counter: string;
+  UseICM: Boolean;
+  SrcDate: TDateTime;
+  Planned: TStringList;
+  Conflicts: Integer;
+  ICCState: TICCState;
+  Alpha, AlphaBmp, Masked: TBitmap;
+
+  // maska pf8bit -> szara bitmapa pf24bit (R = G = B = alfa), bo procedury
+  // geometrii (DoFlipH, DoRotateLeft, RotateAndCrop, ImageResize...) dzialaja
+  // na 24 bitach
+  function MaskToGray(AMask: TBitmap): TBitmap;
+  var
+    X, Y: Integer;
+    S, D: PByte;
+  begin
+    Result := TBitmap.Create;
+    try
+      Result.PixelFormat := pf24bit;
+      Result.SetSize(AMask.Width, AMask.Height);
+      for Y := 0 to AMask.Height - 1 do
+      begin
+        S := AMask.ScanLine[Y];
+        D := Result.ScanLine[Y];
+        for X := 0 to AMask.Width - 1 do
+        begin
+          D[0] := S[X];
+          D[1] := S[X];
+          D[2] := S[X];
+          Inc(D, 3);
+        end;
+      end;
+    except
+      Result.Free;
+      raise;
+    end;
+  end;
+
+  // szara bitmapa pf24bit -> maska pf8bit (kanal zielony)
+  function GrayToMask(AGray: TBitmap): TBitmap;
+  var
+    X, Y: Integer;
+    S, D: PByte;
+  begin
+    Result := TBitmap.Create;
+    try
+      Result.PixelFormat := pf8bit;
+      Result.SetSize(AGray.Width, AGray.Height);
+      for Y := 0 to AGray.Height - 1 do
+      begin
+        S := AGray.ScanLine[Y];
+        D := Result.ScanLine[Y];
+        for X := 0 to AGray.Width - 1 do
+          D[X] := S[X * 3 + 1];
+      end;
+    except
+      Result.Free;
+      raise;
+    end;
+  end;
+
 begin
+  UseICM := Prefs.LoadICCProfile;   // raz na caly przebieg wsadowy
   FBatchAbort := False;
   OkCount := 0;
   ErrCount := 0;
@@ -6552,7 +6933,7 @@ begin
     try
       repeat
         if (SR.Attr and faDirectory) = 0 then
-          if SaveExtSupported(SR.Name) then
+          if BatchExtSupported(SR.Name) then
           begin
             SetLength(Files, Length(Files) + 1);
             Files[High(Files)] := SR.Name;
@@ -6569,7 +6950,37 @@ begin
     Exit;
   end;
 
-  M := MacrosGet(Opts.MacroIndex);
+  // Folder docelowy wpisany recznie moze nie istniec - zakladany przed
+  // startem. Bez tego kazdy zapis konczyl sie bledem (2026-12-02: 15/18).
+  if not DirectoryExists(Opts.DstDir) then
+    ForceDirectories(Opts.DstDir);
+
+  // Zapis ma byc swiadomy: pliki, ktore zostana nadpisane (istniejace
+  // w folderze docelowym albo dwa zrodla o tej samej nazwie, np. IMG_1.HEIC
+  // i IMG_1.JPG), trzeba potwierdzic przed startem.
+  Planned := TStringList.Create;
+  try
+    Planned.CaseSensitive := False;
+    Conflicts := 0;
+    for i := 0 to High(Files) do
+    begin
+      DstPath := BatchDstPath(Opts.DstDir, Files[i]);
+      if FileExists(DstPath) or (Planned.IndexOf(DstPath) >= 0) then
+        Inc(Conflicts);
+      Planned.Add(DstPath);
+    end;
+  finally
+    Planned.Free;
+  end;
+  if (Conflicts > 0) and (MessageDlg(Format(
+      T('%d files in the output folder will be overwritten. Continue?'), [Conflicts]),
+      mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+    Exit;
+
+  // bez makra lista makr moze byc pusta - wtedy MacrosGet(-1) wyszedlby poza tablice
+  M := Default(TMacro);
+  if not Opts.NoMacro then
+    M := MacrosGet(Opts.MacroIndex);
 
   Prog := TForm.CreateNew(Self);
   try
@@ -6625,17 +7036,30 @@ begin
       if FBatchAbort then Break;
 
       SrcPath := IncludeTrailingPathDelimiter(Opts.SrcDir) + Files[i];
-      DstPath := IncludeTrailingPathDelimiter(Opts.DstDir) + Files[i];
+      DstPath := BatchDstPath(Opts.DstDir, Files[i]);
 
+      // Przezroczystosc PNG/GIF/TIFF/WebP/AVIF (2026-12-02; wczesniej wsad
+      // czytal bez maski i zapisywal pliki bez kanalu alfa): maska jak
+      // FAlphaMask w edytorze. Idzie za obrazem w tych samych krokach co
+      // FAlphaMask w ApplyMacroStep (odbicia, obroty, prostowanie, RESIZECROP)
+      // i przy skalowaniu wsadu; inne kroki jej nie zmieniaja, AMIGABG/AMIGABGS
+      // ja odrzucaja (jak ResetAlphaMask). Zapis jak SaveImage: PNG/WebP/TIFF
+      // z kanalem alfa, inne formaty - wymazane miejsca na bialym tle.
+      Alpha := nil;
       try
-        Bmp := LoadImageFile(SrcPath);
+        Bmp := LoadImageFile(SrcPath, UseICM, ICCState, Alpha);
       except
         Inc(ErrCount);
         Continue;
       end;
 
+      AlphaBmp := nil;
       try
         try
+          if Alpha <> nil then
+            AlphaBmp := MaskToGray(Alpha);
+          FreeAndNil(Alpha);
+
           if not Opts.NoMacro then
             for j := 0 to High(M.Steps) do
             begin
@@ -6643,6 +7067,17 @@ begin
                 (SameText(M.Steps[j].Code, 'RESIZE') or SameText(M.Steps[j].Code, 'RESIZECROP')) then
                 Continue;
               ApplyMacroStep(M.Steps[j], Bmp);
+              if AlphaBmp <> nil then
+              begin
+                if SameText(M.Steps[j].Code, 'FLIPH') or SameText(M.Steps[j].Code, 'FLIPV') or
+                   SameText(M.Steps[j].Code, 'ROTL') or SameText(M.Steps[j].Code, 'ROTR') or
+                   SameText(M.Steps[j].Code, 'ROT180') or SameText(M.Steps[j].Code, 'STRAIGHTEN') or
+                   SameText(M.Steps[j].Code, 'RESIZECROP') then
+                  ApplyMacroStep(M.Steps[j], AlphaBmp)
+                else if SameText(M.Steps[j].Code, 'AMIGABG') or
+                   SameText(M.Steps[j].Code, 'AMIGABGS') then
+                  FreeAndNil(AlphaBmp);
+              end;
             end;
 
           if Opts.Scale and (Opts.TargetEdge > 0) and
@@ -6651,12 +7086,35 @@ begin
             NW := Max(1, Trunc(Bmp.Width * (Opts.TargetEdge / Max(Bmp.Width, Bmp.Height))));
             NH := Max(1, Trunc(Bmp.Height * (Opts.TargetEdge / Max(Bmp.Width, Bmp.Height))));
             ImageResize(Bmp, NW, NH, True);
+            if AlphaBmp <> nil then
+              ImageResize(AlphaBmp, NW, NH, True);
           end;
 
-          SaveImageFile(Bmp, DstPath);
+          // maska o innym rozmiarze niz obraz (krok spoza listy wyzej zmienil
+          // wymiary) - zapis bez przezroczystosci, jak przed 2026-12-02
+          if (AlphaBmp <> nil) and (AlphaBmp.Width = Bmp.Width) and
+             (AlphaBmp.Height = Bmp.Height) then
+            Alpha := GrayToMask(AlphaBmp);
+          if AlphaMaskHasErased(Bmp, Alpha) then
+          begin
+            Masked := BuildMaskedSaveBitmap(Bmp, Alpha, SaveFormatKeepsAlpha(DstPath));
+            try
+              SaveImageFile(Masked, DstPath, SrcPath);
+            finally
+              Masked.Free;
+            end;
+          end
+          else
+            SaveImageFile(Bmp, DstPath, SrcPath);
+          // HEIC: data pliku jak w oryginale, zeby galerie ukladaly zdjecia
+          // chronologicznie (EXIF przenosi SaveImageFile, gdy wlaczone)
+          if (not SaveExtSupported(SrcPath)) and FileAge(SrcPath, SrcDate) then
+            FileSetDate(DstPath, DateTimeToFileDate(SrcDate));
           Inc(OkCount);
         finally
           Bmp.Free;
+          AlphaBmp.Free;
+          Alpha.Free;
         end;
       except
         Inc(ErrCount);
@@ -7678,6 +8136,7 @@ var
   NewTheme: string;
   NewBrushCursorMode: Integer;
   NewBrushCrosshairCenter: Boolean;
+  NewLoadICC: Boolean;
   OldBG: TColor;
   OldFontSize: Integer;
   OldTheme: string;
@@ -7693,9 +8152,11 @@ begin
   NewTheme := Prefs.ThemeName;
   NewBrushCursorMode := Prefs.BrushCursorMode;
   NewBrushCrosshairCenter := Prefs.BrushCrosshairCenter;
+  NewLoadICC := Prefs.LoadICCProfile;
 
   if ShowInterfaceDlg(NewBG, NewRemember, NewFontSize, NewRecentCount,
-    NewTheme, NewBrushCursorMode, NewBrushCrosshairCenter, InterfacePreview) then
+    NewTheme, NewBrushCursorMode, NewBrushCrosshairCenter, NewLoadICC,
+    InterfacePreview) then
   begin
     Prefs.CanvasBG := NewBG;
     Prefs.RememberWin := NewRemember;
@@ -7704,6 +8165,8 @@ begin
     Prefs.ThemeName := NewTheme;
     Prefs.BrushCursorMode := NewBrushCursorMode;
     Prefs.BrushCrosshairCenter := NewBrushCrosshairCenter;
+    // dotyczy nastepnego otwarcia pliku; otwarty obraz zostaje bez zmian
+    Prefs.LoadICCProfile := NewLoadICC;
     SavePrefs;
 
     Self.Color := Prefs.CanvasBG;
@@ -8290,17 +8753,24 @@ end;
 
 procedure TfrmMain.LoadImage(const APath: string; AddToRecent: Boolean = True);
 var
-  NewBitmap: TBitmap;
+  NewBitmap, NewAlpha: TBitmap;
+  UseICM: Boolean;
+  ICCState: TICCState;
 begin
   NewBitmap := nil;
+  NewAlpha := nil;
   try
-    NewBitmap := LoadImageFile(APath);
+    UseICM := Prefs.LoadICCProfile;
+    NewBitmap := LoadImageFile(APath, UseICM, ICCState, NewAlpha);
     ApplyMaxResolution(NewBitmap);
+    FLoadedUseICM := UseICM;
+    FLoadedICCState := ICCState;
     FBitmap.Free;
     FBitmap := NewBitmap;
     NewBitmap := nil;
     ResetAlphaMask;
     ResetProtMask;
+    InstallLoadedAlpha(NewAlpha);
     FRasterPreview := False;
     InvalidatePreviewCache;
     FFilePath := APath;
@@ -8327,6 +8797,7 @@ begin
     on E: Exception do
     begin
       NewBitmap.Free;
+      NewAlpha.Free;   // nil, gdy juz przejeta przez InstallLoadedAlpha
       if FBitmap = nil then
       begin
         FBitmap := TBitmap.Create;
@@ -8339,9 +8810,28 @@ begin
 end;
 
 procedure TfrmMain.SaveImage(const APath: string);
+var
+  Masked: TBitmap;
 begin
-  SaveImageFile(FBitmap, APath);
+  // EXIF (data, aparat, GPS) z pliku, z ktorego obraz pochodzi; obraz ze
+  // schowka ma FFilePath = '' i zapisuje sie bez metadanych
+  if AlphaMaskHasErased(FBitmap, FAlphaMask) then
+  begin
+    // wymazania sa tylko w masce: PNG/WebP/TIFF dostaja kanal alfa, reszta
+    // biale tlo
+    Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask,
+      SaveFormatKeepsAlpha(APath));
+    try
+      SaveImageFile(Masked, APath, FFilePath);
+    finally
+      Masked.Free;
+    end;
+  end
+  else
+    SaveImageFile(FBitmap, APath, FFilePath);
   FFilePath := APath;
+  // zapis nie osadza profilu ICC: zapisany plik nie ma profilu
+  FLoadedICCState := icsNoProfile;
   FreeAndNil(FPasteOriginal);   // od zapisu oryginalem jest plik, jak po otwarciu
   FDirty := False;
   UpdateCaption;
@@ -8367,6 +8857,7 @@ begin
   FSelection.Clear;
   FSelecting := False;
   FFilePath := '';
+  FLoadedICCState := icsNoProfile;
   FZoomFactor := 1.0;
   FDirty := False;
   UpdateCaption;
@@ -8404,6 +8895,20 @@ begin
   FAlphaDirtyRect := Rect(0, 0, 0, 0);
   FAlphaMask.Free;
   FAlphaMask := nil;
+end;
+
+// Maska z pliku przejmowana na wlasnosc (AAlpha := nil). Wolac po
+// ResetAlphaMask i po ApplyMaxResolution obrazu: maska wyrownywana do jego
+// wymiarow przez AlphaResize (jak przy zmianie rozmiaru), prostokat dziur
+// z tresci maski. AAlpha = nil (plik bez przezroczystosci) - nic.
+procedure TfrmMain.InstallLoadedAlpha(var AAlpha: TBitmap);
+begin
+  if AAlpha = nil then Exit;
+  FAlphaMask.Free;
+  FAlphaMask := AAlpha;
+  AAlpha := nil;
+  AlphaResize(FBitmap.Width, FBitmap.Height);
+  RecalcAlphaDirtyRect;
 end;
 
 procedure TfrmMain.ResetProtMask;
@@ -9574,28 +10079,40 @@ begin
 
   FZoomFactor := Value;
 
-  // Najpierw uklad: Position przycina sie do zakresu suwaka, a zakres wynika
-  // z rozmiaru PaintBox; pojawienie sie suwakow zmienia tez viewport.
-  UpdateLayout;
-  Vw := ScrollBox.ClientWidth;
-  Vh := ScrollBox.ClientHeight;
-  if not FWheelAnchorOn then
-  begin
-    AnchorX := Vw / 2;
-    AnchorY := Vh / 2;
+  // Bez migotania: na czas zmiany ukladu rysowanie wstrzymane. Inaczej kazda
+  // zmiana Position kopiuje na ekran stary obraz w nowe miejsce (ScrollBy ->
+  // ScrollWindow, Vcl.Controls.pas:13277). Stary obraz zostaje do jednego
+  // odrysowania na koncu (PaintBox csOpaque, DoubleBuffered).
+  SendMessage(ScrollBox.Handle, WM_SETREDRAW, WPARAM(False), 0);
+  try
+    // Najpierw uklad: Position przycina sie do zakresu suwaka, a zakres wynika
+    // z rozmiaru PaintBox; pojawienie sie suwakow zmienia tez viewport.
+    UpdateLayout;
+    Vw := ScrollBox.ClientWidth;
+    Vh := ScrollBox.ClientHeight;
+    if not FWheelAnchorOn then
+    begin
+      AnchorX := Vw / 2;
+      AnchorY := Vh / 2;
+    end;
+
+    NewW := Round(FBitmap.Width * FZoomFactor);
+    NewH := Round(FBitmap.Height * FZoomFactor);
+    TargetX := Round(ImgCX * FZoomFactor - AnchorX);
+    TargetY := Round(ImgCY * FZoomFactor - AnchorY);
+    if TargetX < 0 then TargetX := 0;
+    if TargetY < 0 then TargetY := 0;
+    if TargetX > Max(0, NewW - Vw) then TargetX := Max(0, NewW - Vw);
+    if TargetY > Max(0, NewH - Vh) then TargetY := Max(0, NewH - Vh);
+
+    ScrollBox.HorzScrollBar.Position := TargetX;
+    ScrollBox.VertScrollBar.Position := TargetY;
+  finally
+    SendMessage(ScrollBox.Handle, WM_SETREDRAW, WPARAM(True), 0);
+    // Jedno odrysowanie bez wymazywania tla: suwaki (ramka) i obraz.
+    RedrawWindow(ScrollBox.Handle, nil, 0,
+      RDW_INVALIDATE or RDW_FRAME or RDW_ALLCHILDREN or RDW_UPDATENOW);
   end;
-
-  NewW := Round(FBitmap.Width * FZoomFactor);
-  NewH := Round(FBitmap.Height * FZoomFactor);
-  TargetX := Round(ImgCX * FZoomFactor - AnchorX);
-  TargetY := Round(ImgCY * FZoomFactor - AnchorY);
-  if TargetX < 0 then TargetX := 0;
-  if TargetY < 0 then TargetY := 0;
-  if TargetX > Max(0, NewW - Vw) then TargetX := Max(0, NewW - Vw);
-  if TargetY > Max(0, NewH - Vh) then TargetY := Max(0, NewH - Vh);
-
-  ScrollBox.HorzScrollBar.Position := TargetX;
-  ScrollBox.VertScrollBar.Position := TargetY;
 
   UpdateStatusBar;
 end;
@@ -9707,6 +10224,9 @@ begin
     SizeStr := Format('%d x %d px', [FBitmap.Width, FBitmap.Height]);
     ZoomPct := Round(FZoomFactor * 100);
     FormatStr := Format('%d-bit', [PixelFormatBits(FBitmap.PixelFormat)]);
+    // wlaczony podglad wydruku - widoczny obok formatu (2026-12-05)
+    if FProofer <> nil then
+      FormatStr := FormatStr + '    ' + T('Print preview') + ': ' + FProofName;
 
     RefreshFolderList;
     if (FFolderIdx >= 0) and (Length(FFolderFiles) > 1) then
@@ -9799,6 +10319,7 @@ begin
       mnuMacro.Items[I].Enabled := False;
     mnuBatch.Enabled := True;
     mnuTimelapse.Enabled := True;
+    mnuCompareTwoImages.Enabled := True;
 
     mnuSettings.Enabled := True;
     mnuHelp.Enabled := True;

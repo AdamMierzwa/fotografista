@@ -7,7 +7,7 @@
 ; ============================================================
 
 #define AppName    "Fotografista"
-#define AppVersion "1.6.0"
+#define AppVersion "1.7.0"
 #define Root       AddBackslash(SourcePath) + ".."
 #define Release    Root + "\Win64\Release"
 

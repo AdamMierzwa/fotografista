@@ -648,7 +648,7 @@
 750	Risographie v2
 751	HAM8 (64 couleurs)
 752	HAM6 (16 couleurs)
-753	Lueur
+753	Emergo
 754	Mesure des performances des effets graphiques
 755	Traitement
 756	Rayon du pinceau (1-30) :
@@ -1131,3 +1131,26 @@
 1237	Éclaircissement (0-100) :
 1238	Mémoire : %s libre
 1239	Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d
+1240	Comparer deux images...
+1241	Comparer deux images
+1242	Image de gauche :
+1243	Image de droite :
+1244	Inverser
+1245	Utiliser les profils de couleur intégrés (ICC)
+1246	À l'ouverture, convertit en sRGB les fichiers avec un profil de couleur intégré RVB, CMJN ou niveaux de gris. Les fichiers sans profil ne sont pas modifiés.
+1247	Converti en sRGB
+1248	Profil intégré non appliqué
+1249	Conserver les informations de la photo (date, appareil, lieu)
+1250	Supprimer la localisation (GPS)
+1251	Erreur d’enregistrement JPEG
+1252	Le dossier de sortie doit être différent du dossier source.
+1253	Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?
+1254	Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?
+1255	Erreur d’enregistrement WebP
+1256	Le presse-papiers ne contient pas d’image.
+1257	Aperçu d’impression…
+1258	Aperçu d’impression
+1259	Afficher l’aperçu d’impression
+1260	Profil d’impression :
+1261	Signaler en gris les couleurs hors gamme d’impression
+1262	Les couleurs à l’écran sont converties avec le profil d’impression choisi. Le fichier sur le disque n’est pas modifié.

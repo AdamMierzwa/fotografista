@@ -14,6 +14,8 @@ type
     lblJPGQuality: TLabel;
     tbJPGQuality: TTrackBar;
     lblJPGValue: TLabel;
+    chkKeepMetadata: TCheckBox;
+    chkStripGPS: TCheckBox;
 
     gbWebP: TGroupBox;
     lblWebPQuality: TLabel;
@@ -35,6 +37,7 @@ type
     procedure tbWebPQualityChange(Sender: TObject);
     procedure tbTIFFJPEGQualityChange(Sender: TObject);
     procedure rbTIFFCompressionClick(Sender: TObject);
+    procedure chkKeepMetadataClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
   private
     function GetTIFFCompression: Integer;
@@ -43,6 +46,8 @@ type
     procedure UpdateTIFFJPEGDisplay;
     procedure UpdateTIFFJPEGState;
     procedure LayoutGroups;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowQualityDlg: Boolean;
@@ -68,6 +73,9 @@ begin
     else
       Dlg.rbLZW.Checked := True;
     end;
+    Dlg.chkKeepMetadata.Checked := Prefs.KeepMetadata;
+    Dlg.chkStripGPS.Checked := Prefs.StripGPS;
+    Dlg.chkKeepMetadataClick(nil);
     Dlg.UpdateTIFFJPEGState;
     Dlg.UpdateJPGDisplay;
     Dlg.UpdateWebPDisplay;
@@ -78,6 +86,8 @@ begin
       Prefs.WebPQuality := Dlg.tbWebPQuality.Position;
       Prefs.TIFFCompression := Dlg.GetTIFFCompression;
       Prefs.TIFFJPEGQuality := Dlg.tbTIFFJPEGQuality.Position;
+      Prefs.KeepMetadata := Dlg.chkKeepMetadata.Checked;
+      Prefs.StripGPS := Dlg.chkStripGPS.Checked;
       SavePrefs;
       Result := True;
     end;
@@ -156,6 +166,19 @@ begin
   for I := Low(Groups) to High(Groups) do
   begin
     ReflowTrackBarRows(Groups[I]);
+    // pola EXIF pod odczytem jakosci JPEG; wysokosc i szerokosc z czcionki
+    // (jak przelaczniki TIFF), drugie wciete - zalezy od pierwszego
+    if Groups[I] = gbJPEG then
+    begin
+      Canvas.Font.Assign(chkKeepMetadata.Font);
+      chkKeepMetadata.Height := Canvas.TextHeight('Wg') + 4;
+      chkStripGPS.Height := chkKeepMetadata.Height;
+      chkKeepMetadata.Top := lblJPGValue.Top + lblJPGValue.Height + RowGap;
+      chkStripGPS.Top := chkKeepMetadata.Top + chkKeepMetadata.Height + RowGap;
+      chkKeepMetadata.Width := gbJPEG.ClientWidth - chkKeepMetadata.Left * 2;
+      chkStripGPS.Width := gbJPEG.ClientWidth - chkStripGPS.Left - chkKeepMetadata.Left;
+      Canvas.Font.Assign(Font);
+    end;
     Bottom := 0;
     for J := 0 to Groups[I].ControlCount - 1 do
       Bottom := Max(Bottom, Groups[I].Controls[J].Top + Groups[I].Controls[J].Height);
@@ -218,6 +241,38 @@ end;
 procedure TQualityDlg.rbTIFFCompressionClick(Sender: TObject);
 begin
   UpdateTIFFJPEGState;
+end;
+
+// Pola EXIF maja najdluzsze napisy w oknie; po tlumaczeniu i przy 12 pt nie
+// mieszcza sie w grupie z .dfm. Wolane przy pokazaniu okna, zmianie czcionki
+// i jezyka (TFotoForm.RefitButtons) - po TranslateForm, wiec mierzy juz
+// przetlumaczone napisy. Okno moze tylko urosnac.
+procedure TQualityDlg.RefitButtons;
+var
+  Check, Need, Delta: Integer;
+begin
+  inherited;
+  Canvas.Font.Assign(Font);
+  Check := GetSystemMetrics(SM_CXMENUCHECK) + CtrlGap * 3;
+  Need := Max(chkKeepMetadata.Left + Canvas.TextWidth(chkKeepMetadata.Caption),
+    chkStripGPS.Left + Canvas.TextWidth(chkStripGPS.Caption)) + Check +
+    chkKeepMetadata.Left;
+  Delta := Need - gbJPEG.ClientWidth;
+  if Delta > 0 then
+  begin
+    gbJPEG.Width := gbJPEG.Width + Delta;
+    gbWebP.Width := gbWebP.Width + Delta;
+    gbTIFF.Width := gbTIFF.Width + Delta;
+    ClientWidth := ClientWidth + Delta;
+  end;
+  chkKeepMetadata.Width := gbJPEG.ClientWidth - chkKeepMetadata.Left * 2;
+  chkStripGPS.Width := gbJPEG.ClientWidth - chkStripGPS.Left - chkKeepMetadata.Left;
+  AlignButtonsRight([btnOK, btnCancel], CtrlGap * 3);
+end;
+
+procedure TQualityDlg.chkKeepMetadataClick(Sender: TObject);
+begin
+  chkStripGPS.Enabled := chkKeepMetadata.Checked;
 end;
 
 end.

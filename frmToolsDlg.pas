@@ -36,6 +36,8 @@ type
     pboxColor2: TShape;
     btnColorChoose2: TButton;
     chkRetainShading: TCheckBox;
+    btnClearProt: TButton;
+    chkShowProt: TCheckBox;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormShow(Sender: TObject);
     procedure cmbToolChange(Sender: TObject);
@@ -46,6 +48,8 @@ type
     procedure btnColorChooseClick(Sender: TObject);
     procedure btnColorChoose2Click(Sender: TObject);
     procedure chkRetainShadingClick(Sender: TObject);
+    procedure btnClearProtClick(Sender: TObject);
+    procedure chkShowProtClick(Sender: TObject);
   protected
     // panel aktywny = narzedzie wybrane w Retuszu (para z TSelDlg.Activate)
     procedure Activate; override;
@@ -72,6 +76,10 @@ type
     // Gdy pasek opcji różdżki (fMain) zmienia tolerancję, dialog Retusz
     // otwarty na wiaderku musi odzwierciedlić tę samą wartość.
     procedure SyncToleranceSlider(AValue: Integer);
+    // Pokaz / Wyczysc maske ochronna: wyszarzone bez maski, pole Pokaz zgodne
+    // z podgladem (jak w TSelDlg) - wolane przy kazdym odrysowaniu obrazu
+    // (frmMain.PaintBoxPaint)
+    procedure UpdateProtControls;
   end;
 
 implementation
@@ -204,6 +212,16 @@ begin
   // Zachowanie modelunku cieni: tylko zamiana koloru. Odznaczone = pełna
   // podmiana na płaski kolor nowy, zaznaczone = ta sama barwa przeskalowana
   // luminancją oryginału (cienie/światła zostają w nowej barwie).
+  // Wyczysc maske ochronna: pedzel maski ma usuwanie w tym samym panelu,
+  // nie tylko w panelu Zaznaczenie
+  btnClearProt.Visible := (FActiveFam = rfProtect);
+  chkShowProt.Visible := btnClearProt.Visible;
+  if btnClearProt.Visible then
+  begin
+    btnClearProt.Caption := T('Clear protection mask');
+    chkShowProt.Caption := T('Show protection mask');
+    UpdateProtControls;
+  end;
   chkRetainShading.Visible := (FActiveFam = rfColorReplace);
   if chkRetainShading.Visible then
   begin
@@ -322,6 +340,21 @@ begin
     lblStrengthVal.Top := tbrStrength.Top + (tbrStrength.Height - lblStrengthVal.Height) div 2;
     lblStrengthVal.Left := tbrStrength.Left + tbrStrength.Width + CtrlGap;
     RowTop := StackBelow(tbrStrength, SectionGap);
+  end;
+
+  // Pokaz i Wyczysc maske ochronna (pedzel maski): pod suwakiem rozmiaru -
+  // siła jest wtedy ukryta, wiec nie pod jej (niewidocznym) miejscem.
+  // Szerokosc pola z pomiaru napisu, jak chkRetainShading nizej.
+  if btnClearProt.Visible then
+  begin
+    Self.Canvas.Font.Assign(chkShowProt.Font);
+    chkShowProt.Width := SectionGap * 2 +
+      Self.Canvas.TextWidth(chkShowProt.Caption) + CtrlGap;
+    chkShowProt.Height := Self.Canvas.TextHeight(chkShowProt.Caption) + RowGap;
+    chkShowProt.Left := ColLeft;
+    chkShowProt.Top := StackBelow(tbrBrush, SectionGap);
+    btnClearProt.Left := ColLeft;
+    btnClearProt.Top := StackBelow(chkShowProt, RowGap);
   end;
 
   // Suwak tolerancji (wiaderko / różdżka): opis i wartość analogicznie do strength.
@@ -548,11 +581,47 @@ begin
   frmMain.SetReplaceRetainShading(chkRetainShading.Checked);
 end;
 
+procedure TToolsDlg.btnClearProtClick(Sender: TObject);
+begin
+  if frmMain = nil then Exit;
+  if FUpdating then Exit;
+  frmMain.mnuProtClearClick(Self);   // to samo co w panelu Zaznaczenie
+  UpdateProtControls;
+end;
+
+procedure TToolsDlg.chkShowProtClick(Sender: TObject);
+begin
+  if frmMain = nil then Exit;
+  if FUpdating then Exit;
+  // to samo pole co w panelu Zaznaczenie; kolejne pociagniecie pedzla maski
+  // wlacza podglad z powrotem (TProtectTool.CommitStroke)
+  if chkShowProt.Checked <> frmMain.ProtMaskShown then
+    frmMain.mnuProtShowClick(Self);
+end;
+
+procedure TToolsDlg.UpdateProtControls;
+var
+  OldUpdating: Boolean;
+begin
+  if frmMain = nil then Exit;
+  if not btnClearProt.Visible then Exit;
+  OldUpdating := FUpdating;
+  FUpdating := True;   // Checked bez wolania chkShowProtClick
+  try
+    btnClearProt.Enabled := frmMain.ProtMaskCovered;
+    chkShowProt.Enabled := frmMain.ProtMaskCovered;
+    chkShowProt.Checked := frmMain.ProtMaskShown;
+  finally
+    FUpdating := OldUpdating;
+  end;
+end;
+
 procedure TToolsDlg.RefitButtons;
 begin
   inherited;
   FitButton(btnColorChoose);
   FitButton(btnColorChoose2);
+  FitButton(btnClearProt);
 end;
 
 end.

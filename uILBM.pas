@@ -238,16 +238,17 @@ begin
     raise;
   end;
 
-  CurR := 0; CurG := 0; CurB := 0;
-  if ColorCount > 0 then
-  begin
-    CurR := ColR[0];
-    CurG := ColG[0];
-    CurB := ColB[0];
-  end;
-
   for Y := 0 to H - 1 do
   begin
+    // HAM: kazdy wiersz zaczyna od koloru tla (COLOR00), jak w sprzecie Amigi;
+    // wczesniej kolor przechodzil z konca poprzedniego wiersza (2026-12-02)
+    CurR := 0; CurG := 0; CurB := 0;
+    if ColorCount > 0 then
+    begin
+      CurR := ColR[0];
+      CurG := ColG[0];
+      CurB := ColB[0];
+    end;
     Row := Result.ScanLine[Y];
     for X := 0 to W - 1 do
     begin

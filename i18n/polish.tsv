@@ -621,8 +621,8 @@
 716	Wybierz
 717	Przygotowanie do nadruku (koszulki)...
 718	Tworzenie nadruku...
-719	Liczba kolorow:
-720	2. Mapowanie kolorow na farby
+719	Liczba kolorów:
+720	2. Mapowanie kolorów na farby
 721	3. Oczyszczenie detalu
 722	Min. obszar (px):
 724	Przypisz farbę
@@ -943,13 +943,13 @@
 1047	Przytrzymaj pierwszą klatkę [s]:
 1048	Przytrzymaj ostatnią klatkę [s]:
 1049	Nieprawidłowa liczba klatek
-1050	Nie mołna zainicjalizować kodowania wideo
-1051	Nie mołna utworzyć pliku wynikowego
-1052	Nie mołna utworzyć strumienia wideo
-1053	Nie mołna zainicjalizować enkodera wideo
-1054	Nie mołna rozpocząć zapisu wideo
-1055	Nie mołna zapisać klatki wideo
-1056	Nie mołna zapisać pliku wideo
+1050	Nie można zainicjalizować kodowania wideo
+1051	Nie można utworzyć pliku wynikowego
+1052	Nie można utworzyć strumienia wideo
+1053	Nie można zainicjalizować enkodera wideo
+1054	Nie można rozpocząć zapisu wideo
+1055	Nie można zapisać klatki wideo
+1056	Nie można zapisać pliku wideo
 1057	Brak dostępnego enkodera wideo (H.264 lub WMV)
 1058	Nazwa pliku:
 1059	Retusz...
@@ -1131,3 +1131,26 @@
 1237	Rozjaśnienie (0–100):
 1238	Pamięć: %s wolne
 1239	Za mało pamięci – usunięte najstarsze kroki cofania: %d
+1240	Porównaj dwa obrazy...
+1241	Porównaj dwa obrazy
+1242	Lewy obraz:
+1243	Prawy obraz:
+1244	Zamień
+1245	Używaj osadzonych profili kolorów (ICC)
+1246	Przy otwieraniu przelicza do sRGB pliki z osadzonym profilem kolorów RGB, CMYK lub skali szarości. Pliki bez profilu pozostają bez zmian.
+1247	Przekonwertowano do sRGB
+1248	Osadzony profil nie został zastosowany
+1249	Zachowaj informacje o zdjęciu (data, aparat, miejsce)
+1250	Usuń lokalizację (GPS)
+1251	Błąd zapisu JPEG
+1252	Folder docelowy musi być inny niż folder źródłowy.
+1253	Liczba plików w folderze docelowym, które zostaną nadpisane: %d. Kontynuować?
+1254	W formacie %s wymazane miejsca zostaną zapisane jako białe. Kontynuować?
+1255	Błąd zapisu WebP
+1256	Schowek nie zawiera obrazu.
+1257	Podgląd wydruku...
+1258	Podgląd wydruku
+1259	Pokaż podgląd wydruku
+1260	Profil druku:
+1261	Zaznacz na szaro kolory poza gamą druku
+1262	Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.

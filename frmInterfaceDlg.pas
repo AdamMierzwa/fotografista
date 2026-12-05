@@ -23,6 +23,8 @@ type
     lblBrushCursor: TLabel;
     cmbBrushCursor: TComboBox;
     chkBrushCrosshairCenter: TCheckBox;
+    chkLoadICC: TCheckBox;
+    lblLoadICCInfo: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure btnCanvasBGClick(Sender: TObject);
@@ -46,7 +48,7 @@ type
 function ShowInterfaceDlg(var ACanvasBG: TColor;
   out ARememberWin: Boolean; out AFontSize, ARecentCount: Integer;
   var ATheme: string; var ABrushCursorMode: Integer;
-  var ABrushCrosshairCenter: Boolean;
+  var ABrushCrosshairCenter, ALoadICC: Boolean;
   AOnPreview: TInterfacePreviewProc = nil): Boolean;
 
 implementation
@@ -75,23 +77,26 @@ end;
 // kolumny z najdluzszego tekstu (etykiety, pola wyboru, pozycje list), opis
 // koloru tla zawijany w tej szerokosci. Przeliczane takze przy zmianie
 // czcionki z tego okna (podglad -> CMParentFontChanged -> RefitButtons).
+// Od 2026-12-05 dwie kolumny o tej samej szerokosci (okno bylo za wysokie):
+// lewa od koloru tla do motywu, prawa od celownika pedzla do profili ICC;
+// przyciski pod nizsza z kolumn.
 procedure TInterfaceDlg.RefitButtons;
 var
-  Margin, W, Y, TH, Check, I: Integer;
+  Margin, W, X, Y, YLeft, TH, Check, I: Integer;
 
   procedure Section(L: TLabel; C: TControl);
   begin
-    L.Left := Margin;
+    L.Left := X;
     L.Top := Y;
     Inc(Y, L.Height + CtrlGap);
-    C.Left := Margin;
+    C.Left := X;
     C.Top := Y;
     Inc(Y, C.Height + SectionGap);
   end;
 
   procedure Check1(C: TCheckBox);
   begin
-    C.SetBounds(Margin, Y, Canvas.TextWidth(C.Caption) + Check, TH + 4);
+    C.SetBounds(X, Y, Canvas.TextWidth(C.Caption) + Check, TH + 4);
     Inc(Y, C.Height + SectionGap);
   end;
 
@@ -111,20 +116,23 @@ begin
   W := Max(W, Canvas.TextWidth(lblBrushCursor.Caption));
   W := Max(W, Canvas.TextWidth(chkRememberWin.Caption) + Check);
   W := Max(W, Canvas.TextWidth(chkBrushCrosshairCenter.Caption) + Check);
+  W := Max(W, Canvas.TextWidth(chkLoadICC.Caption) + Check);
   for I := 0 to cmbTheme.Items.Count - 1 do
     W := Max(W, Canvas.TextWidth(cmbTheme.Items[I]) + GetSystemMetrics(SM_CXVSCROLL) + CtrlGap * 3);
   for I := 0 to cmbBrushCursor.Items.Count - 1 do
     W := Max(W, Canvas.TextWidth(cmbBrushCursor.Items[I]) + GetSystemMetrics(SM_CXVSCROLL) + CtrlGap * 3);
 
+  // lewa kolumna: kolor tla, okno, czcionka, ostatnie pliki, motyw
+  X := Margin;
   Y := Margin;
   // kolor tla: opis zawijany w szerokosci kolumny (AutoSize + WordWrap -> wysokosc)
   // AutoSize wylaczany i wlaczany ponownie, zeby wysokosc przeliczyla sie dla
   // nowej szerokosci (setter AutoSize przelicza tylko przy zmianie wartosci)
   lblCanvasBG.AutoSize := False;
-  lblCanvasBG.SetBounds(Margin, Y, W, TH);
+  lblCanvasBG.SetBounds(X, Y, W, TH);
   lblCanvasBG.AutoSize := True;
   Inc(Y, lblCanvasBG.Height + CtrlGap);
-  btnCanvasBG.Left := Margin;
+  btnCanvasBG.Left := X;
   btnCanvasBG.Top := Y;
   Inc(Y, btnCanvasBG.Height + RowGap * 2);
   Check1(chkRememberWin);
@@ -136,14 +144,28 @@ begin
   cmbTheme.Width := W;
   cmbBrushCursor.Width := W;
   Section(lblTheme, cmbTheme);
-  lblBrushCursor.Left := Margin;
+  YLeft := Y;
+
+  // prawa kolumna: celownik pedzla, profile ICC
+  X := Margin * 2 + W;
+  Y := Margin;
+  lblBrushCursor.Left := X;
   lblBrushCursor.Top := Y;
   Inc(Y, lblBrushCursor.Height + CtrlGap);
-  cmbBrushCursor.Left := Margin;
+  cmbBrushCursor.Left := X;
   cmbBrushCursor.Top := Y;
   Inc(Y, cmbBrushCursor.Height + RowGap * 2);
   Check1(chkBrushCrosshairCenter);
 
+  // profil ICC: pole wyboru + opis zawijany w szerokosci kolumny (jak kolor tla)
+  chkLoadICC.SetBounds(X, Y, Canvas.TextWidth(chkLoadICC.Caption) + Check, TH + 4);
+  Inc(Y, chkLoadICC.Height + CtrlGap);
+  lblLoadICCInfo.AutoSize := False;
+  lblLoadICCInfo.SetBounds(X, Y, W, TH);
+  lblLoadICCInfo.AutoSize := True;
+  Inc(Y, lblLoadICCInfo.Height + SectionGap);
+
+  Y := Max(Y, YLeft);
   btnOK.Top := Y;
   btnCancel.Top := Y;
   ButtonsToLeft([btnOK, btnCancel], Margin);
@@ -190,7 +212,7 @@ end;
 function ShowInterfaceDlg(var ACanvasBG: TColor;
   out ARememberWin: Boolean; out AFontSize, ARecentCount: Integer;
   var ATheme: string; var ABrushCursorMode: Integer;
-  var ABrushCrosshairCenter: Boolean;
+  var ABrushCrosshairCenter, ALoadICC: Boolean;
   AOnPreview: TInterfacePreviewProc): Boolean;
 var
   Dlg: TInterfaceDlg;
@@ -216,6 +238,7 @@ begin
     Dlg.cmbBrushCursor.ItemIndex := ABrushCursorMode;
     Dlg.chkBrushCrosshairCenter.Checked := ABrushCrosshairCenter;
     Dlg.cmbBrushCursorChange(Dlg.cmbBrushCursor);
+    Dlg.chkLoadICC.Checked := ALoadICC;
     Dlg.OnPreview := AOnPreview;
     if Dlg.ShowModal = mrOk then
     begin
@@ -229,6 +252,7 @@ begin
         ATheme := Dlg.cmbTheme.Items[Dlg.cmbTheme.ItemIndex];
       ABrushCursorMode := Dlg.cmbBrushCursor.ItemIndex;
       ABrushCrosshairCenter := Dlg.chkBrushCrosshairCenter.Checked;
+      ALoadICC := Dlg.chkLoadICC.Checked;
       Result := True;
     end;
   finally

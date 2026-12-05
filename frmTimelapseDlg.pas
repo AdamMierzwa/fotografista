@@ -77,6 +77,7 @@ type
     FLastMs: Integer;
     FImage: TBitmap;
     FTimer: TTimer;
+    FUseICM: Boolean;   // profil ICC: odczytane raz w Init, wspolne dla klatek
     procedure DoPaint(Sender: TObject);
     procedure DoTick(Sender: TObject);
     procedure CloseOnKey(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -197,8 +198,10 @@ end;
 
 function TimelapseImageFile(const AName: string): Boolean;
 const
-  Exts: array[0..7] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
-    '.tif', '.tiff', '.webp');
+  // HEIC/HEIF/AVIF: zdjecia prosto z iPhone'a (wczytywane przez Skia);
+  // IFF ILBM: obrazy Amigi (uILBM) - te same formaty co okno Otworz
+  Exts: array[0..13] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
+    '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.iff', '.ilbm', '.lbm');
 var
   E: string;
   i: Integer;
@@ -344,6 +347,7 @@ var
 begin
   FFiles := AFiles;
   FIndex := 0;
+  FUseICM := Prefs.LoadICCProfile;
   if AFPS <= 0 then AFPS := 25;
   MiddleMs := Max(40, Round((1 / AFPS) * 1000));
   FirstMs := Max(MiddleMs, Round(AHoldFirstSec * 1000));
@@ -387,7 +391,7 @@ var
 begin
   if (AIndex < 0) or (AIndex > High(FFiles)) then Exit;
   try
-    Bmp := LoadImageFile(FFiles[AIndex]);
+    Bmp := LoadImageFile(FFiles[AIndex], FUseICM);
     FImage.Free;
     FImage := Bmp;
   except
@@ -840,9 +844,11 @@ var
   Player: TTimelapsePlayer;
   Writer: TVideoWriter;
   FPS: Double;
+  UseICM: Boolean;
 begin
   ElapsedSec := 0;
   EncoderInfo := '';
+  UseICM := Prefs.LoadICCProfile;   // raz na caly przebieg, spojnie dla klatek
   Files := BuildFileList(Opts.SrcDir, Opts.Sort = tlsDate);
   if Length(Files) = 0 then
   begin
@@ -909,7 +915,7 @@ begin
       begin
         Bmp := nil;
         try
-          Bmp := LoadImageFile(Files[i].Path);
+          Bmp := LoadImageFile(Files[i].Path, UseICM);
           TW := Bmp.Width;
           TH := Bmp.Height;
         except
@@ -931,6 +937,10 @@ begin
     end;
 
     Writer := TVideoWriter.Create(DstPath, TW, TH, FPS, Prefs.UseGPU);
+    // bez kodera H.264 zapis idzie do WMV3 w pliku .wmv (TVideoWriter zmienia
+    // rozszerzenie) - komunikat koncowy i usuwanie po przerwaniu musza
+    // dotyczyc tego pliku, nie .mp4, ktorego nie ma (2026-12-02)
+    DstPath := Writer.OutputPath;
     try
       for i := 0 to High(Files) do
       begin
@@ -941,7 +951,7 @@ begin
         if Prog.Abort then Break;
 
         try
-          Bmp := LoadImageFile(Files[i].Path);
+          Bmp := LoadImageFile(Files[i].Path, UseICM);
           try
             if (i = 0) and (i = High(Files)) then
               Reps := Max(Round(Opts.HoldFirstSec * FPS), Round(Opts.HoldLastSec * FPS))
