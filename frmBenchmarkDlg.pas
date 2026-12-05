@@ -144,7 +144,7 @@ begin
       if Results[I].Avg then
         S := '  ' + Format(T('%s: %.2n ms (avg of %d)'), [Results[I].Name, Results[I].Ms, 3], FormatSettings)
       else
-        S := '  ' + Results[I].Name + ': ' + FormatMs(Results[I].Ms) + ' ms';
+        S := '  ' + Results[I].Name + LabelColon + FormatMs(Results[I].Ms) + ' ms';
       Lines.Add(S);
       if (Longest < 0) or (Results[I].Ms > Results[Longest].Ms) then
         Longest := I;

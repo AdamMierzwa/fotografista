@@ -451,7 +451,7 @@
 532	Interfaccia...
 533	Impostazioni dell'interfaccia
 534	Interfaccia
-535	Colore di sfondo dell'area di lavoro (solo con il tema "Windows"):
+535	Colore di sfondo dell'area di lavoro (solo con il tema «Windows»):
 537	Apri immagine
 538	Tutti i file
 539	Appunti
@@ -1154,3 +1154,7 @@
 1260	Profilo di stampa:
 1261	Evidenzia in grigio i colori fuori gamma di stampa
 1262	I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.
+1263	Nome e dimensione del file, numero di colori, fotocamera:
+1264	Rimuovi foschia...
+1265	Rimuovi foschia
+1266	Rimuovi foschia — ripristina i neri dove un riflesso vela la foto

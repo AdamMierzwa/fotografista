@@ -180,7 +180,7 @@ begin
   St := StrToIntDef(ComicMacroParams(Params)[0], -1);
   if (St < Low(cComicStyles)) or (St > High(cComicStyles)) then
     Exit(T('Comic'));
-  Result := T('Comic') + ': ' + ComicStyleName(St);
+  Result := T('Comic') + LabelColon + ComicStyleName(St);
 end;
 
 // Etykiety z istniejacych kluczy okna Komiksu (Colors, Edge sensitivity:,
@@ -193,10 +193,7 @@ var
 
   function Lbl(const Key: string): string;
   begin
-    Result := T(Key);
-    if Result.EndsWith(':') then
-      SetLength(Result, Length(Result) - 1);
-    Result := Result + ': ';
+    Result := StripLabelColon(T(Key)) + LabelColon;
   end;
 
 begin

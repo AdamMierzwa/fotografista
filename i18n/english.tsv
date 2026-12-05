@@ -1154,3 +1154,7 @@
 1260	Printing profile:
 1261	Highlight out-of-gamut colours in grey
 1262	On-screen colours are converted through the selected printing profile. The file on disk is not changed.
+1263	File name and size, number of colours, camera:
+1264	Remove haze...
+1265	Remove haze
+1266	Remove haze — restores blacks where glare has veiled the photo

@@ -931,8 +931,8 @@ begin
     if (TW < 2) or (TH < 2) then
     begin
       Prog.Close;
-      MessageDlg(T('Processed') + ': 0/' + IntToStr(Length(Files)) + sLineBreak +
-        T('errors') + ': ' + IntToStr(Length(Files)), mtInformation, [mbOK], 0);
+      MessageDlg(T('Processed') + LabelColon + '0/' + IntToStr(Length(Files)) + sLineBreak +
+        T('errors') + LabelColon + IntToStr(Length(Files)), mtInformation, [mbOK], 0);
       Exit;
     end;
 
@@ -995,9 +995,9 @@ begin
   else
     ElapsedSec := SW.Elapsed.TotalSeconds;   // przed oknem podsumowania
 
-  Msg := T('Processed') + ': ' + IntToStr(OkCount) + '/' + IntToStr(Length(Files));
+  Msg := T('Processed') + LabelColon + IntToStr(OkCount) + '/' + IntToStr(Length(Files));
   if ErrCount > 0 then
-    Msg := Msg + sLineBreak + T('errors') + ': ' + IntToStr(ErrCount);
+    Msg := Msg + sLineBreak + T('errors') + LabelColon + IntToStr(ErrCount);
   if Aborted then
     Msg := T('Cancel') + sLineBreak + Msg
   else

@@ -1,5 +1,10 @@
 ﻿# audyt_linguistic_qa.ps1 - linguistic QA (typografia), oddzielny od audytu pokrycia
 #
+# ZASTAPIONY 2026-12-05 przez tools/typografia.py (te same reguly + francuskie
+# spacje, wolany przez gen_i18n.py przy kazdym generowaniu). Nie uruchamiac.
+# Uwaga: tabela ponizej ma bledne zamkniecie polskiego cudzyslowu (U+201C);
+# wg PWN polski to U+201D - poprawione tylko w typografia.py.
+#
 # audyt_i18n_nietlumaczone.ps1 sprawdza POKRYCIE (czy klucz ma tlumaczenie) i
 # wartosc tresci (S1-S5). Ten skrypt robi inna rzecz: sprawdza KONWENCJE
 # TYPOGRAFICZNE jezyka - spacje nierozdzielajace, glify cudzyslowu, forme

@@ -229,7 +229,7 @@
 233	Maksymalna grubość linii (1–8):
 234	Rozmiar komórki (4–64 px):
 235	Rozmiar podkomórki kropki (3–8 px):
-236	Próg (1-100):
+236	Próg (1–100):
 237	Ilość tuszu (jaśniejsze = mniej):
 238	Siła efektu (0–100):
 239	Nasycenie (0–100):
@@ -865,13 +865,13 @@
 975	Anulowano — makro nie zostało zapisane.
 976	Brak obrazów w folderze źródłowym.
 977	Nowa nazwa makra:
-978	Usunąć makro „%s“?
-979	Usunąć krok „%s“?
+978	Usunąć makro „%s”?
+979	Usunąć krok „%s”?
 980	Brak obrazu do przetworzenia.
 981	Załaduj obraz przed wykonaniem testu wydajności.
 982	Nie można załadować obrazu:
-983	Dodać „%s“ do makra?
-984	Plik „%s“ już istnieje.
+983	Dodać „%s” do makra?
+984	Plik „%s” już istnieje.
 985	Nadpisać?
 986	Eksport porównania
 987	Obraz: aktualny obraz (%d x %d)
@@ -1017,7 +1017,7 @@
 1121	Pokaż krzyżyk w konturze pędzla
 1122	Korekta perspektywy...
 1123	Korekta perspektywy
-1124	Popraw zbieżność linii - przeciągnij 4 narożniki
+1124	Popraw zbieżność linii — przeciągnij 4 narożniki
 1125	Przeciągnij cztery narożniki na krawędzie prostokąta
 1126	Podążanie za kształtem (0–100):
 1127	Raster liniowy...
@@ -1039,26 +1039,26 @@
 1145	Maksymalny rozmiar punktu (10–100%):
 1146	Krzywa tonalna (30–300, 100 = liniowa):
 1147	Wygładzenie krawędzi (0,0–2,0 px):
-1148	Raster krzyżowy - dwa zestawy linii pod regulowanymi kątami
-1149	Raster punktowy - obrócona siatka punktów z krzywą tonalną
+1148	Raster krzyżowy — dwa zestawy linii pod regulowanymi kątami
+1149	Raster punktowy — obrócona siatka punktów z krzywą tonalną
 1150	Raster kropkowany...
 1151	Raster kropkowany
 1152	Punkty Poissona (eksperymentalne)
 1153	Wielkość kropki (0,1–10,0% krótszego boku):
 1154	Krzywa tonalna (10–500, 100 = liniowa):
-1155	Raster kropkowany - rozproszone kropki w rozkładzie Poissona
+1155	Raster kropkowany — rozproszone kropki w rozkładzie Poissona
 1156	Komiks...
 1157	Komiks
-1158	Komiks - posteryzowane kolory z wyraźnymi obrysami
+1158	Komiks — posteryzowane kolory z wyraźnymi obrysami
 1159	Styl
 1160	Kreskówka
 1161	Stary druk
 1162	Gazeta
-1163	PRL – łagodny
-1164	PRL – raster
-1165	Ben-Day – czerń
-1166	Ben-Day – kolor
-1167	Pop-art – kolor
+1163	PRL — łagodny
+1164	PRL — raster
+1165	Ben-Day — czerń
+1166	Ben-Day — kolor
+1167	Pop-art — kolor
 1168	Brązowy (spełznięty)
 1169	Rozkład barw
 1170	Wyrównanie
@@ -1124,13 +1124,13 @@
 1230	Na lewą stronę
 1231	Rybie oko...
 1232	Rybie oko
-1233	Rybie oko - uwypukla środek zdjęcia
+1233	Rybie oko — uwypukla środek zdjęcia
 1234	Koło
 1235	Usuń czerwone oczy
 1236	Najpierw zaznacz źrenicę.
 1237	Rozjaśnienie (0–100):
 1238	Pamięć: %s wolne
-1239	Za mało pamięci – usunięte najstarsze kroki cofania: %d
+1239	Za mało pamięci — usunięte najstarsze kroki cofania: %d
 1240	Porównaj dwa obrazy...
 1241	Porównaj dwa obrazy
 1242	Lewy obraz:
@@ -1154,3 +1154,7 @@
 1260	Profil druku:
 1261	Zaznacz na szaro kolory poza gamą druku
 1262	Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.
+1263	Nazwa pliku i rozmiar, liczba kolorów, aparat:
+1264	Usuń mgłę...
+1265	Usuń mgłę
+1266	Usuń mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata

@@ -354,6 +354,11 @@
         Hint = 'Emergo '#8212' intelligent shadow detail recovery'
         OnClick = mnuEmergoClick
       end
+      object mnuRemoveHaze: TMenuItem
+        Caption = 'Remove haze...'
+        Hint = 'Remove haze '#8212' restores blacks where glare has veiled the photo'
+        OnClick = mnuRemoveHazeClick
+      end
       object N13: TMenuItem
         Caption = '-'
       end

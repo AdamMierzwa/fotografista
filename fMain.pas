@@ -33,7 +33,7 @@ uses
   uQuantize, uRiso, uRastrCMYK, frmRisoDlg, frmRisoV3Dlg,
   uTshirt, frmTshirtDlg,
   frmBrightnessDlg, frmGammaDlg, frmLevelsDlg, frmWBDlg, frmHSBDlg,
-   frmSharpenDlg, frmHDR1Dlg, frmWzmocnienieDlg, frmEmergoDlg,
+   frmSharpenDlg, frmHDR1Dlg, frmWzmocnienieDlg, frmEmergoDlg, frmUsunMgleDlg,
    uSelection, frmSelSizeDlg, uAmiga, frmResizeDlg, frmResizeCropDlg,
     frmTileDlg, AboutBoxUnit, uDuotone, frmDuotoneDlg, frmSepiaDlg,
     frmSolarizeDlg, frmBWDlg, frmFilmGrainDlg, frmOleoDlg, frmCharcoalDlg, frmObrysDlg, frmBlurDlg,
@@ -127,6 +127,7 @@ type
     mnuHDR1: TMenuItem;
     mnuHDR2: TMenuItem;
     mnuEmergo: TMenuItem;
+    mnuRemoveHaze: TMenuItem;
     mnuSelSize: TMenuItem;
     mnuCropToSel: TMenuItem;
     N13: TMenuItem;
@@ -349,6 +350,7 @@ type
     procedure mnuHDR1Click(Sender: TObject);
     procedure mnuHDR2Click(Sender: TObject);
     procedure mnuEmergoClick(Sender: TObject);
+    procedure mnuRemoveHazeClick(Sender: TObject);
     procedure mnuSelSizeClick(Sender: TObject);
     procedure mnuCropToSelClick(Sender: TObject);
     procedure mnuResizeClick(Sender: TObject);
@@ -3013,7 +3015,7 @@ begin
       'mnuNESClick,mnuOCS32Click,mnuObrysClick,mnuOleoClick,' +
       'mnuPerspectiveClick,mnuPixelateClick,mnuPoissonClick,mnuPolarClick,' +
       'mnuQuadtoneClick,mnuQuantizeClick,mnuRasterKrzyzowyClick,mnuRasterPunktowyClick,' +
-      'mnuRastrCMYKClick,mnuReliefClick,mnuRemoveBackgroundClick,mnuResizeClick,' +
+      'mnuRastrCMYKClick,mnuReliefClick,mnuRemoveBackgroundClick,mnuRemoveHazeClick,mnuResizeClick,' +
       'mnuResizeCropClick,mnuRisoClick,mnuRisoV2Click,mnuRisoV3Click,' +
       'mnuScreenPrintClick,mnuSelSizeClick,mnuSepiaClick,mnuSettingsInterfaceClick,' +
       'mnuSettingsLangClick,mnuSettingsPerformanceClick,mnuSettingsQualityClick,mnuSharpenClick,' +
@@ -5319,6 +5321,25 @@ begin
   else if Backup <> nil then Backup.Free;
 end;
 
+procedure TfrmMain.mnuRemoveHazeClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Backup: TBitmap;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowUsunMgleDlg(B, Elapsed); end) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Remove haze'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
 procedure TfrmMain.mnuSelSizeClick(Sender: TObject);
 var
   W, H: Integer;
@@ -6232,7 +6253,7 @@ begin
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     // nazwa stylu z tabeli stylow okna Komiksu (frmComicDlg.cComicStyles)
-    FinishEffect(T('Comic') + ': ' + ComicLastStyleName, Elapsed);
+    FinishEffect(T('Comic') + LabelColon + ComicLastStyleName, Elapsed);
   end
   else if Backup <> nil then Backup.Free;
 end;
@@ -7126,9 +7147,9 @@ begin
     Prog.Free;
   end;
 
-  Msg := T('Processed') + ': ' + IntToStr(OkCount) + '/' + IntToStr(Length(Files));
+  Msg := T('Processed') + LabelColon + IntToStr(OkCount) + '/' + IntToStr(Length(Files));
   if ErrCount > 0 then
-    Msg := Msg + sLineBreak + T('errors') + ': ' + IntToStr(ErrCount);
+    Msg := Msg + sLineBreak + T('errors') + LabelColon + IntToStr(ErrCount);
   if FBatchAbort then
     Msg := T('Cancel') + sLineBreak + Msg;
   MessageDlg(Msg, mtInformation, [mbOK], 0);
@@ -7573,6 +7594,7 @@ begin
     else
       DoEmergo(Bitmap, StrToIntDef(P[0], 0));
   end
+  else if SameText(Step.Code, 'DEHAZE') then DoUsunMgle(Bitmap, StrToIntDef(P[0], 100))
   else if SameText(Step.Code, 'WHITEBAL') then DoWhiteBalance(Bitmap, StrToIntDef(P[0], 100), StrToIntDef(P[1], 100), StrToIntDef(P[2], 100))
   else if SameText(Step.Code, 'HSB') then DoHSB(Bitmap, StrToIntDef(P[0], 100), StrToIntDef(P[1], 100), StrToIntDef(P[2], 100))
   else if SameText(Step.Code, 'VIVID') then DoHDR1(Bitmap, StrToIntDef(P[0], 60), StrToIntDef(P[1], 50), StrToIntDef(P[2], 40), StrToIntDef(P[3], 2))
@@ -7660,7 +7682,7 @@ begin
   Result := MacroStepLabel(Step.Code);
   // Komiks z nazwa stylu jak przy efekcie recznym (pasek stanu, Cofnij)
   if SameText(Step.Code, 'COMIC') then
-    Result := Result + ': ' + ComicStyleName(StrToIntDef(P[0], 0));
+    Result := Result + LabelColon + ComicStyleName(StrToIntDef(P[0], 0));
 end;
 
 { ========================================================================= }
@@ -10226,7 +10248,7 @@ begin
     FormatStr := Format('%d-bit', [PixelFormatBits(FBitmap.PixelFormat)]);
     // wlaczony podglad wydruku - widoczny obok formatu (2026-12-05)
     if FProofer <> nil then
-      FormatStr := FormatStr + '    ' + T('Print preview') + ': ' + FProofName;
+      FormatStr := FormatStr + '    ' + T('Print preview') + LabelColon + FProofName;
 
     RefreshFolderList;
     if (FFolderIdx >= 0) and (Length(FFolderFiles) > 1) then
@@ -10370,7 +10392,7 @@ begin
   if StatusBar.Panels.Count > 7 then
   begin
     if (OpName <> '') and (Seconds > 0) then
-      StatusBar.Panels[7].Text := Format('%s: %.3f s', [OpName, Seconds])
+      StatusBar.Panels[7].Text := OpName + LabelColon + Format('%.3f s', [Seconds])
     else
       StatusBar.Panels[7].Text := OpName;
   end;
@@ -10402,15 +10424,15 @@ begin
   begin
     // kroki w historii / limit z ustawien (2026-11-28)
     if UndoGetLimit > 0 then
-      S := T('Undo') + ': ' + S + Format(' (%d/%d)', [UndoDepth, UndoGetLimit])
+      S := T('Undo') + LabelColon + S + Format(' (%d/%d)', [UndoDepth, UndoGetLimit])
     else
-      S := T('Undo') + ': ' + S + Format(' (%d)', [UndoDepth]);
+      S := T('Undo') + LabelColon + S + Format(' (%d)', [UndoDepth]);
   end;
   R := RedoTopName;
   if R <> '' then
   begin
     if S <> '' then S := S + '    ';
-    S := S + T('Redo') + ': ' + R;
+    S := S + T('Redo') + LabelColon + R;
   end;
   // wolna pamiec i komunikat bezpiecznika cofania (uUndo.UndoEnsureMemory)
   if S <> '' then S := S + '    ';

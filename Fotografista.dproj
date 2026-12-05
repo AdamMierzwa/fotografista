@@ -260,6 +260,9 @@
         <DCCReference Include="frmUsunTloDlg.pas">
             <Form>UsunTloDlg</Form>
         </DCCReference>
+        <DCCReference Include="frmUsunMgleDlg.pas">
+            <Form>UsunMgleDlg</Form>
+        </DCCReference>
         <DCCReference Include="uCanvasTools.pas"/>
         <DCCReference Include="frmShortcutsDlg.pas">
             <Form>ShortcutsDlg</Form>

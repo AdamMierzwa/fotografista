@@ -6,6 +6,7 @@
 #   opcjonalnie:      python tools/gen_i18n.py <katalog_tsv> <uI18n.pas> <wynik.pas>
 # Walidacja jak w .ps1: dokladnie jeden BOM, tylko CRLF, identyczne ID,
 # brak duplikatow EN, brak pustych tlumaczen i TAB/nowych linii.
+# Do tego typografia wszystkich jezykow (tools/typografia.py) - od 2026-12-05.
 import os, re, sys
 
 LANGS = ['EN', 'PL', 'CS', 'FR', 'DE', 'IT', 'ES', 'PT', 'AF']
@@ -62,6 +63,17 @@ def main():
         for k, v in by_lang[L].items():
             if v == '': fail(f'puste tlumaczenie {L} dla ID {k}')
             if re.search(r'[\t\r\n]', v): fail(f'TAB/nowa linia w {L} dla ID {k}')
+    # Typografia wszystkich jezykow (reguly w tools/typografia.py, w tym
+    # francuskie spacje z tools/fr_typo.py): kazde naruszenie blokuje generowanie.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import typografia
+    bad = typografia.check({FNAME[L]: by_lang[L] for L in LANGS})
+    if bad:
+        for c, items in bad.items():
+            print(f'  {c}: {len(items)}')
+            for s in items[:5]:
+                print('    ' + s.encode('ascii', 'backslashreplace').decode())
+        fail('naruszenia typografii (wyzej). Pelny raport: python tools/typografia.py')
 
     ids = sorted(by_lang['EN'], key=int)
     rows = []

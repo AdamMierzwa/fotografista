@@ -451,7 +451,7 @@
 532	Interface…
 533	Paramètres de l’interface
 534	Interface
-535	Couleur de fond de la zone de travail (uniquement avec le thème « Windows ») :
+535	Couleur de fond de la zone de travail (uniquement avec le thème « Windows ») :
 537	Ouvrir une image
 538	Tous les fichiers
 539	Presse-papiers
@@ -1026,26 +1026,26 @@
 1130	Trames à motifs
 1131	Image à partir de dés...
 1132	Image à partir de dés
-1136	Nombre de dés:
-1133	Taille de la cellule (24–64 px):
+1136	Nombre de dés :
+1133	Taille de la cellule (24–64 px) :
 1137	Trame croisée...
 1138	Trame croisée
-1139	Épaisseur maximale des traits (1–64):
-1140	Angle du trait 1 (0–179°):
-1141	Angle du trait 2 (0–179°):
+1139	Épaisseur maximale des traits (1–64) :
+1140	Angle du trait 1 (0–179°) :
+1141	Angle du trait 2 (0–179°) :
 1142	Trame à points...
 1143	Trame à points
-1144	Angle de la trame (0–45°):
-1145	Taille maximale des points (10–100 %):
-1146	Courbe tonale (30–300, 100 = linéaire):
-1147	Lissage des bords (0,0–2,0 px):
+1144	Angle de la trame (0–45°) :
+1145	Taille maximale des points (10–100 %) :
+1146	Courbe tonale (30–300, 100 = linéaire) :
+1147	Lissage des bords (0,0–2,0 px) :
 1148	Trame croisée - deux jeux de traits à angles réglables
 1149	Trame à points - trame de points pivotée avec courbe tonale
 1150	Trame pointillée...
 1151	Trame pointillée
 1152	Points de Poisson (expérimental)
-1153	Taille du point (0,1–10,0 % du petit côté) :
-1154	Courbe tonale (10–500, 100 = linéaire) :
+1153	Taille du point (0,1–10,0 % du petit côté) :
+1154	Courbe tonale (10–500, 100 = linéaire) :
 1155	Trame pointillée - points dispersés selon une loi de Poisson
 1156	Bande dessinée...
 1157	Bande dessinée
@@ -1074,15 +1074,15 @@
 1180	Dimensions ILBM non valides.
 1181	L’image ILBM n’a pas de bloc BODY.
 1182	Compression ILBM non prise en charge.
-1183	Fichier introuvable : %s
-1184	Impossible de charger : %s
+1183	Fichier introuvable : %s
+1184	Impossible de charger : %s
 1185	Étapes d’annulation :
 1186	Illimité
 1187	Sélectionner la zone protégée
 1188	Retransformer la zone protégée en sélection
 1189	Désélectionner
 1190	Taille des tuiles
-1191	Tuiles horizontales :
+1191	Tuiles horizontales :
 1192	Seuil…
 1193	Seuil - fort contraste noir et blanc
 1194	Simplification :
@@ -1129,12 +1129,12 @@
 1235	Supprimer les yeux rouges
 1236	Sélectionnez d'abord la pupille.
 1237	Éclaircissement (0-100) :
-1238	Mémoire : %s libre
-1239	Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d
+1238	Mémoire : %s libre
+1239	Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d
 1240	Comparer deux images...
 1241	Comparer deux images
-1242	Image de gauche :
-1243	Image de droite :
+1242	Image de gauche :
+1243	Image de droite :
 1244	Inverser
 1245	Utiliser les profils de couleur intégrés (ICC)
 1246	À l'ouverture, convertit en sRGB les fichiers avec un profil de couleur intégré RVB, CMJN ou niveaux de gris. Les fichiers sans profil ne sont pas modifiés.
@@ -1144,13 +1144,17 @@
 1250	Supprimer la localisation (GPS)
 1251	Erreur d’enregistrement JPEG
 1252	Le dossier de sortie doit être différent du dossier source.
-1253	Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?
-1254	Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?
+1253	Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?
+1254	Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?
 1255	Erreur d’enregistrement WebP
 1256	Le presse-papiers ne contient pas d’image.
 1257	Aperçu d’impression…
 1258	Aperçu d’impression
 1259	Afficher l’aperçu d’impression
-1260	Profil d’impression :
+1260	Profil d’impression :
 1261	Signaler en gris les couleurs hors gamme d’impression
 1262	Les couleurs à l’écran sont converties avec le profil d’impression choisi. Le fichier sur le disque n’est pas modifié.
+1264	Supprimer le voile...
+1265	Supprimer le voile
+1266	Supprimer le voile — rétablit les noirs là où un reflet voile la photo
+1263	Nom et taille du fichier, nombre de couleurs, appareil photo :

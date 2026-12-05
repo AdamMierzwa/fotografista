@@ -451,7 +451,7 @@
 532	Interface...
 533	Definições da interface
 534	Interface
-535	Cor de fundo da área de trabalho (apenas com o tema "Windows"):
+535	Cor de fundo da área de trabalho (apenas com o tema «Windows»):
 537	Abrir imagem
 538	Todos os ficheiros
 539	Área de transferência
@@ -1154,3 +1154,7 @@
 1260	Perfil de impressão:
 1261	Destacar a cinzento as cores fora da gama de impressão
 1262	As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.
+1263	Nome e tamanho do ficheiro, número de cores, câmara:
+1264	Remover névoa...
+1265	Remover névoa
+1266	Remover névoa — recupera os pretos onde um reflexo vela a foto

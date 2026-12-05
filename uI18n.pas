@@ -37,6 +37,12 @@ function TAllLanguages(const AEnglishText: string): TArray<string>;
 procedure SetLanguage(ALang: TLanguage);
 function DetectLanguage: TLanguage;
 function CurrentLanguage: TLanguage;
+// Dwukropek z odstepem po nim, doklejany w kodzie po etykiecie ("Nom" + ...).
+// Po francusku przed dwukropkiem spacja nierozdzielajaca U+00A0, jak w
+// i18n/french.tsv (tools/fr_typo.py); w innych jezykach bez spacji.
+function LabelColon: string;
+// Etykieta bez koncowego dwukropka i spacji przed nim (takze U+00A0, U+202F).
+function StripLabelColon(const S: string): string;
 procedure TranslateForm(AForm: TForm);
 procedure TranslateMenuItem(M: TMenuItem);
 
@@ -57,7 +63,7 @@ uses
 
 const
   // BEGIN GENERATED TEXTABLE - nie edytować ręcznie, generuje tools\gen_i18n.ps1
-  TextTable: array[0..1155] of TTextRec = (
+  TextTable: array[0..1159] of TTextRec = (
     (EN: 'File'; PL: 'Plik'; CS: 'Soubor';
      FR: 'Fichier'; DE: 'Datei'; IT: 'File';
      ES: 'Archivo'; PT: 'Ficheiro'; AF: 'Lêer'),
@@ -751,7 +757,7 @@ const
     (EN: 'Subcell dot size (3-8 px):'; PL: 'Rozmiar podkomórki kropki (3–8 px):'; CS: 'Velikost bodu v buňce (3-8 px):';
      FR: 'Taille des sous-points (3-8 px) :'; DE: 'Punktgröße (3-8 px):'; IT: 'Dimensione del punto della sottocella (3-8 px):';
      ES: 'Tamaño de punto de subcelda (3-8 px):'; PT: 'Tamanho do ponto da subcélula (3-8 px):'; AF: 'Subsel-puntgrootte (3-8 px):'),
-    (EN: 'Threshold (1-100):'; PL: 'Próg (1-100):'; CS: 'Práh (1-100):';
+    (EN: 'Threshold (1-100):'; PL: 'Próg (1–100):'; CS: 'Práh (1-100):';
      FR: 'Seuil (1-100) :'; DE: 'Schwellwert (1-100):'; IT: 'Soglia (1-100):';
      ES: 'Umbral (1-100):'; PT: 'Limiar (1-100):'; AF: 'Drempel (1-100):'),
     (EN: 'Ink amount (lighter = less):'; PL: 'Ilość tuszu (jaśniejsze = mniej):'; CS: 'Množství inkoustu (světlejší = méně):';
@@ -1418,8 +1424,8 @@ const
      FR: 'Interface'; DE: 'Oberfläche'; IT: 'Interfaccia';
      ES: 'Interfaz'; PT: 'Interface'; AF: 'Koppelvlak'),
     (EN: 'Canvas background color (only with the "Windows" theme):'; PL: 'Kolor tła kanwy (tylko z motywem „Windows”):'; CS: 'Barva pozadí plátna (pouze s motivem „Windows“):';
-     FR: 'Couleur de fond de la zone de travail (uniquement avec le thème « Windows ») :'; DE: 'Hintergrundfarbe der Leinwand (nur mit dem Design „Windows“):'; IT: 'Colore di sfondo dell''area di lavoro (solo con il tema "Windows"):';
-     ES: 'Color de fondo del lienzo (solo con el tema «Windows»):'; PT: 'Cor de fundo da área de trabalho (apenas com o tema "Windows"):'; AF: 'Doek agtergrondkleur (slegs met die "Windows"-tema):'),
+     FR: 'Couleur de fond de la zone de travail (uniquement avec le thème « Windows ») :'; DE: 'Hintergrundfarbe der Leinwand (nur mit dem Design „Windows“):'; IT: 'Colore di sfondo dell''area di lavoro (solo con il tema «Windows»):';
+     ES: 'Color de fondo del lienzo (solo con el tema «Windows»):'; PT: 'Cor de fundo da área de trabalho (apenas com o tema «Windows»):'; AF: 'Doek agtergrondkleur (slegs met die "Windows"-tema):'),
     (EN: 'Open image'; PL: 'Otwórz obraz'; CS: 'Otevřít obrázek';
      FR: 'Ouvrir une image'; DE: 'Bild öffnen'; IT: 'Apri immagine';
      ES: 'Abrir imagen'; PT: 'Abrir imagem'; AF: 'Maak beeld oop'),
@@ -2686,10 +2692,10 @@ const
     (EN: 'New macro name:'; PL: 'Nowa nazwa makra:'; CS: 'Nový název makra:';
      FR: 'Nouveau nom de la macro :'; DE: 'Neuer Name des Makros:'; IT: 'Nuovo nome della macro:';
      ES: 'Nuevo nombre de la macro:'; PT: 'Novo nome da macro:'; AF: 'Nuwe naam van die makro:'),
-    (EN: 'Delete macro "%s"?'; PL: 'Usunąć makro „%s“?'; CS: 'Smazat makro „%s“?';
+    (EN: 'Delete macro "%s"?'; PL: 'Usunąć makro „%s”?'; CS: 'Smazat makro „%s“?';
      FR: 'Supprimer la macro « %s » ?'; DE: 'Makro „%s“ löschen?'; IT: 'Eliminare la macro «%s»?';
      ES: '¿Eliminar la macro «%s»?'; PT: 'Eliminar a macro «%s»?'; AF: 'Makro "%s" uitvee?'),
-    (EN: 'Delete step "%s"?'; PL: 'Usunąć krok „%s“?'; CS: 'Smazat krok „%s“?';
+    (EN: 'Delete step "%s"?'; PL: 'Usunąć krok „%s”?'; CS: 'Smazat krok „%s“?';
      FR: 'Supprimer l’étape « %s » ?'; DE: 'Schritt „%s“ löschen?'; IT: 'Eliminare il passaggio «%s»?';
      ES: '¿Eliminar el paso «%s»?'; PT: 'Eliminar o passo «%s»?'; AF: 'Stap "%s" uitvee?'),
     (EN: 'No image to process.'; PL: 'Brak obrazu do przetworzenia.'; CS: 'Žádný obrázek ke zpracování.';
@@ -2701,10 +2707,10 @@ const
     (EN: 'Cannot load image:'; PL: 'Nie można załadować obrazu:'; CS: 'Nelze načíst obrázek:';
      FR: 'Impossible de charger l’image :'; DE: 'Bild kann nicht geladen werden:'; IT: 'Impossibile caricare l''immagine:';
      ES: 'No se puede cargar la imagen:'; PT: 'Não é possível carregar a imagem:'; AF: 'Kan nie die beeld laai nie:'),
-    (EN: 'Add "%s" to macro?'; PL: 'Dodać „%s“ do makra?'; CS: 'Přidat „%s“ do makra?';
+    (EN: 'Add "%s" to macro?'; PL: 'Dodać „%s” do makra?'; CS: 'Přidat „%s“ do makra?';
      FR: 'Ajouter « %s » à la macro ?'; DE: '„%s“ zum Makro hinzufügen?'; IT: 'Aggiungere «%s» alla macro?';
      ES: '¿Añadir «%s» a la macro?'; PT: 'Adicionar «%s» à macro?'; AF: 'Voeg "%s" by die makro?'),
-    (EN: 'File "%s" already exists.'; PL: 'Plik „%s“ już istnieje.'; CS: 'Soubor „%s“ již existuje.';
+    (EN: 'File "%s" already exists.'; PL: 'Plik „%s” już istnieje.'; CS: 'Soubor „%s“ již existuje.';
      FR: 'Le fichier « %s » existe déjà.'; DE: 'Die Datei „%s“ existiert bereits.'; IT: 'Il file «%s» esiste già.';
      ES: 'El archivo «%s» ya existe.'; PT: 'O ficheiro «%s» já existe.'; AF: 'Die lêer "%s" bestaan reeds.'),
     (EN: 'Overwrite?'; PL: 'Nadpisać?'; CS: 'Přepsat?';
@@ -3115,7 +3121,7 @@ const
     (EN: 'Perspective correction'; PL: 'Korekta perspektywy'; CS: 'Korekce perspektivy';
      FR: 'Correction de la perspective'; DE: 'Perspektivkorrektur'; IT: 'Correzione prospettiva';
      ES: 'Corrección de perspectiva'; PT: 'Correção de perspetiva'; AF: 'Perspektiefkorreksie'),
-    (EN: 'Correct converging lines - drag 4 corners'; PL: 'Popraw zbieżność linii - przeciągnij 4 narożniki'; CS: 'Opravte sbíhavé linie - přetáhněte 4 rohy';
+    (EN: 'Correct converging lines - drag 4 corners'; PL: 'Popraw zbieżność linii — przeciągnij 4 narożniki'; CS: 'Opravte sbíhavé linie - přetáhněte 4 rohy';
      FR: 'Corrigez les lignes convergentes - faites glisser les 4 coins'; DE: 'Konvergierende Linien korrigieren - 4 Ecken ziehen'; IT: 'Correggi le linee convergenti - trascina i 4 angoli';
      ES: 'Corrige las líneas convergentes - arrastra los 4 vértices'; PT: 'Corrija as linhas convergentes - arraste os 4 cantos'; AF: 'Korrigeer konvergerende lyne - sleep 4 hoeke'),
     (EN: 'Drag the four corners onto the rectangle edges'; PL: 'Przeciągnij cztery narożniki na krawędzie prostokąta'; CS: 'Přetáhněte čtyři rohy na okraje obdélníku';
@@ -3143,10 +3149,10 @@ const
      FR: 'Image à partir de dés'; DE: 'Bild aus Würfeln'; IT: 'Immagine da dadi';
      ES: 'Imagen con dados'; PT: 'Imagem com dados'; AF: 'Beeld uit dobbelstene'),
     (EN: 'Cell size (24-64 px):'; PL: 'Rozmiar komórki (24–64 px):'; CS: 'Velikost buňky (24–64 px):';
-     FR: 'Taille de la cellule (24–64 px):'; DE: 'Zellengröße (24–64 px):'; IT: 'Dimensione cella (24–64 px):';
+     FR: 'Taille de la cellule (24–64 px) :'; DE: 'Zellengröße (24–64 px):'; IT: 'Dimensione cella (24–64 px):';
      ES: 'Tamaño de celda (24–64 px):'; PT: 'Tamanho da célula (24–64 px):'; AF: 'Selgrootte (24–64 px):'),
     (EN: 'Number of dice:'; PL: 'Liczba kostek:'; CS: 'Počet kostek:';
-     FR: 'Nombre de dés:'; DE: 'Anzahl Würfel:'; IT: 'Numero di dadi:';
+     FR: 'Nombre de dés :'; DE: 'Anzahl Würfel:'; IT: 'Numero di dadi:';
      ES: 'Número de dados:'; PT: 'Número de dados:'; AF: 'Aantal dobbelstene:'),
     (EN: 'Cross raster...'; PL: 'Raster krzyżowy...'; CS: 'Křížový raster...';
      FR: 'Trame croisée...'; DE: 'Kreuzraster...'; IT: 'Retino incrociato...';
@@ -3155,13 +3161,13 @@ const
      FR: 'Trame croisée'; DE: 'Kreuzraster'; IT: 'Retino incrociato';
      ES: 'Trama cruzada'; PT: 'Retícula cruzada'; AF: 'Kruisraster'),
     (EN: 'Maximum line thickness (1-64):'; PL: 'Maksymalna grubość linii (1–64):'; CS: 'Maximální tloušťka čar (1–64):';
-     FR: 'Épaisseur maximale des traits (1–64):'; DE: 'Maximale Linienstärke (1–64):'; IT: 'Spessore massimo linee (1–64):';
+     FR: 'Épaisseur maximale des traits (1–64) :'; DE: 'Maximale Linienstärke (1–64):'; IT: 'Spessore massimo linee (1–64):';
      ES: 'Grosor máximo de línea (1–64):'; PT: 'Espessura máxima da linha (1–64):'; AF: 'Maksimum lynbreedte (1–64):'),
     (EN: 'Line angle 1 (0-179°):'; PL: 'Kąt linii 1 (0–179°):'; CS: 'Úhel čáry 1 (0–179°):';
-     FR: 'Angle du trait 1 (0–179°):'; DE: 'Linienwinkel 1 (0–179°):'; IT: 'Angolo linea 1 (0–179°):';
+     FR: 'Angle du trait 1 (0–179°) :'; DE: 'Linienwinkel 1 (0–179°):'; IT: 'Angolo linea 1 (0–179°):';
      ES: 'Ángulo de línea 1 (0–179°):'; PT: 'Ângulo da linha 1 (0–179°):'; AF: 'Lynhoek 1 (0–179°):'),
     (EN: 'Line angle 2 (0-179°):'; PL: 'Kąt linii 2 (0–179°):'; CS: 'Úhel čáry 2 (0–179°):';
-     FR: 'Angle du trait 2 (0–179°):'; DE: 'Linienwinkel 2 (0–179°):'; IT: 'Angolo linea 2 (0–179°):';
+     FR: 'Angle du trait 2 (0–179°) :'; DE: 'Linienwinkel 2 (0–179°):'; IT: 'Angolo linea 2 (0–179°):';
      ES: 'Ángulo de línea 2 (0–179°):'; PT: 'Ângulo da linha 2 (0–179°):'; AF: 'Lynhoek 2 (0–179°):'),
     (EN: 'Dot raster...'; PL: 'Raster punktowy...'; CS: 'Tečkovaný raster...';
      FR: 'Trame à points...'; DE: 'Punktraster...'; IT: 'Retino a punti...';
@@ -3170,21 +3176,21 @@ const
      FR: 'Trame à points'; DE: 'Punktraster'; IT: 'Retino a punti';
      ES: 'Trama de puntos'; PT: 'Retícula de pontos'; AF: 'Puntraster'),
     (EN: 'Dot screen angle (0-45°):'; PL: 'Kąt siatki punktów (0–45°):'; CS: 'Úhel tečkové sítě (0–45°):';
-     FR: 'Angle de la trame (0–45°):'; DE: 'Punktrasterwinkel (0–45°):'; IT: 'Angolo retino a punti (0–45°):';
+     FR: 'Angle de la trame (0–45°) :'; DE: 'Punktrasterwinkel (0–45°):'; IT: 'Angolo retino a punti (0–45°):';
      ES: 'Ángulo de la trama (0–45°):'; PT: 'Ângulo da retícula (0–45°):'; AF: 'Puntrasterhoek (0–45°):'),
     (EN: 'Maximum dot size (10-100%):'; PL: 'Maksymalny rozmiar punktu (10–100%):'; CS: 'Maximální velikost tečky (10–100 %):';
-     FR: 'Taille maximale des points (10–100 %):'; DE: 'Maximale Punktgröße (10–100 %):'; IT: 'Dimensione massima dei punti (10–100%):';
+     FR: 'Taille maximale des points (10–100 %) :'; DE: 'Maximale Punktgröße (10–100 %):'; IT: 'Dimensione massima dei punti (10–100%):';
      ES: 'Tamaño máximo del punto (10–100 %):'; PT: 'Tamanho máximo do ponto (10–100%):'; AF: 'Maksimum puntgrootte (10–100%):'),
     (EN: 'Tone curve (30-300, 100 = linear):'; PL: 'Krzywa tonalna (30–300, 100 = liniowa):'; CS: 'Tónová křivka (30–300, 100 = lineární):';
-     FR: 'Courbe tonale (30–300, 100 = linéaire):'; DE: 'Tonkurve (30–300, 100 = linear):'; IT: 'Curva tonale (30–300, 100 = lineare):';
+     FR: 'Courbe tonale (30–300, 100 = linéaire) :'; DE: 'Tonkurve (30–300, 100 = linear):'; IT: 'Curva tonale (30–300, 100 = lineare):';
      ES: 'Curva tonal (30–300, 100 = lineal):'; PT: 'Curva tonal (30–300, 100 = linear):'; AF: 'Toonkurwe (30–300, 100 = lineêr):'),
     (EN: 'Edge smoothing (0.0-2.0 px):'; PL: 'Wygładzenie krawędzi (0,0–2,0 px):'; CS: 'Vyhlazení hran (0,0–2,0 px):';
-     FR: 'Lissage des bords (0,0–2,0 px):'; DE: 'Kantenglättung (0,0–2,0 px):'; IT: 'Smussatura dei bordi (0,0–2,0 px):';
+     FR: 'Lissage des bords (0,0–2,0 px) :'; DE: 'Kantenglättung (0,0–2,0 px):'; IT: 'Smussatura dei bordi (0,0–2,0 px):';
      ES: 'Suavizado de bordes (0,0–2,0 px):'; PT: 'Suavização das bordas (0,0–2,0 px):'; AF: 'Randgladmaking (0,0–2,0 px):'),
-    (EN: 'Cross raster - two line sets at adjustable angles'; PL: 'Raster krzyżowy - dwa zestawy linii pod regulowanymi kątami'; CS: 'Křížový raster - dva soubory čar nastavitelných úhlů';
+    (EN: 'Cross raster - two line sets at adjustable angles'; PL: 'Raster krzyżowy — dwa zestawy linii pod regulowanymi kątami'; CS: 'Křížový raster - dva soubory čar nastavitelných úhlů';
      FR: 'Trame croisée - deux jeux de traits à angles réglables'; DE: 'Kreuzraster - zwei Linienscharen mit einstellbaren Winkeln'; IT: 'Retino incrociato - due set di linee con angoli regolabili';
      ES: 'Trama cruzada - dos conjuntos de líneas con ángulos ajustables'; PT: 'Retícula cruzada - dois conjuntos de linhas com ângulos ajustáveis'; AF: 'Kruisraster - twee stelle lyne met verstelbare hoeke'),
-    (EN: 'Dot raster - rotated dot screen with tone curve'; PL: 'Raster punktowy - obrócona siatka punktów z krzywą tonalną'; CS: 'Tečkovaný raster - pootočená tečková síť s tónovou křivkou';
+    (EN: 'Dot raster - rotated dot screen with tone curve'; PL: 'Raster punktowy — obrócona siatka punktów z krzywą tonalną'; CS: 'Tečkovaný raster - pootočená tečková síť s tónovou křivkou';
      FR: 'Trame à points - trame de points pivotée avec courbe tonale'; DE: 'Punktraster - gedrehtes Punktraster mit Tonkurve'; IT: 'Retino a punti - retino a punti ruotato con curva tonale';
      ES: 'Trama de puntos - trama de puntos girada con curva tonal'; PT: 'Retícula de pontos - retícula de pontos rotada com curva tonal'; AF: 'Puntraster - geroteerde puntrooster met toonkurwe'),
     (EN: 'Dotted raster...'; PL: 'Raster kropkowany...'; CS: 'Kropkovaný raster...';
@@ -3197,12 +3203,12 @@ const
      FR: 'Points de Poisson (expérimental)'; DE: 'Poisson-Punkte (experimentell)'; IT: 'Punti di Poisson (sperimentale)';
      ES: 'Puntos de Poisson (experimental)'; PT: 'Pontos de Poisson (experimental)'; AF: 'Poisson-punte (eksperimenteel)'),
     (EN: 'Dot size (0.1-10.0% of short side):'; PL: 'Wielkość kropki (0,1–10,0% krótszego boku):'; CS: 'Velikost tečky (0,1–10,0 % kratší strany):';
-     FR: 'Taille du point (0,1–10,0 % du petit côté) :'; DE: 'Punktgröße (0,1–10,0 % der kurzen Seite):'; IT: 'Dimensione del punto (0,1–10,0% del lato corto):';
+     FR: 'Taille du point (0,1–10,0 % du petit côté) :'; DE: 'Punktgröße (0,1–10,0 % der kurzen Seite):'; IT: 'Dimensione del punto (0,1–10,0% del lato corto):';
      ES: 'Tamaño del punto (0,1–10,0 % del lado corto):'; PT: 'Tamanho do ponto (0,1–10,0% do lado menor):'; AF: 'Puntgrootte (0,1–10,0% van die kort sy):'),
     (EN: 'Tone curve (10-500, 100 = linear):'; PL: 'Krzywa tonalna (10–500, 100 = liniowa):'; CS: 'Tónová křivka (10–500, 100 = lineární):';
-     FR: 'Courbe tonale (10–500, 100 = linéaire) :'; DE: 'Tonkurve (10–500, 100 = linear):'; IT: 'Curva tonale (10–500, 100 = lineare):';
+     FR: 'Courbe tonale (10–500, 100 = linéaire) :'; DE: 'Tonkurve (10–500, 100 = linear):'; IT: 'Curva tonale (10–500, 100 = lineare):';
      ES: 'Curva tonal (10–500, 100 = lineal):'; PT: 'Curva tonal (10–500, 100 = linear):'; AF: 'Toonkurwe (10–500, 100 = lineêr):'),
-    (EN: 'Dotted raster - scattered dots using Poisson distribution'; PL: 'Raster kropkowany - rozproszone kropki w rozkładzie Poissona'; CS: 'Kropkovaný raster - rozptýlené tečky v Poissonově rozdělení';
+    (EN: 'Dotted raster - scattered dots using Poisson distribution'; PL: 'Raster kropkowany — rozproszone kropki w rozkładzie Poissona'; CS: 'Kropkovaný raster - rozptýlené tečky v Poissonově rozdělení';
      FR: 'Trame pointillée - points dispersés selon une loi de Poisson'; DE: 'Punktierter Raster - verstreute Punkte nach Poisson-Verteilung'; IT: 'Retino a punti - punti sparsi con distribuzione di Poisson';
      ES: 'Trama de puntos - puntos dispersos con distribución de Poisson'; PT: 'Raster pontilhado - pontos dispersos com distribuição de Poisson'; AF: 'Stippelraster - verstrooide kolletjies met Poisson-verspreiding'),
     (EN: 'Comic...'; PL: 'Komiks...'; CS: 'Komiks...';
@@ -3211,7 +3217,7 @@ const
     (EN: 'Comic'; PL: 'Komiks'; CS: 'Komiks';
      FR: 'Bande dessinée'; DE: 'Comic'; IT: 'Fumetto';
      ES: 'Cómic'; PT: 'Banda desenhada'; AF: 'Strokiesprent'),
-    (EN: 'Comic - posterised colours with bold outlines'; PL: 'Komiks - posteryzowane kolory z wyraźnymi obrysami'; CS: 'Komiks - posterizované barvy s výraznými obrysy';
+    (EN: 'Comic - posterised colours with bold outlines'; PL: 'Komiks — posteryzowane kolory z wyraźnymi obrysami'; CS: 'Komiks - posterizované barvy s výraznými obrysy';
      FR: 'Bande dessinée - couleurs postérisées avec contours marqués'; DE: 'Comic - posterisierte Farben mit kräftigen Konturen'; IT: 'Fumetto - colori posterizzati con contorni marcati';
      ES: 'Cómic - colores posterizados con contornos marcados'; PT: 'Banda desenhada - cores posterizadas com contornos marcados'; AF: 'Strokiesprent - geposteriseerde kleure met vet lyne'),
     (EN: 'Style'; PL: 'Styl'; CS: 'Styl';
@@ -3226,19 +3232,19 @@ const
     (EN: 'Newspaper'; PL: 'Gazeta'; CS: 'Noviny';
      FR: 'Journal'; DE: 'Zeitung'; IT: 'Giornale';
      ES: 'Periódico'; PT: 'Jornal'; AF: 'Koerant'),
-    (EN: 'PRL - soft'; PL: 'PRL – łagodny'; CS: 'PRL – jemný';
+    (EN: 'PRL - soft'; PL: 'PRL — łagodny'; CS: 'PRL – jemný';
      FR: 'PRL – doux'; DE: 'PRL – weich'; IT: 'PRL – morbido';
      ES: 'PRL – suave'; PT: 'PRL – suave'; AF: 'PRL – sag'),
-    (EN: 'PRL - halftone'; PL: 'PRL – raster'; CS: 'PRL – rastr';
+    (EN: 'PRL - halftone'; PL: 'PRL — raster'; CS: 'PRL – rastr';
      FR: 'PRL – trame'; DE: 'PRL – Raster'; IT: 'PRL – retino';
      ES: 'PRL – trama'; PT: 'PRL – retícula'; AF: 'PRL – raster'),
-    (EN: 'Ben-Day - black'; PL: 'Ben-Day – czerń'; CS: 'Ben-Day – černá';
+    (EN: 'Ben-Day - black'; PL: 'Ben-Day — czerń'; CS: 'Ben-Day – černá';
      FR: 'Ben-Day – noir'; DE: 'Ben-Day – Schwarz'; IT: 'Ben-Day – nero';
      ES: 'Ben-Day – negro'; PT: 'Ben-Day – preto'; AF: 'Ben-Day – swart'),
-    (EN: 'Ben-Day - color'; PL: 'Ben-Day – kolor'; CS: 'Ben-Day – barva';
+    (EN: 'Ben-Day - color'; PL: 'Ben-Day — kolor'; CS: 'Ben-Day – barva';
      FR: 'Ben-Day – couleur'; DE: 'Ben-Day – Farbe'; IT: 'Ben-Day – colore';
      ES: 'Ben-Day – color'; PT: 'Ben-Day – cor'; AF: 'Ben-Day – kleur'),
-    (EN: 'Pop art - color'; PL: 'Pop-art – kolor'; CS: 'Pop-art – barevný';
+    (EN: 'Pop art - color'; PL: 'Pop-art — kolor'; CS: 'Pop-art – barevný';
      FR: 'Pop art – couleur'; DE: 'Pop-Art – Farbe'; IT: 'Pop art – colore';
      ES: 'Pop art – color'; PT: 'Pop art – cor'; AF: 'Pop-art – kleur'),
     (EN: 'Brown (faded)'; PL: 'Brązowy (spełznięty)'; CS: 'Hnědá (vybledlá)';
@@ -3287,10 +3293,10 @@ const
      FR: 'Compression ILBM non prise en charge.'; DE: 'Nicht unterstützte ILBM-Komprimierung.'; IT: 'Compressione ILBM non supportata.';
      ES: 'Compresión ILBM no compatible.'; PT: 'Compressão ILBM não suportada.'; AF: 'Nie-ondersteunde ILBM-kompressie.'),
     (EN: 'File not found: %s'; PL: 'Nie znaleziono pliku: %s'; CS: 'Soubor nenalezen: %s';
-     FR: 'Fichier introuvable : %s'; DE: 'Datei nicht gefunden: %s'; IT: 'File non trovato: %s';
+     FR: 'Fichier introuvable : %s'; DE: 'Datei nicht gefunden: %s'; IT: 'File non trovato: %s';
      ES: 'Archivo no encontrado: %s'; PT: 'Ficheiro não encontrado: %s'; AF: 'Lêer nie gevind nie: %s'),
     (EN: 'Cannot load: %s'; PL: 'Nie można wczytać: %s'; CS: 'Nelze načíst: %s';
-     FR: 'Impossible de charger : %s'; DE: 'Laden nicht möglich: %s'; IT: 'Impossibile caricare: %s';
+     FR: 'Impossible de charger : %s'; DE: 'Laden nicht möglich: %s'; IT: 'Impossibile caricare: %s';
      ES: 'No se puede cargar: %s'; PT: 'Não é possível carregar: %s'; AF: 'Kan nie laai nie: %s'),
     (EN: 'Undo steps:'; PL: 'Kroki Cofnij:'; CS: 'Kroky Zpět:';
      FR: 'Étapes d’annulation :'; DE: 'Rückgängig-Schritte:'; IT: 'Passaggi di annullamento:';
@@ -3311,7 +3317,7 @@ const
      FR: 'Taille des tuiles'; DE: 'Kachelgröße'; IT: 'Dimensione tessera';
      ES: 'Tamaño del mosaico'; PT: 'Tamanho do ladrilho'; AF: 'Teëlgrootte'),
     (EN: 'Tiles horizontally:'; PL: 'Kafelków w poziomie:'; CS: 'Dlaždic vodorovně:';
-     FR: 'Tuiles horizontales :'; DE: 'Kacheln horizontal:'; IT: 'Tessere in orizzontale:';
+     FR: 'Tuiles horizontales :'; DE: 'Kacheln horizontal:'; IT: 'Tessere in orizzontale:';
      ES: 'Mosaicos en horizontal:'; PT: 'Ladrilhos na horizontal:'; AF: 'Teëls horisontaal:'),
     (EN: 'Threshold...'; PL: 'Próg...'; CS: 'Práh...';
      FR: 'Seuil…'; DE: 'Schwellwert...'; IT: 'Soglia...';
@@ -3436,7 +3442,7 @@ const
     (EN: 'Fisheye'; PL: 'Rybie oko'; CS: 'Rybí oko';
      FR: 'Œil-de-poisson'; DE: 'Fischauge'; IT: 'Occhio di pesce';
      ES: 'Ojo de pez'; PT: 'Olho de peixe'; AF: 'Visoog'),
-    (EN: 'Fisheye - bulge the middle of the photo'; PL: 'Rybie oko - uwypukla środek zdjęcia'; CS: 'Rybí oko - vyboulí střed fotografie';
+    (EN: 'Fisheye - bulge the middle of the photo'; PL: 'Rybie oko — uwypukla środek zdjęcia'; CS: 'Rybí oko - vyboulí střed fotografie';
      FR: 'Œil-de-poisson - bombe le centre de la photo'; DE: 'Fischauge - wölbt die Bildmitte'; IT: 'Occhio di pesce - gonfia il centro della foto';
      ES: 'Ojo de pez - abomba el centro de la foto'; PT: 'Olho de peixe - abaula o centro da fotografia'; AF: 'Visoog - bol die middel van die foto uit'),
     (EN: 'Circle'; PL: 'Koło'; CS: 'Kruh';
@@ -3452,10 +3458,10 @@ const
      FR: 'Éclaircissement (0-100) :'; DE: 'Aufhellung (0-100):'; IT: 'Schiarimento (0-100):';
      ES: 'Aclarado (0-100):'; PT: 'Clareamento (0-100):'; AF: 'Verheldering (0-100):'),
     (EN: 'Memory: %s free'; PL: 'Pamięć: %s wolne'; CS: 'Paměť: %s volné';
-     FR: 'Mémoire : %s libre'; DE: 'Speicher: %s frei'; IT: 'Memoria: %s libera';
+     FR: 'Mémoire : %s libre'; DE: 'Speicher: %s frei'; IT: 'Memoria: %s libera';
      ES: 'Memoria: %s libre'; PT: 'Memória: %s livre'; AF: 'Geheue: %s vry'),
-    (EN: 'Not enough memory - oldest undo steps removed: %d'; PL: 'Za mało pamięci – usunięte najstarsze kroki cofania: %d'; CS: 'Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d';
-     FR: 'Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d'; DE: 'Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d'; IT: 'Memoria insufficiente – rimossi i passi Annulla più vecchi: %d';
+    (EN: 'Not enough memory - oldest undo steps removed: %d'; PL: 'Za mało pamięci — usunięte najstarsze kroki cofania: %d'; CS: 'Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d';
+     FR: 'Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d'; DE: 'Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d'; IT: 'Memoria insufficiente – rimossi i passi Annulla più vecchi: %d';
      ES: 'Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d'; PT: 'Memória insuficiente – removidos os passos Anular mais antigos: %d'; AF: 'Te min geheue – oudste Ontdoen-stappe verwyder: %d'),
     (EN: 'Compare two images...'; PL: 'Porównaj dwa obrazy...'; CS: 'Porovnat dva obrázky...';
      FR: 'Comparer deux images...'; DE: 'Zwei Bilder vergleichen...'; IT: 'Confronta due immagini...';
@@ -3464,10 +3470,10 @@ const
      FR: 'Comparer deux images'; DE: 'Zwei Bilder vergleichen'; IT: 'Confronta due immagini';
      ES: 'Comparar dos imágenes'; PT: 'Comparar duas imagens'; AF: 'Vergelyk twee beelde'),
     (EN: 'Left image:'; PL: 'Lewy obraz:'; CS: 'Levý obrázek:';
-     FR: 'Image de gauche :'; DE: 'Linkes Bild:'; IT: 'Immagine sinistra:';
+     FR: 'Image de gauche :'; DE: 'Linkes Bild:'; IT: 'Immagine sinistra:';
      ES: 'Imagen izquierda:'; PT: 'Imagem esquerda:'; AF: 'Linkerbeeld:'),
     (EN: 'Right image:'; PL: 'Prawy obraz:'; CS: 'Pravý obrázek:';
-     FR: 'Image de droite :'; DE: 'Rechtes Bild:'; IT: 'Immagine destra:';
+     FR: 'Image de droite :'; DE: 'Rechtes Bild:'; IT: 'Immagine destra:';
      ES: 'Imagen derecha:'; PT: 'Imagem direita:'; AF: 'Regterbeeld:'),
     (EN: 'Swap'; PL: 'Zamień'; CS: 'Prohodit';
      FR: 'Inverser'; DE: 'Tauschen'; IT: 'Scambia';
@@ -3497,10 +3503,10 @@ const
      FR: 'Le dossier de sortie doit être différent du dossier source.'; DE: 'Der Zielordner muss sich vom Quellordner unterscheiden.'; IT: 'La cartella di destinazione deve essere diversa dalla cartella sorgente.';
      ES: 'La carpeta de destino debe ser distinta de la carpeta de origen.'; PT: 'A pasta de destino tem de ser diferente da pasta de origem.'; AF: 'Die uitvoervouer moet van die bronvouer verskil.'),
     (EN: '%d files in the output folder will be overwritten. Continue?'; PL: 'Liczba plików w folderze docelowym, które zostaną nadpisane: %d. Kontynuować?'; CS: 'Počet souborů ve výstupní složce, které budou přepsány: %d. Pokračovat?';
-     FR: 'Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?'; DE: 'Anzahl der Dateien im Zielordner, die überschrieben werden: %d. Fortfahren?'; IT: 'Numero di file nella cartella di destinazione che verranno sovrascritti: %d. Continuare?';
+     FR: 'Nombre de fichiers du dossier de sortie qui seront remplacés : %d. Continuer ?'; DE: 'Anzahl der Dateien im Zielordner, die überschrieben werden: %d. Fortfahren?'; IT: 'Numero di file nella cartella di destinazione che verranno sovrascritti: %d. Continuare?';
      ES: 'Número de archivos de la carpeta de destino que se sobrescribirán: %d. ¿Continuar?'; PT: 'Número de ficheiros na pasta de destino que serão sobrescritos: %d. Continuar?'; AF: 'Aantal lêers in die uitvoervouer wat oorskryf sal word: %d. Gaan voort?'),
     (EN: 'In %s format, erased areas will be saved as white. Continue?'; PL: 'W formacie %s wymazane miejsca zostaną zapisane jako białe. Kontynuować?'; CS: 'Ve formátu %s budou vymazaná místa uložena jako bílá. Pokračovat?';
-     FR: 'Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?'; DE: 'Im Format %s werden radierte Bereiche weiß gespeichert. Fortfahren?'; IT: 'Nel formato %s le aree cancellate verranno salvate in bianco. Continuare?';
+     FR: 'Au format %s, les zones effacées seront enregistrées en blanc. Continuer ?'; DE: 'Im Format %s werden radierte Bereiche weiß gespeichert. Fortfahren?'; IT: 'Nel formato %s le aree cancellate verranno salvate in bianco. Continuare?';
      ES: 'En formato %s, las zonas borradas se guardarán en blanco. ¿Continuar?'; PT: 'No formato %s, as áreas apagadas serão guardadas a branco. Continuar?'; AF: 'In %s-formaat word uitgeveegde areas as wit gestoor. Gaan voort?'),
     (EN: 'WebP save error'; PL: 'Błąd zapisu WebP'; CS: 'Chyba uložení WebP';
      FR: 'Erreur d’enregistrement WebP'; DE: 'Fehler beim Speichern von WebP'; IT: 'Errore di salvataggio WebP';
@@ -3518,14 +3524,26 @@ const
      FR: 'Afficher l’aperçu d’impression'; DE: 'Druckvorschau anzeigen'; IT: 'Mostra anteprima di stampa';
      ES: 'Mostrar vista previa de impresión'; PT: 'Mostrar pré-visualização de impressão'; AF: 'Wys drukvoorskou'),
     (EN: 'Printing profile:'; PL: 'Profil druku:'; CS: 'Tiskový profil:';
-     FR: 'Profil d’impression :'; DE: 'Druckprofil:'; IT: 'Profilo di stampa:';
+     FR: 'Profil d’impression :'; DE: 'Druckprofil:'; IT: 'Profilo di stampa:';
      ES: 'Perfil de impresión:'; PT: 'Perfil de impressão:'; AF: 'Drukprofiel:'),
     (EN: 'Highlight out-of-gamut colours in grey'; PL: 'Zaznacz na szaro kolory poza gamą druku'; CS: 'Zvýraznit šedě barvy mimo gamut tisku';
      FR: 'Signaler en gris les couleurs hors gamme d’impression'; DE: 'Farben außerhalb des Druckfarbraums grau markieren'; IT: 'Evidenzia in grigio i colori fuori gamma di stampa';
      ES: 'Resaltar en gris los colores fuera de la gama de impresión'; PT: 'Destacar a cinzento as cores fora da gama de impressão'; AF: 'Merk kleure buite die drukgamma grys'),
     (EN: 'On-screen colours are converted through the selected printing profile. The file on disk is not changed.'; PL: 'Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.'; CS: 'Barvy na obrazovce jsou přepočteny podle vybraného tiskového profilu. Soubor na disku se nemění.';
      FR: 'Les couleurs à l’écran sont converties avec le profil d’impression choisi. Le fichier sur le disque n’est pas modifié.'; DE: 'Die Farben auf dem Bildschirm werden mit dem gewählten Druckprofil umgerechnet. Die Datei auf dem Datenträger wird nicht verändert.'; IT: 'I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.';
-     ES: 'Los colores en pantalla se convierten con el perfil de impresión elegido. El archivo en el disco no se modifica.'; PT: 'As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.'; AF: 'Kleure op die skerm word deur die gekose drukprofiel omgeskakel. Die lêer op die skyf word nie verander nie.')
+     ES: 'Los colores en pantalla se convierten con el perfil de impresión elegido. El archivo en el disco no se modifica.'; PT: 'As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.'; AF: 'Kleure op die skerm word deur die gekose drukprofiel omgeskakel. Die lêer op die skyf word nie verander nie.'),
+    (EN: 'File name and size, number of colours, camera:'; PL: 'Nazwa pliku i rozmiar, liczba kolorów, aparat:'; CS: 'Název a velikost souboru, počet barev, fotoaparát:';
+     FR: 'Nom et taille du fichier, nombre de couleurs, appareil photo :'; DE: 'Dateiname und Größe, Anzahl der Farben, Kamera:'; IT: 'Nome e dimensione del file, numero di colori, fotocamera:';
+     ES: 'Nombre y tamaño del archivo, número de colores, cámara:'; PT: 'Nome e tamanho do ficheiro, número de cores, câmara:'; AF: 'Lêernaam en grootte, aantal kleure, kamera:'),
+    (EN: 'Remove haze...'; PL: 'Usuń mgłę...'; CS: 'Odstranit opar...';
+     FR: 'Supprimer le voile...'; DE: 'Dunst entfernen...'; IT: 'Rimuovi foschia...';
+     ES: 'Eliminar neblina...'; PT: 'Remover névoa...'; AF: 'Verwyder waas...'),
+    (EN: 'Remove haze'; PL: 'Usuń mgłę'; CS: 'Odstranit opar';
+     FR: 'Supprimer le voile'; DE: 'Dunst entfernen'; IT: 'Rimuovi foschia';
+     ES: 'Eliminar neblina'; PT: 'Remover névoa'; AF: 'Verwyder waas'),
+    (EN: 'Remove haze — restores blacks where glare has veiled the photo'; PL: 'Usuń mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata'; CS: 'Odstranit opar — vrací černou tam, kde snímek zahalil odlesk';
+     FR: 'Supprimer le voile — rétablit les noirs là où un reflet voile la photo'; DE: 'Dunst entfernen — stellt Schwarz dort wieder her, wo Streulicht das Foto verschleiert'; IT: 'Rimuovi foschia — ripristina i neri dove un riflesso vela la foto';
+     ES: 'Eliminar neblina — recupera los negros donde un reflejo vela la foto'; PT: 'Remover névoa — recupera os pretos onde um reflexo vela a foto'; AF: 'Verwyder waas — herstel swart waar skittering die foto versluier')
   );
   // END GENERATED TEXTABLE
 type
@@ -3633,6 +3651,22 @@ end;
 function CurrentLanguage: TLanguage;
 begin
   Result := gLang;
+end;
+
+function LabelColon: string;
+begin
+  if gLang = lgFrench then
+    Result := #$00A0': '
+  else
+    Result := ': ';
+end;
+
+function StripLabelColon(const S: string): string;
+begin
+  Result := Trim(S);
+  if Result.EndsWith(':') then
+    SetLength(Result, Length(Result) - 1);
+  Result := Result.TrimRight([' ', #$00A0, #$202F]);
 end;
 
 function DetectLanguage: TLanguage;

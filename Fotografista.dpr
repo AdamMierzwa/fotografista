@@ -47,6 +47,7 @@ uses
   frmToolsDlg in 'frmToolsDlg.pas' {ToolsDlg},
   frmSelDlg in 'frmSelDlg.pas' {SelDlg},
   frmUsunTloDlg in 'frmUsunTloDlg.pas' {UsunTloDlg},
+  frmUsunMgleDlg in 'frmUsunMgleDlg.pas' {UsunMgleDlg},
   uCanvasTools in 'uCanvasTools.pas',
   frmShortcutsDlg in 'frmShortcutsDlg.pas' {ShortcutsDlg},
   uQuantize in 'uQuantize.pas',

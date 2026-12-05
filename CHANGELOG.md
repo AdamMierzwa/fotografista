@@ -1,5 +1,25 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [Następna wersja]
+
+### Added
+
+**Usuń mgłę** (`frmUsunMgleDlg.pas`, `frmUsunMgleDlg.dfm` — nowe, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — nowa pozycja pod Emergo.
+Zdejmuje mleczną poświatę (np. odblask lampy błyskowej w szybie), która
+podnosi czerń do szarości. To lokalnie dopasowany punkt czerni: w każdej
+okolicy (4,5% dłuższego boku, na obrazie roboczym ~816 px) najciemniejszy
+poziom osobno dla R, G, B, mapa wygładzona i przepuszczona przez filtr
+prowadzony po jasności (bez obwódek wokół konturów), potem
+`(I − B) / (1 − B)`. Pomysł z dark channel prior (He, Sun, Tang 2009), ale
+bez założenia, że scena bez mgły ma wszędzie czerń. Gdzie w okolicy jest
+czerń, obraz się nie zmienia — inaczej niż przy globalnym punkcie czerni,
+który zaczernia ciemne partie. Okno z podglądem i suwakiem Siła (0–100,
+domyślnie 100), działa na zaznaczeniu, krok makra `DEHAZE` (parametr: siła).
+Próba i porównanie w `tools/tmp/mgla/`. Klucze 1264–1266 („Remove haze...”,
+„Remove haze”, podpowiedź); suwak używa istniejącego „Strength (0-100):”.
+
 ## [05-12.2026] — wersja 1.7.0
 
 ### Added
@@ -121,6 +141,52 @@ i eksportu porównania; PDF nie.
 `packaging/x64/AppxManifest.xml` poza gitem) — numer ustawiony we wszystkich
 miejscach. PDF wygenerowany ponownie przez Edge: te same 7 stron i ten sam
 tekst, zmienił się tylko numer wersji.
+
+**Informacja o obrazie — opis linii podsumowania** (`frmFileInfoDlg.pas`,
+`i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — nad ostatnią linią
+(nazwa pliku i rozmiar, liczba kolorów, aparat) jest teraz opis, bo sama
+liczba kolorów nic nie mówiła. Klucz 1263, liczba rekordów 1157.
+
+**Francuskie spacje przed znakami interpunkcji** (`i18n/french.tsv`,
+`uI18n.pas`, `tools/fr_typo.py`, `tools/gen_i18n.py`) — błąd: w 14 tekstach
+(535, 1153, 1154, 1183, 1184, 1191, 1238, 1239, 1242, 1243, 1253, 1254, 1260,
+1263) przed dwukropkiem, pytajnikiem i w cudzysłowie « » stała zwykła spacja
+zamiast nierozdzielającej; tekst mógł się przełamać przed znakiem. Przyczyna:
+narzędzie, którym bot dopisuje teksty, zamienia spację nierozdzielającą na
+zwykłą. W 9 dalszych tekstach (1133, 1136, 1139, 1140, 1141, 1144, 1145, 1146,
+1147) spacji przed dwukropkiem brakowało całkiem. Poprawione skryptem
+`tools/fr_typo.py`; generator tłumaczeń odmawia teraz pracy, dopóki taki błąd
+jest w pliku.
+
+**Typografia polska, włoska i portugalska** (`i18n/polish.tsv`,
+`i18n/italian.tsv`, `i18n/portuguese.tsv`, `uI18n.pas`) — błędy w tekstach
+dopisanych od października, wg norm PWN:
+- myślnik: łącznik „-” zamiast pauzy w 6 tekstach (1124, 1148, 1149, 1155,
+  1158, 1233) i półpauza zamiast pauzy w 6 (1163–1167, 1239: nazwy stylów
+  Komiksu i komunikat o pamięci); wszędzie pauza „—”, jak w pozostałych 70
+- zakres liczb „Próg (1-100)” (236): półpauza zamiast łącznika
+- polskie zamknięcie cudzysłowu: niemieckie “ zamiast ” w 4 pytaniach
+  (978, 979, 983, 984: makra i istniejący plik)
+- włoski i portugalski: proste cudzysłowy "Windows" zamiast «Windows» (535)
+
+**Kontrola typografii przy każdym generowaniu tłumaczeń**
+(`tools/typografia.py`, `tools/gen_i18n.py`, `tools/audyt_linguistic_qa.ps1`)
+— reguły typograficzne (wielokropek, hiszpańskie ¿ ¡, cudzysłowy każdego
+języka, rola kreski w polskim, znaki niewidoczne, francuskie spacje) sprawdza
+teraz generator i odmawia pracy przy naruszeniu. Dotąd sprawdzał je tylko
+osobny skrypt PowerShell, nieuruchamiany od 3 października, więc błędy
+z nowych tekstów przechodziły. Tabela cudzysłowów poprawiona: polski
+zamyka cudzysłów znakiem ” (PWN), nie niemieckim “.
+
+**Francuski dwukropek doklejany w programie** (`uI18n.pas`, `fMain.pas`,
+`uMacros.pas`, `frmComicDlg.pas`, `frmFileInfoDlg.pas`, `frmTimelapseDlg.pas`,
+`frmBenchmarkDlg.pas`) — błąd: w ok. 75 miejscach program doklejał do
+tłumaczonej etykiety dwukropek bez spacji („Nom:”), także w opisach
+kroków makra, pasku stanu, komunikatach wsadu i Timelapse, Teście wydajności
+i oknie Informacja o obrazie. Teraz robi to jedna funkcja `LabelColon`: po
+francusku z twardą spacją przed dwukropkiem, w innych językach bez zmian. Przy
+okazji opisy kroków makra po francusku tracą zakres suwaka tak jak w innych
+językach (wcześniej spacja przed dwukropkiem go zatrzymywała).
 
 **Powiększanie bez migotania** (`fMain.pas`) — przy powiększaniu
 i pomniejszaniu (kółko myszy, menu) obraz migał: każda zmiana pozycji suwaka

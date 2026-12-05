@@ -62,7 +62,7 @@ type
   end;
 
 const
-  cMacroLabels: array[0..95] of TLabelRec = (
+  cMacroLabels: array[0..96] of TLabelRec = (
     (Code: 'BLUR';          LabelEN: 'Blur'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness'),
     (Code: 'GAMMA';         LabelEN: 'Gamma correction'),
@@ -124,6 +124,7 @@ const
     (Code: 'RASTRCMYK';     LabelEN: 'Raster CMYK'),
     (Code: 'COLORIZE';      LabelEN: 'Colorize'),
     (Code: 'EMERGO';        LabelEN: 'Emergo'),
+    (Code: 'DEHAZE';        LabelEN: 'Remove haze'),
     (Code: 'WHITEBAL';      LabelEN: 'White balance'),
     (Code: 'HSB';           LabelEN: 'HSB balance'),
     (Code: 'VIVID';         LabelEN: 'Vivid'),
@@ -197,11 +198,12 @@ end;
 // tlumaczony przez T()), sprawdzone 2026-10-22 skryptem
 // tools\tmp\makra_jeden_param2.py - kazdy klucz jest w i18n/english.tsv.
 const
-  cMacroParamLabels: array[0..21] of TLabelRec = (
+  cMacroParamLabels: array[0..22] of TLabelRec = (
     (Code: 'AMIGAGRADIENT'; LabelEN: 'Intensity (1-100):'),
     (Code: 'BLUR';          LabelEN: 'Intensity (1-100):'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness (0-200, default 100):'),
     (Code: 'CHARCOAL';      LabelEN: 'Intensity (1-100):'),
+    (Code: 'DEHAZE';        LabelEN: 'Strength (0-100):'),
     (Code: 'DICE';          LabelEN: 'Cell size (4-64 px):'),
     (Code: 'DICEIMG';       LabelEN: 'Cell size (24-64 px):'),
     (Code: 'EDGE';          LabelEN: 'Detection sensitivity (1-100):'),
@@ -225,9 +227,7 @@ const
 // Tekst bez koncowego dwukropka (etykiety z .dfm, „Okres (px):”).
 function StripColon(const S: string): string;
 begin
-  Result := Trim(S);
-  if Result.EndsWith(':') then
-    SetLength(Result, Length(Result) - 1);
+  Result := StripLabelColon(S);
 end;
 
 // Etykieta suwaka bez zakresu i dwukropka: „Intensywnosc (0-100):” ->
@@ -236,9 +236,8 @@ function MacroParamLabel(const LabelEN: string): string;
 var
   P: Integer;
 begin
-  Result := Trim(T(LabelEN));
-  if Result.EndsWith(':') then
-    SetLength(Result, Length(Result) - 1);
+  // StripLabelColon: francuskie „(1–100) :” ma przed dwukropkiem U+00A0
+  Result := StripLabelColon(T(LabelEN));
   if Result.EndsWith(')') then
   begin
     P := Result.LastIndexOf(' (');
@@ -276,7 +275,7 @@ function MultiParamDetails(const Code: string; P: TArray<string>;
     k: Integer;
   begin
     for k := 0 to High(Keys) do
-      Add(MacroParamLabel(Keys[k]) + ': ' + P[Start + k]);
+      Add(MacroParamLabel(Keys[k]) + LabelColon + P[Start + k]);
   end;
 
   function YesNo(const S: string): string;
@@ -309,18 +308,18 @@ var
   begin
     N := StrToIntDef(P[Idx], -1);
     if (N >= Low(List)) and (N <= High(List)) then
-      Add(StripColon(T(LabelEN)) + ': ' + T(List[N]))
+      Add(StripColon(T(LabelEN)) + LabelColon + T(List[N]))
     else
-      Add(StripColon(T(LabelEN)) + ': ' + P[Idx]);
+      Add(StripColon(T(LabelEN)) + LabelColon + P[Idx]);
   end;
 
   // roztrzasanie zapisane jako 1/0 (ZX Spectrum, Game Boy, NES)
   procedure DitherOnOff(Idx: Integer);
   begin
     if P[Idx] = '0' then
-      Add(T('Dithering') + ': ' + T('Disabled'))
+      Add(T('Dithering') + LabelColon + T('Disabled'))
     else
-      Add(T('Dithering') + ': ' + T('Enabled'));
+      Add(T('Dithering') + LabelColon + T('Enabled'));
   end;
 
   procedure Colors(const Keys: array of string);
@@ -328,7 +327,7 @@ var
     k: Integer;
   begin
     for k := 0 to High(Keys) do
-      Add(StripColon(T(Keys[k])) + ': ' + MacroColorStr(P[k]));
+      Add(StripColon(T(Keys[k])) + LabelColon + MacroColorStr(P[k]));
   end;
 
 begin
@@ -339,15 +338,15 @@ begin
     Nums(['Hue top (0-360):', 'Hue bottom (0-360):', 'Number of bands (32-256):'])
   else if SameText(Code, 'AMIGABG') then
   begin
-    Add(StripColon(T('Target resolution:')) + ': ' + P[0] + ' × ' + P[1]);
-    Add(MacroParamLabel('Background color (MagicWB palette):') + ': ' + MacroColorStr(P[2]));
+    Add(StripColon(T('Target resolution:')) + LabelColon + P[0] + ' × ' + P[1]);
+    Add(MacroParamLabel('Background color (MagicWB palette):') + LabelColon + MacroColorStr(P[2]));
   end
   else if SameText(Code, 'AMIGABGS') then
-    Add(StripColon(T('Target resolution:')) + ': ' + P[0] + ' × ' + P[1])
+    Add(StripColon(T('Target resolution:')) + LabelColon + P[0] + ' × ' + P[1])
   else if SameText(Code, 'BW') then
   begin
     Nums(['Brightness before conversion (0-200):', 'Contrast before conversion (0-10):']);
-    Add(T('Dithering') + ': ' + YesNo(P[2]));
+    Add(T('Dithering') + LabelColon + YesNo(P[2]));
   end
   else if SameText(Code, 'BOKEH') then
     Nums(['Strength (1-100):', 'Center X (0-100):', 'Center Y (0-100):',
@@ -372,14 +371,14 @@ begin
     // prog|uproszczenie|min. powierzchnia (frmLinocut2Dlg); trzeci od 2026-10-25
     Nums(['Threshold (1-100):', 'Simplification:']);
     if Length(P) > 2 then
-      Add(MacroParamLabel('Min. area (px):') + ': ' + P[2]);
+      Add(MacroParamLabel('Min. area (px):') + LabelColon + P[2]);
   end
   else if SameText(Code, 'MIMEOGRAPH') then
   begin
     // zapis: ziarnistosc|krawedzie|toner|farba|zuzycie (frmStencilDlg)
     Nums(['Graininess:', 'Edge sensitivity:', 'Toner:']);
-    Add(StripColon(T('Ink color')) + ': ' + MacroColorStr(P[3]));
-    Add(MacroParamLabel('Ink wear:') + ': ' + P[4]);
+    Add(StripColon(T('Ink color')) + LabelColon + MacroColorStr(P[3]));
+    Add(MacroParamLabel('Ink wear:') + LabelColon + P[4]);
   end
   else if SameText(Code, 'C64') then
   begin
@@ -396,29 +395,29 @@ begin
   else if SameText(Code, 'LENSDIST') then
   begin
     if StrToIntDef(P[0], 0) < 0 then
-      Add(T('Barrel') + ': ' + IntToStr(Abs(StrToIntDef(P[0], 0))))
+      Add(T('Barrel') + LabelColon + IntToStr(Abs(StrToIntDef(P[0], 0))))
     else
-      Add(T('Pincushion') + ': ' + P[0]);
+      Add(T('Pincushion') + LabelColon + P[0]);
   end
   else if SameText(Code, 'ARC2') then
-    Add(T('Angle') + ': ' + P[0] + '°')
+    Add(T('Angle') + LabelColon + P[0] + '°')
   else if SameText(Code, 'SWIRL2') then
   begin
-    Add(T('Angle') + ': ' + P[0] + '°');
-    Add(T('Radius') + ': ' + P[1] + '%');
+    Add(T('Angle') + LabelColon + P[0] + '°');
+    Add(T('Radius') + LabelColon + P[1] + '%');
   end
   else if SameText(Code, 'FISHEYE') then
   begin
-    Add(T('Strength') + ': ' + P[0] + '%');
-    Add(T('Circle') + ': ' + YesNo(P[1]));
+    Add(T('Strength') + LabelColon + P[0] + '%');
+    Add(T('Circle') + LabelColon + YesNo(P[1]));
   end
   else if SameText(Code, 'POLAR') then
   begin
-    Add(T('Angle') + ': ' + P[0] + '°');
-    Add(T('Radius') + ': ' + P[1] + '%');
-    Add(T('Hole') + ': ' + P[2] + '%');
-    Add(T('Rotation') + ': ' + P[3] + '°');
-    Add(T('Inside out') + ': ' + YesNo(P[4]));
+    Add(T('Angle') + LabelColon + P[0] + '°');
+    Add(T('Radius') + LabelColon + P[1] + '%');
+    Add(T('Hole') + LabelColon + P[2] + '%');
+    Add(T('Rotation') + LabelColon + P[3] + '°');
+    Add(T('Inside out') + LabelColon + YesNo(P[4]));
   end
   else if SameText(Code, 'WATERRIPPLE') then
   begin
@@ -435,16 +434,16 @@ begin
   else if SameText(Code, 'CONTRAST') then
   begin
     if P[0] = '1' then
-      Add(StripColon(T('Mode:')) + ': ' + T('Increase'))
+      Add(StripColon(T('Mode:')) + LabelColon + T('Increase'))
     else
-      Add(StripColon(T('Mode:')) + ': ' + T('Decrease'));
+      Add(StripColon(T('Mode:')) + LabelColon + T('Decrease'));
     Nums(['Intensity (1-10):'], 1);
   end
   else if SameText(Code, 'CROSSPROCESS') then
   begin
     N := StrToIntDef(P[0], -1);
     if (N >= Low(cCrossPresets)) and (N <= High(cCrossPresets)) then
-      Add(StripColon(T('Preset:')) + ': ' + T(cCrossPresets[N]))
+      Add(StripColon(T('Preset:')) + LabelColon + T(cCrossPresets[N]))
     else
       Result := False;
   end
@@ -468,7 +467,7 @@ begin
   else if SameText(Code, 'QUANTIZE') then
   begin
     Nums(['Number of colors (2-64):']);
-    Add(T('Dithering') + ': ' + YesNo(P[1]));
+    Add(T('Dithering') + LabelColon + YesNo(P[1]));
   end
   else if SameText(Code, 'RASTERKRZ') then
     Nums(['Cell size (4-64 px):', 'Maximum line thickness (1-64):',
@@ -478,13 +477,13 @@ begin
     Nums(['Cell size (4-64 px):', 'Dot screen angle (0-45°):',
       'Maximum dot size (10-100%):', 'Tone curve (30-300, 100 = linear):']);
     // zapis w dziesiatych czesciach px, okno pokazuje 0.0-2.0
-    Add(MacroParamLabel('Edge smoothing (0.0-2.0 px):') + ': ' +
+    Add(MacroParamLabel('Edge smoothing (0.0-2.0 px):') + LabelColon +
       FormatFloat('0.0', StrToIntDef(P[4], 0) / 10.0));
   end
   else if SameText(Code, 'POISSON') then
   begin
     // zapis w dziesiatych czesciach %, okno pokazuje 0.1-10.0%
-    Add(MacroParamLabel('Dot size (0.1-10.0% of short side):') + ': ' +
+    Add(MacroParamLabel('Dot size (0.1-10.0% of short side):') + LabelColon +
       FormatFloat('0.0', StrToIntDef(P[0], 0) / 10.0) + '%');
     Nums(['Tone curve (10-500, 100 = linear):'], 1);
   end
@@ -495,8 +494,8 @@ begin
   begin
     // zapis: kolory|raster|mnoznik (pozycja suwaka 1..16, x0,25)|min. obszar
     Nums(['Number of colors:']);
-    Add(T('Simulate screenprint raster') + ': ' + YesNo(P[1]));
-    Add(MacroParamLabel('Dot size multiplier:') + ': ' +
+    Add(T('Simulate screenprint raster') + LabelColon + YesNo(P[1]));
+    Add(MacroParamLabel('Dot size multiplier:') + LabelColon +
       FormatFloat('0.00×', StrToIntDef(P[2], 4) * 0.25));
     Nums(['Min. area (px):'], 3);
   end
@@ -505,12 +504,12 @@ begin
   else if SameText(Code, 'RELIEF') then
   begin
     Nums(['Depth (1-100):']);
-    Add(StripColon(T('Material:')) + ': ' + ReliefMaterialName(StrToIntDef(P[1], -1)));
+    Add(StripColon(T('Material:')) + LabelColon + ReliefMaterialName(StrToIntDef(P[1], -1)));
   end
   else if SameText(Code, 'SCREENPRINT') then
   begin
-    Add(T('Ink color') + ': ' + MacroColorStr(P[0]));
-    Add(T('Paper color') + ': ' + MacroColorStr(P[1]));
+    Add(T('Ink color') + LabelColon + MacroColorStr(P[0]));
+    Add(T('Paper color') + LabelColon + MacroColorStr(P[1]));
     Nums(['Ink amount (lighter = less):'], 2);
   end
   else if SameText(Code, 'RISO1') or SameText(Code, 'RISO2') then
@@ -518,9 +517,9 @@ begin
     // zapis: numer palety (frmRisoDlg, lista z uRiso)
     N := StrToIntDef(P[0], -1);
     if (N >= 0) and (N < GetRisoPaletteCount) then
-      Add(StripColon(T('Palette:')) + ': ' + GetRisoPaletteName(N))
+      Add(StripColon(T('Palette:')) + LabelColon + GetRisoPaletteName(N))
     else
-      Add(StripColon(T('Palette:')) + ': ' + P[0]);
+      Add(StripColon(T('Palette:')) + LabelColon + P[0]);
   end
   else if SameText(Code, 'RISO3') then
   begin
@@ -528,26 +527,26 @@ begin
     // przyciskow okna bez wielokropka („Warstwa 1...”, FR „Calque 1…”)
     Cnt := StrToIntDef(P[0], 0);
     if Cnt > 5 then Cnt := 5;
-    Add(StripColon(T('Number of layers:')) + ': ' + P[0]);
+    Add(StripColon(T('Number of layers:')) + LabelColon + P[0]);
     for L := 1 to Cnt do
-      Add(T(cRisoLayers[L - 1]).TrimRight(['.', '…']) + ': ' + MacroColorStr(P[L]));
+      Add(T(cRisoLayers[L - 1]).TrimRight(['.', '…']) + LabelColon + MacroColorStr(P[L]));
   end
   else if SameText(Code, 'RESIZECROP') then
   begin
     // zapis: szerokosc|wysokosc|naroznik (fMain.mnuResizeCropClick)
-    Add(StripColon(T('Width (px):')) + ': ' + P[0]);
-    Add(StripColon(T('Height (px):')) + ': ' + P[1]);
+    Add(StripColon(T('Width (px):')) + LabelColon + P[0]);
+    Add(StripColon(T('Height (px):')) + LabelColon + P[1]);
     Pick('Anchor:', cCropCorners, 2);
   end
   else if SameText(Code, 'STRAIGHTEN') then
-    Add(MacroParamLabel('Straightening angle (-10 to +10 degrees):') + ': ' +
+    Add(MacroParamLabel('Straightening angle (-10 to +10 degrees):') + LabelColon +
       FloatToStr(StrToFloatDef(P[0], 0, TFormatSettings.Invariant)) + '°')
   else if SameText(Code, 'EQUALIZE') then
   begin
     if SameText(P[0], 'lum') then
-      Add(StripColon(T('Equalization')) + ': ' + T('Equalize brightness'))
+      Add(StripColon(T('Equalization')) + LabelColon + T('Equalize brightness'))
     else if SameText(P[0], 'rgb') then
-      Add(StripColon(T('Equalization')) + ': ' + T('Equalize RGB channels'))
+      Add(StripColon(T('Equalization')) + LabelColon + T('Equalize RGB channels'))
     else
       Result := False;
   end
@@ -567,21 +566,21 @@ var
 begin
   W := StrToWatermarkParams(Params);
   if W.Kind = wkLogo then
-    Result := [T('Logo (PNG image)') + ': ' + ExtractFileName(W.LogoPath)]
+    Result := [T('Logo (PNG image)') + LabelColon + ExtractFileName(W.LogoPath)]
   else
-    Result := [T('Text') + ': ' + W.Text];
+    Result := [T('Text') + LabelColon + W.Text];
   if W.Tiled then
     Result := Result + [T('Repeat across the whole photo')]
   else
-    Result := Result + [StripColon(T('Position:')) + ': ' + T(cAnchors[W.Anchor])];
-  Result := Result + [StripColon(T('Size:')) + ': ' + IntToStr(W.SizePct) + '%',
-    StripColon(T('Margin:')) + ': ' + IntToStr(W.MarginPct) + '%',
-    StripColon(T('Opacity:')) + ': ' + IntToStr(W.Opacity) + '%'];
+    Result := Result + [StripColon(T('Position:')) + LabelColon + T(cAnchors[W.Anchor])];
+  Result := Result + [StripColon(T('Size:')) + LabelColon + IntToStr(W.SizePct) + '%',
+    StripColon(T('Margin:')) + LabelColon + IntToStr(W.MarginPct) + '%',
+    StripColon(T('Opacity:')) + LabelColon + IntToStr(W.Opacity) + '%'];
   if W.Kind = wkText then
     if W.Shadow then
-      Result := Result + [T('Shadow under text') + ': ' + T('Yes')]
+      Result := Result + [T('Shadow under text') + LabelColon + T('Yes')]
     else
-      Result := Result + [T('Shadow under text') + ': ' + T('No')];
+      Result := Result + [T('Shadow under text') + LabelColon + T('No')];
 end;
 
 // Wiersze panelu szczegolow wybranego kroku: Komiks z etykietami
@@ -610,15 +609,15 @@ begin
   begin
     if Length(P) < 4 then SetLength(P, 4);
     if P[0] = '1' then
-      Result := [StripColon(T('Output mode:')) + ': ' + T('Anaglyph (red-cyan glasses)')]
+      Result := [StripColon(T('Output mode:')) + LabelColon + T('Anaglyph (red-cyan glasses)')]
     else
-      Result := [StripColon(T('Output mode:')) + ': ' + T('Autostereogram (SIRDS)')];
-    Result := Result + [StripColon(T('Period (px):')) + ': ' + P[1],
-      StripColon(T('Depth (px):')) + ': ' + P[2]];
+      Result := [StripColon(T('Output mode:')) + LabelColon + T('Autostereogram (SIRDS)')];
+    Result := Result + [StripColon(T('Period (px):')) + LabelColon + P[1],
+      StripColon(T('Depth (px):')) + LabelColon + P[2]];
     if P[3] = '-1' then
-      Result := Result + [T('Random seed') + ': ' + T('Yes')]
+      Result := Result + [T('Random seed') + LabelColon + T('Yes')]
     else
-      Result := Result + [T('Random seed') + ': ' + T('No') + ' (' + P[3] + ')'];
+      Result := Result + [T('Random seed') + LabelColon + T('No') + ' (' + P[3] + ')'];
     Exit;
   end;
   // palety Amigi (fMain: Params := IntToStr(Ord(UseDither))) - nie maja
@@ -628,16 +627,16 @@ begin
     or SameText(Step.Code, 'MAGICWB')) then
   begin
     if P[0] = '1' then
-      Result := [T('Dithering') + ': ' + T('Yes')]
+      Result := [T('Dithering') + LabelColon + T('Yes')]
     else
-      Result := [T('Dithering') + ': ' + T('No')];
+      Result := [T('Dithering') + LabelColon + T('No')];
     Exit;
   end;
   if Length(P) = 1 then
     for i := 0 to High(cMacroParamLabels) do
       if SameText(cMacroParamLabels[i].Code, Step.Code) then
       begin
-        Result := [MacroParamLabel(cMacroParamLabels[i].LabelEN) + ': ' + P[0]];
+        Result := [MacroParamLabel(cMacroParamLabels[i].LabelEN) + LabelColon + P[0]];
         Exit;
       end;
   for i := 0 to High(P) do

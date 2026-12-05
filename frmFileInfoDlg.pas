@@ -427,7 +427,7 @@ var
 
   procedure AddVal(const ALabel: string; const AValue: string);
   begin
-    AddLine('  ' + ALabel + ': ' + AValue);
+    AddLine('  ' + ALabel + LabelColon + AValue);
   end;
 
 begin
@@ -524,6 +524,7 @@ begin
   FS.DecimalSeparator := '.';
 
   AddLine('');
+  AddLine(T('File name and size, number of colours, camera:'));
   AddLine(Format('%s, %s MB, %s, %s',
     [ExtractFileName(AFilePath),
      FormatFloat('0.00', FileSizeMB, FS),
