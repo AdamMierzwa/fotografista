@@ -29,9 +29,16 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 
+; Jezyki instalatora (decyzja autora 2026-12-05):
+; - angielski PIERWSZY: gdy jezyka systemu nie ma na liscie, Inno wybiera
+;   pierwszy wpis (pomoc Inno, [Languages]); kupujacy spoza Polski maja
+;   dostac angielski, nie polskie okno wyboru jezyka.
+; - bez afrikaans: Inno Setup 6 nie ma Afrikaans.isl, a wlasny plik
+;   jezykowy trzeba by dopasowywac przy kazdej aktualizacji Inno.
+;   Program ma afrikaans; instalator na takim systemie pokaze angielski.
 [Languages]
-Name: "polish";  MessagesFile: "compiler:Languages\Polish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "polish";  MessagesFile: "compiler:Languages\Polish.isl"
 Name: "czech";   MessagesFile: "compiler:Languages\Czech.isl"
 Name: "french";  MessagesFile: "compiler:Languages\French.isl"
 Name: "german";  MessagesFile: "compiler:Languages\German.isl"

@@ -1,6 +1,6 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
-## [Następna wersja]
+## [05-12.2026] — wersja 1.7.0
 
 ### Added
 
@@ -19,10 +19,6 @@ który zaczernia ciemne partie. Okno z podglądem i suwakiem Siła (0–100,
 domyślnie 100), działa na zaznaczeniu, krok makra `DEHAZE` (parametr: siła).
 Próba i porównanie w `tools/tmp/mgla/`. Klucze 1264–1266 („Remove haze...”,
 „Remove haze”, podpowiedź); suwak używa istniejącego „Strength (0-100):”.
-
-## [05-12.2026] — wersja 1.7.0
-
-### Added
 
 **Porównaj dwa obrazy** (`frmCompareDlg.pas`, `frmCompareDlg.dfm` — nowe,
 `fMain.pas`, `fMain.dfm`, `Fotografista.dpr`, `Fotografista.dproj`,
@@ -141,6 +137,15 @@ i eksportu porównania; PDF nie.
 `packaging/x64/AppxManifest.xml` poza gitem) — numer ustawiony we wszystkich
 miejscach. PDF wygenerowany ponownie przez Edge: te same 7 stron i ten sam
 tekst, zmienił się tylko numer wersji.
+
+**Instalatory: angielski jako język domyślny** (`tools/setup_win32.iss`,
+`tools/setup_win64.iss`) — angielski przeniesiony na pierwsze miejsce listy
+języków. Gdy języka systemu nie ma na liście, Inno wybiera pierwszy wpis;
+dotąd był nim polski, więc kupujący spoza Polski dostawali polskie okno
+wyboru języka. Afrikaans w instalatorze nie ma: Inno Setup 6 nie dostarcza
+`Afrikaans.isl`, a własny plik językowy trzeba by dopasowywać przy każdej
+aktualizacji Inno (decyzja autora). Sam program afrikaans ma. Uzasadnienie
+także w komentarzu nad `[Languages]` w obu skryptach.
 
 **Informacja o obrazie — opis linii podsumowania** (`frmFileInfoDlg.pas`,
 `i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`) — nad ostatnią linią
