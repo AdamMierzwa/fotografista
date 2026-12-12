@@ -98,6 +98,12 @@ begin
     Dlg.ReflowTrackBarRows(Dlg.pnlSliders);
     Dlg.LayoutSource;
     Dlg.pnlSliders.Height := Dlg.grpSource.Top + Dlg.grpSource.Height + Dlg.CtrlGap;
+    // suwaki z lewej, podglad z prawej - jak pozostale okna z podgladem obok
+    // (Risografia, Stereogram, Tworzenie nadruku, Znak wodny; 2026-12-07)
+    Dlg.pnlSliders.Left := Dlg.pnlPreview.Left;
+    Dlg.pnlPreview.Left := Dlg.pnlSliders.Left + Dlg.pnlSliders.Width + Dlg.CtrlGap * 3;
+    Dlg.ClientWidth := Max(Dlg.ClientWidth,
+      Dlg.pnlPreview.Left + Dlg.pnlPreview.Width + Dlg.CtrlGap * 3);
     Dlg.btnOK.Top := Max(Dlg.pnlPreview.Top + Dlg.pnlPreview.Height,
                          Dlg.pnlSliders.Top + Dlg.pnlSliders.Height) + Dlg.CtrlGap * 3;
     Dlg.btnCancel.Top := Dlg.btnOK.Top;

@@ -41,6 +41,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowBokehDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -184,6 +186,18 @@ procedure TBokehDlg.ApplyFull;
 begin
   DoBokeh(FSourceBmp, tbStrength.Position, tbCx.Position, tbCy.Position,
     tbRadius.Position, tbFalloff.Position);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej (wczesniej podglad na gorze).
+procedure TBokehDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblStrength, lblCx, lblCy, lblRadius, lblFalloff],
+    [tbStrength, tbCx, tbCy, tbRadius, tbFalloff],
+    [lblValStrength, lblValCx, lblValCy, lblValRadius, lblValFalloff],
+    btnOK, btnCancel);
 end;
 
 procedure TBokehDlg.pboxPreviewPaint(Sender: TObject);

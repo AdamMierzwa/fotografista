@@ -22,9 +22,11 @@ type
     lblValSat: TLabel;
     lblValContrast: TLabel;
     lblValCurve: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure tbStrengthChange(Sender: TObject);
     procedure tbSatChange(Sender: TObject);
     procedure tbContrastChange(Sender: TObject);
@@ -37,6 +39,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowHDR1Dlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -45,7 +49,7 @@ procedure DoHDR1(Bitmap: TBitmap; Strength, SatBoost, ContrastBoost, CurveVal: I
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -291,6 +295,7 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -322,6 +327,16 @@ begin
   lblValSat.Caption := '50';
   lblValContrast.Caption := '40';
   lblValCurve.Caption := '2';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure THDR1Dlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure THDR1Dlg.FormDestroy(Sender: TObject);
@@ -368,6 +383,18 @@ begin
     tbContrast.Position, tbCurve.Position);
 end;
 
+// Uklad zwarty: suwaki i pole czystej bieli z lewej, podglad z prawej.
+procedure THDR1Dlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblStrength, lblSat, lblContrast, lblCurve],
+    [tbStrength, tbSat, tbContrast, tbCurve],
+    [lblValStrength, lblValSat, lblValContrast, lblValCurve],
+    btnOK, btnCancel, chkClip);
+end;
+
 procedure THDR1Dlg.pboxPreviewPaint(Sender: TObject);
 var
   SrcW, SrcH: Integer;
@@ -395,7 +422,7 @@ begin
       DestRect := Rect(
         (TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

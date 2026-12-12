@@ -30,6 +30,9 @@ function ShowAmigaBGDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 
 implementation
 
+uses
+  uColorPicker;
+
 {$R *.dfm}
 
 type
@@ -184,18 +187,13 @@ end;
 
 procedure TAmigaBGDlg.btnCustomColorClick(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FCustomColor;
-    if Dlg.Execute then
-    begin
-      FCustomColor := Dlg.Color;
-      FHasCustom := True;
-    end;
-  finally
-    Dlg.Free;
+  Col := FCustomColor;
+  if PickColor(Col) then
+  begin
+    FCustomColor := Col;
+    FHasCustom := True;
   end;
 end;
 

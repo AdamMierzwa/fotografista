@@ -39,7 +39,7 @@ procedure DoTint(Bitmap: TBitmap; TintColor: TColor; Percent: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uColorPicker;
 
 {$R *.dfm}
 
@@ -192,19 +192,14 @@ end;
 
 procedure TKolorowanieDlg.btnPickColorClick(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FTintColor;
-    if Dlg.Execute then
-    begin
-      FTintColor := Dlg.Color;
-      swColor.Brush.Color := FTintColor;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  Col := FTintColor;
+  if PickColor(Col) then
+  begin
+    FTintColor := Col;
+    swColor.Brush.Color := FTintColor;
+    ApplyPreview;
   end;
 end;
 

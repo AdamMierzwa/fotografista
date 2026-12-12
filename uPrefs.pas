@@ -50,9 +50,14 @@ type
     LoadICCProfile: Boolean;  // profil ICC przy otwieraniu pliku (domyslnie wlaczone)
     ProofProfile: string;     // Podglad wydruku: pelna sciezka profilu druku; '' = domyslny
     ProofGamut: Boolean;      // Podglad wydruku: zaznaczanie kolorow poza gama
+    ShowClipping: Boolean;    // podglad korekt tonalnych: czysta biel na czerwono, czern na niebiesko
+    ShowWBNeutral: Boolean;   // Balans bieli: obszary neutralne na zielono, przepalone na fioletowo
+    RecentColors: string;     // okno wyboru koloru (uColorPicker): 'RRGGBB,...', najnowszy pierwszy, do 12
+    CustomColors: string;     // okno wyboru koloru: kolory niestandardowe, jak RecentColors, dodawane przyciskiem
     { Tools }
     WatermarkParams: string;  // ostatnie ustawienia Znaku wodnego (uWatermark.WatermarkParamsToStr); '' = domyslne
     { Effects }
+    DuplicatorParams: string; // ostatnie ustawienia Duplikatora (uDuplicator.DupSettingsToStr); '' = domyslne
     DuotonePresets: array of TDuotonePreset;
   end;
 
@@ -122,11 +127,14 @@ begin
   Prefs.LoadICCProfile := True;
   Prefs.ProofProfile := '';
   Prefs.ProofGamut := False;
+  Prefs.ShowClipping := False;
+  Prefs.ShowWBNeutral := False;
   Prefs.ThemeName := 'Windows';
   Prefs.Language := -1;
   Prefs.BrushCursorMode := 0;
   Prefs.BrushCrosshairCenter := False;
   SetLength(Prefs.DuotonePresets, 0);
+  Prefs.DuplicatorParams := '';
 
   if not FileExists(GetPrefsPath) then
     Exit;
@@ -155,12 +163,23 @@ begin
     Prefs.LoadICCProfile := Ini.ReadBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
     Prefs.ProofProfile := Ini.ReadString('Colour', 'ProofProfile', Prefs.ProofProfile);
     Prefs.ProofGamut := Ini.ReadBool('Colour', 'ProofGamut', Prefs.ProofGamut);
+    Prefs.ShowClipping := Ini.ReadBool('Colour', 'ShowClipping', Prefs.ShowClipping);
+    Prefs.ShowWBNeutral := Ini.ReadBool('Colour', 'ShowWBNeutral', Prefs.ShowWBNeutral);
+    Prefs.RecentColors := Ini.ReadString('Colour', 'RecentColors', '');
+    Prefs.CustomColors := Ini.ReadString('Colour', 'CustomColors', '');
     // Base64 z UTF-8: TIniFile zapisuje ANSI, a tekst znaku moze miec dowolne litery
     try
       Prefs.WatermarkParams := TNetEncoding.Base64String.Decode(
         Ini.ReadString('Tools', 'Watermark', ''));
     except
       Prefs.WatermarkParams := '';
+    end;
+    // jw. - sciezki plikow oryginalow moga miec dowolne litery
+    try
+      Prefs.DuplicatorParams := TNetEncoding.Base64String.Decode(
+        Ini.ReadString('Effects', 'Duplicator', ''));
+    except
+      Prefs.DuplicatorParams := '';
     end;
     if not (Prefs.UndoLimit in [0, 20, 50, 100]) then
       Prefs.UndoLimit := cUndoLimitDefault;
@@ -178,7 +197,9 @@ begin
     Prefs.WinHeight := Ini.ReadInteger('Window', 'Height', Prefs.WinHeight);
     Prefs.WinMaximized := Ini.ReadBool('Window', 'Maximized', Prefs.WinMaximized);
 
-    SetLength(Prefs.DuotonePresets, Ini.ReadInteger('DuotonePresets', 'Count', 0));
+    // zakres: uszkodzona liczba w pliku nie moze zablokowac startu programu
+    SetLength(Prefs.DuotonePresets,
+      EnsureRange(Ini.ReadInteger('DuotonePresets', 'Count', 0), 0, 1000));
     for I := 0 to Length(Prefs.DuotonePresets) - 1 do
     begin
       Prefs.DuotonePresets[I].Name := Ini.ReadString('DuotonePresets', 'Name' + IntToStr(I), '');
@@ -221,8 +242,14 @@ begin
     Ini.WriteBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
     Ini.WriteString('Colour', 'ProofProfile', Prefs.ProofProfile);
     Ini.WriteBool('Colour', 'ProofGamut', Prefs.ProofGamut);
+    Ini.WriteBool('Colour', 'ShowClipping', Prefs.ShowClipping);
+    Ini.WriteBool('Colour', 'ShowWBNeutral', Prefs.ShowWBNeutral);
+    Ini.WriteString('Colour', 'RecentColors', Prefs.RecentColors);
+    Ini.WriteString('Colour', 'CustomColors', Prefs.CustomColors);
     Ini.WriteString('Tools', 'Watermark',
       TNetEncoding.Base64String.Encode(Prefs.WatermarkParams));
+    Ini.WriteString('Effects', 'Duplicator',
+      TNetEncoding.Base64String.Encode(Prefs.DuplicatorParams));
     Ini.WriteInteger('Window', 'Left', Prefs.WinLeft);
     Ini.WriteInteger('Window', 'Top', Prefs.WinTop);
     Ini.WriteInteger('Window', 'Width', Prefs.WinWidth);

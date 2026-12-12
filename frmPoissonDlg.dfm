@@ -92,6 +92,15 @@
     Alignment = taCenter
     StyleElements = [seClient, seBorder]
   end
+  object chkZoom2: TCheckBox
+    Left = 15
+    Top = 321
+    Width = 80
+    Height = 17
+    Caption = '200%'
+    TabOrder = 2
+    OnClick = chkZoom2Click
+  end
   object btnOK: TButton
     Left = 240
     Top = 490
@@ -100,7 +109,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 331
@@ -110,6 +119,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

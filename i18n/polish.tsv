@@ -82,7 +82,7 @@
 84	Raster...
 85	Kropkowanie...
 86	Kostkowanie...
-87	Risografia v1...
+87	Sitodruk wielobarwny...
 88	Sitodruk...
 89	Dystorsja...
 90	Dystorsja łukowa...
@@ -103,10 +103,10 @@
 105	Zamknij bieżący obraz
 106	Ustawienia programu
 107	Wyjście z programu
-108	Cofnij ostatnia operację
+108	Cofnij ostatnią operację
 109	Ponów cofniętą operację
 110	Kopiuj obraz do schowka
-111	Wklej obraz ze schowka jako nową warstwę
+111	Wklej obraz ze schowka
 112	Przywróć obraz do stanu pierwotnego
 113	Usuń historię operacji — nieodwracalne
 114	Połącz dwa efekty za pomocą suwaka
@@ -121,7 +121,7 @@
 123	Podgląd w skali 25%
 124	Podgląd w skali 200%
 125	Podgląd w skali 400%
-126	Pokaż historię
+126	Pokaż histogram kolorów
 127	Wyrównaj histogram — popraw kontrast
 128	Odbij obraz w poziomie
 129	Odbij obraz w pionie
@@ -149,10 +149,10 @@
 151	Rentgen — odwrócone kolory
 152	Fałszywe kolory IR — zamiana kanałów, czerwone rośliny, błękitne niebo
 153	Nocne widzenie — szarość i zielony fosfor
-154	Termiczny — podgląd we fałszywych kolorach
+154	Termiczny — obraz w fałszywych kolorach
 155	Efekt Ortona — rozmyta poświata, bajkowy nastrój
-156	Konawersja do czarno-białego z opcją roztrząsania
-157	Konswersja doskali szarości
+156	Konwersja do czerni i bieli z opcją roztrząsania
+157	Konwersja do skali szarości
 158	Odwrócone kolory — negatyw
 159	Dodaj ziarno filmowe — szum losowy
 160	Efekt olejny — symulacja pędzla
@@ -169,11 +169,11 @@
 171	Raster — rosnące kropki zależnie od jasności
 172	Kropkowanie — gęstość kropek zależnie od jasności
 173	Kostkowanie — oczka kostki do gry
-174	Risografia — druk warstwowy z offsetem kolorów
-175	Sitodruk jednokolorowy — szary + tło  półtonowe
+174	Sitodruk wielobarwny — gotowe zestawy farb, przesunięte warstwy
+175	Sitodruk jednokolorowy — skala szarości i raster półtonowy na tle
 176	Zniekształcenie beczkowate / poduszkowe
 177	Zniekształcenie łukowe — zginanie obrazu
-178	Wiruj — przekręć obraz
+178	Wir — skręcenie obrazu
 179	Fale wodne
 180	Zniekształcenia biegunowe — mała planeta, tunel, kalejdoskop
 181	Paleta 4 kolorów — Workbench 1.x (OCS)
@@ -445,9 +445,9 @@
 526	Anuluj nagrywanie bez zapisywania
 527	Odtwórz, zmień nazwę lub usuń makra
 528	Zmiana języka programu
-529	Ustawienie jakości zapisu JPEG, JPEG 2000 a TIFF
+529	Ustawienie jakości zapisu JPEG, WebP i TIFF
 530	O programie Fotografista
-531	Pokazanie listy skrótów klawiaturowych
+531	Pokaż skróty klawiszowe
 532	Interfejs...
 533	Ustawienia interfejsu
 534	Interfejs
@@ -543,7 +543,7 @@
 632	Ten efekt jest wyjątkowo wymagający obliczeniowo.\nDla zdjęć powyżej 2 MP czas może wynieść kilka minut.
 633	Sztuczne bokeh...
 634	Makieta...
-635	Sztuczne bokeh
+635	Stopniowane rozmycie
 636	Siła:
 637	Kształt:
 638	Radialny (bokeh)
@@ -572,23 +572,23 @@
 661	C64 — Pepto / Colodore...
 662	Paleta Commodore 64 — Pepto lub Colodore
 663	Commodore 64
-664	Mapowanie do palety Commodore 64
+664	Mapowanie do palety Commodore 64 z roztrząsaniem
 665	Pepto
 666	Colodore
 667	ZX Spectrum...
 668	Paleta ZX Spectrum
 669	ZX Spectrum
-670	Mapowanie do palety ZX Spectrum
+670	Mapowanie do palety ZX Spectrum z roztrząsaniem
 671	Game Boy — DMG / Pocket...
 672	Paleta Game Boy — DMG (zielona) albo Pocket (szara)
 673	Game Boy
-674	Mapowanie do palety Game Boy
+674	Mapowanie do palety Game Boy z roztrząsaniem
 675	DMG (zielony)
 676	Pocket (szary)
 677	NES (Nestopia)...
 678	Paleta NES (Nestopia)
 679	NES — Nestopia
-680	Mapowanie do palety NES Nestopia
+680	Mapowanie do palety NES Nestopia z roztrząsaniem
 681	Wzór (retro)
 682	Floyd-Steinberg (wygładzony)
 683	Wybrany tryb jest bardzo wolny dla dużych zdjęć.\nDla zdjęć powyżej 2 MP podgląd i zastosowanie efektu mogą zająć kilka minut.\nInne tryby są znacznie szybsze.
@@ -610,8 +610,7 @@
 705	Koralowa
 706	Burgund
 707	Miętowa
-708	Risografia v2...
-709	Risografia v3...
+709	Paleta farb...
 710	Liczba warstw:
 711	Warstwa 1...
 712	Warstwa 2...
@@ -645,7 +644,6 @@
 741	Wyniki benchmarka
 745	Błędne wywołanie
 746	Płaskorzeźba
-750	Risografia v2
 751	HAM8 (64 kolory)
 752	HAM6 (16 kolorów)
 753	Emergo
@@ -662,7 +660,7 @@
 764	Przesunięcia pasm poziomych:
 765	Przyciemnia co drugą linię w proporcji PAL — im wyżej, tym ciemniejsze przerwy
 766	Strona programu
-767	Otwórz dokumentację online w przeglądarce
+767	Otwórz stronę programu Fotografista w przeglądarce
 768	Powielacz...
 769	Powielacz — tuszowe krawędzie na białym tle
 770	Powielacz
@@ -670,7 +668,7 @@
 772	Czułość krawędzi:
 773	Intensywność tonera:
 775	Eksportuj PDF...
-776	Eksportuj obraz dopliku PDF
+776	Eksportuj obraz do pliku PDF
 777	Eksportuj PDF
 778	Gotowe
 779	Plik PDF został pomyślnie zapisany.
@@ -759,7 +757,6 @@
 867	Czułość detekcji (1–100):
 868	Mnożnik rozmiaru punktu:
 869	Rozmiar podkomórki rastra (3–8 px):
-870	Duplikator
 871	Efekt A:
 872	Efekt B:
 873	Mieszanie efektów
@@ -823,8 +820,7 @@
 931	Wysokowydajna aplikacja desktopowa
 932	bez narzutu frameworków webowych.
 935	Zarządzanie makrami
-936	Risografia v1
-937	Risografia v2
+936	Sitodruk wielobarwny
 938	Gęstość fali
 939	Test wydajności sprawdzi szybkość 12 operacji graficznych.
 940	Czas trwania: od kilkunastu sekund do kilku minut — zależy od rozdzielczości obrazka i mocy procesora.
@@ -846,7 +842,7 @@
 956	Paleta Workbench 256
 957	Paleta MagicWB
 958	Kafelkowanie
-959	Risografia v3
+959	Paleta farb
 960	Tło Amiga
 961	Tło Amiga (rozciągnięte, MagicWB)
 962	Blask
@@ -1154,7 +1150,176 @@
 1260	Profil druku:
 1261	Zaznacz na szaro kolory poza gamą druku
 1262	Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.
-1263	Nazwa pliku i rozmiar, liczba kolorów, aparat:
+1263	Nazwa pliku, rozmiar, liczba kolorów i aparat:
 1264	Usuń mgłę...
 1265	Usuń mgłę
 1266	Usuń mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata
+1267	Jeden pod drugim
+1268	Wspólna wysokość: najwyżej %d px
+1269	Wspólna szerokość: najwyżej %d px
+1271	Risografia...
+1272	Risografia — druk farbami warstwa po warstwie
+1273	Przebiegi:
+1274	Dodaj przebieg
+1275	W górę
+1276	W dół
+1277	Zdjęcie
+1278	Kreska
+1279	Raster:
+1280	Brak
+1281	Gruby (53 lpi)
+1282	Drobny (106 lpi)
+1283	Gęstość:
+1284	Poziom skanowania:
+1285	Bieżący wygląd
+1286	Plik z dysku
+1287	Egzemplarz %d
+1288	Następny egzemplarz
+1289	Czarna
+1290	Niebieska
+1291	Kobaltowa
+1292	Granatowa
+1293	Jasnoczerwona
+1294	Ciepła czerwień
+1295	Ciemnoczerwona
+1296	Bordowa
+1297	Fluo różowa
+1298	Fluo pomarańczowa
+1299	Pomarańczowa
+1300	Żółta
+1301	Fluo zielona
+1302	Zielona
+1303	Ciemnozielona
+1304	Morska
+1305	Fioletowa
+1306	Brązowa
+1307	Szara
+1308	Złota
+1309	Matryca
+1310	Skala:
+1311	Oszczędzanie farby
+1312	Bęben:
+1313	Położenie druku
+1314	W pionie:
+1315	W poziomie:
+1316	Duo
+1317	Ołówek
+1318	Rozdziel na farby...
+1319	Przygotowanie plików do druku
+1324	Pokaż obszary neutralne (zieleń)
+1323	Pokaż czystą biel i czerń
+1322	Zapisano plików: %d w folderze: %s
+1325	Ładowanie częściowe
+1326	Wybierz obszar do wczytania:
+1327	Siatka:
+1328	Informacje o pliku
+1329	Cały obraz:
+1330	Wybrany obszar:
+1331	%d × %d pikseli, %s KB
+1332	Kolor %d-bitowy
+1333	Paleta (%d kolorów)
+1334	%d × %d dpi
+1335	(fragment)
+1336	Skrócona instrukcja
+1337	Otwórz skróconą instrukcję w przeglądarce
+1338	Filtr połówkowy...
+1339	Filtr połówkowy
+1340	Filtr połówkowy — przyciemnienie lub zabarwienie części zdjęcia
+1341	Linię przejścia przesuwa się myszą na podglądzie.
+1342	Miękkość przejścia (0–100):
+1343	Kierunek (0–359°):
+1344	Kolor u góry
+1345	Kolor u dołu
+1346	Bez koloru
+1347	Gotowe ustawienia:
+1348	Własne
+1349	Nowy
+1350	Poprzedni
+1351	Ostatnio użyte:
+1352	Kliknij w dowolnym miejscu, aby pobrać kolor. Esc — anuluj.
+1353	Redukcja szumu...
+1354	Redukcja szumu — zdjęcia nocne i stare zdjęcia z telefonu
+1355	Redukcja szumu
+1356	Zdjęcie nocne
+1357	Stare zdjęcie z telefonu
+1358	Szum jasności (0–100):
+1359	Szum kolorów (0–100):
+1360	Szczegóły (0–100):
+1361	Bloki JPEG (0–100):
+1362	Usuń gorące piksele
+1363	Zachowaj pierwotne rozmiary obrazów
+1364	Większy obraz: najwyżej %d px wysokości
+1365	Większy obraz: najwyżej %d px szerokości
+1366	Kolory niestandardowe:
+1367	Dodaj do kolorów niestandardowych
+1368	Podział na farby:
+1369	Według jasności
+1370	Według barwy
+1371	Paleta farb — obraz tylko z wybranych farb
+1372	Według doboru operatora
+1373	Ścieżka
+1374	Wymaż zaznaczenie
+1375	Dysk %s jest niedostępny. Podłącz go i spróbuj ponownie.
+1376	Usunąć go z listy ostatnio otwieranych?
+1377	Wygładzony albo z widoczną fakturą rastra pomniejszony widok
+1378	Blask — świecenie jasnych partii obrazu
+1379	Raster CMYK — rozbarwienie na cztery rastry drukarskie
+1380	Tworzenie nadruku — podział obrazu na plamy farb do sitodruku
+1381	Panel Zaznaczenie i maska ochronna (Z)
+1382	Panel Retusz — gumka i pędzle (R)
+1383	Film albo pokaz z folderu zdjęć
+1384	Mozaika z kostek do gry z liczbą potrzebnych kostek
+1385	Autostereogram z jasności obrazu
+1386	Usuń tło podobnego koloru od narożnika
+1387	Usuń czerwone oczy w zaznaczonej źrenicy
+1388	Podpisz zdjęcie tekstem albo logo
+1389	Dwa pliki obok siebie na jednym obrazie
+1390	Obraz jako tło Workbench w rozdzielczości Amigi
+1391	Kolor
+1392	Jasność
+1393	Światło łagodne
+1394	Korekcja wybranych barw...
+1395	Korekcja wybranych barw
+1396	Zmień odcień, nasycenie i jasność jednego zakresu barw
+1397	Zakres barw:
+1398	Wyzeruj zakres
+1399	Czerwienie
+1400	Pomarańcze
+1401	Żółcie
+1402	Zielenie
+1403	Turkusy
+1404	Błękity
+1405	Fiolety
+1406	Purpury
+1407	Odcień:
+1408	Nasycenie:
+1409	Jasność:
+1410	Kliknij podgląd, aby wybrać zakres barw
+1412	Czerwone — przepalenia; niebieskie — czysta czerń
+1413	To nie jest ekran ZX Spectrum (wymagane 6912 B).
+1414	Rozmiar obrazu SVG
+1415	Białe tło
+1416	Przezroczyste tło
+1417	Usuń cienkie ciemne linie
+1418	Usuń też ciemne powierzchnie
+1419	Linie do grubości (px):
+1420	Kolor pod kursorem (przytrzymaj)
+1421	Odwróć zaznaczenie
+1422	Piksele
+1423	Powiększ
+1424	Zmniejsz
+1425	Wtapianie krawędzi
+1426	Powiększa zaznaczenie o podaną liczbę pikseli i zaokrągla rogi
+1427	Zmniejsza zaznaczenie o podaną liczbę pikseli
+1428	Działa przy następnym efekcie i przy klawiszu Del
+1429	Proporcje
+1430	Dowolne
+1431	Jak zdjęcie
+1432	Na początku nazwy:
+1433	Na końcu nazwy:
+1434	Przykład
+1435	Tylko kopiuj pod nową nazwą (bez przeliczania zdjęć)
+1436	Nazwa pliku nie może zawierać znaków
+1437	Aby kopiować w tym samym folderze, wpisz dopisek na początku lub na końcu nazwy.
+1438	Nowa nazwa pokrywa się z istniejącym zdjęciem. Wpisz inny dopisek.
+1439	Nie udało się zapisać pliku. Poprzednia wersja pozostała bez zmian.

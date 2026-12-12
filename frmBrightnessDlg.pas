@@ -13,10 +13,12 @@ type
     lblLabel: TLabel;
     tbAmount: TTrackBar;
     lblValue: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure tbAmountChange(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -33,7 +35,7 @@ procedure DoBrightness(Bitmap: TBitmap; Pct: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -111,6 +113,7 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -136,6 +139,16 @@ begin
   tbAmount.Max := 200;
   tbAmount.Position := 100;
   lblValue.Caption := '100';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TBrightnessDlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure TBrightnessDlg.FormDestroy(Sender: TObject);
@@ -196,7 +209,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

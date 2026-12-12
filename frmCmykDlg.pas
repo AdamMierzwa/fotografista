@@ -33,6 +33,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowCmykDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -236,6 +238,16 @@ procedure TCmykDlg.ApplyFull;
 begin
   DoCmykMisreg(FSourceBmp, tbC.Position, tbM.Position, tbY.Position,
     Round(FSourceBmp.Width * gEffectRefScale), Round(FSourceBmp.Height * gEffectRefScaleY));
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej.
+procedure TCmykDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblC, lblM, lblY], [tbC, tbM, tbY], [lblCVal, lblMVal, lblYVal],
+    btnOK, btnCancel);
 end;
 
 procedure TCmykDlg.pboxPreviewPaint(Sender: TObject);

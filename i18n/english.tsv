@@ -82,7 +82,7 @@
 84	Halftone...
 85	Stipple...
 86	Dice...
-87	Risograph v1...
+87	Multicolour screen print...
 88	Screen print...
 89	Barrel distortion...
 90	Arc distortion...
@@ -106,7 +106,7 @@
 108	Undo last operation
 109	Redo undone operation
 110	Copy image to clipboard
-111	Paste image from clipboard as new layer
+111	Paste image from clipboard
 112	Restore image to original state
 113	Clear operation history - irreversible
 114	Blend two effects with a slider
@@ -169,7 +169,7 @@
 171	Halftone - growing dots based on brightness
 172	Stipple - dot density based on brightness
 173	Dice - dice eyes pattern
-174	Risograph - layered print with color offset
+174	Multicolour screen print — ready ink sets, offset layers
 175	Single-color screen print - grayscale + halftone on background
 176	Barrel / pincushion distortion
 177	Arc distortion - bend image
@@ -445,7 +445,7 @@
 526	Cancel recording without saving
 527	Play, rename or delete macros
 528	Change application language
-529	Set JPEG, JPEG 2000 and TIFF export quality
+529	Set JPEG, WebP and TIFF export quality
 530	About Fotografista
 531	Show keyboard shortcuts
 532	Interface...
@@ -610,8 +610,7 @@
 705	Coral
 706	Burgundy
 707	Mint
-708	Risograph v2...
-709	Risograph v3...
+709	Ink palette...
 710	Number of layers:
 711	Layer 1...
 712	Layer 2...
@@ -645,7 +644,6 @@
 741	Performance results
 745	Cross process
 746	Bas-relief
-750	Risography v2
 751	HAM8 (64 colors)
 752	HAM6 (16 colors)
 753	Emergo
@@ -759,7 +757,6 @@
 867	Detection sensitivity (1-100):
 868	Dot size multiplier:
 869	Dot sub-cell size (3-8 px):
-870	Duplicator
 871	Effect A:
 872	Effect B:
 873	Effect blending
@@ -823,8 +820,7 @@
 931	High-performance desktop application
 932	without the overhead of web frameworks.
 935	Manage macros
-936	Risograph v1
-937	Risograph v2
+936	Multicolour screen print
 938	Wave density
 939	The benchmark will test the speed of 12 graphics operations.
 940	Duration: from about a dozen seconds to several minutes, depending on image resolution and processor speed.
@@ -846,7 +842,7 @@
 956	Workbench 256 palette
 957	MagicWB palette
 958	Tiling
-959	Risograph v3
+959	Ink palette
 960	Amiga background
 961	Amiga background (stretched, MagicWB)
 962	Glow
@@ -1054,10 +1050,10 @@
 1160	Cartoon
 1161	Old print
 1162	Newspaper
-1163	PRL - soft
-1164	PRL - halftone
-1165	Ben-Day - black
-1166	Ben-Day - color
+1163	PRL – soft
+1164	PRL – halftone
+1165	Ben-Day – black
+1166	Ben-Day – colour
 1167	Pop art - color
 1168	Brown (faded)
 1169	Color distribution
@@ -1154,7 +1150,176 @@
 1260	Printing profile:
 1261	Highlight out-of-gamut colours in grey
 1262	On-screen colours are converted through the selected printing profile. The file on disk is not changed.
-1263	File name and size, number of colours, camera:
+1263	File name, size, number of colours and camera:
 1264	Remove haze...
 1265	Remove haze
 1266	Remove haze — restores blacks where glare has veiled the photo
+1267	One above the other
+1268	Common height: at most %d px
+1269	Common width: at most %d px
+1271	Risograph...
+1272	Risograph — spot inks printed layer by layer
+1273	Passes:
+1274	Add pass
+1275	Move up
+1276	Move down
+1277	Photo
+1278	Line
+1279	Screen:
+1280	None
+1281	Coarse (53 lpi)
+1282	Fine (106 lpi)
+1283	Density:
+1284	Scanning level:
+1285	Current appearance
+1286	File from disk
+1287	Copy %d
+1288	Next copy
+1289	Black ink
+1290	Blue ink
+1291	Cobalt ink
+1292	Navy ink
+1293	Bright red ink
+1294	Warm red ink
+1295	Dark red ink
+1296	Burgundy ink
+1297	Fluorescent pink ink
+1298	Fluorescent orange ink
+1299	Orange ink
+1300	Yellow ink
+1301	Fluorescent green ink
+1302	Green ink
+1303	Dark green ink
+1304	Teal ink
+1305	Purple ink
+1306	Brown ink
+1307	Grey ink
+1308	Gold ink
+1309	Master
+1310	Reproduction size:
+1311	Ink saving
+1312	Drum:
+1313	Print position
+1314	Vertical:
+1315	Horizontal:
+1316	Duo
+1317	Pencil
+1318	Separate into inks...
+1319	Preparing files for print
+1324	Show neutral areas (green)
+1323	Show pure white and black
+1322	Saved %d files in folder: %s
+1325	Partial load
+1326	Select an area to load:
+1327	Grid:
+1328	File information
+1329	Entire image:
+1330	Selected area:
+1331	%d × %d pixels, %s KB
+1332	%d-bit colour
+1333	Palette (%d colours)
+1334	%d × %d dpi
+1335	(fragment)
+1336	Quick guide
+1337	Open the quick guide in your web browser
+1338	Graduated filter...
+1339	Graduated filter
+1340	Graduated filter - darken or tint part of the photo
+1341	Drag the line on the preview to move the transition.
+1342	Transition softness (0-100):
+1343	Direction (0-359°):
+1344	Top colour
+1345	Bottom colour
+1346	No colour
+1347	Presets:
+1348	Custom
+1349	New
+1350	Previous
+1351	Recent:
+1352	Click anywhere to pick a colour. Esc — cancel.
+1353	Noise reduction...
+1354	Noise reduction — night photos and old phone photos
+1355	Noise reduction
+1356	Night photo
+1357	Old phone photo
+1358	Luminance noise (0-100):
+1359	Colour noise (0-100):
+1360	Detail (0-100):
+1361	JPEG blocks (0-100):
+1362	Remove hot pixels
+1363	Keep original image sizes
+1364	Larger image: at most %d px high
+1365	Larger image: at most %d px wide
+1366	Custom colours:
+1367	Add to custom colours
+1368	Ink separation:
+1369	By brightness
+1370	By hue
+1371	Ink palette — the image made only of the chosen inks
+1372	Operator's choice
+1373	Path
+1374	Erase selection
+1375	Drive %s is not available. Connect it and try again.
+1376	Remove it from the recent files list?
+1377	Zoomed-out view smoothed or with visible raster texture
+1378	Glow — bright areas of the image radiate light
+1379	Raster CMYK — four-colour printing screens
+1380	T-shirt design — image split into ink areas for screen printing
+1381	Selection and protection mask panel (Z)
+1382	Retouch panel — eraser and brushes (R)
+1383	Video or slideshow from a folder of photos
+1384	Mosaic of dice, with the number of dice needed
+1385	Autostereogram from image brightness
+1386	Remove a background of similar colour from a corner
+1387	Remove red eye in the selected pupil
+1388	Sign the photo with text or a logo
+1389	Two files side by side in one image
+1390	Image as a Workbench background in Amiga resolution
+1391	Colour
+1392	Luminosity
+1393	Soft light
+1394	Selective colour...
+1395	Selective colour
+1396	Change hue, saturation and lightness of one colour range
+1397	Colour range:
+1398	Reset range
+1399	Reds
+1400	Oranges
+1401	Yellows
+1402	Greens
+1403	Aquas
+1404	Blues
+1405	Purples
+1406	Magentas
+1407	Hue:
+1408	Saturation:
+1409	Lightness:
+1410	Click the preview to pick the colour range
+1412	Red — clipped highlights; blue — pure black
+1413	This is not a ZX Spectrum screen (expected 6912 bytes).
+1414	SVG image size
+1415	White background
+1416	Transparent background
+1417	Remove thin dark lines
+1418	Also remove dark areas
+1419	Lines up to thickness (px):
+1420	Colour under the cursor (hold)
+1421	Invert selection
+1422	Pixels
+1423	Grow
+1424	Shrink
+1425	Feather edges
+1426	Enlarges the selection by the given number of pixels and rounds the corners
+1427	Shrinks the selection by the given number of pixels
+1428	Applies to the next effect and to the Del key
+1429	Proportions
+1430	Any
+1431	As the photo
+1432	At the start of the name:
+1433	At the end of the name:
+1434	Example
+1435	Only copy under the new name (photos are not re-saved)
+1436	A file name cannot contain the characters
+1437	To copy within the same folder, enter text for the start or the end of the name.
+1438	A new name is the same as an existing photo. Enter a different text.
+1439	The file could not be saved. The previous version has not been changed.

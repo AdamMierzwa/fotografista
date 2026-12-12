@@ -57,7 +57,7 @@ implementation
 
 uses
   Vcl.ColorGrd,
-  uPrefs;
+  uPrefs, uColorPicker;
 
 procedure TInterfaceDlg.FormCreate(Sender: TObject);
 var
@@ -183,19 +183,13 @@ end;
 
 procedure TInterfaceDlg.btnCanvasBGClick(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FCanvasBG;
-    Dlg.Options := [cdFullOpen];
-    if Dlg.Execute then
-    begin
-      FCanvasBG := Dlg.Color;
-      DoPreview;
-    end;
-  finally
-    Dlg.Free;
+  Col := FCanvasBG;
+  if PickColor(Col) then
+  begin
+    FCanvasBG := Col;
+    DoPreview;
   end;
 end;
 

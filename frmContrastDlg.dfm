@@ -3,7 +3,7 @@
   Top = 0
   BorderStyle = bsDialog
   Caption = 'Contrast'
-  ClientHeight = 510
+  ClientHeight = 538
   ClientWidth = 430
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -80,24 +80,35 @@
     Caption = '3'
     StyleElements = [seClient, seBorder]
   end
+  object chkClip: TCheckBox
+    Left = 15
+    Top = 470
+    Width = 400
+    Height = 17
+    Hint = 'Red — clipped highlights; blue — pure black'
+    ShowHint = True
+    Caption = 'Show pure white and black'
+    TabOrder = 4
+    OnClick = chkClipClick
+  end
   object btnOK: TButton
     Left = 240
-    Top = 470
+    Top = 498
     Width = 80
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 5
   end
   object btnCancel: TButton
     Left = 326
-    Top = 470
+    Top = 498
     Width = 80
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 6
   end
 end

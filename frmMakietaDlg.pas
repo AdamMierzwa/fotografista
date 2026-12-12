@@ -37,6 +37,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowMakietaDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -172,6 +174,18 @@ procedure TMakietaDlg.ApplyFull;
 begin
   DoMakieta(FSourceBmp, tbStrength.Position, tbBandY.Position,
     tbBandSize.Position, tbFalloff.Position);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej (wczesniej podglad na gorze).
+procedure TMakietaDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblStrength, lblBandY, lblBandSize, lblFalloff],
+    [tbStrength, tbBandY, tbBandSize, tbFalloff],
+    [lblValStrength, lblValBandY, lblValBandSize, lblValFalloff],
+    btnOK, btnCancel);
 end;
 
 procedure TMakietaDlg.pboxPreviewPaint(Sender: TObject);

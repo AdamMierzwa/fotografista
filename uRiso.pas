@@ -24,6 +24,29 @@ type
 
 procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
 procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+// Podglad 100% (frmRisoDlg, 2026-12-07): komorke rastra i rog siatki podaje
+// wywolujacy, liczone z PELNEGO obrazu; wycinek wychodzi wtedy taki sam jak
+// ten fragment po zastosowaniu efektu do calego zdjecia.
+procedure DoRisoV1Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
+procedure DoRisoV2Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
+// Komorka rastra v1/v2 dla obrazu W x H (ten sam wzor co w DoRisoV1/V2).
+function RisoCell(W, H: Integer; CellMult: Integer = 1): Integer;
+// Sitodruk wielobarwny, podzial „Wedlug doboru operatora” (2026-12-07, krok makra
+// RISO4): krycie farb zestawu z rachunku uInkSeparation (farby, ktore
+// nalozone na papierze daja kolor piksela), dalej jak operator przy sitach:
+// kazde sito bez najdrobniejszych kropek i z domknietymi cieniami
+// (cRisoV4Lo/Hi), druk od najjasniejszej farby do najciemniejszej, farba
+// polprzezroczysta (mnozenie - nalozenie daje ciemne tony), wspolna siatka
+// 45 st. jak v1/v2, kropki kolejnych farb przesuniete o pol komorki
+// (cRisoV4Offs). Ten sam zestaw, raster i przesuniecia warstw co v1/v2.
+// Proby odrzucone przez wlasciciela 2026-12-07: osobny kat kazdej farby
+// (rozety jak w offsecie) i farby kryjace bez nakladania (obraz caly w jednej
+// farbie). Prototyp: tools/tmp/sitodruk_kolory/operator.py.
+procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette);
+procedure DoRisoV4Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
 procedure DoRisoV3(Bitmap: TBitmap; const Layers: array of TRisoColor);
 
 function GetRisoPaletteCount: Integer;
@@ -33,7 +56,16 @@ function GetRisoPalette(Idx: Integer): TRisoPalette;
 implementation
 
 uses
-  uEffectScale;
+  uEffectScale, uInkSeparation;
+
+const
+  // tryb „Wedlug doboru operatora”: krycie ponizej Lo - brak kropki, powyzej Hi -
+  // sito zamkniete; miedzy nimi rozciagniete na pelny zakres
+  cRisoV4Lo = 0.08;
+  cRisoV4Hi = 0.92;
+  // przesuniecie siatki kolejnych farb zestawu (U, V) w komorkach rastra
+  cRisoV4Offs: array[0..cSepMaxInks - 1, 0..1] of Double =
+    ((0.0, 0.0), (0.5, 0.5), (0.5, 0.0), (0.0, 0.5));
 
 type
   PRGBTriple = ^TRGBTriple;
@@ -166,11 +198,24 @@ end;
 
 // Risografia V1 (p_RisoCoreV1 z image_fx_effects.hws:1623):
 // separacja wg luminancji na pasma, offset per warstwa, raster radialny (d2/Dmax2, Cell >= 2).
+function RisoCell(W, H: Integer; CellMult: Integer = 1): Integer;
+begin
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  Result := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
+end;
+
 procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+begin
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  DoRisoV1Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height, CellMult),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+end;
+
+procedure DoRisoV1Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
 var
-  GOX, GOY: Integer;
   W, H, N, B, X, Y, Sx, Sy, BandIdx: Integer;
-  Cell, T: Integer;
+  T: Integer;
   BandSpan, BandStart, Lum, BandPos: Double;
   Tile: TScreenTile;
   Src: TBitmap;
@@ -178,17 +223,12 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
-  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  GOX := EffectOrgX(W);
-  GOY := EffectOrgY(H);
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
 
   BandSpan := 256.0 / N;
 
-  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
-  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
   T := 4 * Cell;
   Tile := InitScreenTile(T);
 
@@ -251,12 +291,19 @@ end;
 // (21,18,25) H=266, (22,17,24) H=283 - inny dobór farb i inna wielkość kropki,
 // na powiększonym JPEG-u widoczne bloki. Próg z porównania na zdjęciach właściciela.
 procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+begin
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  DoRisoV2Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height, CellMult),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+end;
+
+procedure DoRisoV2Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
 const
   cRisoV2LowChroma = 20.0 / 255.0;
 var
-  GOX, GOY: Integer;
   W, H, N, B, X, Y, Sx, Sy, DarkInk: Integer;
-  Cell, T: Integer;
+  T: Integer;
   HueDist, HueWeight, Falloff, Coverage, HsvH, HsvS, HsvV: Double;
   Tile: TScreenTile;
   BandHues: array of Double;
@@ -265,9 +312,6 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
-  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  GOX := EffectOrgX(W);
-  GOY := EffectOrgY(H);
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
@@ -282,8 +326,6 @@ begin
       DarkInk := B;
   end;
 
-  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
-  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
   T := 4 * Cell;
   Tile := InitScreenTile(T);
 
@@ -358,6 +400,109 @@ begin
       end;
   finally
     Src.Free;
+  end;
+end;
+
+procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette);
+begin
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  DoRisoV4Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+end;
+
+procedure DoRisoV4Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Cell, GOX, GOY: Integer);
+  // ScreenThresh (uPixelEngine) z siatka przesunieta o OU, OV komorek
+  function ThreshOff(const Tile: TScreenTile; X, Y: Integer;
+    OU, OV: Double): Double;
+  var
+    U, V, Fu, Fv: Double;
+  begin
+    U := Tile.CosA * X + Tile.SinA * Y + OU * Tile.T;
+    V := -Tile.SinA * X + Tile.CosA * Y + OV * Tile.T;
+    Fu := U - Tile.T * Floor(U / Tile.T);
+    Fv := V - Tile.T * Floor(V / Tile.T);
+    Result := (Sqr(Fu - Tile.Center) + Sqr(Fv - Tile.Center)) / Tile.Dmax2;
+  end;
+
+var
+  W, H, N, B, K, I, X, Y, Sx, Sy: Integer;
+  Inks: array of TColor;
+  Order: array of Integer;
+  Lum: array of Integer;
+  Cov: TArray<Single>;
+  Tile: TScreenTile;
+  Dst: PRGBTripleArray;
+  C: Double;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  N := Min(Length(Pal), cSepMaxInks);
+  if (W = 0) or (H = 0) or (N = 0) then Exit;
+  Bitmap.PixelFormat := pf24bit;
+
+  SetLength(Inks, N);
+  SetLength(Lum, N);
+  SetLength(Order, N);
+  for B := 0 to N - 1 do
+  begin
+    Inks[B] := TColor(Pal[B].R or (Pal[B].G shl 8) or (Pal[B].B shl 16));
+    Lum[B] := Pal[B].R * 299 + Pal[B].G * 587 + Pal[B].B * 114;
+    Order[B] := B;
+  end;
+  // kolejnosc druku: najjasniejsza farba pierwsza
+  for B := 1 to N - 1 do
+  begin
+    K := Order[B];
+    I := B - 1;
+    while (I >= 0) and (Lum[Order[I]] < Lum[K]) do
+    begin
+      Order[I + 1] := Order[I];
+      Dec(I);
+    end;
+    Order[I + 1] := K;
+  end;
+
+  // krycie z oryginalu, zanim obraz zostanie zamalowany papierem
+  Cov := PixelCoverage(Bitmap, Inks);
+  Tile := InitScreenTile(4 * Cell);
+
+  for Y := 0 to H - 1 do
+  begin
+    Dst := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      Dst[X].R := 255;
+      Dst[X].G := 255;
+      Dst[X].B := 255;
+    end;
+  end;
+
+  for I := 0 to N - 1 do
+  begin
+    B := Order[I];
+    for Y := 0 to H - 1 do
+    begin
+      Sy := Y - Pal[B].Dy;
+      if (Sy < 0) or (Sy >= H) then Continue;
+      Dst := Bitmap.ScanLine[Y];
+      for X := 0 to W - 1 do
+      begin
+        Sx := X - Pal[B].Dx;
+        if (Sx < 0) or (Sx >= W) then Continue;
+        // poprawka tonow sita
+        C := (Cov[(Sy * W + Sx) * N + B] - cRisoV4Lo) / (cRisoV4Hi - cRisoV4Lo);
+        if C <= 0 then Continue;
+        if C > ThreshOff(Tile, X + GOX, Y + GOY,
+          cRisoV4Offs[B, 0], cRisoV4Offs[B, 1]) then
+        begin
+          // farba polprzezroczysta: mnozenie przez kolor farby
+          Dst[X].R := Dst[X].R * Pal[B].R div 255;
+          Dst[X].G := Dst[X].G * Pal[B].G div 255;
+          Dst[X].B := Dst[X].B * Pal[B].B div 255;
+        end;
+      end;
+    end;
   end;
 end;
 

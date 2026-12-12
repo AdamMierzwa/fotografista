@@ -65,33 +65,59 @@
     TabOrder = 3
     OnClick = btnRightChoiceClick
   end
+  object chkStacked: TCheckBox
+    Left = 120
+    Top = 88
+    Width = 240
+    Height = 17
+    Caption = 'One above the other'
+    TabOrder = 4
+    OnClick = chkStackedClick
+  end
+  object chkKeepSizes: TCheckBox
+    Left = 120
+    Top = 108
+    Width = 240
+    Height = 17
+    Caption = 'Keep original image sizes'
+    TabOrder = 5
+    OnClick = chkStackedClick
+  end
+  object lblLimit: TLabel
+    Left = 120
+    Top = 110
+    Width = 160
+    Height = 15
+    Caption = 'Common height: at most %d px'
+    StyleElements = [seClient, seBorder]
+  end
   object btnSwap: TButton
     Left = 120
-    Top = 100
+    Top = 135
     Width = 85
     Height = 25
     Caption = 'Swap'
-    TabOrder = 4
+    TabOrder = 6
     OnClick = btnSwapClick
   end
   object btnOK: TButton
     Left = 280
-    Top = 100
+    Top = 135
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 5
+    TabOrder = 7
   end
   object btnCancel: TButton
     Left = 370
-    Top = 100
+    Top = 135
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 6
+    TabOrder = 8
   end
 end

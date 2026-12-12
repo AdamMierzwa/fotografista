@@ -11,7 +11,7 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uPreviewFit;
 
 type
   // Watek roboczy: liczy podglad (Nav) i fragment 100% (Zoom). Wejscie i wyjscie to te same bitmapy.
@@ -44,6 +44,7 @@ type
   TPoissonDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblSize: TLabel;
     tbSize: TTrackBar;
     lblSizeVal: TLabel;
@@ -55,6 +56,7 @@ type
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure tbParamChange(Sender: TObject);
     procedure btnOKClick(Sender: TObject);
@@ -156,7 +158,7 @@ function ShowPoissonDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 var
   Dlg: TPoissonDlg;
   Scale: Double;
-  pw, ph, Bottom, Total: Integer;
+  pw, ph, Bottom, Total, ColW, ColX: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -197,7 +199,8 @@ begin
     Dlg.pboxPreview.SetBounds(Dlg.CtrlGap, Dlg.TitleBarGap + Dlg.CtrlGap, pw, ph);
     Dlg.pboxZoom.SetBounds(Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2, Dlg.pboxPreview.Top, pw, ph);
 
-    Bottom := Dlg.pboxPreview.Top + ph;
+    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
+    Bottom := Max(Dlg.pboxPreview.Top + ph, Dlg.chkZoom2.Top + Dlg.chkZoom2.Height);
     Dlg.lblSize.Top := Bottom + Dlg.RowGap * 2;
     Dlg.tbSize.Top := Dlg.lblSize.Top + Dlg.lblSize.Height + Dlg.RowGap;
     Dlg.lblSizeVal.Top := Dlg.tbSize.Top + Dlg.tbSize.Height + Dlg.RowGap;
@@ -213,6 +216,11 @@ begin
     Dlg.FWorkingPreview.Assign(Dlg.FOriginalPreview);  // widok startowy do czasu wyniku watku
     Dlg.StartWork;
 
+    // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy
+    // i minimalny suwak - przy malym wycinku para ma kilkadziesiat pikseli.
+    ColW := Max(pw + Dlg.CtrlGap * 2 + pw,
+      MinControlColumnW(Dlg, [Dlg.lblSize, Dlg.lblGamma]));
+    Dlg.tbSize.Width := ColW;
     Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
     Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
 
@@ -220,18 +228,21 @@ begin
     Total := pw + Dlg.CtrlGap * 2 + pw;
     Dlg.pboxPreview.Left := Max(Dlg.CtrlGap, (Dlg.ClientWidth - Total) div 2);
     Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.lblSize.Left := Dlg.pboxPreview.Left;
-    Dlg.tbSize.Left := Dlg.pboxPreview.Left;
-    Dlg.tbSize.Width := Total;
-    Dlg.lblSizeVal.Left := Dlg.pboxPreview.Left;
-    Dlg.lblSizeVal.Width := Total;
-    Dlg.lblGamma.Left := Dlg.pboxPreview.Left;
-    Dlg.tbGamma.Left := Dlg.pboxPreview.Left;
-    Dlg.tbGamma.Width := Total;
-    Dlg.lblGammaVal.Left := Dlg.pboxPreview.Left;
-    Dlg.lblGammaVal.Width := Total;
-    Dlg.lblStatus.Left := Dlg.pboxPreview.Left;
-    Dlg.lblStatus.Width := Total;
+    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
+      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
+    ColX := Max(Dlg.CtrlGap, (Dlg.ClientWidth - ColW) div 2);
+    Dlg.lblSize.Left := ColX;
+    Dlg.tbSize.Left := ColX;
+    Dlg.tbSize.Width := ColW;
+    Dlg.lblSizeVal.Left := ColX;
+    Dlg.lblSizeVal.Width := ColW;
+    Dlg.lblGamma.Left := ColX;
+    Dlg.tbGamma.Left := ColX;
+    Dlg.tbGamma.Width := ColW;
+    Dlg.lblGammaVal.Left := ColX;
+    Dlg.lblGammaVal.Width := ColW;
+    Dlg.lblStatus.Left := ColX;
+    Dlg.lblStatus.Width := ColW;
 
     Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
@@ -474,8 +485,18 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TPoissonDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSrcCopy, FZoomX, FZoomY, FZoomW, FZoomH);
+  StartWork;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

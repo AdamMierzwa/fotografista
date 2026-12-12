@@ -136,6 +136,15 @@
     Caption = '50'
     StyleElements = [seClient, seBorder]
   end
+  object chkZoom2: TCheckBox
+    Left = 445
+    Top = 321
+    Width = 80
+    Height = 17
+    Caption = '200%'
+    TabOrder = 5
+    OnClick = chkZoom2Click
+  end
   object btnOK: TButton
     Left = 240
     Top = 641
@@ -144,7 +153,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 5
+    TabOrder = 6
   end
   object btnCancel: TButton
     Left = 331
@@ -154,6 +163,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 6
+    TabOrder = 7
   end
 end

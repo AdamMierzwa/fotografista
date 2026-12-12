@@ -37,7 +37,7 @@ implementation
 // (w tym porcie Dopasuj do okna to Ctrl+0, nie Ctrl+O).
 // Dane w bazie EN (klucze i18n); T() w LoadData podmienia na aktywny jezyk.
 const
-  DATA: array[0..46] of string = (
+  DATA: array[0..52] of string = (
     '##File',
     'Ctrl+O', 'Open...',
     'PgDn', 'Next photo',
@@ -45,11 +45,6 @@ const
     'Ctrl+S', 'Save as...',
     'Ctrl+W', 'Close',
     'Ctrl+Q', 'Quit',
-    '##Edit',
-    'Ctrl+Z', 'Undo',
-    'Ctrl+Y', 'Redo',
-    'Ctrl+C', 'Copy',
-    'Ctrl+V', 'Paste',
     '##View',
     'Ctrl+P', 'Zoom in',
     'Ctrl+M', 'Zoom out',
@@ -57,13 +52,21 @@ const
     'Ctrl+1', '100%',
     'Space + LMB', 'Move image',
     'or MMB', '',
+    '##Edit',
+    'Ctrl+Z', 'Undo',
+    'Ctrl+Y', 'Redo',
+    'Ctrl+C', 'Copy',
+    'Ctrl+V', 'Paste',
     '##Image',
     'Ctrl+Shift+R', 'Selection size...',
     'Ctrl+X', 'Crop to selection',
-    'Del', 'Deselect',
+    'Del', 'Erase selection',
+    'Ctrl+Shift+I', 'Invert selection',
     '##Tools',
     'W', 'Launcher',
-    'R', 'Retouch...');
+    'R', 'Retouch...',
+    'Z', 'Selection...',
+    'I', 'Colour under the cursor (hold)');
 
 procedure TfrmShortcutsDlg.LoadData;
 var
@@ -95,25 +98,34 @@ end;
 // Okno jest budowane dynamicznie i dopasowane do tresci - niczego nie
 // trzeba przewijac, nic nie mozna zaznaczyc (same TLabel). Kazda sekcja
 // to TGroupBox: ramka z wytluszczona nazwa wpieta w gorna krawedz,
-// jak w Hollywood.
+// jak w Hollywood. Odstepy z czcionki (CtrlGap/RowGap/SectionGap), rozmiar
+// okna z FitToContent, przycisk z AlignButtonsRight - nic na sztywno
+// (sekcja layoutu w AGENTS.md).
 procedure TfrmShortcutsDlg.BuildLayout;
-const
-  Margin = 12;      // od krawedzi okna do grup
-  Gap = 10;         // odstep pionowy miedzy grupami
-  PadX = 10;        // wewnetrzny margines poziomy grup
-  ColGap = 14;      // odstep miedzy kolumna skrotu a poleceniem
-  RowPad = 2;       // nadmiar wysokosci wiersza
 var
   Bmp: TBitmap;
   MaxKeyW, MaxCmdW, MaxTitleW, GrpW, GrpH: Integer;
-  SecTop, RowH, I, J, Y: Integer;
+  SecTop, RowH, HeadH, I, J, Y: Integer;
+  Margin, Gap, PadX, ColGap, PadBottom: Integer;
+  Heights: array of Integer;
+  Total, Sum, Best, Split, Bottom, ColLeft: Integer;
   Grp: TGroupBox;
   Lbl: TLabel;
 begin
+  Margin := CtrlGap * 3;          // od krawedzi okna do grup
+  Gap := SectionGap div 2;        // odstep pionowy miedzy grupami
+  PadX := CtrlGap * 3;            // wewnetrzny margines poziomy grup
+  ColGap := SectionGap;           // odstep miedzy kolumna skrotu a poleceniem
+  PadBottom := RowGap * 2;        // od ostatniego wiersza do dolu ramki
   Bmp := TBitmap.Create;
   try
     Bmp.Canvas.Font := Self.Font;
-    RowH := Bmp.Canvas.TextHeight('X') + RowPad;
+    RowH := Bmp.Canvas.TextHeight('Wg') + RowGap;
+    // tytul grupy (pogrubiony) wpiety w gorna krawedz ramki; pierwszy
+    // wiersz pod nim z odstepem
+    Bmp.Canvas.Font.Style := [fsBold];
+    HeadH := Bmp.Canvas.TextHeight('Wg') + RowGap;
+    Bmp.Canvas.Font.Style := [];
     MaxKeyW := 0; MaxCmdW := 0; MaxTitleW := 0;
     for I := 0 to High(FSections) do
     begin
@@ -129,19 +141,48 @@ begin
     GrpW := Max(2 * PadX + MaxKeyW + ColGap + MaxCmdW,
       2 * PadX + MaxTitleW);
 
-    SecTop := Margin;
+    // Dwie kolumny (2026-12-06, jedna byla za wysoka): sekcje w kolejnosci,
+    // podzial w miejscu, ktore daje najmniejsza roznice wysokosci kolumn.
+    SetLength(Heights, Length(FSections));
+    Total := 0;
     for I := 0 to High(FSections) do
     begin
-      GrpH := 16 + (Length(FSections[I].Items)) * RowH + 4;
+      Heights[I] := HeadH + Length(FSections[I].Items) * RowH + PadBottom;
+      Inc(Total, Heights[I] + Gap);
+    end;
+    Split := Length(FSections);
+    Best := MaxInt;
+    Sum := 0;
+    for I := 0 to High(FSections) - 1 do
+    begin
+      Inc(Sum, Heights[I] + Gap);
+      if Max(Sum, Total - Sum) < Best then
+      begin
+        Best := Max(Sum, Total - Sum);
+        Split := I + 1;
+      end;
+    end;
+
+    SecTop := Margin;
+    Bottom := Margin;
+    ColLeft := Margin;
+    for I := 0 to High(FSections) do
+    begin
+      if I = Split then
+      begin
+        SecTop := Margin;
+        ColLeft := Margin + GrpW + SectionGap;
+      end;
+      GrpH := Heights[I];
       Grp := TGroupBox.Create(Self);
       Grp.Parent := Self;
-      Grp.Left := Margin;
+      Grp.Left := ColLeft;
       Grp.Top := SecTop;
       Grp.Width := GrpW;
       Grp.Height := GrpH;
       Grp.Caption := FSections[I].Title;
       Grp.Font.Style := [fsBold];       // wytluszczona nazwa sekcji
-      Y := 16;
+      Y := HeadH;
       for J := 0 to High(FSections[I].Items) do
       begin
         Lbl := TLabel.Create(Grp);
@@ -161,15 +202,17 @@ begin
         Inc(Y, RowH);
       end;
       SecTop := SecTop + GrpH + Gap;
+      Bottom := Max(Bottom, SecTop - Gap);
     end;
   finally
     Bmp.Free;
   end;
 
-  ClientWidth := GrpW + 2 * Margin;
-  ClientHeight := (SecTop - Gap) + 14 + btnOK.Height + 12;
-  btnOK.Left := ClientWidth - 12 - btnOK.Width;
-  btnOK.Top := ClientHeight - 12 - btnOK.Height;
+  FitButton(btnOK);   // po TranslateForm dopasuje go jeszcze FitSingleButton
+  btnOK.Left := Margin;
+  btnOK.Top := Bottom + SectionGap;
+  FitToContent(Margin, Margin);
+  AlignButtonsRight([btnOK], Margin);
 end;
 
 procedure TfrmShortcutsDlg.FormCreate(Sender: TObject);

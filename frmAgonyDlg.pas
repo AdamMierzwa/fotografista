@@ -33,6 +33,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowAgonyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -148,6 +150,16 @@ end;
 procedure TAgonyDlg.ApplyFull;
 begin
   ApplyAmigaGradientAgony(FSourceBmp, tbHueTop.Position, tbHueBot.Position, tbBars.Position);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej.
+procedure TAgonyDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblHueTop, lblHueBot, lblBars], [tbHueTop, tbHueBot, tbBars],
+    [lblHueTopValue, lblHueBotValue, lblBarsValue], btnOK, btnCancel);
 end;
 
 procedure TAgonyDlg.pboxPreviewPaint(Sender: TObject);

@@ -60,7 +60,7 @@
       Top = 2
       Width = 24
       Height = 24
-      Hint = 'Paste image from clipboard as new layer'
+      Hint = 'Paste image from clipboard'
       Flat = True
       OnClick = sbPasteClick
     end

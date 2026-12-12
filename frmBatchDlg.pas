@@ -16,6 +16,9 @@ type
     NoMacro: Boolean;
     Scale: Boolean;
     TargetEdge: Integer;
+    Prefix: string;       // dopisek na poczatku nazwy pliku wynikowego
+    Suffix: string;       // i na koncu (przed rozszerzeniem)
+    CopyOnly: Boolean;    // kopia bajt w bajt pod nowa nazwa
   end;
 
   TBatchDlg = class(TFotoForm)
@@ -30,6 +33,12 @@ type
     chkNoMacro: TCheckBox;
     chkScale: TCheckBox;
     edEdge: TEdit;
+    lblPrefix: TLabel;
+    edPrefix: TEdit;
+    lblSuffix: TLabel;
+    edSuffix: TEdit;
+    lblExample: TLabel;
+    chkCopyOnly: TCheckBox;
     btnStart: TButton;
     btnClose: TButton;
     procedure btnSrcClick(Sender: TObject);
@@ -37,8 +46,11 @@ type
     procedure btnStartClick(Sender: TObject);
     procedure btnCloseClick(Sender: TObject);
     procedure chkScaleClick(Sender: TObject);
+    procedure NamePartChange(Sender: TObject);
+    procedure chkCopyOnlyClick(Sender: TObject);
   private
     FOpts: TBatchOptions;
+    procedure UpdateExample;
   public
     procedure RefitButtons; override;
   end;
@@ -48,6 +60,9 @@ function ShowBatchDlg(out Opts: TBatchOptions): Boolean;
 implementation
 
 {$R *.dfm}
+
+uses
+  fMain;
 
 function ShowBatchDlg(out Opts: TBatchOptions): Boolean;
 var
@@ -65,6 +80,7 @@ begin
       Dlg.chkNoMacro.Checked := True;   // brak makr: przebieg bez makra
     Dlg.edEdge.Text := '1920';
     Dlg.chkScaleClick(nil);
+    Dlg.UpdateExample;
     if Dlg.ShowModal = mrOk then
     begin
       Opts := Dlg.FOpts;
@@ -72,6 +88,26 @@ begin
     end;
   finally
     Dlg.Free;
+  end;
+end;
+
+// Kopiowanie w tym samym folderze: czy ktoras nowa nazwa trafia na istniejacy
+// plik (zdjecie, ktore zostaloby nadpisane).
+function CopyHitsExisting(const Opts: TBatchOptions): Boolean;
+var
+  SR: TSearchRec;
+begin
+  Result := False;
+  if FindFirst(IncludeTrailingPathDelimiter(Opts.SrcDir) + '*.*', faAnyFile, SR) <> 0 then
+    Exit;
+  try
+    repeat
+      if ((SR.Attr and faDirectory) = 0) and BatchExtSupported(SR.Name) and
+         FileExists(BatchDstPath(Opts, SR.Name)) then
+        Exit(True);
+    until FindNext(SR) <> 0;
+  finally
+    System.SysUtils.FindClose(SR);
   end;
 end;
 
@@ -111,7 +147,30 @@ end;
 
 procedure TBatchDlg.chkScaleClick(Sender: TObject);
 begin
-  edEdge.Enabled := chkScale.Checked;
+  edEdge.Enabled := chkScale.Checked and not chkCopyOnly.Checked;
+end;
+
+procedure TBatchDlg.chkCopyOnlyClick(Sender: TObject);
+var
+  Usable: Boolean;
+begin
+  Usable := not chkCopyOnly.Checked;
+  lblMacro.Enabled := Usable;
+  cbMacro.Enabled := Usable;
+  chkNoMacro.Enabled := Usable;
+  chkScale.Enabled := Usable;
+  chkScaleClick(nil);
+end;
+
+procedure TBatchDlg.UpdateExample;
+begin
+  lblExample.Caption := T('Example') + LabelColon + edPrefix.Text + 'IMG_0001' +
+    edSuffix.Text + '.jpg';
+end;
+
+procedure TBatchDlg.NamePartChange(Sender: TObject);
+begin
+  UpdateExample;
 end;
 
 procedure TBatchDlg.btnStartClick(Sender: TObject);
@@ -119,7 +178,8 @@ var
   EdgeVal: Integer;
   i: Integer;
   M: TMacro;
-  HasResize: Boolean;
+  HasResize, SameDir: Boolean;
+  Probe: TBatchOptions;
 begin
   if (Trim(edSrc.Text) = '') or (Trim(edDst.Text) = '') then
   begin
@@ -127,18 +187,49 @@ begin
     Exit;
   end;
   // makro wymagane tylko wtedy, gdy ma byc uzyte
-  if (cbMacro.ItemIndex < 0) and not chkNoMacro.Checked then
+  if (cbMacro.ItemIndex < 0) and not chkNoMacro.Checked and
+     not chkCopyOnly.Checked then
   begin
     MessageDlg(T('Fill in all fields.'), mtWarning, [mbOK], 0);
     Exit;
   end;
-  // ten sam folder = wynik nadpisalby oryginaly; zapis ma byc swiadomy
-  if SameText(IncludeTrailingPathDelimiter(ExpandFileName(Trim(edSrc.Text))),
-              IncludeTrailingPathDelimiter(ExpandFileName(Trim(edDst.Text)))) then
+  for var Ch in edPrefix.Text + edSuffix.Text do
+    if CharInSet(Ch, ['\', '/', ':', '*', '?', '"', '<', '>', '|']) then
+    begin
+      MessageDlg(T('A file name cannot contain the characters') + LabelColon +
+        '\ / : * ? " < > |', mtWarning, [mbOK], 0);
+      Exit;
+    end;
+  // ten sam folder = wynik nadpisalby oryginaly; zapis ma byc swiadomy.
+  // Wyjatek: samo kopiowanie pod nowa nazwa, ktora nie trafia na zaden plik.
+  SameDir := SameText(IncludeTrailingPathDelimiter(ExpandFileName(Trim(edSrc.Text))),
+    IncludeTrailingPathDelimiter(ExpandFileName(Trim(edDst.Text))));
+  if SameDir and not chkCopyOnly.Checked then
   begin
     MessageDlg(T('The output folder must be different from the source folder.'),
       mtWarning, [mbOK], 0);
     Exit;
+  end;
+  if SameDir then
+  begin
+    if edPrefix.Text + edSuffix.Text = '' then
+    begin
+      MessageDlg(T('To copy within the same folder, enter text for the start or the end of the name.'),
+        mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    Probe := Default(TBatchOptions);
+    Probe.SrcDir := Trim(edSrc.Text);
+    Probe.DstDir := Trim(edDst.Text);
+    Probe.Prefix := edPrefix.Text;
+    Probe.Suffix := edSuffix.Text;
+    Probe.CopyOnly := True;
+    if CopyHitsExisting(Probe) then
+    begin
+      MessageDlg(T('A new name is the same as an existing photo. Enter a different text.'),
+        mtWarning, [mbOK], 0);
+      Exit;
+    end;
   end;
 
   FOpts.SrcDir := Trim(edSrc.Text);
@@ -147,6 +238,14 @@ begin
   FOpts.NoMacro := chkNoMacro.Checked;
   FOpts.Scale := chkScale.Checked;
   FOpts.TargetEdge := 1920;
+  FOpts.Prefix := edPrefix.Text;
+  FOpts.Suffix := edSuffix.Text;
+  FOpts.CopyOnly := chkCopyOnly.Checked;
+  if FOpts.CopyOnly then
+  begin
+    FOpts.NoMacro := True;
+    FOpts.Scale := False;
+  end;
   if FOpts.Scale then
   begin
     EdgeVal := StrToIntDef(Trim(edEdge.Text), 0);
@@ -168,8 +267,8 @@ begin
     end;
     if HasResize then
     begin
-      if MessageDlg(T('Macro contains a resize step. Combining it with batch scaling may give unexpected results.'),
-          mtWarning, [mbYes, mbNo], 0) <> mrYes then
+      if FotoMessageDlg(T('Macro contains a resize step. Combining it with batch scaling may give unexpected results.'),
+          mtWarning, [mbYes, mbNo], mbYes) <> mrYes then
         Exit;
     end;
   end;
@@ -206,7 +305,9 @@ begin
   FitButtonGroup([btnStart, btnClose]);
 
   X1 := Margin + Max(Canvas.TextWidth(lblSrc.Caption),
-    Max(Canvas.TextWidth(lblDst.Caption), Canvas.TextWidth(lblMacro.Caption))) + SectionGap;
+    Max(Canvas.TextWidth(lblDst.Caption), Canvas.TextWidth(lblMacro.Caption)));
+  X1 := Max(X1, Margin + Max(Canvas.TextWidth(lblPrefix.Caption),
+    Canvas.TextWidth(lblSuffix.Caption))) + SectionGap;
   EdW := Canvas.TextWidth('0') * 40;   // sciezka ok. 40 znakow
   RowH := Max(edSrc.Height, btnSrc.Height);
 
@@ -237,7 +338,19 @@ begin
   edEdge.SetBounds(chkScale.Left + chkScale.Width + CtrlGap * 2,
     Y + (RowH - edEdge.Height) div 2, Canvas.TextWidth('00000') + CtrlGap * 4,
     edEdge.Height);
-  Inc(Y, RowH);
+  Inc(Y, RowH + SectionGap);
+
+  // Nazwy plikow wynikowych: dopiski, przyklad, samo kopiowanie
+  edPrefix.SetBounds(X1, Y, EdW div 2, edPrefix.Height);
+  PlaceLabel(lblPrefix, Y, edPrefix.Height);
+  Inc(Y, edPrefix.Height + RowGap * 2);
+  edSuffix.SetBounds(X1, Y, EdW div 2, edSuffix.Height);
+  PlaceLabel(lblSuffix, Y, edSuffix.Height);
+  Inc(Y, edSuffix.Height + RowGap * 2);
+  lblExample.SetBounds(X1, Y, btnSrc.Left + btnSrc.Width - X1, TH);
+  Inc(Y, TH + RowGap * 2);
+  chkCopyOnly.SetBounds(X1, Y, Canvas.TextWidth(chkCopyOnly.Caption) + Check, TH + 4);
+  Inc(Y, TH + 4);
 
   btnStart.Top := Y + SectionGap;
   btnClose.Top := btnStart.Top;

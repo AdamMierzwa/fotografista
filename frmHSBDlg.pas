@@ -33,6 +33,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowHSBDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -285,6 +287,16 @@ end;
 procedure THSBDlg.ApplyFull;
 begin
   DoHSB(FSourceBmp, tbHue.Position, tbSat.Position, tbBri.Position);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej.
+procedure THSBDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblHue, lblSat, lblBri], [tbHue, tbSat, tbBri], [lblValHue, lblValSat, lblValBri],
+    btnOK, btnCancel);
 end;
 
 procedure THSBDlg.pboxPreviewPaint(Sender: TObject);

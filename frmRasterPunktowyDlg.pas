@@ -12,12 +12,13 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uPreviewFit;
 
 type
   TRasterPunktowyDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblCell: TLabel;
     tbCell: TTrackBar;
     lblCellVal: TLabel;
@@ -37,6 +38,7 @@ type
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure tbParamChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -192,7 +194,7 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom: Integer;
+  Bottom, ColW, ColX: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -252,7 +254,9 @@ begin
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
     // Kolumna kontrolek pod podgladami, ulozona od dolu podgladow.
-    Bottom := Dlg.pboxPreview.Top + Max(Dlg.pboxPreview.Height, Dlg.pboxZoom.Height);
+    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
+    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
+      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height);
     Dlg.lblCell.Top := Bottom + Dlg.RowGap * 2;
     Dlg.tbCell.Top := Dlg.lblCell.Top + Dlg.lblCell.Height + Dlg.RowGap;
     Dlg.lblCellVal.Top := Dlg.tbCell.Top + Dlg.tbCell.Height + Dlg.RowGap;
@@ -278,6 +282,11 @@ begin
     Dlg.FSoft := Dlg.tbSoft.Position;
     Dlg.ApplyPreview;
 
+    // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy
+    // i minimalny suwak - przy malym wycinku para ma kilkadziesiat pikseli.
+    ColW := Max(pw + Dlg.CtrlGap * 2 + pw,
+      MinControlColumnW(Dlg, [Dlg.lblCell, Dlg.lblAngle, Dlg.lblRad, Dlg.lblGamma, Dlg.lblSoft]));
+    Dlg.tbCell.Width := ColW;
     Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
     Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
 
@@ -286,32 +295,35 @@ begin
     if Dlg.pboxPreview.Left < Dlg.CtrlGap then
       Dlg.pboxPreview.Left := Dlg.CtrlGap;
     Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
+    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
+      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
 
-    // Suwaki i wartosci: lewa krawedz i szerokosc jak para podgladow.
-    Dlg.lblCell.Left := Dlg.pboxPreview.Left;
-    Dlg.tbCell.Left := Dlg.pboxPreview.Left;
-    Dlg.tbCell.Width := Dlg.pboxZoom.Left + Dlg.pboxZoom.Width - Dlg.pboxPreview.Left;
-    Dlg.lblCellVal.Left := Dlg.pboxPreview.Left;
+    // Suwaki i wartosci: kolumna ColW wysrodkowana (zwykle = para podgladow).
+    ColX := Max(Dlg.CtrlGap, (Dlg.ClientWidth - ColW) div 2);
+    Dlg.lblCell.Left := ColX;
+    Dlg.tbCell.Left := ColX;
+    Dlg.tbCell.Width := ColW;
+    Dlg.lblCellVal.Left := ColX;
     Dlg.lblCellVal.Width := Dlg.tbCell.Width;
-    Dlg.lblAngle.Left := Dlg.pboxPreview.Left;
-    Dlg.tbAngle.Left := Dlg.pboxPreview.Left;
+    Dlg.lblAngle.Left := ColX;
+    Dlg.tbAngle.Left := ColX;
     Dlg.tbAngle.Width := Dlg.tbCell.Width;
-    Dlg.lblAngleVal.Left := Dlg.pboxPreview.Left;
+    Dlg.lblAngleVal.Left := ColX;
     Dlg.lblAngleVal.Width := Dlg.tbCell.Width;
-    Dlg.lblRad.Left := Dlg.pboxPreview.Left;
-    Dlg.tbRad.Left := Dlg.pboxPreview.Left;
+    Dlg.lblRad.Left := ColX;
+    Dlg.tbRad.Left := ColX;
     Dlg.tbRad.Width := Dlg.tbCell.Width;
-    Dlg.lblRadVal.Left := Dlg.pboxPreview.Left;
+    Dlg.lblRadVal.Left := ColX;
     Dlg.lblRadVal.Width := Dlg.tbCell.Width;
-    Dlg.lblGamma.Left := Dlg.pboxPreview.Left;
-    Dlg.tbGamma.Left := Dlg.pboxPreview.Left;
+    Dlg.lblGamma.Left := ColX;
+    Dlg.tbGamma.Left := ColX;
     Dlg.tbGamma.Width := Dlg.tbCell.Width;
-    Dlg.lblGammaVal.Left := Dlg.pboxPreview.Left;
+    Dlg.lblGammaVal.Left := ColX;
     Dlg.lblGammaVal.Width := Dlg.tbCell.Width;
-    Dlg.lblSoft.Left := Dlg.pboxPreview.Left;
-    Dlg.tbSoft.Left := Dlg.pboxPreview.Left;
+    Dlg.lblSoft.Left := ColX;
+    Dlg.tbSoft.Left := ColX;
     Dlg.tbSoft.Width := Dlg.tbCell.Width;
-    Dlg.lblSoftVal.Left := Dlg.pboxPreview.Left;
+    Dlg.lblSoftVal.Left := ColX;
     Dlg.lblSoftVal.Width := Dlg.tbCell.Width;
 
     Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
@@ -495,7 +507,7 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -525,6 +537,16 @@ begin
       Brush.Style := bsSolid;
     end;
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TRasterPunktowyDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSourceBmp, FZoomX, FZoomY, FZoomW, FZoomH);
+  RenderFragment;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

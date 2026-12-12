@@ -99,6 +99,91 @@
     Caption = 'Deselect'
     OnClick = btnDeselectClick
   end
+  object btnInvert: TSpeedButton
+    Left = 14
+    Top = 100
+    Width = 85
+    Height = 25
+    Caption = 'Invert selection'
+    OnClick = btnInvertClick
+  end
+  object bvlOps: TBevel
+    Left = 14
+    Top = 130
+    Width = 250
+    Height = 2
+    Shape = bsTopLine
+  end
+  object lblSelPx: TLabel
+    Left = 14
+    Top = 140
+    Width = 30
+    Height = 15
+    Caption = 'Pixels'
+    StyleElements = [seClient, seBorder]
+  end
+  object spnSelPx: TSpinEdit
+    Left = 86
+    Top = 136
+    Width = 60
+    Height = 24
+    MaxValue = 250
+    MinValue = 1
+    TabOrder = 9
+    Value = 5
+  end
+  object btnGrow: TSpeedButton
+    Left = 152
+    Top = 136
+    Width = 55
+    Height = 25
+    Caption = 'Grow'
+    OnClick = btnGrowClick
+  end
+  object btnShrink: TSpeedButton
+    Left = 210
+    Top = 136
+    Width = 55
+    Height = 25
+    Caption = 'Shrink'
+    OnClick = btnShrinkClick
+  end
+  object lblFeather: TLabel
+    Left = 14
+    Top = 170
+    Width = 70
+    Height = 15
+    Caption = 'Feather edges'
+    StyleElements = [seClient, seBorder]
+  end
+  object spnFeather: TSpinEdit
+    Left = 86
+    Top = 166
+    Width = 60
+    Height = 24
+    MaxValue = 250
+    MinValue = 0
+    TabOrder = 10
+    Value = 0
+    OnChange = spnFeatherChange
+  end
+  object lblRatio: TLabel
+    Left = 14
+    Top = 40
+    Width = 62
+    Height = 15
+    Caption = 'Proportions'
+    StyleElements = [seClient, seBorder]
+  end
+  object cmbRatio: TComboBox
+    Left = 86
+    Top = 36
+    Width = 120
+    Height = 23
+    Style = csDropDownList
+    TabOrder = 11
+    OnChange = cmbRatioChange
+  end
   object lblSelTol: TLabel
     Left = 14
     Top = 80

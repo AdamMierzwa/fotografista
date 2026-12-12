@@ -104,6 +104,57 @@
     Text = '1920'
     NumbersOnly = True
   end
+  object lblPrefix: TLabel
+    Left = 15
+    Top = 190
+    Width = 130
+    Height = 15
+    Caption = 'At the start of the name:'
+    StyleElements = [seClient, seBorder]
+  end
+  object edPrefix: TEdit
+    Left = 160
+    Top = 187
+    Width = 120
+    Height = 23
+    TabOrder = 8
+    OnChange = NamePartChange
+  end
+  object lblSuffix: TLabel
+    Left = 15
+    Top = 220
+    Width = 125
+    Height = 15
+    Caption = 'At the end of the name:'
+    StyleElements = [seClient, seBorder]
+  end
+  object edSuffix: TEdit
+    Left = 160
+    Top = 217
+    Width = 120
+    Height = 23
+    TabOrder = 9
+    OnChange = NamePartChange
+  end
+  object lblExample: TLabel
+    Left = 160
+    Top = 246
+    Width = 260
+    Height = 15
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    ShowAccelChar = False
+    StyleElements = [seClient, seBorder]
+  end
+  object chkCopyOnly: TCheckBox
+    Left = 160
+    Top = 268
+    Width = 300
+    Height = 17
+    Caption = 'Only copy under the new name (photos are not re-saved)'
+    TabOrder = 10
+    OnClick = chkCopyOnlyClick
+  end
   object btnStart: TButton
     Left = 300
     Top = 190
@@ -111,7 +162,7 @@
     Height = 25
     Caption = 'Start'
     Default = True
-    TabOrder = 8
+    TabOrder = 11
     OnClick = btnStartClick
   end
   object btnClose: TButton
@@ -120,7 +171,7 @@
     Width = 85
     Height = 25
     Caption = 'Close'
-    TabOrder = 9
+    TabOrder = 12
     OnClick = btnCloseClick
   end
 end

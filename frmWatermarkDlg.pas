@@ -69,6 +69,9 @@ function ShowWatermarkDlg(Bitmap: TBitmap; var P: TWatermarkParams;
 
 implementation
 
+uses
+  uColorPicker;
+
 {$R *.dfm}
 
 const
@@ -271,19 +274,13 @@ end;
 
 procedure TWatermarkDlg.btnColorClick(Sender: TObject);
 var
-  D: TColorDialog;
+  Col: TColor;
 begin
-  D := TColorDialog.Create(nil);
-  try
-    D.Color := FParams.Color;
-    D.Options := [cdFullOpen];
-    if D.Execute(Handle) then
-    begin
-      FParams.Color := D.Color;
-      ApplyPreview;
-    end;
-  finally
-    D.Free;
+  Col := FParams.Color;
+  if PickColor(Col) then
+  begin
+    FParams.Color := Col;
+    ApplyPreview;
   end;
 end;
 

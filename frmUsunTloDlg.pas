@@ -35,6 +35,8 @@ type
     FPvBlock: Integer;   // bok bloku probki w pikselach podgladu
     function SampleDist: Integer;
     procedure ApplyPreview;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowUsunTloDlg(Bitmap, Mask: TBitmap; out Corner, Tolerance, SampleDist: Integer): Boolean;
@@ -634,6 +636,50 @@ begin
     tbTolerance.Position, SampleDist, FPvBlock, SR, SG, SB, R);
   DrawChecker(FWorkingPreview, FPvMask);
   pboxPreview.Invalidate;
+end;
+
+// Uklad zwarty (2026-12-07): naroznik, probka i suwaki z lewej, podglad
+// z prawej (wczesniej wszystko pod podgladem). Uklad z ShowUsunTloDlg
+// zostaje jako stan poczatkowy, ten go zastepuje przy pokazaniu okna.
+procedure TUsunTloDlg.RefitButtons;
+var
+  M, Y, ColW, TH, ChkW, I: Integer;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  M := CtrlGap * 3;
+  Canvas.Font.Assign(Font);
+  TH := Canvas.TextHeight('Wg');
+  ChkW := Canvas.TextWidth(chkSample.Caption) + GetSystemMetrics(SM_CXMENUCHECK) + CtrlGap * 3;
+  ColW := Max(Canvas.TextWidth('W') * 18, ChkW);
+  ColW := Max(ColW, Canvas.TextWidth(lblCorner.Caption));
+  ColW := Max(ColW, Canvas.TextWidth(lblDistance.Caption));
+  ColW := Max(ColW, Canvas.TextWidth(lblTolerance.Caption));
+  // dwie kolumny pozycji naroznika: kazda musi sie zmiescic
+  for I := 0 to rgCorner.Items.Count - 1 do
+    ColW := Max(ColW, (Canvas.TextWidth(rgCorner.Items[I]) +
+      GetSystemMetrics(SM_CXMENUCHECK) + CtrlGap * 4) * 2);
+
+  Y := M;
+  lblCorner.Left := M;
+  lblCorner.Top := Y;
+  Y := StackBelow(lblCorner, CtrlGap);
+  rgCorner.SetBounds(M, Y, ColW, TH * 3 + 18);
+  Y := StackBelow(rgCorner, SectionGap);
+  chkSample.SetBounds(M, Y, ChkW, TH + CtrlGap);
+  Y := StackBelow(chkSample, CtrlGap);
+  Y := PlaceSliderColumn(Self, M, Y, ColW,
+    [lblDistance, lblTolerance], [tbDistance, tbTolerance],
+    [lblDistValue, lblTolValue]);
+
+  pboxPreview.Left := M + ColW + M * 4;
+  pboxPreview.Top := M;
+  btnOK.Top := Max(Y, StackBelow(pboxPreview, SectionGap));
+  btnCancel.Top := btnOK.Top;
+  btnOK.Left := M;
+  btnCancel.Left := btnOK.Left + btnOK.Width + CtrlGap * 2;
+  FitToContent(SectionGap, M);
+  AlignButtonsRight([btnOK, btnCancel], M);
 end;
 
 procedure TUsunTloDlg.pboxPreviewPaint(Sender: TObject);

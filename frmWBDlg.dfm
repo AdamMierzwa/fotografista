@@ -3,7 +3,7 @@
   Top = 0
   BorderStyle = bsDialog
   Caption = 'White balance'
-  ClientHeight = 560
+  ClientHeight = 588
   ClientWidth = 430
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -116,33 +116,42 @@
     Caption = '100'
     StyleElements = [seClient, seBorder]
   end
-  object btnAuto: TButton
+  object chkNeutral: TCheckBox
     Left = 15
     Top = 510
+    Width = 394
+    Height = 17
+    Caption = 'Show neutral areas (green)'
+    TabOrder = 3
+    OnClick = chkNeutralClick
+  end
+  object btnAuto: TButton
+    Left = 15
+    Top = 538
     Width = 85
     Height = 25
     Caption = 'Automatic'
-    TabOrder = 3
+    TabOrder = 4
     OnClick = btnAutoClick
   end
   object btnOK: TButton
     Left = 240
-    Top = 510
+    Top = 538
     Width = 80
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 5
   end
   object btnCancel: TButton
     Left = 326
-    Top = 510
+    Top = 538
     Width = 80
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 6
   end
 end

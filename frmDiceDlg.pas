@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uPreviewFit;
 
 type
   TDiceTileMap = array of array of Byte;
@@ -13,6 +13,7 @@ type
   TDiceDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblCell: TLabel;
     tbCell: TTrackBar;
     lblCellVal: TLabel;
@@ -20,6 +21,7 @@ type
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure tbCellChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -331,7 +333,9 @@ begin
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    Bottom := Dlg.pboxPreview.Top + Max(Dlg.pboxPreview.Height, Dlg.pboxZoom.Height)
+    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
+    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
+      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
       + Dlg.RowGap * 2;
     Delta := Bottom - Dlg.lblCell.Top;
     if Delta > 0 then
@@ -356,6 +360,8 @@ begin
     if Dlg.pboxPreview.Left < Dlg.CtrlGap then
       Dlg.pboxPreview.Left := Dlg.CtrlGap;
     Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
+    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
+      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
 
     Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
@@ -623,7 +629,7 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -654,6 +660,16 @@ begin
       Brush.Style := bsSolid;
     end;
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TDiceDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSourceBmp, FZoomX, FZoomY, FZoomW, FZoomH);
+  RenderFragment;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

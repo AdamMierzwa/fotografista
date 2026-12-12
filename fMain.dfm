@@ -166,7 +166,7 @@
       end
       object mnuEditPaste: TMenuItem
         Caption = 'Paste'
-        Hint = 'Paste image from clipboard as new layer'
+        Hint = 'Paste image from clipboard'
         ShortCut = 16470
         OnClick = mnuEditPasteClick
       end
@@ -239,6 +239,7 @@
       object mnuViewSmooth: TMenuItem
         AutoCheck = True
         Caption = 'Smooth preview scaling'
+        Hint = 'Zoomed-out view smoothed or with visible raster texture'
         OnClick = mnuViewSmoothClick
       end
       object mnuViewSepProof: TMenuItem
@@ -326,15 +327,30 @@
         Hint = 'White balance - color temperature correction'
         OnClick = mnuWBClick
       end
+      object mnuGradFilter: TMenuItem
+        Caption = 'Graduated filter...'
+        Hint = 'Graduated filter - darken or tint part of the photo'
+        OnClick = mnuGradFilterClick
+      end
       object mnuHSB: TMenuItem
         Caption = 'HSB balance...'
         Hint = 'Adjust brightness, saturation and hue'
         OnClick = mnuHSBClick
       end
+      object mnuSelectiveColour: TMenuItem
+        Caption = 'Selective colour...'
+        Hint = 'Change hue, saturation and lightness of one colour range'
+        OnClick = mnuSelectiveColourClick
+      end
       object mnuSharpen: TMenuItem
         Caption = 'Sharpen...'
         Hint = 'Sharpen image'
         OnClick = mnuSharpenClick
+      end
+      object mnuDenoise: TMenuItem
+        Caption = 'Noise reduction...'
+        Hint = 'Noise reduction '#8212' night photos and old phone photos'
+        OnClick = mnuDenoiseClick
       end
       object N11: TMenuItem
         Caption = '-'
@@ -517,7 +533,7 @@
         end
         object mnuGlow: TMenuItem
           Caption = 'Glow...'
-          Hint = 'Glow...'
+          Hint = 'Glow '#8212' bright areas of the image radiate light'
           OnClick = mnuGlowClick
         end
         object mnuQuantize: TMenuItem
@@ -678,27 +694,28 @@
         OnClick = mnuScreenPrintClick
       end
       object mnuRiso: TMenuItem
-        Caption = 'Risograph v1...'
-        Hint = 'Risograph - layered print with color offset'
+        Caption = 'Multicolour screen print...'
+        Hint = 'Multicolour screen print '#8212' ready ink sets, offset layers'
         OnClick = mnuRisoClick
       end
-      object mnuRisoV2: TMenuItem
-        Caption = 'Risograph v2...'
-        Hint = 'Risograph - layered print with color offset'
-        OnClick = mnuRisoV2Click
-      end
       object mnuRisoV3: TMenuItem
-        Caption = 'Risograph v3...'
-        Hint = 'Risograph - layered print with color offset'
+        Caption = 'Ink palette...'
+        Hint = 'Ink palette '#8212' the image made only of the chosen inks'
         OnClick = mnuRisoV3Click
+      end
+      object mnuDuplicator: TMenuItem
+        Caption = 'Risograph...'
+        Hint = 'Risograph '#8212' spot inks printed layer by layer'
+        OnClick = mnuDuplicatorClick
       end
       object mnuTshirt: TMenuItem
         Caption = 'T-Shirt Design...'
-        Hint = 'Simulate screenprint raster'
+        Hint = 'T-shirt design '#8212' image split into ink areas for screen printing'
         OnClick = mnuTshirtClick
       end
       object mnuRastrCMYK: TMenuItem
         Caption = 'Raster CMYK...'
+        Hint = 'Raster CMYK '#8212' four-colour printing screens'
         OnClick = mnuRastrCMYKClick
       end
     end
@@ -739,10 +756,14 @@
       Caption = 'Tools'
       object mnuSelPanel: TMenuItem
         Caption = 'Selection...'
+        Hint = 'Selection and protection mask panel (Z)'
+        ShortCut = 90
         OnClick = mnuSelPanelClick
       end
       object mnuToolsPanel: TMenuItem
         Caption = 'Retouch...'
+        Hint = 'Retouch panel '#8212' eraser and brushes (R)'
+        ShortCut = 82
         OnClick = mnuToolsPanelClick
       end
       object N24: TMenuItem
@@ -765,6 +786,7 @@
       end
       object mnuTimelapse: TMenuItem
         Caption = 'Timelapse...'
+        Hint = 'Video or slideshow from a folder of photos'
         OnClick = mnuTimelapseClick
       end
       object mnuTiles: TMenuItem
@@ -774,26 +796,32 @@
       end
       object mnuImageFromDice: TMenuItem
         Caption = 'Image from dice...'
+        Hint = 'Mosaic of dice, with the number of dice needed'
         OnClick = mnuImageFromDiceClick
       end
       object mnuStereogram: TMenuItem
         Caption = 'Stereogram...'
+        Hint = 'Autostereogram from image brightness'
         OnClick = mnuStereogramClick
       end
       object mnuRemoveBackground: TMenuItem
         Caption = 'Remove background...'
+        Hint = 'Remove a background of similar colour from a corner'
         OnClick = mnuRemoveBackgroundClick
       end
       object mnuRemoveRedEye: TMenuItem
         Caption = 'Remove red eye'
+        Hint = 'Remove red eye in the selected pupil'
         OnClick = mnuRemoveRedEyeClick
       end
       object mnuWatermark: TMenuItem
         Caption = 'Watermark...'
+        Hint = 'Sign the photo with text or a logo'
         OnClick = mnuWatermarkClick
       end
       object mnuCompareTwoImages: TMenuItem
         Caption = 'Compare two images...'
+        Hint = 'Two files side by side in one image'
         OnClick = mnuCompareTwoImagesClick
       end
     end
@@ -856,7 +884,7 @@
       end
       object mnuAmigaBG: TMenuItem
         Caption = 'Amiga Background...'
-        Hint = 'Amiga Background...'
+        Hint = 'Image as a Workbench background in Amiga resolution'
         OnClick = mnuAmigaBGClick
       end
       object mnuAmigaBGS: TMenuItem
@@ -897,7 +925,7 @@
       end
       object mnuSettingsQuality: TMenuItem
         Caption = 'Export quality...'
-        Hint = 'Set JPEG, JPEG 2000 and TIFF export quality'
+        Hint = 'Set JPEG, WebP and TIFF export quality'
         OnClick = mnuSettingsQualityClick
       end
       object mnuSettingsInterface: TMenuItem
@@ -914,24 +942,29 @@
     end
     object mnuHelp: TMenuItem
       Caption = 'Help'
+      object mnuHelpGuide: TMenuItem
+        Caption = 'Quick guide'
+        Hint = 'Open the quick guide in your web browser'
+        OnClick = mnuHelpGuideClick
+      end
+      object mnuHelpShortcuts: TMenuItem
+        Caption = 'Keyboard shortcuts'
+        Hint = 'Show keyboard shortcuts'
+        OnClick = mnuHelpShortcutsClick
+      end
       object mnuLauncher: TMenuItem
         Caption = 'Launcher'
         Hint = 'Quick action launcher'
         ShortCut = 87
         OnClick = mnuLauncherClick
       end
-      object mnuHelpAbout: TMenuItem
-        Caption = 'About'
-        Hint = 'About Fotografista'
-        OnClick = mnuHelpAboutClick
-      end
       object N25: TMenuItem
         Caption = '-'
       end
-      object mnuHelpShortcuts: TMenuItem
-        Caption = 'Keyboard shortcuts'
-        Hint = 'Show keyboard shortcuts'
-        OnClick = mnuHelpShortcutsClick
+      object mnuHelpOnlineDocs: TMenuItem
+        Caption = 'Program website'
+        Hint = 'Open the Fotografista website in your web browser'
+        OnClick = mnuHelpOnlineDocsClick
       end
       object N26: TMenuItem
         Caption = '-'
@@ -944,10 +977,10 @@
       object N27: TMenuItem
         Caption = '-'
       end
-      object mnuHelpOnlineDocs: TMenuItem
-        Caption = 'Program website'
-        Hint = 'Open the Fotografista website in your web browser'
-        OnClick = mnuHelpOnlineDocsClick
+      object mnuHelpAbout: TMenuItem
+        Caption = 'About'
+        Hint = 'About Fotografista'
+        OnClick = mnuHelpAboutClick
       end
     end
   end

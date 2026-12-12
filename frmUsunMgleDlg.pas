@@ -27,10 +27,12 @@ type
     lblStrength: TLabel;
     tbStrength: TTrackBar;
     lblValStrength: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure tbStrengthChange(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -48,7 +50,7 @@ procedure DoUsunMgle(Bitmap: TBitmap; Strength: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -349,6 +351,7 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -372,6 +375,16 @@ procedure TUsunMgleDlg.FormCreate(Sender: TObject);
 begin
   tbStrength.Min := 0; tbStrength.Max := 100; tbStrength.Position := 100;
   lblValStrength.Caption := '100';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TUsunMgleDlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure TUsunMgleDlg.FormDestroy(Sender: TObject);
@@ -423,7 +436,7 @@ begin
       DestRect := Rect(
         (TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

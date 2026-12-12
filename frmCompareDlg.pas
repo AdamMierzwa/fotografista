@@ -1,9 +1,11 @@
 ﻿unit frmCompareDlg;
 
 // Narzedzia -> Porownaj dwa obrazy: wybor lewego i prawego obrazu do
-// zestawienia obok siebie. Dostepne takze bez wczytanego obrazu (jak
-// Timelapse). Sklejanie i wynik - fMain (ComposeSideBySide,
-// mnuCompareTwoImagesClick).
+// zestawienia obok siebie albo (kratka "Jeden pod drugim") lewy nad prawym;
+// kratka "Zachowaj pierwotne rozmiary obrazow" - wspolna skala zamiast
+// wspolnego wymiaru (mniejszy obraz nie jest powiekszany).
+// Dostepne takze bez wczytanego obrazu (jak Timelapse). Sklejanie i wynik -
+// fMain (ComposeSideBySide, ComposeStacked, mnuCompareTwoImagesClick).
 
 interface
 
@@ -20,6 +22,9 @@ type
     lblRight: TLabel;
     edRight: TEdit;
     btnRightChoice: TButton;
+    chkStacked: TCheckBox;
+    chkKeepSizes: TCheckBox;
+    lblLimit: TLabel;
     btnSwap: TButton;
     btnOK: TButton;
     btnCancel: TButton;
@@ -28,23 +33,35 @@ type
     procedure btnLeftChoiceClick(Sender: TObject);
     procedure btnRightChoiceClick(Sender: TObject);
     procedure btnSwapClick(Sender: TObject);
+    procedure chkStackedClick(Sender: TObject);
   private
     procedure ChooseFile(E, Other: TEdit);
     procedure UpdateButtons;
+    procedure UpdateLimit;
   public
     procedure RefitButtons; override;
   end;
 
-// True = OK; LeftPath i RightPath to istniejace pliki.
-function ShowCompareDlg(out LeftPath, RightPath: string): Boolean;
+const
+  // Wymiar wspolny obu obrazow w wyniku: wysokosc obok siebie (tez Eksport
+  // porownania), szerokosc jeden pod drugim. Pokazywany w oknie (lblLimit).
+  cCompareMaxHeight = 1080;
+  cCompareMaxWidth = 1920;
+
+// True = OK; LeftPath i RightPath to istniejace pliki; Stacked = lewy obraz
+// nad prawym zamiast obok; KeepSizes = oba obrazy w tej samej skali (wolne
+// miejsce przezroczyste), nie do wspolnego wymiaru.
+function ShowCompareDlg(out LeftPath, RightPath: string;
+  out Stacked, KeepSizes: Boolean): Boolean;
 
 implementation
 
 {$R *.dfm}
 
 var
-  // ostatnie sciezki - pamietane do zamkniecia programu
+  // ostatnie sciezki i uklad - pamietane do zamkniecia programu
   gCompareLeft, gCompareRight: string;
+  gCompareStacked, gCompareKeepSizes: Boolean;
 
 // Sciezka z pola: bez spacji na brzegach i bez cudzyslowow (Eksplorator,
 // "Kopiuj jako sciezke", daje "C:\...\plik.png").
@@ -66,24 +83,34 @@ begin
   E.SelLength := 0;
 end;
 
-function ShowCompareDlg(out LeftPath, RightPath: string): Boolean;
+function ShowCompareDlg(out LeftPath, RightPath: string;
+  out Stacked, KeepSizes: Boolean): Boolean;
 var
   Dlg: TCompareDlg;
 begin
   Result := False;
   LeftPath := '';
   RightPath := '';
+  Stacked := False;
+  KeepSizes := False;
   Dlg := TCompareDlg.Create(Application);
   try
     Dlg.edLeft.Text := gCompareLeft;
     Dlg.edRight.Text := gCompareRight;
+    Dlg.chkStacked.Checked := gCompareStacked;
+    Dlg.chkKeepSizes.Checked := gCompareKeepSizes;
+    Dlg.UpdateLimit;
     Dlg.UpdateButtons;
     if Dlg.ShowModal = mrOk then
     begin
       LeftPath := CleanPath(Dlg.edLeft.Text);
       RightPath := CleanPath(Dlg.edRight.Text);
+      Stacked := Dlg.chkStacked.Checked;
+      KeepSizes := Dlg.chkKeepSizes.Checked;
       gCompareLeft := LeftPath;
       gCompareRight := RightPath;
+      gCompareStacked := Stacked;
+      gCompareKeepSizes := KeepSizes;
       Result := True;
     end;
   finally
@@ -104,6 +131,33 @@ begin
   btnOK.Enabled := FileExists(CleanPath(edLeft.Text)) and
     FileExists(CleanPath(edRight.Text));
   btnSwap.Enabled := (edLeft.Text <> '') or (edRight.Text <> '');
+end;
+
+// Informacja o wymiarze wyniku: przy obrazach obok siebie wspolna jest
+// wysokosc, przy jednym pod drugim - szerokosc. Przy pierwotnych rozmiarach
+// limit dotyczy tylko wiekszego obrazu (mniejszy w tej samej skali).
+procedure TCompareDlg.UpdateLimit;
+begin
+  if chkKeepSizes.Checked then
+  begin
+    if chkStacked.Checked then
+      lblLimit.Caption := Format(T('Larger image: at most %d px wide'),
+        [cCompareMaxWidth])
+    else
+      lblLimit.Caption := Format(T('Larger image: at most %d px high'),
+        [cCompareMaxHeight]);
+  end
+  else if chkStacked.Checked then
+    lblLimit.Caption := Format(T('Common width: at most %d px'),
+      [cCompareMaxWidth])
+  else
+    lblLimit.Caption := Format(T('Common height: at most %d px'),
+      [cCompareMaxHeight]);
+end;
+
+procedure TCompareDlg.chkStackedClick(Sender: TObject);
+begin
+  UpdateLimit;
 end;
 
 procedure TCompareDlg.edPathChange(Sender: TObject);
@@ -197,9 +251,17 @@ begin
   lblRight.Top := btnRightChoice.Top +
     (btnRightChoice.Height - lblRight.Height) div 2;
 
+  // Wiersz 3: kratki ukladu i rozmiarow, pod nimi wymiar wyniku.
+  chkStacked.SetBounds(ColCtrl, StackBelow(btnRightChoice, RowGap * 2), EdW,
+    Max(chkStacked.Height, Canvas.TextHeight('Wy') + CtrlGap));
+  chkKeepSizes.SetBounds(ColCtrl, StackBelow(chkStacked, RowGap), EdW,
+    Max(chkKeepSizes.Height, Canvas.TextHeight('Wy') + CtrlGap));
+  lblLimit.Left := ColCtrl;
+  lblLimit.Top := StackBelow(chkKeepSizes, RowGap);
+
   // Przyciski: Zamien pod polami, OK/Anuluj do prawej.
   btnSwap.Left := ColCtrl;
-  btnSwap.Top := StackBelow(btnRightChoice, SectionGap);
+  btnSwap.Top := StackBelow(lblLimit, SectionGap);
   btnOK.Top := btnSwap.Top;
   btnCancel.Top := btnSwap.Top;
   ButtonsToLeft([btnOK, btnCancel], Margin);

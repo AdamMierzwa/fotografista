@@ -11,6 +11,7 @@ type
   TReliefDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblMaterial: TLabel;
     cbMaterial: TComboBox;
     lblDepth: TLabel;
@@ -20,6 +21,7 @@ type
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure cbMaterialChange(Sender: TObject);
     procedure tbDepthChange(Sender: TObject);
@@ -302,12 +304,14 @@ end;
 // z zawartosci (FitToContent).
 procedure TReliefDlg.LayoutPreviews;
 var
-  Bottom, PairW: Integer;
+  Bottom, PairW, ColW, ColX: Integer;
 begin
   pboxPreview.SetBounds(CtrlGap, TitleBarGap + CtrlGap, FNavW, FNavH);
   pboxZoom.SetBounds(pboxPreview.Left + FNavW + CtrlGap * 2, pboxPreview.Top,
     FZoomW, FZoomH);
-  Bottom := pboxPreview.Top + Max(FNavH, FZoomH);
+  // pole 200% pod podgladem 100%
+  PlaceZoom2Check(Self, chkZoom2, pboxZoom);
+  Bottom := Max(pboxPreview.Top + FNavH, chkZoom2.Top + chkZoom2.Height);
   cbMaterial.Top := Bottom + RowGap * 2;
   lblMaterial.Top := cbMaterial.Top + (cbMaterial.Height - lblMaterial.Height) div 2;
   lblDepth.Top := cbMaterial.Top + cbMaterial.Height + RowGap * 2;
@@ -316,20 +320,32 @@ begin
   btnOK.Top := lblDepthValue.Top + lblDepthValue.Height + RowGap * 3;
   btnCancel.Top := btnOK.Top;
 
+  // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy,
+  // Material z lista i minimalny suwak - przy malym wycinku para ma
+  // kilkadziesiat pikseli.
+  PairW := FNavW + CtrlGap * 2 + FZoomW;
+  lblMaterial.Left := CtrlGap;
+  FitMaterialList;
+  ColW := Max(PairW, MinControlColumnW(Self, [lblMaterial, lblDepth]));
+  ColW := Max(ColW, cbMaterial.Left + cbMaterial.Width - lblMaterial.Left);
+  tbDepth.Left := CtrlGap;
+  tbDepth.Width := ColW;
+
   ButtonsToLeft([btnOK, btnCancel], CtrlGap * 3);
   FitToContent(CtrlGap * 2, CtrlGap * 3);
 
-  PairW := FNavW + CtrlGap * 2 + FZoomW;
   pboxPreview.Left := Max(CtrlGap, (ClientWidth - PairW) div 2);
   pboxZoom.Left := pboxPreview.Left + FNavW + CtrlGap * 2;
+  chkZoom2.Left := Min(pboxZoom.Left, ClientWidth - chkZoom2.Width - CtrlGap);
+  ColX := Max(CtrlGap, (ClientWidth - ColW) div 2);
 
-  lblMaterial.Left := pboxPreview.Left;
+  lblMaterial.Left := ColX;
   FitMaterialList;
-  lblDepth.Left := pboxPreview.Left;
-  tbDepth.Left := pboxPreview.Left;
-  tbDepth.Width := PairW;
-  lblDepthValue.Left := pboxPreview.Left;
-  lblDepthValue.Width := PairW;
+  lblDepth.Left := ColX;
+  tbDepth.Left := ColX;
+  tbDepth.Width := ColW;
+  lblDepthValue.Left := ColX;
+  lblDepthValue.Width := ColW;
 
   AlignButtonsRight([btnOK, btnCancel], CtrlGap * 3);
 end;
@@ -429,7 +445,7 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -484,6 +500,16 @@ begin
       Brush.Style := bsSolid;
     end;
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TReliefDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSourceBmp, FZoomX, FZoomY, FZoomW, FZoomH);
+  RenderFragment;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

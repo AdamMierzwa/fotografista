@@ -53,7 +53,8 @@ function MacrosGet(Index: Integer): TMacro;
 implementation
 
 uses
-  System.IOUtils, frmComicDlg, frmReliefDlg, uRiso, uWatermark;
+  System.IOUtils, frmComicDlg, frmReliefDlg, uRiso, uWatermark,
+  frmSelectiveColourDlg, uImageIO;
 
 type
   TLabelRec = record
@@ -62,7 +63,7 @@ type
   end;
 
 const
-  cMacroLabels: array[0..96] of TLabelRec = (
+  cMacroLabels: array[0..101] of TLabelRec = (
     (Code: 'BLUR';          LabelEN: 'Blur'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness'),
     (Code: 'GAMMA';         LabelEN: 'Gamma correction'),
@@ -125,8 +126,11 @@ const
     (Code: 'COLORIZE';      LabelEN: 'Colorize'),
     (Code: 'EMERGO';        LabelEN: 'Emergo'),
     (Code: 'DEHAZE';        LabelEN: 'Remove haze'),
+    (Code: 'DENOISE';       LabelEN: 'Noise reduction'),
     (Code: 'WHITEBAL';      LabelEN: 'White balance'),
+    (Code: 'GRADFILTER';    LabelEN: 'Graduated filter'),
     (Code: 'HSB';           LabelEN: 'HSB balance'),
+    (Code: 'SELCOLOUR';     LabelEN: 'Selective colour'),
     (Code: 'VIVID';         LabelEN: 'Vivid'),
     (Code: 'ENHANCE';       LabelEN: 'Photo enhancement'),
     (Code: 'OUTLINE';       LabelEN: 'Outline'),
@@ -156,9 +160,11 @@ const
     (Code: 'AMIGABG';       LabelEN: 'Amiga background'),
     (Code: 'AMIGABGS';      LabelEN: 'Amiga background (stretched, MagicWB)'),
     (Code: 'COMIC';         LabelEN: 'Comic'),
-    (Code: 'RISO1';         LabelEN: 'Risograph v1'),
-    (Code: 'RISO2';         LabelEN: 'Risograph v2'),
-    (Code: 'RISO3';         LabelEN: 'Risograph v3'),
+    (Code: 'RISO1';         LabelEN: 'Multicolour screen print'),   // podzial wg jasnosci
+    (Code: 'RISO2';         LabelEN: 'Multicolour screen print'),   // podzial wg barwy
+    (Code: 'RISO4';         LabelEN: 'Multicolour screen print'),   // podzial wg kolorow
+    (Code: 'RISO3';         LabelEN: 'Ink palette'),
+    (Code: 'DUPLICATOR';    LabelEN: 'Risograph'),
     (Code: 'RESIZECROP';    LabelEN: 'Fit to size with crop')
   );
 
@@ -301,7 +307,7 @@ const
   cRisoLayers: array[0..4] of string = ('Layer 1...', 'Layer 2...',
     'Layer 3...', 'Layer 4...', 'Layer 5...');
 var
-  N, L, Cnt: Integer;
+  N, L, Cnt, Ri: Integer;
 
   // pozycja listy z parametru Idx: „Etykieta: nazwa”; poza zakresem - liczba
   procedure Pick(const LabelEN: string; const List: array of string; Idx: Integer);
@@ -353,9 +359,44 @@ begin
       'Radius (1-100):', 'Fade (0-100):'])
   else if SameText(Code, 'WHITEBAL') then
     Nums(['Red (100 = no change):', 'Green (100 = no change):', 'Blue (100 = no change):'])
+  else if SameText(Code, 'DENOISE') then
+  begin
+    if Length(P) < 5 then SetLength(P, 5);
+    Nums(['Luminance noise (0-100):', 'Colour noise (0-100):', 'Detail (0-100):',
+      'JPEG blocks (0-100):']);
+    Add(T('Remove hot pixels') + LabelColon + YesNo(P[4]));
+  end
+  else if SameText(Code, 'GRADFILTER') then
+  begin
+    if Length(P) < 7 then SetLength(P, 7);
+    Nums(['Strength (0-100):', 'Transition softness (0-100):', 'Direction (0-359°):',
+      'Center X (0-100):', 'Center Y (0-100):']);
+    if (P[5] = '') or (P[5] = '-1') then
+      Add(T('Top colour') + LabelColon + T('No colour'))
+    else
+      Add(T('Top colour') + LabelColon + MacroColorStr(P[5]));
+    if (P[6] = '') or (P[6] = '-1') then
+      Add(T('Bottom colour') + LabelColon + T('No colour'))
+    else
+      Add(T('Bottom colour') + LabelColon + MacroColorStr(P[6]));
+  end
   else if SameText(Code, 'HSB') then
     Nums(['Hue (0-200, default 100):', 'Saturation (0-200, default 100):',
       'Brightness (0-200, default 100):'])
+  else if SameText(Code, 'SELCOLOUR') then
+  begin
+    // 24 liczby: zakres po zakresie odcien|nasycenie|jasnosc; tylko zakresy
+    // ze zmianami (frmSelectiveColourDlg.SelColourParams)
+    if Length(P) < cSelColourRangeCount * 3 then
+      SetLength(P, cSelColourRangeCount * 3);
+    for Ri := 0 to cSelColourRangeCount - 1 do
+      if (StrToIntDef(P[Ri * 3], 0) <> 0) or (StrToIntDef(P[Ri * 3 + 1], 0) <> 0) or
+        (StrToIntDef(P[Ri * 3 + 2], 0) <> 0) then
+        Add(T(cSelColourRanges[Ri]) + LabelColon +
+          MacroParamLabel('Hue:') + ' ' + IntToStr(StrToIntDef(P[Ri * 3], 0)) + ', ' +
+          MacroParamLabel('Saturation:') + ' ' + IntToStr(StrToIntDef(P[Ri * 3 + 1], 0)) + ', ' +
+          MacroParamLabel('Lightness:') + ' ' + IntToStr(StrToIntDef(P[Ri * 3 + 2], 0)));
+  end
   else if SameText(Code, 'VIVID') then
     Nums(['Strength (0 = none, 100 = max):', 'Saturation (0-100):',
       'Contrast (0 = none, 100):', 'Shadow curve (1 = gentle, 5):'])
@@ -512,9 +553,17 @@ begin
     Add(T('Paper color') + LabelColon + MacroColorStr(P[1]));
     Nums(['Ink amount (lighter = less):'], 2);
   end
-  else if SameText(Code, 'RISO1') or SameText(Code, 'RISO2') then
+  else if SameText(Code, 'RISO1') or SameText(Code, 'RISO2') or
+    SameText(Code, 'RISO4') then
   begin
-    // zapis: numer palety (frmRisoDlg, lista z uRiso)
+    // zapis: numer palety (frmRisoDlg, lista z uRiso); kod kroku = podzial
+    // na farby (RISO1 wg jasnosci, RISO2 wg barwy, RISO4 wg kolorow)
+    if SameText(Code, 'RISO1') then
+      Add(StripColon(T('Ink separation:')) + LabelColon + T('By brightness'))
+    else if SameText(Code, 'RISO2') then
+      Add(StripColon(T('Ink separation:')) + LabelColon + T('By hue'))
+    else
+      Add(StripColon(T('Ink separation:')) + LabelColon + T('Operator''s choice'));
     N := StrToIntDef(P[0], -1);
     if (N >= 0) and (N < GetRisoPaletteCount) then
       Add(StripColon(T('Palette:')) + LabelColon + GetRisoPaletteName(N))
@@ -736,6 +785,7 @@ var
   Obj, StepObj: TJSONObject;
   S: TStringList;
   i, k: Integer;
+  TmpPath: string;
 begin
   Root := TJSONArray.Create;
   try
@@ -758,7 +808,15 @@ begin
     S := TStringList.Create;
     try
       S.Text := Root.ToJSON;
-      S.SaveToFile(MacroFilePath, TEncoding.UTF8);
+      // plik tymczasowy i podmiana - nieudany zapis nie kasuje starych makr
+      TmpPath := MacroFilePath + '.tmp';
+      try
+        S.SaveToFile(TmpPath, TEncoding.UTF8);
+        MoveOver(TmpPath, MacroFilePath);
+      finally
+        if FileExists(TmpPath) then
+          System.SysUtils.DeleteFile(TmpPath);
+      end;
     finally
       S.Free;
     end;

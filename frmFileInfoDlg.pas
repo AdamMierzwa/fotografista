@@ -20,8 +20,10 @@ type
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   public
     // AICCState: stan zapamietany przy otwarciu pliku (nie biezaca opcja)
+    // AFragmentOf: plik, z ktorego wycieto fragment (AFilePath jest wtedy
+    // pusta); obie puste = obraz wklejony ze schowka
     procedure ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
-      AICCState: TICCState);
+      AICCState: TICCState; const AFragmentOf: string = '');
   end;
 
 implementation
@@ -42,9 +44,45 @@ type
   PRGBTripleArray = ^TRGBTripleArray;
   TRGBTripleArray = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
 
+// Nazwy znaczników po angielsku (decyzja: EXIF to słownictwo specjalistów, bez
+// tłumaczeń). Numery z Winapi.GDIPAPI (PropertyTag*) i specyfikacji EXIF 2.3.
+// Nieznany znacznik - pusty tekst, wiersz pokazuje sam numer.
 function TagName(ATag: PROPID): string;
 begin
   case ATag of
+    // GPS (GDI+ podaje je z własnego IFD, numery zaczynają się od 0)
+    $0000: Result := 'GPS version';
+    $0001: Result := 'GPS latitude ref';
+    $0002: Result := 'GPS latitude';
+    $0003: Result := 'GPS longitude ref';
+    $0004: Result := 'GPS longitude';
+    $0005: Result := 'GPS altitude ref';
+    $0006: Result := 'GPS altitude';
+    $0007: Result := 'GPS time (UTC)';
+    $0008: Result := 'GPS satellites';
+    $0009: Result := 'GPS status';
+    $000A: Result := 'GPS measure mode';
+    $000B: Result := 'GPS DOP';
+    $000C: Result := 'GPS speed ref';
+    $000D: Result := 'GPS speed';
+    $000E: Result := 'GPS track ref';
+    $000F: Result := 'GPS track';
+    $0010: Result := 'GPS image direction ref';
+    $0011: Result := 'GPS image direction';
+    $0012: Result := 'GPS map datum';
+    $0013: Result := 'GPS dest latitude ref';
+    $0014: Result := 'GPS dest latitude';
+    $0015: Result := 'GPS dest longitude ref';
+    $0016: Result := 'GPS dest longitude';
+    $0017: Result := 'GPS dest bearing ref';
+    $0018: Result := 'GPS dest bearing';
+    $0019: Result := 'GPS dest distance ref';
+    $001A: Result := 'GPS dest distance';
+    $001B: Result := 'GPS processing method';
+    $001C: Result := 'GPS area information';
+    $001D: Result := 'GPS date';
+    $001E: Result := 'GPS differential';
+    $001F: Result := 'GPS horizontal error';
     $00FE: Result := 'Subfile type';
     $00FF: Result := 'Old subfile type';
     $0100: Result := 'Image width';
@@ -75,16 +113,26 @@ begin
     $0131: Result := 'Software';
     $0132: Result := 'File date/time';
     $013B: Result := 'Artist';
+    $013C: Result := 'Host computer';
+    $013D: Result := 'Predictor';
     $013E: Result := 'White point';
     $013F: Result := 'Primary chromaticities';
     $0183: Result := 'Transfer range';
     $0190: Result := 'Copyright';
-    $0201: Result := 'JPEG lossless predictor';
-    $0203: Result := 'JPEG process';
+    $0200: Result := 'JPEG process';
+    // 0x0201/0x0202 w EXIF wskazują miniaturę JPEG (położenie i długość)
+    $0201: Result := 'Thumbnail offset';
+    $0202: Result := 'Thumbnail length';
+    $0203: Result := 'JPEG restart interval';
+    $0205: Result := 'JPEG lossless predictors';
     $0211: Result := 'YCbCr coefficients';
     $0212: Result := 'YCbCr subsampling';
     $0213: Result := 'YCbCr positioning';
     $0214: Result := 'Reference black/white';
+    $0301: Result := 'Gamma';
+    $0302: Result := 'ICC profile descriptor';
+    $0303: Result := 'sRGB rendering intent';
+    $0320: Result := 'Image title';
     $828E: Result := 'CFA pattern';
     $8298: Result := 'Copyright holder';
     $829A: Result := 'Exposure time';
@@ -98,11 +146,17 @@ begin
     $8827: Result := 'ISO speed';
     $8828: Result := 'OECF';
     $8829: Result := 'Interlace';
-    $8830: Result := 'Time zone offset';
-    $8831: Result := 'Self timer mode';
+    // 0x8830-0x8833 według EXIF 2.3 (dawne nazwy z TIFF/EP były błędne)
+    $8830: Result := 'Sensitivity type';
+    $8831: Result := 'Standard output sensitivity';
+    $8832: Result := 'Recommended exposure index';
+    $8833: Result := 'ISO speed (EXIF 2.3)';
     $9000: Result := 'Exif version';
     $9003: Result := 'Date/time original';
     $9004: Result := 'Date/time digitized';
+    $9010: Result := 'Time zone offset';
+    $9011: Result := 'Time zone offset original';
+    $9012: Result := 'Time zone offset digitized';
     $9101: Result := 'Components configuration';
     $9102: Result := 'Compressed bits per pixel';
     $9201: Result := 'Shutter speed value';
@@ -157,46 +211,319 @@ begin
     $A40B: Result := 'Device settings description';
     $A40C: Result := 'Subject distance range';
     $A420: Result := 'Image unique ID';
+    $A430: Result := 'Camera owner name';
+    $A431: Result := 'Body serial number';
+    $A432: Result := 'Lens specification';
+    $A433: Result := 'Lens make';
+    $A434: Result := 'Lens model';
+    $A435: Result := 'Lens serial number';
+    $A500: Result := 'Gamma';
+    // GDI+: miniatura zapisana w pliku i dane wewnętrzne kodeka
+    $5001: Result := 'Resolution X unit';
+    $5002: Result := 'Resolution Y unit';
+    $5010: Result := 'JPEG quality';
+    $5011: Result := 'Grid size';
+    $5012: Result := 'Thumbnail format';
+    $5013: Result := 'Thumbnail width';
+    $5014: Result := 'Thumbnail height';
+    $5015: Result := 'Thumbnail colour depth';
+    $5016: Result := 'Thumbnail planes';
+    $5017: Result := 'Thumbnail raw bytes';
+    $5018: Result := 'Thumbnail size';
+    $5019: Result := 'Thumbnail compressed size';
+    $501A: Result := 'Colour transfer function';
+    $501B: Result := 'Thumbnail data';
+    $5020: Result := 'Thumbnail image width';
+    $5021: Result := 'Thumbnail image height';
+    $5022: Result := 'Thumbnail bits per sample';
+    $5023: Result := 'Thumbnail compression';
+    $5024: Result := 'Thumbnail photometric interpretation';
+    $5025: Result := 'Thumbnail image description';
+    $5026: Result := 'Thumbnail camera make';
+    $5027: Result := 'Thumbnail camera model';
+    $5028: Result := 'Thumbnail strip offsets';
+    $5029: Result := 'Thumbnail orientation';
+    $502A: Result := 'Thumbnail samples per pixel';
+    $502B: Result := 'Thumbnail rows per strip';
+    $502C: Result := 'Thumbnail strip byte counts';
+    $502D: Result := 'Thumbnail X resolution';
+    $502E: Result := 'Thumbnail Y resolution';
+    $502F: Result := 'Thumbnail planar configuration';
+    $5030: Result := 'Thumbnail resolution unit';
+    $5031: Result := 'Thumbnail transfer function';
+    $5032: Result := 'Thumbnail software';
+    $5033: Result := 'Thumbnail date/time';
+    $5034: Result := 'Thumbnail artist';
+    $5035: Result := 'Thumbnail white point';
+    $5036: Result := 'Thumbnail primary chromaticities';
+    $5037: Result := 'Thumbnail YCbCr coefficients';
+    $5038: Result := 'Thumbnail YCbCr subsampling';
+    $5039: Result := 'Thumbnail YCbCr positioning';
+    $503A: Result := 'Thumbnail reference black/white';
+    $503B: Result := 'Thumbnail copyright';
+    // GDI+ spłaszcza IFD interoperacyjności do tych dwóch numerów
+    $5041: Result := 'Interoperability index';
+    $5042: Result := 'Interoperability version';
+    $5100: Result := 'Frame delay';
+    $5101: Result := 'Loop count';
+    $5110: Result := 'Pixel unit';
+    $5111: Result := 'Pixels per unit X';
+    $5112: Result := 'Pixels per unit Y';
+    $5113: Result := 'Palette histogram';
     $C4A5: Result := 'Print image matching (PIM)';
     $EA1C: Result := 'Pixel format';
     $EA1D: Result := 'Transformation';
     $EA1E: Result := 'Uncompressed';
     $EA1F: Result := 'Image type';
   else
-    Result := Format('Unknown (0x%.4x)', [ATag]);
+    Result := '';
   end;
 end;
 
+// Znacznik 0x9209 to pole bitowe (EXIF 2.3): bit 0 - błysk, bity 1-2 - odbicie
+// światła, bity 3-4 - tryb, bit 5 - aparat bez lampy, bit 6 - redukcja
+// czerwonych oczu. Dawna wersja znała tylko 4 kody i myliła bity 5 i 6.
 function FormatFlash(Val: Cardinal): string;
 begin
-  case Val and $1F of
-    0: Result := 'No flash';
-    1: Result := 'Fired';
-    5: Result := 'Fired, return not detected';
-    7: Result := 'Fired, return detected';
-  else
-    Result := Format('0x%.4x', [Val]);
-  end;
   if (Val shr 5) and 1 <> 0 then
-    Result := Result + ', no strobe return';
+    Exit('No flash function');
+  if Val and 1 <> 0 then
+    Result := 'Fired'
+  else
+    Result := 'Did not fire';
+  case (Val shr 3) and 3 of
+    1: Result := Result + ', compulsory mode';
+    2: Result := Result + ', suppressed';
+    3: Result := Result + ', auto mode';
+  end;
+  case (Val shr 1) and 3 of
+    2: Result := Result + ', return not detected';
+    3: Result := Result + ', return detected';
+  end;
   if (Val shr 6) and 1 <> 0 then
-    Result := Result + ', compulsory flash mode';
+    Result := Result + ', red-eye reduction';
 end;
 
+// Liczby w wartościach EXIF zawsze z kropką dziesiętną (jak nazwy - po angielsku)
+function ExifNum(V: Double): string;
+var
+  FS: TFormatSettings;
+begin
+  FS := TFormatSettings.Create;
+  FS.DecimalSeparator := '.';
+  FS.ThousandSeparator := ',';
+  Result := FormatFloat('0.####', V, FS);
+end;
+
+// Ułamek EXIF: całkowity jako liczba (4718592/65536 -> 72), 1/x zostaje
+// ułamkiem (czas naświetlania), reszta dziesiętnie (12/5 -> 2.4)
+function RatStr(Num, Den: Int64): string;
+begin
+  if Den = 0 then
+    Result := Format('%d/0', [Num])
+  else if Num mod Den = 0 then
+    Result := IntToStr(Num div Den)
+  else if Num = 1 then
+    Result := Format('1/%d', [Den])
+  else
+    Result := ExifNum(Num / Den);
+end;
+
+// Wszystkie wartości, nie tylko pierwsza (GPS ma trzy: stopnie, minuty, sekundy)
 function FormatRational(Buf: PPropertyItem; var S: string): Boolean;
+var
+  I: Integer;
+  R: PExifRational;
 begin
   Result := False;
   if Buf.length < SizeOf(TExifRational) then Exit;
-  S := Format('%d/%d', [PExifRational(Buf.value).Num, PExifRational(Buf.value).Den]);
+  S := '';
+  R := PExifRational(Buf.value);
+  for I := 0 to Integer(Buf.length div SizeOf(TExifRational)) - 1 do
+  begin
+    if I > 0 then S := S + ' ';
+    S := S + RatStr(R.Num, R.Den);
+    Inc(R);
+  end;
   Result := True;
 end;
 
 function FormatSRational(Buf: PPropertyItem; var S: string): Boolean;
+var
+  I: Integer;
+  R: PExifSRational;
 begin
   Result := False;
   if Buf.length < SizeOf(TExifSRational) then Exit;
-  S := Format('%d/%d', [PExifSRational(Buf.value).Num, PExifSRational(Buf.value).Den]);
+  S := '';
+  R := PExifSRational(Buf.value);
+  for I := 0 to Integer(Buf.length div SizeOf(TExifSRational)) - 1 do
+  begin
+    if I > 0 then S := S + ' ';
+    S := S + RatStr(R.Num, R.Den);
+    Inc(R);
+  end;
   Result := True;
+end;
+
+// Wartość ułamka nr AIdx jako liczba; False, gdy brak albo mianownik 0
+function RationalAt(Buf: PPropertyItem; AIdx: Integer; out V: Double): Boolean;
+var
+  R: PExifRational;
+begin
+  Result := False;
+  if (Buf.type_ <> PropertyTagTypeRational) or
+     (Cardinal(AIdx + 1) * SizeOf(TExifRational) > Buf.length) then Exit;
+  R := PExifRational(Buf.value);
+  Inc(R, AIdx);
+  if R.Den = 0 then Exit;
+  V := R.Num / R.Den;
+  Result := True;
+end;
+
+// Współrzędna GPS: trzy ułamki (stopnie, minuty, sekundy), pokazywana jako
+// 51° 32' 56.57" (51.549047°) - kierunek N/S/E/W stoi w osobnym wierszu
+function FormatGpsCoord(Buf: PPropertyItem): string;
+var
+  D, M, S, Total, Rest: Double;
+  Deg, Mins: Integer;
+begin
+  Result := '';
+  if not (RationalAt(Buf, 0, D) and RationalAt(Buf, 1, M) and RationalAt(Buf, 2, S)) then
+    Exit;
+  Total := D + M / 60 + S / 3600;
+  Deg := Trunc(Total);
+  Rest := (Total - Deg) * 60;
+  Mins := Trunc(Rest);
+  Result := Format('%d° %d'' %s" (%s°)',
+    [Deg, Mins, ExifNum(Round((Rest - Mins) * 6000) / 100), ExifNum(Round(Total * 1e6) / 1e6)]);
+end;
+
+// Czas GPS: trzy ułamki (godzina, minuta, sekunda) -> 11:05:10
+function FormatGpsTime(Buf: PPropertyItem): string;
+var
+  H, M, S: Double;
+begin
+  Result := '';
+  if not (RationalAt(Buf, 0, H) and RationalAt(Buf, 1, M) and RationalAt(Buf, 2, S)) then
+    Exit;
+  Result := Format('%.2d:%.2d:%.2d', [Trunc(H), Trunc(M), Trunc(S)]);
+end;
+
+// Liczby-kody zamienione na opis (specyfikacja EXIF 2.3); nieznany kod -> ''
+function EnumText(ATag: PROPID; V: Cardinal): string;
+const
+  cOrient: array[1..8] of string = ('Horizontal (normal)', 'Mirror horizontal',
+    'Rotate 180', 'Mirror vertical', 'Mirror horizontal and rotate 270 CW',
+    'Rotate 90 CW', 'Mirror horizontal and rotate 90 CW', 'Rotate 270 CW');
+  cProgram: array[0..8] of string = ('Not defined', 'Manual', 'Program AE',
+    'Aperture-priority AE', 'Shutter speed priority AE', 'Creative (slow speed)',
+    'Action (high speed)', 'Portrait', 'Landscape');
+  cMetering: array[0..6] of string = ('Unknown', 'Average', 'Center-weighted average',
+    'Spot', 'Multi-spot', 'Multi-segment', 'Partial');
+  cSensing: array[1..8] of string = ('Not defined', 'One-chip colour area',
+    'Two-chip colour area', 'Three-chip colour area', 'Colour sequential area', '',
+    'Trilinear', 'Colour sequential linear');
+  cGain: array[0..4] of string = ('None', 'Low gain up', 'High gain up',
+    'Low gain down', 'High gain down');
+  cLowHigh: array[0..2] of string = ('Normal', 'Low', 'High');
+  cSoftHard: array[0..2] of string = ('Normal', 'Soft', 'Hard');
+  cScene: array[0..3] of string = ('Standard', 'Landscape', 'Portrait', 'Night');
+  cDistance: array[0..3] of string = ('Unknown', 'Macro', 'Close', 'Distant');
+begin
+  Result := '';
+  case ATag of
+    $0112, $5029:
+      if (V >= 1) and (V <= 8) then Result := cOrient[V];
+    $0128, $5030, $A210:
+      case V of
+        1: Result := 'None';
+        2: Result := 'inches';
+        3: Result := 'cm';
+      end;
+    $0103, $5023:
+      case V of
+        1: Result := 'Uncompressed';
+        6: Result := 'JPEG';
+      end;
+    $0213, $5039:
+      case V of
+        1: Result := 'Centered';
+        2: Result := 'Co-sited';
+      end;
+    $8822:
+      if V <= 8 then Result := cProgram[V];
+    $9207:
+      if V <= 6 then Result := cMetering[V]
+      else if V = 255 then Result := 'Other';
+    $9208:
+      case V of
+        0: Result := 'Unknown';
+        1: Result := 'Daylight';
+        2: Result := 'Fluorescent';
+        3: Result := 'Tungsten (incandescent)';
+        4: Result := 'Flash';
+        9: Result := 'Fine weather';
+        10: Result := 'Cloudy';
+        11: Result := 'Shade';
+        17: Result := 'Standard light A';
+        18: Result := 'Standard light B';
+        19: Result := 'Standard light C';
+        20: Result := 'D55';
+        21: Result := 'D65';
+        22: Result := 'D75';
+        23: Result := 'D50';
+        24: Result := 'ISO studio tungsten';
+        255: Result := 'Other';
+      end;
+    $A001:
+      case V of
+        1: Result := 'sRGB';
+        2: Result := 'Adobe RGB';
+        $FFFF: Result := 'Uncalibrated';
+      end;
+    $A217:
+      if (V >= 1) and (V <= 8) then Result := cSensing[V];
+    $A300:
+      case V of
+        1: Result := 'Film scanner';
+        2: Result := 'Reflection print scanner';
+        3: Result := 'Digital still camera';
+      end;
+    $A301:
+      if V = 1 then Result := 'Directly photographed';
+    $A401:
+      case V of
+        0: Result := 'Normal';
+        1: Result := 'Custom';
+      end;
+    $A402:
+      case V of
+        0: Result := 'Auto';
+        1: Result := 'Manual';
+        2: Result := 'Auto bracket';
+      end;
+    $A403:
+      case V of
+        0: Result := 'Auto';
+        1: Result := 'Manual';
+      end;
+    $A406:
+      if V <= 3 then Result := cScene[V];
+    $A407:
+      if V <= 4 then Result := cGain[V];
+    $A408, $A409:
+      if V <= 2 then Result := cLowHigh[V];
+    $A40A:
+      if V <= 2 then Result := cSoftHard[V];
+    $A40C:
+      if V <= 3 then Result := cDistance[V];
+    $0005:
+      case V of
+        0: Result := 'Above sea level';
+        1: Result := 'Below sea level';
+      end;
+  end;
 end;
 
 function FormatValue(Buf: PPropertyItem): string;
@@ -205,6 +532,9 @@ var
   W: PWord;
   L: PCardinal;
 begin
+  // wynik typu string nie startuje pusty: bez tego Short/Long doklejały
+  // wartość do tekstu z poprzedniego wywołania („iPhone 51”)
+  Result := '';
   if Buf.value = nil then
     Exit('(nil)');
 
@@ -360,6 +690,218 @@ begin
     Result := Format('%s, %d bytes', [Space, Len]);
 end;
 
+// Wymiary JPEG-a miniatury z nagłówka SOF (GDI+ nie podaje ich osobno)
+function JpegDimensions(P: PByte; Len: Cardinal; out W, H: Word): Boolean;
+var
+  I: Cardinal;
+  Marker: Byte;
+  SegLen: Cardinal;
+begin
+  Result := False;
+  W := 0;
+  H := 0;
+  if (P = nil) or (Len < 4) or (P[0] <> $FF) or (P[1] <> $D8) then Exit;
+  I := 2;
+  while I + 1 < Len do
+  begin
+    if P[I] <> $FF then
+    begin
+      Inc(I);
+      Continue;
+    end;
+    while (I < Len) and (P[I] = $FF) do
+      Inc(I);
+    if I >= Len then Exit;
+    Marker := P[I];
+    Inc(I);
+    if Marker = $D9 then Exit;
+    if (Marker = $01) or ((Marker >= $D0) and (Marker <= $D7)) then
+      Continue;
+    if I + 1 >= Len then Exit;
+    SegLen := (Cardinal(P[I]) shl 8) or P[I + 1];
+    if SegLen < 2 then Exit;
+    if ((Marker >= $C0) and (Marker <= $C3)) or
+       ((Marker >= $C5) and (Marker <= $C7)) or
+       ((Marker >= $C9) and (Marker <= $CB)) or
+       ((Marker >= $CD) and (Marker <= $CF)) then
+    begin
+      if I + 6 >= Len then Exit;
+      H := (Word(P[I + 3]) shl 8) or P[I + 4];
+      W := (Word(P[I + 5]) shl 8) or P[I + 6];
+      Result := (W > 0) and (H > 0);
+      Exit;
+    end;
+    if Marker = $DA then Exit;
+    Inc(I, SegLen);
+  end;
+end;
+
+// Wartość znacznika do okna: przypadki szczególne, opisy kodów, jednostki;
+// reszta przez FormatValue
+function FormatTag(Buf: PPropertyItem): string;
+var
+  P: PByte;
+  I: Integer;
+  V: Cardinal;
+  HasV: Boolean;
+  Apex: Double;
+  R: PExifRational;
+  D: Int64;
+  TW, TH: Word;
+begin
+  if (Buf.value = nil) or (Buf.length = 0) then
+    Exit(FormatValue(Buf));
+  P := PByte(Buf.value);
+
+  if (Buf.id = $9209) and (Buf.type_ = 3) and (Buf.length >= 2) then
+    Exit(FormatFlash(PWord(Buf.value)^));
+  if Buf.id = $8773 then
+    Exit(FormatICCProfile(Buf));
+
+  // miniatura: same bajty obrazka nic nie mówią - rodzaj, wymiary i rozmiar
+  if Buf.id = $501B then
+  begin
+    if (Buf.length >= 2) and (P[0] = $FF) and (P[1] = $D8) then
+    begin
+      if JpegDimensions(P, Buf.length, TW, TH) then
+        Exit(Format('JPEG, %d×%d, %d bytes', [TW, TH, Buf.length]))
+      else
+        Exit(Format('JPEG, %d bytes', [Buf.length]));
+    end
+    else
+      Exit(Format('%d bytes', [Buf.length]));
+  end;
+
+  // Maker note i PrintIM to zrzuty producenta - liczy się rozmiar, nie bajty
+  if (Buf.id = $927C) or (Buf.id = $C4A5) then
+    Exit(Format('%d bytes', [Buf.length]));
+
+  case Buf.id of
+    $0002, $0004, $0014, $0016: Result := FormatGpsCoord(Buf);
+    $0007: Result := FormatGpsTime(Buf);
+  else
+    Result := '';
+  end;
+  if Result <> '' then Exit;
+
+  // APEX (0x9201 czas, 0x9202/0x9205 przysłona): wartość logarytmiczna, obok
+  // niej to, co zna fotograf - 9.5565 (1/753 s), 2.5261 (f/2.4)
+  if (Buf.id = $9201) and (Buf.type_ = 10) and (Buf.length >= 8) and
+     (PExifSRational(Buf.value).Den <> 0) then
+  begin
+    Apex := PExifSRational(Buf.value).Num / PExifSRational(Buf.value).Den;
+    if Abs(Apex) < 30 then
+    begin
+      if Apex > 0 then
+        Exit(Format('%s (1/%d s)', [ExifNum(Round(Apex * 1e4) / 1e4), Round(Exp(Apex * Ln(2)))]))
+      else
+        Exit(Format('%s (%s s)', [ExifNum(Round(Apex * 1e4) / 1e4),
+          ExifNum(Round(Exp(-Apex * Ln(2)) * 10) / 10)]));
+    end;
+  end;
+  if ((Buf.id = $9202) or (Buf.id = $9205)) and RationalAt(Buf, 0, Apex) and (Apex < 30) then
+    Exit(Format('%s (f/%s)', [ExifNum(Round(Apex * 1e4) / 1e4),
+      ExifNum(Round(Exp(Apex * Ln(2) / 2) * 10) / 10)]));
+
+  // układ składowych 0x9101: kody 1-6 -> Y, Cb, Cr, R, G, B; 0 - brak
+  if (Buf.id = $9101) and (Buf.type_ = 7) then
+  begin
+    for I := 0 to Integer(Buf.length) - 1 do
+    begin
+      if I > 0 then Result := Result + ', ';
+      case P[I] of
+        0: Result := Result + '-';
+        1: Result := Result + 'Y';
+        2: Result := Result + 'Cb';
+        3: Result := Result + 'Cr';
+        4: Result := Result + 'R';
+        5: Result := Result + 'G';
+        6: Result := Result + 'B';
+      else
+        Result := Result + IntToStr(P[I]);
+      end;
+    end;
+    Exit;
+  end;
+
+  // czas naświetlania: ułamek właściwy zawsze jako 1/x (0.0005 s -> 1/2000 s)
+  if (Buf.id = $829A) and (Buf.type_ = 5) and (Buf.length >= 8) then
+  begin
+    R := PExifRational(Buf.value);
+    if (R.Den <> 0) and (R.Num > 0) and (R.Num < R.Den) then
+    begin
+      D := Round(R.Den / R.Num);
+      if D > 0 then Exit(Format('1/%d s', [D]));
+    end;
+  end;
+
+  // obszar obiektu (0x9214): 2, 3 albo 4 liczby - x, y, średnica / wymiary
+  if (Buf.id = $9214) and (Buf.type_ = 3) then
+  begin
+    case Buf.length of
+      4: Exit(Format('%d, %d px', [PWord(P)^, PWord(P + 2)^]));
+      6: Exit(Format('%d, %d, %d px',
+           [PWord(P)^, PWord(P + 2)^, PWord(P + 4)^]));
+      8: Exit(Format('%d, %d, %d × %d px',
+           [PWord(P)^, PWord(P + 2)^, PWord(P + 4)^, PWord(P + 6)^]));
+    end;
+  end;
+
+  // 0xA300/0xA301: jednobajtowe kody EXIF (aparat cyfrowy, zdjęcie wykonane
+  // bezpośrednio), a nie bajty do pokazywania szesnastkowo
+  if ((Buf.id = $A300) or (Buf.id = $A301)) and (Buf.type_ = 7) and
+     (Buf.length = 1) then
+  begin
+    Result := EnumText(Buf.id, P[0]);
+    if Result <> '' then Exit;
+  end;
+
+  // wersja EXIF / FlashPix / interoperacyjności: cztery znaki ASCII („0220”),
+  // nie bajty szesnastkowo
+  if ((Buf.id = $9000) or (Buf.id = $A000) or (Buf.id = $5042)) and
+     (Buf.type_ = 7) and (Buf.length = 4) then
+  begin
+    for I := 0 to 3 do
+      if (P[I] < 32) or (P[I] > 126) then
+        Break
+      else
+        Result := Result + Char(P[I]);
+    if Length(Result) = 4 then Exit;
+    Result := '';
+  end;
+
+  // pojedyncza liczba-kod -> opis (orientacja, tryb pomiaru, przestrzeń barw...)
+  HasV := True;
+  if (Buf.type_ = 3) and (Buf.length = 2) then
+    V := PWord(Buf.value)^
+  else if (Buf.type_ = 4) and (Buf.length = 4) then
+    V := PCardinal(Buf.value)^
+  else if (Buf.type_ = 1) and (Buf.length = 1) then
+    V := P^
+  else
+  begin
+    HasV := False;
+    V := 0;
+  end;
+  if HasV then
+  begin
+    Result := EnumText(Buf.id, V);
+    if Result <> '' then Exit;
+  end;
+
+  // tekst EXIF często ma dopchane spacje z prawej - bez nich w oknie
+  Result := Trim(FormatValue(Buf));
+  if (Result = '') or (Result[1] = '(') then Exit;
+  case Buf.id of
+    $829A: Result := Result + ' s';
+    $9204: Result := Result + ' EV';
+    $920A, $A405: Result := Result + ' mm';
+    $0006: Result := Result + ' m';
+    $000F, $0011, $0018: Result := Result + '°';
+    $A002, $A003, $5020, $5021: Result := Result + ' px';
+  end;
+end;
+
 function CountUniqueColors(const ABitmap: TBitmap): Int64;
 var
   W, H, X, Y: Integer;
@@ -393,6 +935,18 @@ begin
   end;
 end;
 
+// Formaty wczytywane wlasnymi czytnikami (nie GDI+): bez EXIF, wiec okno nie
+// ma czego odczytac z pliku i pokazuje same wymiary obrazu.
+function IsOwnReaderFormat(const APath: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(APath));
+  Result := (E = '.svg') or (E = '.tga') or (E = '.scr') or (E = '.koa') or
+    (E = '.pi1') or (E = '.neo') or (E = '.iff') or (E = '.ilbm') or
+    (E = '.lbm');
+end;
+
 procedure TfrmFileInfo.btnCloseClick(Sender: TObject);
 begin
   Close;
@@ -406,7 +960,7 @@ begin
 end;
 
 procedure TfrmFileInfo.ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
-  AICCState: TICCState);
+  AICCState: TICCState; const AFragmentOf: string);
 var
   GPImg: TGPImage;
   Count: UINT;
@@ -415,10 +969,95 @@ var
   Sz: UINT;
   Buf: PPropertyItem;
   Line: string;
-  CameraModel: string;
+  ICCLine: string;
+  ThumbLines: TStringList;
   FileSizeMB: Double;
   Colors: Int64;
   FS: TFormatSettings;
+  Shown: Integer;
+  Ext: string;
+  ExifViaJpeg: Boolean;
+  MS: TMemoryStream;
+  Dpi: Integer;
+  FileW, FileH: Integer;
+  Src: string;
+  IsFragment: Boolean;
+
+  // 0x5090/0x5091 to tabele kwantyzacji JPEG (luminancja, chrominancja), które GDI+
+  // zwraca jako właściwości każdego JPEG-a - to nie są metadane EXIF
+  function IsJpegTable(AId: PROPID): Boolean;
+  begin
+    Result := (AId = $5090) or (AId = $5091);
+  end;
+
+  // znaczniki miniatury (GDI+ 0x5014-0x503B) - osobna sekcja, nie lista EXIF
+  function IsThumbnailTag(AId: PROPID): Boolean;
+  begin
+    Result := ((AId >= $5012) and (AId <= $5019)) or
+      ((AId >= $501B) and (AId <= $503B));
+  end;
+
+  // GDI+ potrafi zgłosić pusty UserComment (0x9286) nawet bez bloku EXIF w pliku;
+  // taki wiersz to śmieć, nie metadana
+  function IsEmptyUserComment(AImg: TGPImage; AId: PROPID): Boolean;
+  var
+    Sz: UINT;
+    B: PPropertyItem;
+    I, Start: Integer;
+    P: PByte;
+  begin
+    Result := False;
+    if (AId <> $9286) or (AImg = nil) then Exit;
+    Sz := AImg.GetPropertyItemSize(AId);
+    if Sz = 0 then Exit(True);
+    GetMem(B, Sz);
+    try
+      if AImg.GetPropertyItem(AId, Sz, B) <> Ok then Exit(True);
+      if (B.value = nil) or (B.length = 0) then Exit(True);
+      P := PByte(B.value);
+      Start := 0;
+      // prefiks kodowania EXIF UserComment ma 8 bajtów: "ASCII\0\0\0",
+      // "UNICODE\0", "JIS\0\0\0\0\0" albo same zera; bez prefiksu Start = 0
+      if B.length >= 8 then
+        if ((P[0] = Ord('A')) and (P[1] = Ord('S')) and (P[2] = Ord('C')) and
+            (P[3] = Ord('I')) and (P[4] = Ord('I'))) or
+           ((P[0] = Ord('U')) and (P[1] = Ord('N')) and (P[2] = Ord('I')) and
+            (P[3] = Ord('C')) and (P[4] = Ord('O')) and (P[5] = Ord('D')) and
+            (P[6] = Ord('E'))) or
+           ((P[0] = Ord('J')) and (P[1] = Ord('I')) and (P[2] = Ord('S'))) or
+           ((P[0] = 0) and (P[1] = 0) and (P[2] = 0) and (P[3] = 0) and
+            (P[4] = 0) and (P[5] = 0) and (P[6] = 0) and (P[7] = 0)) then
+          Start := 8;
+      Result := True;
+      for I := Start to Integer(B.length) - 1 do
+        if (P[I] <> 0) and (P[I] <> Ord(' ')) then
+        begin
+          Result := False;
+          Exit;
+        end;
+    finally
+      FreeMem(B);
+    end;
+  end;
+
+  // pusta wartość (po przycięciu same spacje/zero) - wiersz nie wnosi nic
+  function IsEmptyValue(AImg: TGPImage; AId: PROPID): Boolean;
+  var
+    Sz: UINT;
+    B: PPropertyItem;
+  begin
+    Result := False;
+    if AImg = nil then Exit;
+    Sz := AImg.GetPropertyItemSize(AId);
+    if Sz = 0 then Exit(True);
+    GetMem(B, Sz);
+    try
+      if AImg.GetPropertyItem(AId, Sz, B) <> Ok then Exit(True);
+      Result := Trim(FormatTag(B)) = '';
+    finally
+      FreeMem(B);
+    end;
+  end;
 
   procedure AddLine(const S: string);
   begin
@@ -431,8 +1070,29 @@ var
   end;
 
 begin
-  Caption := T('Image info') + ' - ' + ExtractFileName(AFilePath);
+  // plik, z ktorego czytamy nazwe, rozmiar i metadane: fragment - oryginal
+  // (wymiary w oknie to wymiary fragmentu); schowek - brak pliku
+  Src := AFilePath;
+  IsFragment := (Src = '') and (AFragmentOf <> '');
+  if IsFragment then
+    Src := AFragmentOf;
+  if Src <> '' then
+    Caption := T('Image info') + ' - ' + ExtractFileName(Src)
+  else
+    Caption := T('Image info');
   Memo.Clear;
+
+  FS := TFormatSettings.Create;
+  FS.ThousandSeparator := ' ';
+  FS.DecimalSeparator := '.';
+
+  FileSizeMB := 0;
+  if Src <> '' then
+  try
+    FileSizeMB := TFile.GetSize(Src) / (1024 * 1024);
+  except
+    FileSizeMB := 0;
+  end;
 
   AddLine('========================================');
   AddLine('  ' + T('Image info'));
@@ -440,44 +1100,136 @@ begin
   AddLine('');
   AddLine(T('File'));
   AddLine('');
-  AddVal(T('Name'), ExtractFileName(AFilePath));
-  AddVal(T('Format'), LowerCase(ExtractFileExt(AFilePath)));
-  // stan profilu ICC z chwili otwarcia; plik bez profilu - bez wiersza
-  case AICCState of
-    icsConverted: AddLine('  ' + T('Converted to sRGB'));
-    icsNotApplied: AddLine('  ' + T('Embedded profile not applied'));
+  if Src <> '' then
+    AddVal(T('Name'), ExtractFileName(Src));
+  // pelna sciezka z nazwa pliku - do skopiowania i otwarcia pliku w innym
+  // programie, gdy otwarto go z listy ostatnich (2026-12-08); fragment:
+  // sciezka oryginalu
+  if AFilePath <> '' then
+    AddVal(T('Path'), AFilePath)
+  else if AFragmentOf <> '' then
+    AddVal(T('Path'), AFragmentOf + ' ' + T('(fragment)'))
+  else
+    AddVal(T('Path'), T('Clipboard'));
+  if Src <> '' then
+  begin
+    AddVal(T('Format'), LowerCase(ExtractFileExt(Src)));
+    AddVal(StripLabelColon(T('Size:')),
+      FormatFloat('0.00', FileSizeMB, FS) + ' MB');
   end;
 
-  try
-    FileSizeMB := TFile.GetSize(AFilePath) / (1024 * 1024);
-  except
-    FileSizeMB := 0;
+  Ext := LowerCase(ExtractFileExt(Src));
+  // PNG: GDI+ czyta pHYs, ale nie chunk eXIf
+  ExifViaJpeg := (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or
+    (Ext = '.avif') or (Ext = '.png');
+  MS := nil;
+  // PNG bez eXIf idzie zwykłą drogą GDI+ - inaczej okno gubiłoby profil ICC
+  // i pozostałe właściwości PNG, które GDI+ czyta (gamma, intencja sRGB).
+  // TIFF tak samo: z pliku GDI+ widzi tylko katalog główny, bez EXIF i GPS.
+  if (Ext = '.png') or (Ext = '.tif') or (Ext = '.tiff') then
+  begin
+    MS := ReadExifTiffStream(Src);
+    ExifViaJpeg := MS <> nil;
   end;
+  if ExifViaJpeg then
+  begin
+    // GDI+ nie otwiera WebP/HEIC/AVIF, a w PNG nie czyta eXIf - EXIF pakujemy
+    // w maly JPEG (APP1)
+    if MS = nil then
+      MS := ReadExifTiffStream(Src);
+    if MS <> nil then
+      GPImg := TGPImage.Create(TStreamAdapter.Create(MS, soReference))
+    else
+      GPImg := nil;
+  end
+  else if Src <> '' then
+    GPImg := TGPImage.Create(Src)
+  else
+    GPImg := nil;  // obraz ze schowka - nie ma pliku z metadanymi
 
-  GPImg := TGPImage.Create(AFilePath);
+  ThumbLines := TStringList.Create;
   try
-    if GPImg.GetLastStatus = Ok then
+    Colors := CountUniqueColors(ABitmap);
+    if ExifViaJpeg or ((GPImg <> nil) and (GPImg.GetLastStatus = Ok)) then
     begin
       AddLine('');
       AddLine(T('Image'));
       AddLine('');
-      AddVal(T('Width'), Format('%d px', [GPImg.GetWidth]));
-      AddVal(T('Height'), Format('%d px', [GPImg.GetHeight]));
-      AddVal(T('Resolution X'), Format('%.0f dpi', [GPImg.GetHorizontalResolution]));
-      AddVal(T('Resolution Y'), Format('%.0f dpi', [GPImg.GetVerticalResolution]));
+      if ExifViaJpeg then
+      begin
+        // wymiary z pliku przez kodek Windows (bitmapa w programie bywa
+        // zmniejszona limitem rozdzielczości lub zmieniona edycją); gdy kodek
+        // nie zna formatu - z bitmapy. Gęstość z EXIF pliku.
+        if IsFragment or not ReadImageSize(Src, FileW, FileH) then
+        begin
+          FileW := ABitmap.Width;
+          FileH := ABitmap.Height;
+        end;
+        Dpi := ReadSourceDpi(Src);
+        AddVal(T('Width'), Format('%d px', [FileW]));
+        AddVal(T('Height'), Format('%d px', [FileH]));
+        AddVal(T('Resolution X'), Format('%d dpi', [Dpi]));
+        AddVal(T('Resolution Y'), Format('%d dpi', [Dpi]));
+      end
+      else
+      begin
+        if IsFragment then
+        begin
+          AddVal(T('Width'), Format('%d px', [ABitmap.Width]));
+          AddVal(T('Height'), Format('%d px', [ABitmap.Height]));
+        end
+        else
+        begin
+          AddVal(T('Width'), Format('%d px', [GPImg.GetWidth]));
+          AddVal(T('Height'), Format('%d px', [GPImg.GetHeight]));
+        end;
+        AddVal(T('Resolution X'), Format('%.0f dpi', [GPImg.GetHorizontalResolution]));
+        AddVal(T('Resolution Y'), Format('%.0f dpi', [GPImg.GetVerticalResolution]));
+      end;
+      AddVal(StripLabelColon(T('Number of colors:')),
+        FormatFloat('#,##0', Colors, FS));
+      // stan profilu ICC z chwili otwarcia; plik bez profilu - bez wiersza
+      case AICCState of
+        icsConverted: AddLine('  ' + T('Converted to sRGB'));
+        icsNotApplied: AddLine('  ' + T('Embedded profile not applied'));
+      end;
+
+      if (GPImg <> nil) and (GPImg.GetLastStatus = Ok) then
+      begin
+        Count := GPImg.GetPropertyCount;
+        SetLength(IdList, Count);
+        if Count > 0 then
+          GPImg.GetPropertyIdList(Count, @IdList[0]);
+      end
+      else
+      begin
+        Count := 0;
+        IdList := nil;
+      end;
+      // licznik obejmuje tylko EXIF: profil ICC (0x8773) leży w osobnym bloku
+      // pliku (APP2), więc jest pokazywany, ale nie liczony
+      Shown := 0;
+      for I := 0 to Integer(Count) - 1 do
+        if not IsJpegTable(IdList[I]) and (IdList[I] <> $8773) and
+           (IdList[I] <> $0201) and (IdList[I] <> $0202) and
+           not IsThumbnailTag(IdList[I]) and
+           not IsEmptyUserComment(GPImg, IdList[I]) and
+           not IsEmptyValue(GPImg, IdList[I]) then
+          Inc(Shown);
 
       AddLine('');
-      AddLine(Format(T('EXIF (%d properties)'), [GPImg.GetPropertyCount]));
+      AddLine(Format(T('EXIF (%d properties)'), [Shown]));
       AddLine('');
 
-      Count := GPImg.GetPropertyCount;
       if Count > 0 then
       begin
-        SetLength(IdList, Count);
-        GPImg.GetPropertyIdList(Count, @IdList[0]);
-
         for I := 0 to Count - 1 do
         begin
+          if IsJpegTable(IdList[I]) then Continue;
+          // offset i długość miniatury dublują 0x501B - bez osobnych wierszy
+          if (IdList[I] = $0201) or (IdList[I] = $0202) then Continue;
+          if IsEmptyUserComment(GPImg, IdList[I]) then Continue;
+          if IsEmptyValue(GPImg, IdList[I]) then Continue;
           Sz := GPImg.GetPropertyItemSize(IdList[I]);
           if Sz = 0 then Continue;
 
@@ -490,47 +1242,60 @@ begin
                 Line := Format('0x%.4x', [Buf.id])
               else
                 Line := Format('0x%.4x (%s)', [Buf.id, Line]);
+              Line := Line + ': ' + FormatTag(Buf);
 
-              if (Buf.id = $9209) and (Buf.type_ = 3) then
-                Line := Line + ': ' + FormatFlash(PWord(Buf.value)^)
-              else if Buf.id = $8773 then
-                Line := Line + ': ' + FormatICCProfile(Buf)
+              if Buf.id = $8773 then
+                ICCLine := Line
+              else if IsThumbnailTag(Buf.id) then
+                ThumbLines.Add(Line)
               else
-                Line := Line + ': ' + FormatValue(Buf);
-
-              if Buf.id = $0110 then
-                CameraModel := FormatValue(Buf);
-
-              AddLine(Line);
+                AddLine(Line);
             end;
           finally
             FreeMem(Buf);
           end;
         end;
       end;
+
+      // miniatura: własna sekcja, bo jej znaczniki dotyczą obrazka w środku
+      if ThumbLines.Count > 0 then
+      begin
+        AddLine('');
+        AddLine(T('Thumbnail'));
+        AddLine('');
+        for I := 0 to ThumbLines.Count - 1 do
+          AddLine(ThumbLines[I]);
+      end;
+
+      // profil ICC leży w osobnym bloku JPEG (APP2), nie w EXIF - własna sekcja
+      if ICCLine <> '' then
+      begin
+        AddLine('');
+        AddLine('ICC profile');
+        AddLine('');
+        AddLine(ICCLine);
+      end;
+    end
+    else if (Src = '') or IsOwnReaderFormat(Src) then
+    begin
+      // obraz ze schowka albo plik wczytywany wlasnym czytnikiem (SVG, TGA,
+      // retro, IFF - GDI+ ich nie otwiera i nie maja metadanych EXIF): tylko
+      // wymiary, bez komunikatu o bledzie
+      AddLine('');
+      AddLine(T('Image'));
+      AddLine('');
+      AddVal(T('Width'), Format('%d px', [ABitmap.Width]));
+      AddVal(T('Height'), Format('%d px', [ABitmap.Height]));
+      AddVal(StripLabelColon(T('Number of colors:')),
+        FormatFloat('#,##0', Colors, FS));
     end
     else
       AddLine(T('Could not open the file to read metadata.'));
   finally
     GPImg.Free;
+    MS.Free;
+    ThumbLines.Free;
   end;
-
-  Colors := CountUniqueColors(ABitmap);
-  if CameraModel = '' then
-    CameraModel := '-';
-
-  FS := TFormatSettings.Create;
-  FS.ThousandSeparator := '.';
-  FS.DecimalSeparator := '.';
-
-  AddLine('');
-  AddLine(T('File name and size, number of colours, camera:'));
-  AddLine(Format('%s, %s MB, %s, %s',
-    [ExtractFileName(AFilePath),
-     FormatFloat('0.00', FileSizeMB, FS),
-     FormatFloat('#,##0', Colors, FS),
-     CameraModel]));
-  AddLine('========================================');
 end;
 
 end.

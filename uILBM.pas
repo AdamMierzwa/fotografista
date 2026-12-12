@@ -128,8 +128,10 @@ begin
       ChunkID := ChunkID + Char(Data[Off + I]);
     ChunkSize := BE32(PByte(@Data[Off + 4]));
     DataOfs := Off + 8;
-    if DataOfs + ChunkSize > Cardinal(Length(Data)) then
-      ChunkSize := Length(Data) - Integer(DataOfs);
+    // porownanie z reszta pliku, nie suma: DataOfs + ChunkSize przekrecalo
+    // sie w Cardinal i petla stala w miejscu
+    if ChunkSize > Cardinal(Length(Data) - Integer(DataOfs)) then
+      ChunkSize := Cardinal(Length(Data) - Integer(DataOfs));
 
     if ChunkID = 'BMHD' then
     begin
@@ -211,6 +213,9 @@ begin
   if Masking = 1 then
     Inc(PlaneCount);
 
+  // w Int64: zlosliwy naglowek przekrecal iloczyn i bufor byl za maly
+  if Int64(PlaneCount) * H * RowSize > 256 * 1024 * 1024 then
+    raise Exception.Create(T('Invalid ILBM dimensions.'));
   SetLength(PlaneData, PlaneCount * H * RowSize);
   Src := @BODY[0];
   SrcEnd := @BODY[BODYLen - 1];

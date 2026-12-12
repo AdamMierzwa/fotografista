@@ -7,7 +7,7 @@ uses
   Winapi.Windows, Winapi.ActiveX, Winapi.GDIPAPI, Winapi.GDIPOBJ, Winapi.GDIPUTIL,
   Vcl.Graphics, Vcl.Imaging.jpeg, Vcl.Imaging.pngimage, Vcl.Imaging.GIFImg,
   System.Skia,
-  uPrefs, uI18n, uILBM;
+  uPrefs, uI18n, uILBM, uRetro, uTGA, uSVG;
 
 const
   // Delphi GDI+ translation is missing this enum value
@@ -28,22 +28,43 @@ function LoadImageFile(const APath: string; AUseICM: Boolean;
 // Zwalnia wolajacy. Obraz zostaje 24-bitowy jak w pozostalych wersjach.
 function LoadImageFile(const APath: string; AUseICM: Boolean;
   out AICCState: TICCState; out AAlpha: TBitmap): TBitmap; overload;
-// AExifSource: plik (JPEG, TIFF, HEIC, WebP), z ktorego przy zapisie JPEG/TIFF/WebP
-// przenosi sie EXIF
+// Miniatura SVG (biale tlo, dluzszy bok AMaxSide) do okna Otworz; nil - blad.
+function LoadSvgThumbnail(const APath: string; AMaxSide: Integer): TBitmap;
+// AExifSource: plik (JPEG, TIFF, PNG, HEIC, AVIF, WebP), z ktorego przy zapisie
+// JPEG/TIFF/PNG/WebP przenosi sie EXIF
 // (data, aparat, ekspozycja, GPS) - zwykle plik otwarty; '' = bez metadanych.
+// Z niego tez gestosc (DPI) dla kazdego formatu; '' albo brak DPI - 96.
 procedure SaveImageFile(ABitmap: TBitmap; const APath: string;
-  const AExifSource: string = '');
-// True, gdy zapis pod ta sciezka zachowa kanal alfa obrazu pf32bit: PNG, WebP
-// i TIFF bez kompresji JPEG. Inne formaty (i TIFF z JPEG) - bez przezroczystosci.
+  const AExifSource: string = ''; AICCState: TICCState = icsNoProfile);
+// True, gdy zapis pod ta sciezka zachowa kanal alfa obrazu pf32bit: PNG, WebP,
+// TIFF bez kompresji JPEG i GIF (jednym kolorem palety, bez stopniowania).
+// Inne formaty (i TIFF z JPEG) - bez przezroczystosci.
 function SaveFormatKeepsAlpha(const APath: string): Boolean;
+// Podmiana ADst gotowym plikiem ASrc z tego samego folderu (opis przy kodzie).
+procedure MoveOver(const ASrc, ADst: string);
+// Tryb wiersza polecen do testow: Fotografista.exe /zapisz <wejscie> <wyjscie>.
+// Otwiera i zapisuje jak program (EXIF i DPI z pliku wejsciowego), bez okien.
+// Wynik: 0 - zapisano, 1 - blad odczytu, 2 - blad zapisu (tresc w
+// <wyjscie>.blad.txt).
+function CmdLineSave(const ASrc, ADst: string): Integer;
 procedure ApplyMaxResolution(ABitmap: TBitmap);
 function GetImageFilter: string;
 function GetSaveImageFilter: string;
+// DPI pliku źródłowego (96, gdy brak); dla WebP/HEIC/AVIF czytane z EXIF
+// (GDI+ nie otwiera tych formatów). Dla okna informacji o obrazie.
+function ReadSourceDpi(const ASrc: string): Integer;
+// EXIF WebP/HEIC/AVIF/PNG/TIFF jako mały JPEG z APP1 - GDI+ odczytuje z niego
+// właściwości w oknie informacji. nil, gdy plik nie ma EXIF. Zwalnia wołający.
+function ReadExifTiffStream(const APath: string): TMemoryStream;
+// Wymiary obrazu w pliku przez kodek Windows (WIC), bez dekodowania pikseli.
+// False, gdy kodek nie zna formatu - wołający bierze wtedy wymiary bitmapy.
+function ReadImageSize(const APath: string; out AW, AH: Integer): Boolean;
 
 implementation
 
 uses
-  System.ZLib, Winapi.Wincodec, uColorICM;
+  System.ZLib, System.DateUtils, System.TimeSpan, Winapi.Wincodec,
+  Vcl.Controls, Vcl.Forms, uColorICM;
 
 type
   // Przestrzen danych profilu ICC (bajty 16-19 naglowka). GDI+ przelicza tylko
@@ -109,6 +130,139 @@ begin
     Move(ABmp.ScanLine[Y]^, Result[Y * RowBytes], RowBytes);
 end;
 
+// GIF: przezroczystosc jednym kolorem palety - format nie zna alfy
+// stopniowanej, wiec piksel z alfa < 128 jest przezroczysty, reszta kryjaca.
+// 2026-12-08 (audyt metadanych): wczesniej GIF zawsze dostawal biale tlo,
+// choc przezroczystosc obsluguje. Paleta robi TGIFImage jak dotad; kolor
+// przezroczysty to nowy wpis, a przy pelnej palecie (256) najrzadziej uzyty
+// kolor przechodzi na najblizszy i jego miejsce dostaje przezroczystosc.
+procedure SaveBitmapAsGIF(ABmp: TBitmap; const APath: string);
+var
+  GIFImg: TGIFImage;
+  Rgb: TBitmap;
+  Frame: TGIFFrame;
+  Map: TGIFColorMap;
+  GCE: TGIFGraphicControlExtension;
+  Mask: array of Boolean;
+  Hist: array[0..255] of Int64;
+  W, H, X, Y, K, TIdx, Least, Nearest, D, Best: Integer;
+  Src, Dst, Row: PByte;
+  AnyT: Boolean;
+  C0, C1: TColor;
+begin
+  GIFImg := TGIFImage.Create;
+  Rgb := nil;
+  try
+    if ABmp.PixelFormat <> pf32bit then
+    begin
+      GIFImg.Assign(ABmp);
+      GIFImg.SaveToFile(APath);
+      Exit;
+    end;
+    W := ABmp.Width;
+    H := ABmp.Height;
+    // kryjace piksele bez zmian, przezroczyste na bialo - paleta nie traci
+    // kolorow na wymazane miejsca
+    Rgb := TBitmap.Create;
+    Rgb.PixelFormat := pf24bit;
+    Rgb.SetSize(W, H);
+    SetLength(Mask, W * H);
+    AnyT := False;
+    for Y := 0 to H - 1 do
+    begin
+      Src := ABmp.ScanLine[Y];
+      Dst := Rgb.ScanLine[Y];
+      for X := 0 to W - 1 do
+      begin
+        if Src[3] < 128 then
+        begin
+          Mask[Y * W + X] := True;
+          AnyT := True;
+          Dst[0] := 255;
+          Dst[1] := 255;
+          Dst[2] := 255;
+        end
+        else
+        begin
+          Dst[0] := Src[0];
+          Dst[1] := Src[1];
+          Dst[2] := Src[2];
+        end;
+        Inc(Src, 4);
+        Inc(Dst, 3);
+      end;
+    end;
+    GIFImg.Assign(Rgb);
+
+    if AnyT and (GIFImg.Images.Count > 0) then
+    begin
+      Frame := GIFImg.Images[0];
+      Map := Frame.ActiveColorMap;
+      if (Map <> nil) and (Map.Count > 0) and (Frame.Width = W) and (Frame.Height = H) then
+      begin
+        if Map.Count < 256 then
+          TIdx := Map.Add(clWhite)
+        else
+        begin
+          FillChar(Hist, SizeOf(Hist), 0);
+          for Y := 0 to H - 1 do
+          begin
+            Row := Frame.Scanline[Y];
+            for X := 0 to W - 1 do
+              if not Mask[Y * W + X] then
+                Inc(Hist[Row[X]]);
+          end;
+          Least := 0;
+          for K := 1 to 255 do
+            if Hist[K] < Hist[Least] then
+              Least := K;
+          C0 := Map.Colors[Least];
+          Nearest := -1;
+          Best := MaxInt;
+          for K := 0 to 255 do
+            if K <> Least then
+            begin
+              C1 := Map.Colors[K];
+              D := Sqr((C0 and $FF) - (C1 and $FF)) +
+                Sqr(((C0 shr 8) and $FF) - ((C1 shr 8) and $FF)) +
+                Sqr(((C0 shr 16) and $FF) - ((C1 shr 16) and $FF));
+              if D < Best then
+              begin
+                Best := D;
+                Nearest := K;
+              end;
+            end;
+          for Y := 0 to H - 1 do
+          begin
+            Row := Frame.Scanline[Y];
+            for X := 0 to W - 1 do
+              if Row[X] = Least then
+                Row[X] := Byte(Nearest);
+          end;
+          TIdx := Least;
+          Map.Colors[TIdx] := clWhite;
+        end;
+        for Y := 0 to H - 1 do
+        begin
+          Row := Frame.Scanline[Y];
+          for X := 0 to W - 1 do
+            if Mask[Y * W + X] then
+              Row[X] := Byte(TIdx);
+        end;
+        GCE := Frame.GraphicControlExtension;
+        if GCE = nil then
+          GCE := TGIFGraphicControlExtension.Create(Frame);
+        GCE.Transparent := True;
+        GCE.TransparentColorIndex := Byte(TIdx);
+      end;
+    end;
+    GIFImg.SaveToFile(APath);
+  finally
+    Rgb.Free;
+    GIFImg.Free;
+  end;
+end;
+
 procedure SaveBitmapAsWebP(ABmp: TBitmap; const APath: string; AQuality: Integer);
 var
   Stream: TMemoryStream;
@@ -149,7 +303,9 @@ begin
   if BufSize = 0 then Exit;
   GetMem(Prop, BufSize);
   try
-    if GPBmp.GetPropertyItem(274, BufSize, Prop) = Ok then
+    // uszkodzony znacznik bez wartosci - bez obrotu zamiast Access Violation
+    if (GPBmp.GetPropertyItem(274, BufSize, Prop) = Ok) and (Prop^.value <> nil) and
+       (Prop^.length >= 1) then
       Result := PByte(Prop^.value)^;
   finally
     FreeMem(Prop);
@@ -219,6 +375,36 @@ begin
 end;
 
 // Wspolne dla sciezki GDI+ i Skia: bitmapa GDI+ -> TBitmap 24-bit.
+// GIF i PNG z paleta: GDI+ podaje je jako 8bppIndexed bez znacznika alfy,
+// a przezroczystosc trzyma w palecie (wpis z alfa < 255). Sam test
+// IsAlphaPixelFormat takiego pliku nie widzial - przezroczystosc GIF ginela
+// przy otwarciu (audyt metadanych 2026-12-08).
+function PaletteHasAlpha(GPBmp: TGPBitmap): Boolean;
+var
+  Sz, K: Integer;
+  Pal: PColorPalette;
+  E: PCardinal;
+begin
+  Result := False;
+  if not IsIndexedPixelFormat(GPBmp.GetPixelFormat) then Exit;
+  Sz := GPBmp.GetPaletteSize;
+  if Sz < SizeOf(TColorPalette) then Exit;
+  GetMem(Pal, Sz);
+  try
+    if GPBmp.GetPalette(Pal, Sz) <> Ok then Exit;
+    if SizeOf(Cardinal) * Int64(Pal.Count) + 2 * SizeOf(UINT) > Sz then Exit;
+    E := PCardinal(@Pal.Entries[0]);
+    for K := 0 to Integer(Pal.Count) - 1 do
+    begin
+      if (E^ shr 24) < 255 then
+        Exit(True);
+      Inc(E);
+    end;
+  finally
+    FreeMem(Pal);
+  end;
+end;
+
 // Zwraca nil, gdy nie da sie zablokowac pikseli - wtedy NIE wolno wolac
 // UnlockBits. AProfileSpace: jaki profil ICC ma plik (0x8773).
 // AWantAlpha: plik z kanalem alfa czytany jako 32bppARGB (kolory bez
@@ -242,7 +428,8 @@ begin
   H := Integer(GPBmp.GetHeight);
   if (W <= 0) or (H <= 0) then Exit;
 
-  if AWantAlpha and IsAlphaPixelFormat(GPBmp.GetPixelFormat) then
+  if AWantAlpha and (IsAlphaPixelFormat(GPBmp.GetPixelFormat) or
+     PaletteHasAlpha(GPBmp)) then
   begin
     if GPBmp.LockBits(MakeRect(0, 0, W, H), ImageLockModeRead,
       PixelFormat32bppARGB, Data) <> Ok then
@@ -383,6 +570,324 @@ begin
   Result := AStream.Size > 0;
 end;
 
+// Przezroczystosc AVIF/HEIC dla drogi WIC (2026-12-08). Kodek Windows
+// (Microsoft HEIF Decoder) oddaje obraz glowny bez alfy (Bgr32), a alfa lezy
+// w kontenerze jako osobny obraz w szarosciach: odwolanie 'auxl' do obrazu
+// glownego i wlasnosc auxC z typem alfy (AVIF: urn:mpeg:mpegB:cicp:systems:
+// auxiliary:alpha, HEIC: urn:mpeg:hevc:2015:auxid:1; iPhone ma w auxl tez
+// mapy glebi i HDR - te pomijane). Kopia pliku w pamieci z obrazem alfy
+// wpisanym w pitm (obraz glowny) - ten sam kodek oddaje wtedy maske Gray8
+// (sprawdzone na AVIF z Pillow: lewa trzecia 0, reszta 255).
+// nil = brak alfy, maska innego rozmiaru albo plik nieczytelny - obraz
+// zostaje jak dotad, bez przezroczystosci.
+function ReadHeifAlphaMask(const APath: string; AW, AH: Integer): TBitmap;
+const
+  BoxMeta = $6D657461;  // 'meta'
+  BoxPitm = $7069746D;  // 'pitm'
+  BoxIref = $69726566;  // 'iref'
+  BoxIprp = $69707270;  // 'iprp'
+  BoxIpco = $6970636F;  // 'ipco'
+  BoxIpma = $69706D61;  // 'ipma'
+  BoxAuxl = $6175786C;  // 'auxl'
+  BoxAuxC = $61757843;  // 'auxC'
+  AlphaAvif: AnsiString = 'urn:mpeg:mpegB:cicp:systems:auxiliary:alpha';
+  AlphaHevc: AnsiString = 'urn:mpeg:hevc:2015:auxid:1';
+var
+  Data: TMemoryStream;
+  P: PByte;
+  Len: Int64;
+  AlphaProps: TArray<Cardinal>;  // numery (od 1) wlasnosci auxC typu alfa
+  IpmaBody: Int64;
+
+  // odczyt big-endian; poza plikiem = uszkodzony kontener (EAbort, bez okna)
+  function U8(AOff: Int64): Cardinal;
+  begin
+    if (AOff < 0) or (AOff >= Len) then
+      Abort;
+    Result := P[NativeInt(AOff)];
+  end;
+
+  function U16(AOff: Int64): Cardinal;
+  begin
+    Result := (U8(AOff) shl 8) or U8(AOff + 1);
+  end;
+
+  function U32(AOff: Int64): Cardinal;
+  begin
+    Result := (U16(AOff) shl 16) or U16(AOff + 2);
+  end;
+
+  // pudelko od AOff: typ, poczatek tresci, poczatek nastepnego pudelka
+  procedure BoxAt(AOff, AStop: Int64; out AType: Cardinal;
+    out ABody, ANext: Int64);
+  var
+    Size: Int64;
+  begin
+    Size := U32(AOff);
+    AType := U32(AOff + 4);
+    ABody := AOff + 8;
+    if Size = 1 then
+    begin
+      Size := (Int64(U32(AOff + 8)) shl 32) or U32(AOff + 12);
+      ABody := AOff + 16;
+    end
+    else if Size = 0 then
+      Size := AStop - AOff;
+    ANext := AOff + Size;
+    if (ANext < ABody) or (ANext > AStop) then
+      Abort;
+  end;
+
+  // pierwsze pudelko typu AType w [AStart, AStop)
+  function FindBox(AStart, AStop: Int64; AType: Cardinal;
+    out ABody, AEnd: Int64): Boolean;
+  var
+    Off, Body, Next: Int64;
+    Typ: Cardinal;
+  begin
+    Off := AStart;
+    while Off + 8 <= AStop do
+    begin
+      BoxAt(Off, AStop, Typ, Body, Next);
+      if Typ = AType then
+      begin
+        ABody := Body;
+        AEnd := Next;
+        Exit(True);
+      end;
+      Off := Next;
+    end;
+    Result := False;
+  end;
+
+  function IsAlphaProp(AIndex: Cardinal): Boolean;
+  var
+    I: Integer;
+  begin
+    for I := 0 to High(AlphaProps) do
+      if AlphaProps[I] = AIndex then
+        Exit(True);
+    Result := False;
+  end;
+
+  // ipma: czy element AItem ma ktoras z wlasnosci auxC typu alfa
+  function ItemIsAlpha(AItem: Cardinal): Boolean;
+  var
+    V, Flags, Count, Item, Assoc, Idx, I, J: Cardinal;
+    B: Int64;
+  begin
+    Result := False;
+    V := U8(IpmaBody);
+    Flags := U32(IpmaBody) and $FFFFFF;
+    Count := U32(IpmaBody + 4);
+    B := IpmaBody + 8;
+    for I := 1 to Count do
+    begin
+      if V < 1 then
+      begin
+        Item := U16(B);
+        Inc(B, 2);
+      end
+      else
+      begin
+        Item := U32(B);
+        Inc(B, 4);
+      end;
+      Assoc := U8(B);
+      Inc(B);
+      for J := 1 to Assoc do
+      begin
+        if Flags and 1 <> 0 then
+        begin
+          Idx := U16(B) and $7FFF;
+          Inc(B, 2);
+        end
+        else
+        begin
+          Idx := U8(B) and $7F;
+          Inc(B);
+        end;
+        if (Item = AItem) and IsAlphaProp(Idx) then
+          Exit(True);
+      end;
+    end;
+  end;
+
+var
+  MetaBody, MetaEnd, PitmBody, PitmEnd, IrefBody, IrefEnd, IprpBody, IprpEnd,
+  IpcoBody, IpcoEnd, IpmaEnd, Off, Body, Next, S: Int64;
+  Typ, PitmV, IrefV, Primary, Alpha, From, Count, ToItem, PropNo, I: Cardinal;
+  Urn: AnsiString;
+  Factory: IWICImagingFactory;
+  Decoder: IWICBitmapDecoder;
+  Frame: IWICBitmapFrameDecode;
+  Src: IWICBitmapSource;
+  W, H: UINT;
+  R: WICRect;
+  Mask: TBitmap;
+  Y, X: Integer;
+  Row: PByte;
+  HasAlpha: Boolean;
+begin
+  Result := nil;
+  Data := TMemoryStream.Create;
+  try
+    try
+      Data.LoadFromFile(APath);
+      P := Data.Memory;
+      Len := Data.Size;
+      if not FindBox(0, Len, BoxMeta, MetaBody, MetaEnd) then Exit;
+      Inc(MetaBody, 4);  // meta to FullBox: wersja i flagi
+      if not FindBox(MetaBody, MetaEnd, BoxPitm, PitmBody, PitmEnd) then Exit;
+      if not FindBox(MetaBody, MetaEnd, BoxIref, IrefBody, IrefEnd) then Exit;
+      if not FindBox(MetaBody, MetaEnd, BoxIprp, IprpBody, IprpEnd) then Exit;
+      if not FindBox(IprpBody, IprpEnd, BoxIpco, IpcoBody, IpcoEnd) then Exit;
+      if not FindBox(IprpBody, IprpEnd, BoxIpma, IpmaBody, IpmaEnd) then Exit;
+
+      // wlasnosci auxC z typem alfy (numeracja w ipco od 1)
+      PropNo := 0;
+      Off := IpcoBody;
+      while Off + 8 <= IpcoEnd do
+      begin
+        BoxAt(Off, IpcoEnd, Typ, Body, Next);
+        Inc(PropNo);
+        if Typ = BoxAuxC then
+        begin
+          Urn := '';
+          S := Body + 4;  // FullBox
+          while (S < Next) and (U8(S) <> 0) do
+          begin
+            Urn := Urn + AnsiChar(U8(S));
+            Inc(S);
+          end;
+          if (Urn = AlphaAvif) or (Urn = AlphaHevc) then
+            AlphaProps := AlphaProps + [PropNo];
+        end;
+        Off := Next;
+      end;
+      if Length(AlphaProps) = 0 then Exit;
+
+      PitmV := U8(PitmBody);
+      if PitmV = 0 then
+        Primary := U16(PitmBody + 4)
+      else
+        Primary := U32(PitmBody + 4);
+
+      // iref: auxl z elementu alfy do obrazu glownego
+      Alpha := 0;
+      IrefV := U8(IrefBody);
+      Off := IrefBody + 4;
+      while (Alpha = 0) and (Off + 8 <= IrefEnd) do
+      begin
+        BoxAt(Off, IrefEnd, Typ, Body, Next);
+        if Typ = BoxAuxl then
+        begin
+          if IrefV = 0 then
+          begin
+            From := U16(Body);
+            S := Body + 2;
+          end
+          else
+          begin
+            From := U32(Body);
+            S := Body + 4;
+          end;
+          Count := U16(S);
+          Inc(S, 2);
+          for I := 1 to Count do
+          begin
+            if IrefV = 0 then
+            begin
+              ToItem := U16(S);
+              Inc(S, 2);
+            end
+            else
+            begin
+              ToItem := U32(S);
+              Inc(S, 4);
+            end;
+            if (ToItem = Primary) and ItemIsAlpha(From) then
+            begin
+              Alpha := From;
+              Break;
+            end;
+          end;
+        end;
+        Off := Next;
+      end;
+      if Alpha = 0 then Exit;
+
+      // obraz alfy jako glowny - w kopii w pamieci
+      if PitmV = 0 then
+      begin
+        if Alpha > $FFFF then Exit;
+        P[NativeInt(PitmBody + 4)] := Byte(Alpha shr 8);
+        P[NativeInt(PitmBody + 5)] := Byte(Alpha);
+      end
+      else
+      begin
+        P[NativeInt(PitmBody + 4)] := Byte(Alpha shr 24);
+        P[NativeInt(PitmBody + 5)] := Byte(Alpha shr 16);
+        P[NativeInt(PitmBody + 6)] := Byte(Alpha shr 8);
+        P[NativeInt(PitmBody + 7)] := Byte(Alpha);
+      end;
+
+      Data.Position := 0;
+      if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+        CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+      if Failed(Factory.CreateDecoderFromStream(
+        TStreamAdapter.Create(Data, soReference), GUID_NULL,
+        WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
+      if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+      if Failed(WICConvertBitmapSource(GUID_WICPixelFormat8bppGray, Frame, Src)) then Exit;
+      W := 0;
+      H := 0;
+      if Failed(Src.GetSize(W, H)) or (Integer(W) <> AW) or (Integer(H) <> AH) then
+        Exit;
+
+      Mask := TBitmap.Create;
+      try
+        Mask.PixelFormat := pf8bit;
+        Mask.SetSize(AW, AH);
+        HasAlpha := False;
+        R.X := 0;
+        R.Width := AW;
+        R.Height := 1;
+        for Y := 0 to AH - 1 do
+        begin
+          R.Y := Y;
+          Row := Mask.ScanLine[Y];
+          if Failed(Src.CopyPixels(@R, W, W, Row)) then Exit;
+          if not HasAlpha then
+            for X := 0 to AW - 1 do
+              if Row[X] < 255 then
+              begin
+                HasAlpha := True;
+                Break;
+              end;
+        end;
+        // maska tylko, gdy choc jeden piksel niekryjacy (jak w TryDecodeWIC)
+        if HasAlpha then
+        begin
+          Result := Mask;
+          Mask := nil;
+        end;
+      finally
+        Mask.Free;
+      end;
+    except
+      // kontener nieczytelny - obraz bez przezroczystosci, jak dotad
+      FreeAndNil(Result);
+    end;
+  finally
+    // strumien wypozyczony (soReference): interfejsy WIC zwolnic przed nim
+    Src := nil;
+    Frame := nil;
+    Decoder := nil;
+    Data.Free;
+  end;
+end;
+
 function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
   out AProfileSpace: TICCProfileSpace; out AICMApplied: Boolean;
   out AAlpha: TBitmap): TBitmap;
@@ -506,6 +1011,9 @@ begin
   try
     // interfejsy WIC zwalniane w Decode, przed CoUninitialize
     Result := Decode;
+    // kodek Windows nie oddaje alfy AVIF/HEIC - maska z obrazu pomocniczego
+    if (Result <> nil) and AWantAlpha and (AAlpha = nil) then
+      AAlpha := ReadHeifAlphaMask(APath, Result.Width, Result.Height);
   finally
     if Succeeded(Hr) then
       CoUninitialize;
@@ -559,6 +1067,98 @@ begin
     end;
     if Result = nil then
       Result := DecodeSkiaStream(Stream, False, AProfileSpace, AWantAlpha, AAlpha);
+  finally
+    Stream.Free;
+  end;
+end;
+
+var
+  // Ostatni wybor z okna SVG: ponowne wczytanie tego samego pliku bez okna
+  // (Przywroc oryginal) bierze rozmiar, tlo i linie z poprzedniego otwarcia.
+  gSvgLastPath: string;
+  gSvgLastW, gSvgLastH: Integer;
+  gSvgLastOpts: TSvgOptions;
+
+// SVG (Skia): rozmiar, tlo i linie z okna (tylko przy otwieraniu pliku - uSVG.
+// SvgPromptEnabled), inaczej rozmiar z pliku; render do PNG w pamieci i ta sama
+// droga co WebP/AVIF. Anuluj w oknie - EAbort (obecny obraz zostaje).
+function LoadSvgImage(const APath: string; AWantAlpha: Boolean;
+  out AAlpha: TBitmap): TBitmap;
+var
+  NatW, NatH, W, H: Integer;
+  Opts: TSvgOptions;
+  Bytes: TBytes;
+  Stream: TBytesStream;
+  Space: TICCProfileSpace;
+  OldCursor: TCursor;
+begin
+  AAlpha := nil;
+  if not ReadSvgSize(APath, NatW, NatH) then
+    raise Exception.CreateFmt(T('Cannot load: %s'), [APath]);
+  W := NatW;
+  H := NatH;
+  DefaultSvgSize(W, H);   // domyslnie dluzszy bok >= 1024 px, nie rozmiar ikony
+  Opts := DefaultSvgOptions;
+  Opts.Transparent := AWantAlpha;
+  Opts.Gap := SuggestSvgGap(APath, W, H);
+  if SameText(APath, gSvgLastPath) then
+  begin
+    W := gSvgLastW;
+    H := gSvgLastH;
+    Opts := gSvgLastOpts;
+  end;
+  if SvgPromptEnabled and Assigned(SvgPrompt) then
+  begin
+    if not SameText(APath, gSvgLastPath) then
+      Opts.Transparent := False;
+    if not SvgPrompt(APath, NatW, NatH, W, H, Opts) then
+      Abort;
+    gSvgLastPath := APath;
+    gSvgLastW := W;
+    gSvgLastH := H;
+    gSvgLastOpts := Opts;
+  end;
+  // przezroczystosc tylko tam, gdzie wolajacy odbiera maske alfa
+  Opts.Transparent := Opts.Transparent and AWantAlpha;
+  // duze pliki (kilka MB ze sladem wektoryzacji zdjecia) czytaja sie dlugo
+  OldCursor := Screen.Cursor;
+  Screen.Cursor := crHourGlass;
+  try
+    Bytes := RenderSvgPng(APath, W, H, Opts);
+  finally
+    Screen.Cursor := OldCursor;
+  end;
+  if Length(Bytes) = 0 then
+    raise Exception.CreateFmt(T('Cannot load: %s'), [APath]);
+  Stream := TBytesStream.Create(Bytes);
+  try
+    Result := DecodeSkiaStream(Stream, False, Space, AWantAlpha, AAlpha);
+  finally
+    Stream.Free;
+  end;
+  if Result = nil then
+    raise Exception.CreateFmt(T('Cannot load: %s'), [APath]);
+end;
+
+function LoadSvgThumbnail(const APath: string; AMaxSide: Integer): TBitmap;
+var
+  W, H: Integer;
+  K: Double;
+  Bytes: TBytes;
+  Stream: TBytesStream;
+  Space: TICCProfileSpace;
+  Alpha: TBitmap;
+begin
+  Result := nil;
+  if (AMaxSide < 1) or not ReadSvgSize(APath, W, H) then Exit;
+  K := AMaxSide / Max(W, H);
+  W := Max(1, Round(W * K));
+  H := Max(1, Round(H * K));
+  Bytes := RenderSvgPng(APath, W, H, DefaultSvgOptions);
+  if Length(Bytes) = 0 then Exit;
+  Stream := TBytesStream.Create(Bytes);
+  try
+    Result := DecodeSkiaStream(Stream, False, Space, False, Alpha);
   finally
     Stream.Free;
   end;
@@ -839,6 +1439,27 @@ begin
   begin
     AICCState := icsNoProfile;  // IFF/ILBM nie przenosi profilu ICC
     Result := LoadILBM(APath);
+    Exit;
+  end;
+
+  if (Ext = '.scr') or (Ext = '.koa') or (Ext = '.pi1') or (Ext = '.neo') then
+  begin
+    AICCState := icsNoProfile;  // formaty retro bez profilu ICC
+    Result := LoadRetroImage(APath);
+    Exit;
+  end;
+
+  if Ext = '.svg' then
+  begin
+    AICCState := icsNoProfile;  // grafika wektorowa bez profilu ICC
+    Result := LoadSvgImage(APath, AWantAlpha, AAlpha);
+    Exit;
+  end;
+
+  if Ext = '.tga' then
+  begin
+    AICCState := icsNoProfile;  // TGA nie przenosi profilu ICC
+    Result := LoadTGAImage(APath, AWantAlpha, AAlpha);
     Exit;
   end;
 
@@ -1291,6 +1912,350 @@ begin
   end;
 end;
 
+// Chunk 'eXIf' z PNG (specyfikacja PNG 3rd ed.): dlugosc BE32, typ, dane, CRC.
+// Dane to blok TIFF bez prefiksu 'Exif'#0#0; wariant z prefiksem (niektore
+// programy) tez przyjmowany. Blad struktury = pusty wynik.
+function PngExifTiff(const APath: string): TBytes;
+const
+  cMaxExif = 1024 * 1024;
+  cSig: array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
+var
+  FS: TFileStream;
+  Head: array[0..7] of Byte;
+  Sig: array[0..7] of Byte;
+  FilePos, FileLen, L: Int64;
+  Data: TBytes;
+  S: Integer;
+begin
+  Result := nil;
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyWrite);
+    try
+      FileLen := FS.Size;
+      if FileLen < 8 + 12 then Exit;
+      FS.ReadBuffer(Sig, 8);
+      if not CompareMem(@Sig, @cSig, 8) then Exit;
+      FilePos := 8;
+      while FilePos + 12 <= FileLen do
+      begin
+        FS.Position := FilePos;
+        FS.ReadBuffer(Head, 8);
+        L := (Int64(Head[0]) shl 24) or (Int64(Head[1]) shl 16) or
+          (Int64(Head[2]) shl 8) or Int64(Head[3]);
+        if (L < 0) or (FilePos + 12 + L > FileLen) then Exit;
+        if (Head[4] = Ord('e')) and (Head[5] = Ord('X')) and
+           (Head[6] = Ord('I')) and (Head[7] = Ord('f')) then
+        begin
+          if (L < 8) or (L > cMaxExif) then Exit;
+          SetLength(Data, Integer(L));
+          FS.ReadBuffer(Data[0], Integer(L));
+          S := 0;
+          if (L >= 14) and (Data[0] = Ord('E')) and (Data[1] = Ord('x')) and
+             (Data[2] = Ord('i')) and (Data[3] = Ord('f')) and (Data[4] = 0) and
+             (Data[5] = 0) then
+            S := 6;
+          if IsTiffHeader(Data, S) then
+            Result := Copy(Data, S, Length(Data) - S);
+          Exit;
+        end;
+        FilePos := FilePos + 12 + L;
+      end;
+    finally
+      FS.Free;
+    end;
+  except
+    // plik nieczytelny: bez EXIF
+    Result := nil;
+  end;
+end;
+
+// TIFF: GDI+ czyta z pliku TIFF tylko katalog glowny (IFD0), bez podkatalogow
+// EXIF (0x8769) i GPS (0x8825) - audyt metadanych 2026-12-08: data zdjecia
+// i GPS ginely przy kazdym zapisie z TIFF-a. Tu powstaje maly blok TIFF jak
+// w APP1 JPEG: IFD0 bez danych obrazu i duzych blokow (ICC, XMP, IPTC),
+// IFD EXIF i IFD GPS, wartosci za katalogami. Znaczniki EXIF lezace plasko
+// w IFD0 (tak zapisuje GDI+) trafiaja do IFD EXIF, gdy go tam brak. Kolejnosc
+// bajtow jak w pliku (II albo MM). Blad struktury = pusty wynik.
+function TiffExifTiff(const APath: string): TBytes;
+const
+  cTypeSize: array[1..12] of Integer = (1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8);
+  cMaxValue = 4096;     // wieksze wartosci (MakerNote, profile) pomijane
+type
+  TEnt = record
+    Tag, Typ: Word;
+    Cnt: Cardinal;
+    Val: TBytes;        // bajty wartosci w kolejnosci z pliku
+  end;
+  TEnts = array of TEnt;
+var
+  FS: TFileStream;
+  FileLen: Int64;
+  BE: Boolean;
+
+  // czytane sa tylko katalogi i wartosci, nie caly plik: duzy TIFF nie miescil
+  // sie w pamieci wersji 32-bitowej i EXIF ginal po cichu (2026-12-12).
+  // Zakres sprawdzany wczesniej wobec FileLen.
+  function ReadAt(AOff: Int64; ALen: Integer): TBytes;
+  begin
+    SetLength(Result, ALen);
+    FS.Position := AOff;
+    FS.ReadBuffer(Result[0], ALen);
+  end;
+
+  function RD16(const D: TBytes; P: Integer): Word;
+  begin
+    if BE then
+      Result := (D[P] shl 8) or D[P + 1]
+    else
+      Result := D[P] or (D[P + 1] shl 8);
+  end;
+
+  function RD32(const D: TBytes; P: Integer): Cardinal;
+  begin
+    if BE then
+      Result := (Cardinal(D[P]) shl 24) or (Cardinal(D[P + 1]) shl 16) or
+        (Cardinal(D[P + 2]) shl 8) or D[P + 3]
+    else
+      Result := D[P] or (Cardinal(D[P + 1]) shl 8) or
+        (Cardinal(D[P + 2]) shl 16) or (Cardinal(D[P + 3]) shl 24);
+  end;
+
+  procedure PT16(var D: TBytes; P: Integer; V: Word);
+  begin
+    if BE then
+    begin
+      D[P] := Byte(V shr 8);
+      D[P + 1] := Byte(V);
+    end
+    else
+    begin
+      D[P] := Byte(V);
+      D[P + 1] := Byte(V shr 8);
+    end;
+  end;
+
+  procedure PT32(var D: TBytes; P: Integer; V: Cardinal);
+  var
+    K: Integer;
+  begin
+    for K := 0 to 3 do
+      if BE then
+        D[P + K] := Byte(V shr (8 * (3 - K)))
+      else
+        D[P + K] := Byte(V shr (8 * K));
+  end;
+
+  function Has(const A: TEnts; ATag: Word): Boolean;
+  var
+    K: Integer;
+  begin
+    Result := False;
+    for K := 0 to High(A) do
+      if A[K].Tag = ATag then
+        Exit(True);
+  end;
+
+  // wpisy katalogu; AExOff/AGpsOff - przesuniecia podkatalogow (0 - brak)
+  function ReadIfd(AOff: Int64; out A: TEnts; out AExOff, AGpsOff: Cardinal): Boolean;
+  var
+    N, K, E: Integer;
+    En: TEnt;
+    Sz, VOff: Int64;
+    Dir: TBytes;
+  begin
+    Result := False;
+    A := nil;
+    AExOff := 0;
+    AGpsOff := 0;
+    if (AOff < 8) or (AOff + 2 > FileLen) then Exit;
+    N := RD16(ReadAt(AOff, 2), 0);
+    if AOff + 2 + 12 * Int64(N) + 4 > FileLen then Exit;
+    Dir := ReadAt(AOff, 2 + 12 * N + 4);
+    for K := 0 to N - 1 do
+    begin
+      E := 2 + 12 * K;
+      En.Tag := RD16(Dir, E);
+      En.Typ := RD16(Dir, E + 2);
+      En.Cnt := RD32(Dir, E + 4);
+      if En.Tag = $8769 then
+      begin
+        AExOff := RD32(Dir, E + 8);
+        Continue;
+      end;
+      if En.Tag = $8825 then
+      begin
+        AGpsOff := RD32(Dir, E + 8);
+        Continue;
+      end;
+      if (En.Typ < 1) or (En.Typ > 12) then Continue;
+      Sz := Int64(En.Cnt) * cTypeSize[En.Typ];
+      if (Sz = 0) or (Sz > cMaxValue) then Continue;
+      if Sz <= 4 then
+        En.Val := Copy(Dir, E + 8, Integer(Sz))
+      else
+      begin
+        VOff := RD32(Dir, E + 8);
+        if (VOff < 8) or (VOff + Sz > FileLen) then Continue;
+        En.Val := ReadAt(VOff, Integer(Sz));
+      end;
+      A := A + [En];
+    end;
+    Result := True;
+  end;
+
+  procedure SortEnts(var A: TEnts);
+  var
+    K, M: Integer;
+    T: TEnt;
+  begin
+    for K := 1 to High(A) do
+    begin
+      T := A[K];
+      M := K - 1;
+      while (M >= 0) and (A[M].Tag > T.Tag) do
+      begin
+        A[M + 1] := A[M];
+        Dec(M);
+      end;
+      A[M + 1] := T;
+    end;
+  end;
+
+  function IfdSize(const A: TEnts): Integer;
+  begin
+    if Length(A) = 0 then
+      Result := 0
+    else
+      Result := 2 + 12 * Length(A) + 4;
+  end;
+
+  // katalog pod AAt; wartosci dluzsze niz 4 bajty do AVals (od AValBase)
+  procedure PutIfd(var D: TBytes; AAt: Integer; var A: TEnts;
+    AVals: TMemoryStream; AValBase: Integer);
+  var
+    K, E: Integer;
+    Z: Byte;
+  begin
+    SortEnts(A);
+    PT16(D, AAt, Length(A));
+    for K := 0 to High(A) do
+    begin
+      E := AAt + 2 + 12 * K;
+      PT16(D, E, A[K].Tag);
+      PT16(D, E + 2, A[K].Typ);
+      PT32(D, E + 4, A[K].Cnt);
+      if Length(A[K].Val) <= 4 then
+        Move(A[K].Val[0], D[E + 8], Length(A[K].Val))
+      else
+      begin
+        if Odd(AVals.Size) then
+        begin
+          Z := 0;
+          AVals.WriteBuffer(Z, 1);
+        end;
+        PT32(D, E + 8, Cardinal(AValBase + AVals.Size));
+        AVals.WriteBuffer(A[K].Val[0], Length(A[K].Val));
+      end;
+    end;
+    PT32(D, AAt + 2 + 12 * Length(A), 0);
+  end;
+
+  function Pointer32(ATag: Word; AValue: Cardinal): TEnt;
+  begin
+    Result.Tag := ATag;
+    Result.Typ := 4;
+    Result.Cnt := 1;
+    SetLength(Result.Val, 4);
+    PT32(Result.Val, 0, AValue);
+  end;
+
+var
+  Head: TBytes;
+  Main0, Main, Ex, Gps: TEnts;
+  ExOff, GpsOff, Dummy1, Dummy2: Cardinal;
+  K, MainAt, ExAt, GpsAt, ValBase: Integer;
+  Vals: TMemoryStream;
+begin
+  Result := nil;
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyWrite);
+    try
+      FileLen := FS.Size;
+      if FileLen < 16 then Exit;
+      Head := ReadAt(0, 8);
+      if not IsTiffHeader(Head, 0) then Exit;
+      BE := Head[0] = $4D;
+      if not ReadIfd(RD32(Head, 4), Main0, ExOff, GpsOff) then Exit;
+      Ex := nil;
+      Gps := nil;
+      if ExOff <> 0 then
+        ReadIfd(ExOff, Ex, Dummy1, Dummy2);
+      if GpsOff <> 0 then
+        ReadIfd(GpsOff, Gps, Dummy1, Dummy2);
+    finally
+      FS.Free;
+    end;
+
+    // IFD0 bez danych obrazu i duzych blokow; znaczniki EXIF do IFD EXIF
+    Main := nil;
+    for K := 0 to High(Main0) do
+      case Main0[K].Tag of
+        $0111, $0117, $0144, $0145, $014A,   // paski, kafelki, podkatalogi
+        $02BC, $83BB, $8649, $8773:          // XMP, IPTC, Photoshop, ICC
+          ;
+        $829A, $829D, $8822..$8830, $9000..$A4FF:
+          if not Has(Ex, Main0[K].Tag) then
+            Ex := Ex + [Main0[K]];
+      else
+        Main := Main + [Main0[K]];
+      end;
+    // MakerNote (wewnetrzne przesuniecia) i wskaznik Interoperability - bez nich
+    for K := High(Ex) downto 0 do
+      if (Ex[K].Tag = $927C) or (Ex[K].Tag = $A005) then
+        Delete(Ex, K, 1);
+    if (Length(Ex) = 0) and (Length(Gps) = 0) and (Length(Main) = 0) then Exit;
+
+    // wskazniki podkatalogow: przesuniecia znane z rozmiarow katalogow
+    if Length(Ex) > 0 then
+      Main := Main + [Pointer32($8769, 0)];
+    if Length(Gps) > 0 then
+      Main := Main + [Pointer32($8825, 0)];
+    MainAt := 8;
+    ExAt := MainAt + IfdSize(Main);
+    GpsAt := ExAt + IfdSize(Ex);
+    ValBase := GpsAt + IfdSize(Gps);
+    for K := 0 to High(Main) do
+      if Main[K].Tag = $8769 then
+        Main[K] := Pointer32($8769, ExAt)
+      else if Main[K].Tag = $8825 then
+        Main[K] := Pointer32($8825, GpsAt);
+
+    SetLength(Result, ValBase);
+    FillChar(Result[0], ValBase, 0);
+    Move(Head[0], Result[0], 4);         // 'II*'#0 albo 'MM'#0'*'
+    PT32(Result, 4, MainAt);
+    Vals := TMemoryStream.Create;
+    try
+      PutIfd(Result, MainAt, Main, Vals, ValBase);
+      if Length(Ex) > 0 then
+        PutIfd(Result, ExAt, Ex, Vals, ValBase);
+      if Length(Gps) > 0 then
+        PutIfd(Result, GpsAt, Gps, Vals, ValBase);
+      if Vals.Size > 0 then
+      begin
+        SetLength(Result, ValBase + Vals.Size);
+        Vals.Position := 0;
+        Vals.ReadBuffer(Result[ValBase], Vals.Size);
+      end;
+    finally
+      Vals.Free;
+    end;
+  except
+    // plik nieczytelny: bez EXIF
+    Result := nil;
+  end;
+end;
+
 // Maly JPEG w pamieci z blokiem TIFF jako APP1 (za JFIF APP0) - GDI+ czyta
 // z niego wlasciwosci jak z pliku JPEG. nil, gdy blok nie miesci sie
 // w segmencie (64 KB). Zwalnia wolajacy.
@@ -1352,6 +2317,68 @@ begin
   Result.Position := 0;
 end;
 
+// EXIF WebP/HEIC/AVIF/PNG w formie malego JPEG z APP1 - do odczytu wlasciwosci
+// przez GDI+ (okno informacji). nil, gdy plik nie ma EXIF.
+function ReadExifTiffStream(const APath: string): TMemoryStream;
+var
+  Ext: string;
+begin
+  Result := nil;
+  Ext := LowerCase(ExtractFileExt(APath));
+  if Ext = '.webp' then
+    Result := JpegWithExifTiff(WebPExifTiff(APath))
+  else if Ext = '.png' then
+    Result := JpegWithExifTiff(PngExifTiff(APath))
+  else if (Ext = '.tif') or (Ext = '.tiff') then
+    Result := JpegWithExifTiff(TiffExifTiff(APath))
+  else if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') then
+    Result := JpegWithExifTiff(HeicExifTiff(APath));
+end;
+
+// Okno informacji pokazuje wymiary pliku, nie bitmapy w programie (ta bywa
+// zmniejszona przez limit rozdzielczości albo zmieniona edycją).
+function ReadImageSize(const APath: string; out AW, AH: Integer): Boolean;
+
+  function Get: Boolean;
+  var
+    Factory: IWICImagingFactory;
+    Decoder: IWICBitmapDecoder;
+    Frame: IWICBitmapFrameDecode;
+    W, H: UINT;
+  begin
+    Result := False;
+    if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+      CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+    if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
+      GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
+    if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+    W := 0;
+    H := 0;
+    if Failed(Frame.GetSize(W, H)) or (W = 0) or (H = 0) then Exit;
+    AW := Integer(W);
+    AH := Integer(H);
+    Result := True;
+  end;
+
+var
+  Hr: HRESULT;
+begin
+  AW := 0;
+  AH := 0;
+  // COM jak w TryDecodeCMYKGray; interfejsy WIC zwalniane w Get
+  Hr := CoInitializeEx(nil, COINIT_APARTMENTTHREADED);
+  try
+    try
+      Result := Get;
+    except
+      Result := False;
+    end;
+  finally
+    if Succeeded(Hr) then
+      CoUninitialize;
+  end;
+end;
+
 // Wybrane wlasciwosci (biala lista) z otwartej bitmapy GDI+.
 function CollectExifItems(GPBmp: TGPBitmap; AStripGPS: Boolean): TArray<Pointer>;
 var
@@ -1381,9 +2408,10 @@ end;
 
 // Odczyt wybranych wlasciwosci z pliku zrodlowego, PRZED zapisem (zrodlo moze
 // byc tym samym plikiem). Bitmapa GDI+ jest zwalniana od razu, wiec plik nie
-// zostaje zablokowany. JPEG/TIFF czyta GDI+; HEIC/HEIF - blok EXIF z kontenera
-// (HeicExifTiff), WebP - chunk EXIF (WebPExifTiff); oba przez maly JPEG
-// w pamieci.
+// zostaje zablokowany. JPEG czyta GDI+; HEIC/HEIF - blok EXIF z kontenera
+// (HeicExifTiff), WebP - chunk EXIF (WebPExifTiff), PNG - chunk eXIf
+// (PngExifTiff), TIFF - IFD0 z podkatalogami (TiffExifTiff); wszystkie przez
+// maly JPEG w pamieci.
 function ReadExifForCopy(const ASrc: string; AStripGPS: Boolean): TArray<Pointer>;
 var
   Ext: string;
@@ -1393,10 +2421,18 @@ begin
   Result := nil;
   if (ASrc = '') or not FileExists(ASrc) then Exit;
   Ext := LowerCase(ExtractFileExt(ASrc));
-  if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.webp') then
+  // AVIF: ten sam kontener co HEIC (2026-12-08; wczesniej AVIF bez EXIF);
+  // PNG ma ten sam blok TIFF w chunku eXIf (2026-12-08); TIFF - GDI+ nie
+  // widzi w nim podkatalogow EXIF i GPS (2026-12-08, TiffExifTiff)
+  if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or
+     (Ext = '.webp') or (Ext = '.png') or (Ext = '.tif') or (Ext = '.tiff') then
   begin
     if Ext = '.webp' then
       MS := JpegWithExifTiff(WebPExifTiff(ASrc))
+    else if Ext = '.png' then
+      MS := JpegWithExifTiff(PngExifTiff(ASrc))
+    else if (Ext = '.tif') or (Ext = '.tiff') then
+      MS := JpegWithExifTiff(TiffExifTiff(ASrc))
     else
       MS := JpegWithExifTiff(HeicExifTiff(ASrc));
     if MS = nil then Exit;
@@ -1412,7 +2448,7 @@ begin
     end;
     Exit;
   end;
-  if not ((Ext = '.jpg') or (Ext = '.jpeg') or (Ext = '.tif') or (Ext = '.tiff')) then
+  if not ((Ext = '.jpg') or (Ext = '.jpeg')) then
     Exit;
   GPBmp := TGPBitmap.Create(WideString(ASrc));
   try
@@ -1420,6 +2456,143 @@ begin
   finally
     GPBmp.Free;
   end;
+end;
+
+// --- Gestosc (DPI) zapisywanego pliku ----------------------------------------
+// 2026-12-08: zapis gubil DPI pliku zrodlowego (skan 300 dpi wychodzil jako 96
+// albo bez jednostki, w Wordzie kilka razy za duzy). Teraz zapis bierze DPI
+// z pliku zrodlowego (ten sam co dla EXIF), niezaleznie od opcji metadanych -
+// to nie dane osobiste. Bez zrodla albo bez DPI w pliku: 96, jak przyjmuje
+// Windows (GDI+ podaje 96 dla JPEG z JFIF bez jednostki i PNG bez 'pHYs').
+// GIF nie ma DPI; IFF - tylko proporcje piksela.
+const
+  cDefaultDpi = 96;
+
+// Rozdzielczosc ze znacznikow EXIF 0x011A/0x0128 (w calach); 0 - brak.
+function ExifResolution(GPBmp: TGPBitmap): Single;
+var
+  Sz: UINT;
+  P: PPropertyItem;
+  Num, Den: Cardinal;
+  U: Word;
+begin
+  Result := 0;
+  Sz := GPBmp.GetPropertyItemSize($011A);
+  if Sz = 0 then Exit;
+  GetMem(P, Sz);
+  try
+    if (GPBmp.GetPropertyItem($011A, Sz, P) <> Ok) or
+       (P.type_ <> PropertyTagTypeRational) or (P.length < 8) then
+      Exit;
+    Num := PCardinal(P.value)^;
+    Den := PCardinal(PByte(P.value) + 4)^;
+    if Den = 0 then Exit;
+    Result := Num / Den;
+  finally
+    FreeMem(P);
+  end;
+  U := 2;   // domyslnie cale
+  Sz := GPBmp.GetPropertyItemSize($0128);
+  if Sz > 0 then
+  begin
+    GetMem(P, Sz);
+    try
+      if (GPBmp.GetPropertyItem($0128, Sz, P) = Ok) and
+         (P.type_ = PropertyTagTypeShort) and (P.length >= 2) then
+        U := PWord(P.value)^;
+    finally
+      FreeMem(P);
+    end;
+  end;
+  if U = 3 then
+    Result := Result * 2.54   // centymetry
+  else if U <> 2 then
+    Result := 0;              // 1 = bez jednostki
+end;
+
+// DPI pliku zrodlowego; cDefaultDpi, gdy nieznane. Czytane PRZED zapisem
+// (zrodlo moze byc tym samym plikiem).
+function ReadSourceDpi(const ASrc: string): Integer;
+var
+  Ext: string;
+  GPBmp: TGPBitmap;
+  MS: TMemoryStream;
+  R: Single;
+begin
+  Result := cDefaultDpi;
+  if (ASrc = '') or not FileExists(ASrc) then Exit;
+  Ext := LowerCase(ExtractFileExt(ASrc));
+  R := 0;
+  try
+    if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or (Ext = '.webp') then
+    begin
+      // tylko EXIF - maly JPEG z blokiem ma wlasny naglowek JFIF bez jednostki;
+      // AVIF ma ten sam kontener co HEIC (HeicExifTiff)
+      if Ext = '.webp' then
+        MS := JpegWithExifTiff(WebPExifTiff(ASrc))
+      else
+        MS := JpegWithExifTiff(HeicExifTiff(ASrc));
+      if MS = nil then Exit;
+      try
+        GPBmp := TGPBitmap.Create(TStreamAdapter.Create(MS, soReference));
+        try
+          R := ExifResolution(GPBmp);
+        finally
+          GPBmp.Free;   // bitmapa przed strumieniem (soReference)
+        end;
+      finally
+        MS.Free;
+      end;
+    end
+    else if (Ext = '.jpg') or (Ext = '.jpeg') or (Ext = '.png') or
+      (Ext = '.bmp') or (Ext = '.tif') or (Ext = '.tiff') then
+    begin
+      GPBmp := TGPBitmap.Create(WideString(ASrc));
+      try
+        if GPBmp.GetLastStatus = Ok then
+          R := GPBmp.GetHorizontalResolution;
+      finally
+        GPBmp.Free;
+      end;
+    end;
+    if (R >= 1) and (R <= 10000) then
+      Result := Round(R);
+  except
+    Result := cDefaultDpi;
+  end;
+end;
+
+// Znaczniki rozdzielczosci jako wlasciwosci GDI+ (WebP: DPI tylko w EXIF).
+// Kazdy element to jeden blok pamieci - zwalnia FreeExifCopy.
+function DpiExifItems(ADpi: Integer): TArray<Pointer>;
+var
+  Items: TArray<Pointer>;
+
+  procedure AddItem(AId: PROPID; AType: Integer; const AVal; ALen: Integer);
+  var
+    P: PPropertyItem;
+  begin
+    GetMem(P, SizeOf(TPropertyItem) + ALen);
+    P.id := AId;
+    P.length := ALen;
+    P.type_ := AType;
+    P.value := PByte(P) + SizeOf(TPropertyItem);
+    Move(AVal, P.value^, ALen);
+    Items := Items + [Pointer(P)];
+  end;
+
+var
+  Rat: array[0..1] of Cardinal;
+  U: Word;
+begin
+  Items := nil;
+  Rat[0] := Cardinal(ADpi);
+  Rat[1] := 1;
+  U := 2;   // cale
+  AddItem($011A, PropertyTagTypeRational, Rat, SizeOf(Rat));
+  AddItem($011B, PropertyTagTypeRational, Rat, SizeOf(Rat));
+  AddItem($0128, PropertyTagTypeShort, U, SizeOf(U));
+  Result := Items;
 end;
 
 procedure FreeExifCopy(var AItems: TArray<Pointer>);
@@ -1497,6 +2670,71 @@ begin
   end;
 end;
 
+// Data modyfikacji (0x0132) na czas zapisu: po edycji plik nie twierdzi, ze
+// powstalo w dniu zdjecia. DateTimeOriginal (0x9003) zostaje bez zmian.
+// OffsetTime (0x9010) dotyczy 0x0132, wiec dostaje biezace przesuniecie.
+// Znaczniki spoza bialej listy nie sa dokladane.
+procedure SetExifDateTimeNow(var AItems: TArray<Pointer>);
+var
+  Ofs: TTimeSpan;
+  Mins: Int64;
+  Sign: string;
+  OffStr: string;
+  FS: TFormatSettings;
+
+  procedure SetAscii(AId: PROPID; const AValue: AnsiString);
+  var
+    I, K: Integer;
+    P: PPropertyItem;
+  begin
+    I := -1;
+    for K := 0 to Length(AItems) - 1 do
+      if PPropertyItem(AItems[K]).id = AId then
+      begin
+        I := K;
+        Break;
+      end;
+    if I < 0 then Exit;
+    P := PPropertyItem(AItems[I]);
+    if P.length = Cardinal(Length(AValue)) then
+    begin
+      Move(AValue[1], P.value^, Length(AValue));
+      Exit;
+    end;
+    // inna dlugosc: nowy blok w miejscu starego
+    FreeMem(AItems[I]);
+    GetMem(P, SizeOf(TPropertyItem) + Length(AValue));
+    P.id := AId;
+    P.length := Length(AValue);
+    P.type_ := PropertyTagTypeASCII;
+    P.value := PByte(P) + SizeOf(TPropertyItem);
+    Move(AValue[1], P.value^, Length(AValue));
+    AItems[I] := Pointer(P);
+  end;
+
+begin
+  // dwukropki w formacie EXIF stałe: FormatDateTime zamienia ':' na separator
+  // czasu z ustawień regionalnych, który nie wszędzie jest dwukropkiem
+  FS := TFormatSettings.Create;
+  FS.TimeSeparator := ':';
+  SetAscii($0132, AnsiString(FormatDateTime('yyyy:mm:dd hh:nn:ss', Now, FS)) + #0);
+  // ułamki sekundy (0x9290) należą do 0x0132 - stare nie pasują do nowej daty
+  SetAscii($9290, '00'#0);
+  Ofs := TTimeZone.Local.GetUtcOffset(Now);
+  if Ofs.TotalMinutes < 0 then
+  begin
+    Sign := '-';
+    Mins := Round(-Ofs.TotalMinutes);
+  end
+  else
+  begin
+    Sign := '+';
+    Mins := Round(Ofs.TotalMinutes);
+  end;
+  OffStr := Format('%s%.2d:%.2d', [Sign, Mins div 60, Mins mod 60]);
+  SetAscii($9010, AnsiString(OffStr) + #0);
+end;
+
 function SameFourCC(const B: TBytes; P: Integer; const S: string): Boolean;
 var
   K: Integer;
@@ -1542,6 +2780,37 @@ end;
 // z wymiarami z naglowka strumienia; flaga alfa ($10) z bitu alpha_is_used
 // VP8L. Nietypowy plik albo blad zapisu - plik bez zmian (obraz zostaje,
 // tylko bez EXIF). Zapis przez plik tymczasowy i podmiane.
+// Podmiana pliku gotowym plikiem tymczasowym z tego samego folderu. Dane na
+// dysk przed podmiana; antywirus i OneDrive potrafia chwile trzymac swiezy
+// plik, stad ponowienia. Niepowodzenie = wyjatek, ADst bez zmian.
+procedure MoveOver(const ASrc, ADst: string);
+var
+  I: Integer;
+  H: THandle;
+  Err: DWORD;
+begin
+  H := CreateFile(PChar(ASrc), GENERIC_WRITE, FILE_SHARE_READ, nil,
+    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if H <> INVALID_HANDLE_VALUE then
+  begin
+    FlushFileBuffers(H);
+    CloseHandle(H);
+  end;
+  for I := 1 to 10 do
+  begin
+    // ReplaceFile zachowuje date utworzenia i uprawnienia starego pliku
+    if FileExists(ADst) and Winapi.Windows.ReplaceFile(PChar(ADst), PChar(ASrc),
+       nil, REPLACEFILE_IGNORE_MERGE_ERRORS, nil, nil) then
+      Exit;
+    if MoveFileEx(PChar(ASrc), PChar(ADst),
+       MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH) then
+      Exit;
+    Err := GetLastError;
+    Sleep(100);
+  end;
+  RaiseLastOSError(Integer(Err));
+end;
+
 procedure AddExifToWebP(const APath: string; const ATiff: TBytes);
 var
   B: TBytes;
@@ -1643,12 +2912,11 @@ begin
     finally
       Res.Free;
     end;
-    if not MoveFileEx(PChar(TmpPath), PChar(APath), MOVEFILE_REPLACE_EXISTING) then
-      System.SysUtils.DeleteFile(TmpPath);
+    MoveOver(TmpPath, APath);
   except
-    // np. brak miejsca na dysku: obraz zapisany przez Skia zostaje bez EXIF
     if FileExists(TmpPath) then
       System.SysUtils.DeleteFile(TmpPath);
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
@@ -1823,12 +3091,11 @@ begin
     finally
       Res.Free;
     end;
-    if not MoveFileEx(PChar(TmpPath), PChar(APath), MOVEFILE_REPLACE_EXISTING) then
-      System.SysUtils.DeleteFile(TmpPath);
+    MoveOver(TmpPath, APath);
   except
-    // np. brak miejsca na dysku: TIFF zostaje taki, jak zapisal GDI+
     if FileExists(TmpPath) then
       System.SysUtils.DeleteFile(TmpPath);
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
@@ -1899,11 +3166,235 @@ begin
   TmpPath := APath + '.icc.tmp';
   try
     ARes.SaveToFile(TmpPath);
-    if not MoveFileEx(PChar(TmpPath), PChar(APath), MOVEFILE_REPLACE_EXISTING) then
-      System.SysUtils.DeleteFile(TmpPath);
+    MoveOver(TmpPath, APath);
   except
     if FileExists(TmpPath) then
       System.SysUtils.DeleteFile(TmpPath);
+    raise;   // SaveImageFile zostawi stary plik
+  end;
+end;
+
+// JPEG: gestosc w naglowku JFIF (APP0 zaraz za SOI) - jednostka cale, X i Y
+// = ADpi. Brak JFIF - wstawiany za SOI. Blad - plik bez zmian.
+procedure SetJpegDpi(const APath: string; ADpi: Integer);
+const
+  cJfif: array[0..17] of Byte = ($FF, $E0, $00, $10, $4A, $46, $49, $46, $00,
+    $01, $01, $01, $00, $00, $00, $00, $00, $00);
+var
+  B: TBytes;
+  H: array[0..17] of Byte;
+  Res: TMemoryStream;
+begin
+  if (ADpi < 1) or (ADpi > $FFFF) then Exit;
+  try
+    B := ReadWholeFile(APath, 4);
+    if (Length(B) = 0) or (B[0] <> $FF) or (B[1] <> $D8) then Exit;
+    Res := TMemoryStream.Create;
+    try
+      if (Length(B) >= 20) and (B[2] = $FF) and (B[3] = $E0) and
+         (((B[4] shl 8) or B[5]) >= 16) and (B[6] = Ord('J')) and
+         (B[7] = Ord('F')) and (B[8] = Ord('I')) and (B[9] = Ord('F')) and
+         (B[10] = 0) then
+      begin
+        B[13] := 1;
+        B[14] := Byte(ADpi shr 8);
+        B[15] := Byte(ADpi);
+        B[16] := Byte(ADpi shr 8);
+        B[17] := Byte(ADpi);
+        Res.WriteBuffer(B[0], Length(B));
+      end
+      else
+      begin
+        Move(cJfif, H, SizeOf(H));
+        H[12] := Byte(ADpi shr 8);
+        H[13] := Byte(ADpi);
+        H[14] := Byte(ADpi shr 8);
+        H[15] := Byte(ADpi);
+        Res.WriteBuffer(B[0], 2);
+        Res.WriteBuffer(H, SizeOf(H));
+        Res.WriteBuffer(B[2], Length(B) - 2);
+      end;
+      ReplaceFileWith(Res, APath);
+    finally
+      Res.Free;
+    end;
+  except
+    raise;   // SaveImageFile zostawi stary plik
+  end;
+end;
+
+// PNG: chunk 'pHYs' (piksele na metr, jednostka 1 = metr). Istniejacy pHYs
+// nadpisywany, brak - wstawiany zaraz za IHDR (przed IDAT, jak wymaga PNG).
+procedure SetPngDpi(const APath: string; ADpi: Integer);
+const
+  cPngSig: array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
+var
+  B: TBytes;
+  P, L: Int64;
+  Q, PhysAt: Integer;
+  C: array[0..20] of Byte;
+  Ppm: Cardinal;
+  Crc: UInt32;
+  Res: TMemoryStream;
+begin
+  if (ADpi < 1) or (ADpi > 10000) then Exit;
+  try
+    B := ReadWholeFile(APath, 33 + 12);
+    if Length(B) = 0 then Exit;
+    if not CompareMem(@B[0], @cPngSig, 8) then Exit;
+    if not SameFourCC(B, 12, 'IHDR') or (B[8] or B[9] or B[10] <> 0) or (B[11] <> 13) then
+      Exit;
+    // chunki: spojna struktura; pHYs do nadpisania
+    PhysAt := -1;
+    P := 8;
+    while True do
+    begin
+      if P + 12 > Length(B) then Exit;
+      Q := Integer(P);
+      L := (Int64(B[Q]) shl 24) or (B[Q + 1] shl 16) or (B[Q + 2] shl 8) or B[Q + 3];
+      if SameFourCC(B, Q + 4, 'pHYs') and (L = 9) and (P + 21 <= Length(B)) then
+        PhysAt := Q;
+      if SameFourCC(B, Q + 4, 'IEND') then Break;
+      P := P + 12 + L;
+    end;
+
+    Ppm := Round(ADpi / 0.0254);
+    C[0] := 0; C[1] := 0; C[2] := 0; C[3] := 9;
+    C[4] := Ord('p'); C[5] := Ord('H'); C[6] := Ord('Y'); C[7] := Ord('s');
+    C[8] := Byte(Ppm shr 24); C[9] := Byte(Ppm shr 16);
+    C[10] := Byte(Ppm shr 8); C[11] := Byte(Ppm);
+    C[12] := C[8]; C[13] := C[9]; C[14] := C[10]; C[15] := C[11];
+    C[16] := 1;
+    Crc := System.ZLib.crc32(0, @C[4], 13);
+    C[17] := Byte(Crc shr 24);
+    C[18] := Byte(Crc shr 16);
+    C[19] := Byte(Crc shr 8);
+    C[20] := Byte(Crc);
+    Res := TMemoryStream.Create;
+    try
+      if PhysAt >= 0 then
+      begin
+        Move(C, B[PhysAt], SizeOf(C));
+        Res.WriteBuffer(B[0], Length(B));
+      end
+      else
+      begin
+        Res.WriteBuffer(B[0], 33);
+        Res.WriteBuffer(C, SizeOf(C));
+        Res.WriteBuffer(B[33], Length(B) - 33);
+      end;
+      ReplaceFileWith(Res, APath);
+    finally
+      Res.Free;
+    end;
+  except
+    raise;   // SaveImageFile zostawi stary plik
+  end;
+end;
+
+// PNG: chunk 'eXIf' z blokiem TIFF (ten sam co WebP). Istniejacy eXIf
+// usuwany, nowy wstawiany przed pierwszym IDAT, zeby dekoder znal metadane
+// przed pikselami; CRC liczony z typu i danych. Blad - plik bez zmian.
+procedure AddExifToPNG(const APath: string; const ATiff: TBytes);
+const
+  cSig: array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
+var
+  B: TBytes;
+  P, L: Int64;
+  Q: Integer;
+  Crc: UInt32;
+  Hdr: array[0..7] of Byte;
+  Res: TMemoryStream;
+  Inserted: Boolean;
+begin
+  if (Length(ATiff) = 0) or (Length(ATiff) > 16 * 1024 * 1024) then Exit;
+  try
+    B := ReadWholeFile(APath, 8 + 12 + 13 + 12);
+    if Length(B) = 0 then Exit;
+    if not CompareMem(@B[0], @cSig, 8) then Exit;
+    if not SameFourCC(B, 12, 'IHDR') then Exit;
+    Res := TMemoryStream.Create;
+    try
+      Res.WriteBuffer(B[0], 8);
+      P := 8;
+      Inserted := False;
+      while P + 12 <= Length(B) do
+      begin
+        Q := Integer(P);
+        L := (Int64(B[Q]) shl 24) or (Int64(B[Q + 1]) shl 16) or
+          (Int64(B[Q + 2]) shl 8) or Int64(B[Q + 3]);
+        if (L < 0) or (P + 12 + L > Length(B)) then Exit;
+        if SameFourCC(B, Q + 4, 'eXIf') then
+        begin
+          // stary chunk pomijany - zostaje jeden, aktualny
+        end
+        else
+        begin
+          if (not Inserted) and SameFourCC(B, Q + 4, 'IDAT') then
+          begin
+            Hdr[0] := Byte(Cardinal(Length(ATiff)) shr 24);
+            Hdr[1] := Byte(Cardinal(Length(ATiff)) shr 16);
+            Hdr[2] := Byte(Cardinal(Length(ATiff)) shr 8);
+            Hdr[3] := Byte(Cardinal(Length(ATiff)));
+            Hdr[4] := Ord('e');
+            Hdr[5] := Ord('X');
+            Hdr[6] := Ord('I');
+            Hdr[7] := Ord('f');
+            Crc := System.ZLib.crc32(0, @Hdr[4], 4);
+            Crc := System.ZLib.crc32(Crc, @ATiff[0], Length(ATiff));
+            Res.WriteBuffer(Hdr, 8);
+            Res.WriteBuffer(ATiff[0], Length(ATiff));
+            Hdr[0] := Byte(Crc shr 24);
+            Hdr[1] := Byte(Crc shr 16);
+            Hdr[2] := Byte(Crc shr 8);
+            Hdr[3] := Byte(Crc);
+            Res.WriteBuffer(Hdr, 4);
+            Inserted := True;
+          end;
+          Res.WriteBuffer(B[Q], Integer(12 + L));
+        end;
+        P := P + 12 + L;
+        if SameFourCC(B, Q + 4, 'IEND') then Break;
+      end;
+      if not Inserted then Exit;
+      ReplaceFileWith(Res, APath);
+    finally
+      Res.Free;
+    end;
+  except
+    raise;   // SaveImageFile zostawi stary plik
+  end;
+end;
+
+// BMP: piksele na metr w BITMAPINFOHEADER (bajty 38-45), w miejscu.
+procedure SetBmpDpi(const APath: string; ADpi: Integer);
+var
+  FS: TFileStream;
+  H: array[0..45] of Byte;
+  Ppm: Cardinal;
+  V: array[0..7] of Byte;
+begin
+  if (ADpi < 1) or (ADpi > 10000) then Exit;
+  try
+    FS := TFileStream.Create(APath, fmOpenReadWrite or fmShareDenyWrite);
+    try
+      if FS.Size < SizeOf(H) then Exit;
+      FS.ReadBuffer(H, SizeOf(H));
+      if (H[0] <> Ord('B')) or (H[1] <> Ord('M')) then Exit;
+      if (Cardinal(H[14]) or (Cardinal(H[15]) shl 8) or (Cardinal(H[16]) shl 16) or
+          (Cardinal(H[17]) shl 24)) < 40 then
+        Exit;   // stary naglowek OS/2 bez pol rozdzielczosci
+      Ppm := Round(ADpi / 0.0254);
+      V[0] := Byte(Ppm); V[1] := Byte(Ppm shr 8);
+      V[2] := Byte(Ppm shr 16); V[3] := Byte(Ppm shr 24);
+      Move(V[0], V[4], 4);
+      FS.Position := 38;
+      FS.WriteBuffer(V, SizeOf(V));
+    finally
+      FS.Free;
+    end;
+  except
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
@@ -1958,7 +3449,7 @@ begin
       Res.Free;
     end;
   except
-    // plik zostaje bez profilu
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
@@ -2011,7 +3502,7 @@ begin
       Res.Free;
     end;
   except
-    // plik zostaje bez chunku sRGB
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
@@ -2085,13 +3576,16 @@ begin
       Res.Free;
     end;
   except
-    // plik zostaje bez profilu
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
 // WebP: chunk 'ICCP' zaraz za VP8X, flaga ICC ($20) w VP8X. Prosty WebP (sam
 // VP8 albo VP8L) dostaje VP8X z wymiarami, jak w AddExifToWebP.
-procedure AddICCToWebP(const APath: string; const AProfile: TBytes);
+// AReplace: wlasny profil zrodla zastepuje ICCP, ktory wpisal koder (Skia daje
+// kazdemu WebP profil sRGB); inaczej plik z ICCP zostaje bez zmian.
+procedure AddICCToWebP(const APath: string; const AProfile: TBytes;
+  AReplace: Boolean);
 var
   B: TBytes;
   P: Int64;
@@ -2107,13 +3601,18 @@ begin
     if Length(B) = 0 then Exit;
     if not (SameFourCC(B, 0, 'RIFF') and SameFourCC(B, 8, 'WEBP')) then Exit;
     if Int64(ReadLE32(B, 4)) + 8 <> Length(B) then Exit;
-    // chunki: spojna struktura i brak wlasnego ICCP
+    // chunki: spojna struktura; wlasny ICCP kodera do zastapienia albo koniec
     P := 12;
     while P < Length(B) do
     begin
       if P + 8 > Length(B) then Exit;
-      if SameFourCC(B, Integer(P), 'ICCP') then Exit;
       V := ReadLE32(B, Integer(P) + 4);
+      if SameFourCC(B, Integer(P), 'ICCP') then
+      begin
+        if not AReplace or (P + 8 + V + (V and 1) > Length(B)) then Exit;
+        Delete(B, Integer(P), 8 + Integer(V + (V and 1)));
+        Continue;
+      end;
       P := P + 8 + V + (V and 1);
     end;
     if P <> Length(B) then Exit;
@@ -2182,17 +3681,104 @@ begin
       Res.Free;
     end;
   except
-    // plik zostaje bez profilu
+    raise;   // SaveImageFile zostawi stary plik
   end;
 end;
 
-procedure SaveImageFile(ABitmap: TBitmap; const APath: string;
-  const AExifSource: string);
+// Profil ICC osadzony w pliku (WIC); nil = brak albo nieczytelny.
+function ReadSourceProfile(const APath: string): TBytes;
+
+  function Read: TBytes;
+  var
+    Factory: IWICImagingFactory;
+    Decoder: IWICBitmapDecoder;
+    Frame: IWICBitmapFrameDecode;
+    Ctx: IWICColorContext;
+    CtxType: WICColorContextType;
+    Count, Size: UINT;
+  begin
+    Result := nil;
+    if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+      CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+    if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
+      GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
+    if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+    if Failed(Factory.CreateColorContext(Ctx)) then Exit;
+    Count := 0;
+    if Failed(Frame.GetColorContexts(1, @Ctx, Count)) or (Count = 0) then Exit;
+    if Failed(Ctx.GetType(CtxType)) or (CtxType <> WICColorContextProfile) then Exit;
+    Size := 0;
+    if Failed(Ctx.GetProfileBytes(0, nil, Size)) or (Size = 0) then Exit;
+    SetLength(Result, Size);
+    if Failed(Ctx.GetProfileBytes(Size, @Result[0], Size)) then
+      Result := nil;
+  end;
+
+begin
+  Result := nil;
+  if (APath <> '') and FileExists(APath) then
+    Result := Read;
+end;
+
+// PNG: chunk 'iCCP' (nazwa, kompresja zlib) zaraz za IHDR.
+procedure AddICCToPNG(const APath: string; const AProfile: TBytes);
+const
+  cPngSig: array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
+  cHead: array[0..8] of Byte = (Ord('i'), Ord('C'), Ord('C'), Ord('P'),
+    Ord('I'), Ord('C'), Ord('C'), 0, 0);   // typ, nazwa "ICC", metoda 0
+var
+  B, Chunk: TBytes;
+  L, Crc: UInt32;
+  Len: array[0..3] of Byte;
+  Data, Res: TMemoryStream;
+  Z: TZCompressionStream;
+begin
+  if Length(AProfile) = 0 then Exit;
+  B := ReadWholeFile(APath, 33 + 12);
+  if Length(B) = 0 then Exit;
+  if not CompareMem(@B[0], @cPngSig, 8) or not SameFourCC(B, 12, 'IHDR') then Exit;
+  Data := TMemoryStream.Create;
+  try
+    Data.WriteBuffer(cHead, SizeOf(cHead));
+    Z := TZCompressionStream.Create(Data, zcDefault, 15);
+    try
+      Z.WriteBuffer(AProfile[0], Length(AProfile));
+    finally
+      Z.Free;
+    end;
+    SetLength(Chunk, Data.Size);
+    Move(Data.Memory^, Chunk[0], Data.Size);
+  finally
+    Data.Free;
+  end;
+  Res := TMemoryStream.Create;
+  try
+    Res.WriteBuffer(B[0], 33);
+    L := Length(Chunk) - 4;   // bez typu chunku
+    Len[0] := Byte(L shr 24); Len[1] := Byte(L shr 16);
+    Len[2] := Byte(L shr 8); Len[3] := Byte(L);
+    Res.WriteBuffer(Len, 4);
+    Res.WriteBuffer(Chunk[0], Length(Chunk));
+    Crc := System.ZLib.crc32(0, @Chunk[0], Length(Chunk));
+    Len[0] := Byte(Crc shr 24); Len[1] := Byte(Crc shr 16);
+    Len[2] := Byte(Crc shr 8); Len[3] := Byte(Crc);
+    Res.WriteBuffer(Len, 4);
+    Res.WriteBuffer(B[33], Length(B) - 33);
+    ReplaceFileWith(Res, APath);
+  finally
+    Res.Free;
+  end;
+end;
+
+// Wlasciwy zapis do APath (dla SaveImageFile: plik tymczasowy).
+procedure WriteImageFile(ABitmap: TBitmap; const APath: string;
+  const AExifSource: string; AICCState: TICCState);
 var
   Ext: string;
+  Profile: TBytes;
+  OwnProfile: Boolean;
   Exif: TArray<Pointer>;
   JPEGImg: TJPEGImage;
-  GIFImg: TGIFImage;
   GPBmp: TGPBitmap;
   EncoderClsid: TGUID;
   MemStream: TMemoryStream;
@@ -2202,13 +3788,41 @@ var
   CompVal: Cardinal;
   QualityVal: Cardinal;
   Pix: TBytes;
+  Dpi: Integer;
 begin
   Ext := LowerCase(ExtractFileExt(APath));
   Exif := nil;
-  // metadane czytane przed zapisem - zrodlo moze byc tym samym plikiem
+  // Piksele nieprzeliczone do sRGB (opcja wylaczona, konwersja nieudana):
+  // zostaje profil RGB zrodla - etykieta sRGB przeklamalaby kolory. Profil
+  // CMYK / szarosci do pikseli RGB nie pasuje (sRGB jak dotad); nieczytelny -
+  // bez profilu.
+  Profile := nil;
+  OwnProfile := False;
+  if AICCState = icsNotApplied then
+  begin
+    Profile := ReadSourceProfile(AExifSource);
+    OwnProfile := ProfileHasSpace(Profile, 'RGB ');
+    if (Length(Profile) > 0) and not OwnProfile then
+      Profile := SRGBProfileBytes;
+  end
+  else
+    Profile := SRGBProfileBytes;
+  // metadane i DPI czytane przed zapisem - zrodlo moze byc tym samym plikiem
   if Prefs.KeepMetadata and ((Ext = '.jpg') or (Ext = '.jpeg') or
-     (Ext = '.tif') or (Ext = '.tiff') or (Ext = '.webp')) then
+     (Ext = '.tif') or (Ext = '.tiff') or (Ext = '.webp') or
+     (Ext = '.png')) then
+  begin
     Exif := ReadExifForCopy(AExifSource, Prefs.StripGPS);
+    // 0x0132 = czas zapisu; 0x9003 (data zdjecia) zostaje z pliku
+    SetExifDateTimeNow(Exif);
+  end;
+  Dpi := ReadSourceDpi(AExifSource);
+  // WebP: DPI tylko w bloku EXIF, takze bez opcji metadanych. JPEG: znaczniki
+  // DPI w EXIF tylko, gdy blok EXIF i tak jest (inaczej kazdy JPEG szedlby
+  // przez koder GDI+ zamiast TJPEGImage); gestosc JFIF - zawsze (SetJpegDpi).
+  // TIFF bez znacznikow - IFD0 dostaje rozdzielczosc z SetResolution.
+  if (Ext = '.webp') or ((Length(Exif) > 0) and ((Ext = '.jpg') or (Ext = '.jpeg'))) then
+    Exif := Exif + DpiExifItems(Dpi);
   try
 
   if (Ext = '.jpg') or (Ext = '.jpeg') then
@@ -2226,22 +3840,22 @@ begin
         JPEGImg.Free;
       end;
     end;
+    SetJpegDpi(APath, Dpi);
   end
   else if Ext = '.png' then
-    SaveBitmapAsPNG(ABitmap, APath)
-  else if Ext = '.gif' then
   begin
-    GIFImg := TGIFImage.Create;
-    try
-      GIFImg.Assign(ABitmap);
-      GIFImg.SaveToFile(APath);
-    finally
-      GIFImg.Free;
-    end;
+    SaveBitmapAsPNG(ABitmap, APath);
+    SetPngDpi(APath, Dpi);
+    // PNG: EXIF w chunku eXIf (pHYs zostaje dla gestosci)
+    if Length(Exif) > 0 then
+      AddExifToPNG(APath, BuildExifTiff(Exif));
   end
+  else if Ext = '.gif' then
+    SaveBitmapAsGIF(ABitmap, APath)
   else if Ext = '.bmp' then
   begin
     ABitmap.SaveToFile(APath);
+    SetBmpDpi(APath, Dpi);
   end
   else if (Ext = '.tif') or (Ext = '.tiff') then
   begin
@@ -2294,6 +3908,8 @@ begin
 
           if Length(Exif) > 0 then
             ApplyExifCopy(GPBmp, Exif);
+          // GDI+ zapisuje XResolution/YResolution z rozdzielczosci bitmapy
+          GPBmp.SetResolution(Dpi, Dpi);
           if GPBmp.Save(PChar(APath), EncoderClsid, Params) <> Ok then
             raise Exception.Create(T('TIFF save error'));
         finally
@@ -2319,18 +3935,52 @@ begin
   else
     raise Exception.CreateFmt(T('Unsupported save format: %s'), [Ext]);
 
-  // profil sRGB w gotowym pliku (BMP i GIF bez zmian)
+  // profil w gotowym pliku (BMP i GIF bez zmian)
   if (Ext = '.jpg') or (Ext = '.jpeg') then
-    AddICCToJPEG(APath, SRGBProfileBytes)
+    AddICCToJPEG(APath, Profile)
   else if Ext = '.png' then
-    AddSRGBToPNG(APath)
+  begin
+    if OwnProfile then
+      AddICCToPNG(APath, Profile)
+    else if Length(Profile) > 0 then
+      AddSRGBToPNG(APath);
+  end
   else if (Ext = '.tif') or (Ext = '.tiff') then
-    AddICCToTIFF(APath, SRGBProfileBytes)
+    AddICCToTIFF(APath, Profile)
   else if Ext = '.webp' then
-    AddICCToWebP(APath, SRGBProfileBytes);
+    AddICCToWebP(APath, Profile, OwnProfile);
 
   finally
     FreeExifCopy(Exif);
+  end;
+end;
+
+// Zapis idzie do pliku tymczasowego obok i dopiero caly gotowy (z metadanymi)
+// zastepuje APath: brak miejsca, blad kodera albo blokada nie niszcza starego.
+procedure SaveImageFile(ABitmap: TBitmap; const APath: string;
+  const AExifSource: string; AICCState: TICCState);
+var
+  TmpPath: string;
+begin
+  // to samo rozszerzenie - po nim WriteImageFile wybiera format
+  TmpPath := ChangeFileExt(APath, '') +
+    Format('.~%d', [GetCurrentProcessId]) + ExtractFileExt(APath);
+  try
+    try
+      WriteImageFile(ABitmap, TmpPath, AExifSource, AICCState);
+      MoveOver(TmpPath, APath);
+    except
+      on E: Exception do
+      begin
+        if not FileExists(APath) then raise;
+        raise Exception.Create(
+          T('The file could not be saved. The previous version has not been changed.') +
+          sLineBreak + E.Message);
+      end;
+    end;
+  finally
+    if FileExists(TmpPath) then
+      System.SysUtils.DeleteFile(TmpPath);
   end;
 end;
 
@@ -2339,23 +3989,140 @@ var
   Ext: string;
 begin
   Ext := LowerCase(ExtractFileExt(APath));
-  Result := (Ext = '.png') or (Ext = '.webp') or
+  Result := (Ext = '.png') or (Ext = '.webp') or (Ext = '.gif') or
     (((Ext = '.tif') or (Ext = '.tiff')) and (Prefs.TIFFCompression <> 2));
+end;
+
+// 2026-12-08: audyt metadanych bez recznego zapisywania plikow - skrypt
+// uruchamia program dla kazdej pary wejscie/wyjscie i czyta wynik z bajtow.
+// Droga jak w przebiegu wsadowym (fMain, TfrmMain.mnuBatchClick): odczyt
+// z profilem wg Preferencji i maska przezroczystosci, zapis przez
+// SaveImageFile ze zrodlem EXIF. Maska jak w BuildMaskedSaveBitmap (fMain):
+// formaty z alfa dostaja pf32bit, reszta wymazane miejsca na bialym tle.
+// Bez limitu rozdzielczosci z Preferencji - test ma widziec plik w calosci.
+function CmdLineSave(const ASrc, ADst: string): Integer;
+var
+  Bmp, Alpha, Masked: TBitmap;
+  ICC: TICCState;
+  X, Y, A: Integer;
+  Src, M, Dst: PByte;
+  Keep, Erased: Boolean;
+
+  procedure LogError(const AMsg: string);
+  var
+    L: TStringList;
+  begin
+    try
+      L := TStringList.Create;
+      try
+        L.Text := AMsg;
+        L.SaveToFile(ADst + '.blad.txt', TEncoding.UTF8);
+      finally
+        L.Free;
+      end;
+    except
+      // brak zapisu komunikatu - zostaje kod wyjscia
+    end;
+  end;
+
+begin
+  Bmp := nil;
+  Alpha := nil;
+  Masked := nil;
+  try
+    try
+      Bmp := LoadImageFile(ASrc, Prefs.LoadICCProfile, ICC, Alpha);
+    except
+      on E: Exception do
+      begin
+        LogError(E.Message);
+        Exit(1);
+      end;
+    end;
+    try
+      Erased := False;
+      if (Alpha <> nil) and (Alpha.Width = Bmp.Width) and (Alpha.Height = Bmp.Height) then
+        for Y := 0 to Alpha.Height - 1 do
+        begin
+          M := Alpha.ScanLine[Y];
+          for X := 0 to Alpha.Width - 1 do
+            if M[X] < 255 then
+            begin
+              Erased := True;
+              Break;
+            end;
+          if Erased then Break;
+        end;
+      if Erased then
+      begin
+        Keep := SaveFormatKeepsAlpha(ADst);
+        Masked := TBitmap.Create;
+        if Keep then
+          Masked.PixelFormat := pf32bit
+        else
+          Masked.PixelFormat := pf24bit;
+        Masked.SetSize(Bmp.Width, Bmp.Height);
+        for Y := 0 to Bmp.Height - 1 do
+        begin
+          Src := Bmp.ScanLine[Y];
+          M := Alpha.ScanLine[Y];
+          Dst := Masked.ScanLine[Y];
+          for X := 0 to Bmp.Width - 1 do
+          begin
+            A := M[X];
+            if Keep then
+            begin
+              Dst[0] := Src[0];
+              Dst[1] := Src[1];
+              Dst[2] := Src[2];
+              Dst[3] := A;
+              Inc(Dst, 4);
+            end
+            else
+            begin
+              Dst[0] := (Src[0] * A + 255 * (255 - A)) div 255;
+              Dst[1] := (Src[1] * A + 255 * (255 - A)) div 255;
+              Dst[2] := (Src[2] * A + 255 * (255 - A)) div 255;
+              Inc(Dst, 3);
+            end;
+            Inc(Src, 3);
+          end;
+        end;
+        SaveImageFile(Masked, ADst, ASrc, ICC);
+      end
+      else
+        SaveImageFile(Bmp, ADst, ASrc, ICC);
+      Result := 0;
+    except
+      on E: Exception do
+      begin
+        LogError(E.Message);
+        Result := 2;
+      end;
+    end;
+  finally
+    Masked.Free;
+    Alpha.Free;
+    Bmp.Free;
+  end;
 end;
 
 function GetImageFilter: string;
 begin
   Result :=
-    T('All supported') + '|*.bmp;*.jpg;*.jpeg;*.png;*.gif;*.tif;*.tiff;*.webp;*.heic;*.heif;*.avif;*.iff;*.ilbm;*.lbm|' +
+    T('All supported') + '|*.bmp;*.jpg;*.jpeg;*.png;*.gif;*.tif;*.tiff;*.webp;*.heic;*.heif;*.avif;*.svg;*.tga;*.iff;*.ilbm;*.lbm;*.scr;*.koa;*.pi1;*.neo|' +
     'PNG|*.png|' +
     'JPEG|*.jpg;*.jpeg|' +
     'BMP|*.bmp|' +
     'GIF|*.gif|' +
     'TIFF|*.tif;*.tiff|' +
+    'SVG|*.svg|' +
+    'TGA|*.tga|' +
     'WebP|*.webp|' +
     'HEIC/HEIF|*.heic;*.heif|' +
     'AVIF|*.avif|' +
-    'IFF ILBM|*.iff;*.ilbm;*.lbm';
+    'Retro (*.iff;*.ilbm;*.lbm;*.scr;*.koa;*.pi1;*.neo)|' +
+    '*.iff;*.ilbm;*.lbm;*.scr;*.koa;*.pi1;*.neo';
 end;
 
 function GetSaveImageFilter: string;

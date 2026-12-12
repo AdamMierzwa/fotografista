@@ -82,7 +82,7 @@
 84	Mezzitoni...
 85	Puntinatura...
 86	Dadi...
-87	Risografia v1...
+87	Serigrafia multicolore...
 88	Serigrafia...
 89	Distorsione a barilotto...
 90	Distorsione ad arco...
@@ -106,7 +106,7 @@
 108	Annulla l'ultima operazione
 109	Ripristina l'operazione annullata
 110	Copia l'immagine negli appunti
-111	Incolla l'immagine dagli appunti come nuovo livello
+111	Incolla l'immagine dagli appunti
 112	Ripristina l'immagine allo stato originale
 113	Cancella la cronologia delle operazioni - irreversibile
 114	Fondi due effetti con un cursore
@@ -169,7 +169,7 @@
 171	Mezzitoni - punti di dimensione variabile in base alla luminosità
 172	Puntinatura - densità dei punti in base alla luminosità
 173	Dadi - motivo con punti da dado
-174	Risografia - stampa a livelli con sfalsamento dei colori
+174	Serigrafia multicolore — set di inchiostri pronti, livelli sfalsati
 175	Serigrafia monocromatica - scala di grigi + mezzitoni sullo sfondo
 176	Distorsione a barilotto / cuscinetto
 177	Distorsione ad arco - incurva l'immagine
@@ -445,7 +445,7 @@
 526	Annulla la registrazione senza salvare
 527	Riproduci, rinomina o elimina macro
 528	Cambia la lingua dell'applicazione
-529	Imposta la qualità di esportazione di JPEG, JPEG 2000 e TIFF
+529	Imposta la qualità di esportazione di JPEG, WebP e TIFF
 530	Informazioni su Fotografista
 531	Mostra scorciatoie da tastiera
 532	Interfaccia...
@@ -610,8 +610,7 @@
 705	Corallo
 706	Bordeaux
 707	Menta
-708	Risografia v2...
-709	Risografia v3...
+709	Tavolozza di inchiostri...
 710	Numero di livelli:
 711	Livello 1...
 712	Livello 2...
@@ -633,7 +632,7 @@
 729	Isole rimosse:
 730	Design per magliette
 731	Scalatura fluida dell'anteprima
-732	Misura le prestazioni degli effetti grafici
+732	Misura delle prestazioni
 733	Questo test misurerà la velocità di 12 effetti di elaborazione delle immagini.\nDurata: da pochi secondi a diversi minuti -\ndipende dalla risoluzione dell'immagine e dalla potenza della CPU.
 734	Test delle prestazioni
 735	Preparazione dell'immagine...
@@ -645,7 +644,6 @@
 741	Risultati delle prestazioni
 745	Cross-process
 746	Bassorilievo
-750	Risography v2
 751	HAM8 (64 colori)
 752	HAM6 (16 colori)
 753	Emergo
@@ -759,7 +757,6 @@
 867	Sensibilità di rilevamento (1-100):
 868	Moltiplicatore dimensione punto:
 869	Dimensione sotto-cella del punto (3-8 px):
-870	Duplicatore
 871	Effetto A:
 872	Effetto B:
 873	Fusione degli effetti
@@ -823,8 +820,7 @@
 931	Applicazione desktop ad alte prestazioni
 932	senza il peso dei framework web.
 935	Gestisci macro
-936	Risografia v1
-937	Risografia v2
+936	Serigrafia multicolore
 938	Densità dell'onda
 939	Il test delle prestazioni misurerà la velocità di 12 operazioni grafiche.
 940	Durata: da una decina di secondi a diversi minuti — a seconda della risoluzione dell'immagine e della potenza del processore.
@@ -846,7 +842,7 @@
 956	Palette Workbench 256
 957	Palette MagicWB
 958	Affiancamento
-959	Risografia v3
+959	Tavolozza di inchiostri
 960	Sfondo Amiga
 961	Sfondo Amiga (allungato, MagicWB)
 962	Bagliore
@@ -1154,7 +1150,176 @@
 1260	Profilo di stampa:
 1261	Evidenzia in grigio i colori fuori gamma di stampa
 1262	I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.
-1263	Nome e dimensione del file, numero di colori, fotocamera:
+1263	Nome del file, dimensione, numero di colori e fotocamera:
 1264	Rimuovi foschia...
 1265	Rimuovi foschia
 1266	Rimuovi foschia — ripristina i neri dove un riflesso vela la foto
+1267	Uno sopra l’altro
+1268	Altezza comune: al massimo %d px
+1269	Larghezza comune: al massimo %d px
+1271	Risografia...
+1272	Risografia — inchiostri spot stampati strato per strato
+1273	Passaggi:
+1274	Aggiungi passaggio
+1275	Sposta su
+1276	Sposta giù
+1277	Foto
+1278	Tratto
+1279	Retino:
+1280	Nessuno
+1281	Grossolano (53 lpi)
+1282	Fine (106 lpi)
+1283	Densità:
+1284	Livello di scansione:
+1285	Aspetto attuale
+1286	File dal disco
+1287	Copia %d
+1288	Copia successiva
+1289	Nero
+1290	Blu
+1291	Blu cobalto
+1292	Blu navy
+1293	Rosso brillante
+1294	Rosso caldo
+1295	Rosso scuro
+1296	Bordeaux
+1297	Rosa fluo
+1298	Arancione fluo
+1299	Arancione
+1300	Giallo
+1301	Verde fluo
+1302	Verde
+1303	Verde scuro
+1304	Verde petrolio
+1305	Viola
+1306	Marrone
+1307	Grigio
+1308	Oro
+1309	Matrice
+1310	Rapporto di riproduzione:
+1311	Risparmio inchiostro
+1312	Tamburo:
+1313	Posizione di stampa
+1314	Verticale:
+1315	Orizzontale:
+1316	Duo
+1317	Matita
+1318	Separa in inchiostri...
+1319	Preparazione dei file per la stampa
+1324	Mostra aree neutre (verde)
+1323	Mostra bianco e nero puri
+1322	File salvati: %d nella cartella: %s
+1325	Caricamento parziale
+1326	Seleziona l'area da caricare:
+1327	Griglia:
+1328	Informazioni sul file
+1329	Immagine intera:
+1330	Area selezionata:
+1331	%d × %d pixel, %s KB
+1332	Colore a %d bit
+1333	Tavolozza (%d colori)
+1334	%d × %d dpi
+1335	(ritaglio)
+1336	Guida rapida
+1337	Apri la guida rapida nel browser web
+1338	Filtro digradante...
+1339	Filtro digradante
+1340	Filtro digradante - scurisce o colora una parte della foto
+1341	Trascina la linea nell'anteprima per spostare la transizione.
+1342	Morbidezza della transizione (0-100):
+1343	Direzione (0-359°):
+1344	Colore in alto
+1345	Colore in basso
+1346	Nessun colore
+1347	Preimpostazioni:
+1348	Personalizzato
+1349	Nuovo
+1350	Precedente
+1351	Usati di recente:
+1352	Fai clic in un punto qualsiasi per prelevare un colore. Esc – annulla.
+1353	Riduzione del rumore...
+1354	Riduzione del rumore – foto notturne e vecchie foto da telefono
+1355	Riduzione del rumore
+1356	Foto notturna
+1357	Vecchia foto da telefono
+1358	Rumore di luminanza (0-100):
+1359	Rumore cromatico (0-100):
+1360	Dettagli (0-100):
+1361	Blocchi JPEG (0-100):
+1362	Rimuovi pixel caldi
+1363	Mantieni le dimensioni originali delle immagini
+1364	Immagine più grande: al massimo %d px di altezza
+1365	Immagine più grande: al massimo %d px di larghezza
+1366	Colori personalizzati:
+1367	Aggiungi ai colori personalizzati
+1368	Separazione degli inchiostri:
+1369	Per luminosità
+1370	Per tonalità
+1371	Tavolozza di inchiostri — l’immagine fatta solo degli inchiostri scelti
+1372	A scelta dell’operatore
+1373	Percorso
+1374	Cancella selezione
+1375	L'unità %s non è disponibile. Collegarla e riprovare.
+1376	Rimuoverlo dall'elenco dei file recenti?
+1377	Vista ridotta levigata o con la trama del reticolo visibile
+1378	Bagliore — le zone chiare dell'immagine irradiano luce
+1379	Reticolo CMYK — scomposizione in quattro retini di stampa
+1380	Design per magliette — immagine divisa in aree d'inchiostro per la serigrafia
+1381	Pannello Selezione e maschera di protezione (Z)
+1382	Pannello Ritocco — gomma e pennelli (R)
+1383	Video o presentazione da una cartella di foto
+1384	Mosaico di dadi da gioco, con il numero di dadi necessari
+1385	Autostereogramma dalla luminosità dell'immagine
+1386	Rimuovi uno sfondo di colore simile a partire da un angolo
+1387	Rimuovi gli occhi rossi nella pupilla selezionata
+1388	Firma la foto con un testo o un logo
+1389	Due file affiancati in un'unica immagine
+1390	Immagine come sfondo Workbench alla risoluzione Amiga
+1391	Colore
+1392	Luminosità
+1393	Luce soffusa
+1394	Correzione colore selettiva...
+1395	Correzione colore selettiva
+1396	Modifica tonalità, saturazione e luminanza di una gamma di colori
+1397	Gamma di colori:
+1398	Azzera gamma
+1399	Rossi
+1400	Arancioni
+1401	Gialli
+1402	Verdi
+1403	Acqua
+1404	Blu
+1405	Viola
+1406	Magenta
+1407	Tonalità:
+1408	Saturazione:
+1409	Luminanza:
+1410	Fare clic sull'anteprima per scegliere la gamma di colori
+1412	Rosso — luci bruciate; blu — nero puro
+1413	Non è uno schermo ZX Spectrum (sono attesi 6912 byte).
+1414	Dimensione dell'immagine SVG
+1415	Sfondo bianco
+1416	Sfondo trasparente
+1417	Rimuovi le linee scure sottili
+1418	Rimuovi anche le aree scure
+1419	Linee fino allo spessore (px):
+1420	Colore sotto il cursore (tenere premuto)
+1421	Inverti selezione
+1422	Pixel
+1423	Espandi
+1424	Contrai
+1425	Sfumatura bordi
+1426	Ingrandisce la selezione del numero di pixel indicato e arrotonda gli angoli
+1427	Riduce la selezione del numero di pixel indicato
+1428	Agisce sul prossimo effetto e sul tasto Canc
+1429	Proporzioni
+1430	Libere
+1431	Come la foto
+1432	All'inizio del nome:
+1433	Alla fine del nome:
+1434	Esempio
+1435	Copia solo con il nuovo nome (le foto non vengono salvate di nuovo)
+1436	Un nome di file non può contenere i caratteri
+1437	Per copiare nella stessa cartella, inserire un testo per l'inizio o la fine del nome.
+1438	Un nuovo nome coincide con una foto esistente. Inserire un testo diverso.
+1439	Impossibile salvare il file. La versione precedente non è stata modificata.

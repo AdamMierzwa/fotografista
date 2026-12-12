@@ -82,7 +82,7 @@
 84	Halftoon...
 85	Stippeling...
 86	Dobbelstene...
-87	Risografie v1...
+87	Veelkleurige sifdruk...
 88	Sifdruk...
 89	Vatvervorming...
 90	Boogvervorming...
@@ -106,7 +106,7 @@
 108	Ontdoen die laaste bewerking
 109	Herdoen die ontdane bewerking
 110	Kopieer die beeld na die knipbord
-111	Plak die beeld vanaf die knipbord as 'n nuwe laag
+111	Plak die beeld vanaf die knipbord
 112	Herstel die beeld na sy oorspronklike toestand
 113	Vee die bewerkingsgeskiedenis uit - onomkeerbaar
 114	Meng twee effekte met 'n skuifbalk
@@ -169,7 +169,7 @@
 171	Halftoon - groeiende kolletjies volgens helderheid
 172	Stippeling - puntdigtheid volgens helderheid
 173	Dobbelstene - dobbelsteenpatroon
-174	Risografie - gelaagde drukwerk met kleurverskuiwing
+174	Veelkleurige sifdruk — klaargemaakte inkstelle, verskuifde lae
 175	Enkelkleur-sifdruk - grysskaal + halftoon op agtergrond
 176	Vat- / kussingvervorming
 177	Boogvervorming - buig die beeld
@@ -445,7 +445,7 @@
 526	Kanselleer opname sonder om te stoor
 527	Speel, hernoem of vee makro's uit
 528	Verander programtaal
-529	Stel JPEG-, JPEG 2000- en TIFF-uitvoergehalte
+529	Stel JPEG-, WebP- en TIFF-uitvoergehalte
 530	Oor Fotografista
 531	Wys sleutelbordkortpaaie
 532	Koppelvlak...
@@ -610,8 +610,7 @@
 705	Koraal
 706	Bourgondië
 707	Munt
-708	Risografie v2...
-709	Risografie v3...
+709	Inkpalet...
 710	Aantal lae:
 711	Laag 1...
 712	Laag 2...
@@ -633,7 +632,7 @@
 729	Eilandjies verwyder:
 730	T-hempontwerp
 731	Vloeiende voorskou-skaal
-732	Meet die werkverrigting van grafiese effekte
+732	Meting van werkverrigting
 733	Hierdie toets sal die spoed van 12 beeldverwerkingseffekte meet.\nDuur: van 'n paar sekondes tot 'n paar minute -\nhang af van beeldresolusie en SVE-krag.
 734	Werkverrigtingstoets
 735	Berei beeld voor...
@@ -645,7 +644,6 @@
 741	Prestasieresultate
 745	Kruisproses
 746	Bas-reliëf
-750	Risografie v2
 751	HAM8 (64 kleure)
 752	HAM6 (16 kleure)
 753	Emergo
@@ -759,7 +757,6 @@
 867	Opsporingsensitiwiteit (1-100):
 868	Kolgrootte-vermenigvuldiger:
 869	Sub-selgrootte van kol (3-8 px):
-870	Dupliseerder
 871	Effek A:
 872	Effek B:
 873	Effekvermenging
@@ -823,8 +820,7 @@
 931	Hoëprestasie-tafelrekenaartoepassing
 932	sonder die las van webraamwerke.
 935	Bestuur makro's
-936	Risografie v1
-937	Risografie v2
+936	Veelkleurige sifdruk
 938	Golfdigtheid
 939	Die werkverrigtingstoets sal die spoed van 12 grafiese bewerkings meet.
 940	Duur: van ongeveer tien sekondes tot etlike minute — afhangende van beeldresolusie en verwerkerspoed.
@@ -846,7 +842,7 @@
 956	Workbench 256-palet
 957	MagicWB-palet
 958	Teëling
-959	Risografie v3
+959	Inkpalet
 960	Amiga-agtergrond
 961	Amiga-agtergrond (gerek, MagicWB)
 962	Glans
@@ -1154,7 +1150,176 @@
 1260	Drukprofiel:
 1261	Merk kleure buite die drukgamma grys
 1262	Kleure op die skerm word deur die gekose drukprofiel omgeskakel. Die lêer op die skyf word nie verander nie.
-1263	Lêernaam en grootte, aantal kleure, kamera:
+1263	Lêernaam, grootte, aantal kleure en kamera:
 1264	Verwyder waas...
 1265	Verwyder waas
 1266	Verwyder waas — herstel swart waar skittering die foto versluier
+1267	Een bo die ander
+1268	Gemeenskaplike hoogte: hoogstens %d px
+1269	Gemeenskaplike breedte: hoogstens %d px
+1271	Risografie...
+1272	Risografie — steunkleure laag vir laag gedruk
+1273	Deurgange:
+1274	Voeg deurgang by
+1275	Skuif op
+1276	Skuif af
+1277	Foto
+1278	Lyn
+1279	Raster:
+1280	Geen
+1281	Grof (53 lpi)
+1282	Fyn (106 lpi)
+1283	Digtheid:
+1284	Skandeervlak:
+1285	Huidige voorkoms
+1286	Lêer vanaf skyf
+1287	Kopie %d
+1288	Volgende kopie
+1289	Swart
+1290	Blou
+1291	Kobaltblou
+1292	Vlootblou
+1293	Helderrooi
+1294	Warm rooi
+1295	Donkerrooi
+1296	Wynrooi
+1297	Fluoresserende pienk
+1298	Fluoresserende oranje
+1299	Oranje
+1300	Geel
+1301	Fluoresserende groen
+1302	Groen
+1303	Donkergroen
+1304	Blougroen
+1305	Pers
+1306	Bruin
+1307	Grys
+1308	Goud
+1309	Meester
+1310	Reproduksiegrootte:
+1311	Inkbesparing
+1312	Drom:
+1313	Drukposisie
+1314	Vertikaal:
+1315	Horisontaal:
+1316	Duo
+1317	Potlood
+1318	Skei in inkte...
+1319	Voorbereiding van lêers vir druk
+1324	Wys neutrale areas (groen)
+1323	Wys suiwer wit en swart
+1322	Lêers gestoor: %d in vouer: %s
+1325	Gedeeltelike laai
+1326	Kies die area om te laai:
+1327	Rooster:
+1328	Lêerinligting
+1329	Hele beeld:
+1330	Gekose area:
+1331	%d × %d pixels, %s KB
+1332	%d-bis-kleur
+1333	Palet (%d kleure)
+1334	%d × %d dpi
+1335	(fragment)
+1336	Vinnige gids
+1337	Maak die vinnige gids in die webblaaier oop
+1338	Gradueerfilter...
+1339	Gradueerfilter
+1340	Gradueerfilter - verdonker of kleur 'n deel van die foto
+1341	Sleep die lyn op die voorskou om die oorgang te skuif.
+1342	Sagtheid van oorgang (0-100):
+1343	Rigting (0-359°):
+1344	Kleur bo
+1345	Kleur onder
+1346	Geen kleur
+1347	Voorinstellings:
+1348	Pasgemaak
+1349	Nuut
+1350	Vorige
+1351	Onlangs gebruik:
+1352	Klik enige plek om 'n kleur te kies. Esc – kanselleer.
+1353	Geraasvermindering...
+1354	Geraasvermindering – nagfoto's en ou fonfoto's
+1355	Geraasvermindering
+1356	Nagfoto
+1357	Ou fonfoto
+1358	Helderheidsgeraas (0-100):
+1359	Kleurgeraas (0-100):
+1360	Detail (0-100):
+1361	JPEG-blokke (0-100):
+1362	Verwyder warm piksels
+1363	Behou oorspronklike beeldgroottes
+1364	Groter beeld: hoogstens %d px hoog
+1365	Groter beeld: hoogstens %d px breed
+1366	Pasgemaakte kleure:
+1367	Voeg by pasgemaakte kleure
+1368	Inkskeiding:
+1369	Volgens helderheid
+1370	Volgens kleurtoon
+1371	Inkpalet — die beeld slegs uit die gekose ink
+1372	Volgens operateur se keuse
+1373	Pad
+1374	Vee seleksie uit
+1375	Skyf %s is nie beskikbaar nie. Koppel dit en probeer weer.
+1376	Verwyder dit uit die lys van onlangse lêers?
+1377	Verkleinde aansig gladgemaak of met sigbare rastertekstuur
+1378	Gloed — ligte dele van die beeld straal lig uit
+1379	CMYK-raster — verdeling in vier drukrasters
+1380	T-hempontwerp — beeld in inkvlakke vir sifdruk verdeel
+1381	Paneel Seleksie en beskermingsmasker (Z)
+1382	Paneel Retouchering — uitveër en kwaste (R)
+1383	Video of skyfievertoning uit 'n gids foto's
+1384	Mosaïek van dobbelstene, met die aantal benodigde dobbelstene
+1385	Outostereogram uit die beeldhelderheid
+1386	Verwyder 'n agtergrond van soortgelyke kleur vanaf 'n hoek
+1387	Verwyder rooi oë in die gekose pupil
+1388	Onderteken die foto met teks of 'n logo
+1389	Twee lêers langs mekaar in een beeld
+1390	Beeld as Workbench-agtergrond in Amiga-resolusie
+1391	Kleur
+1392	Luminositeit
+1393	Sagte lig
+1394	Selektiewe kleurkorreksie...
+1395	Selektiewe kleurkorreksie
+1396	Verander die tint, versadiging en ligtheid van een kleurreeks
+1397	Kleurreeks:
+1398	Stel reeks terug
+1399	Rooi
+1400	Oranje
+1401	Geel
+1402	Groen
+1403	Akwa
+1404	Blou
+1405	Pers
+1406	Magenta
+1407	Tint:
+1408	Versadiging:
+1409	Ligtheid:
+1410	Klik die voorskou om die kleurreeks te kies
+1412	Rooi — oorbeligte hoogtepunte; blou — suiwer swart
+1413	Dit is nie 'n ZX Spectrum-skerm nie (6912 grepe verwag).
+1414	Grootte van SVG-beeld
+1415	Wit agtergrond
+1416	Deursigtige agtergrond
+1417	Verwyder dun donker lyne
+1418	Verwyder ook donker vlakke
+1419	Lyne tot dikte (px):
+1420	Kleur onder die wyser (hou in)
+1421	Keer seleksie om
+1422	Pieksels
+1423	Vergroot
+1424	Verklein
+1425	Versag rande
+1426	Vergroot die seleksie met die aangegewe aantal pieksels en rond die hoeke af
+1427	Verklein die seleksie met die aangegewe aantal pieksels
+1428	Geld vir die volgende effek en vir die Del-sleutel
+1429	Verhoudings
+1430	Enige
+1431	Soos die foto
+1432	Aan die begin van die naam:
+1433	Aan die einde van die naam:
+1434	Voorbeeld
+1435	Kopieer slegs onder die nuwe naam (foto's word nie weer gestoor nie)
+1436	'n Lêernaam mag nie hierdie karakters bevat nie
+1437	Om in dieselfde gids te kopieer, tik teks vir die begin of die einde van die naam.
+1438	'n Nuwe naam is dieselfde as 'n bestaande foto. Tik ander teks.
+1439	Die lêer kon nie gestoor word nie. Die vorige weergawe is nie verander nie.

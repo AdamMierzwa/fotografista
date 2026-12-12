@@ -11,7 +11,7 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.ComCtrls, uTitleBar;
+  Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.ComCtrls, uTitleBar, uPreviewFit;
 
 type
   TDiceImgTile = array of Byte;               // Cell*Cell: 0 = czarne, 255 = biale
@@ -20,6 +20,7 @@ type
   TDiceImgDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblCell: TLabel;
     tbCell: TTrackBar;
     lblCellVal: TLabel;
@@ -29,6 +30,7 @@ type
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure tbCellChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -238,7 +240,7 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom: Integer;
+  Bottom, ColW, ColX: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -298,7 +300,9 @@ begin
     // Kolumna kontrolek pod podgladami: dociskana w dol, gdy podglady sa wyzsze niz w DFM.
     // Pod podgladami: suwak rozmiaru, wartosc, liczba kostek, przyciski.
     // Pozycje wzgledem rzeczywistego dolu kontrolek (bez stalych z DFM).
-    Bottom := Dlg.pboxPreview.Top + Max(Dlg.pboxPreview.Height, Dlg.pboxZoom.Height);
+    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
+    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
+      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height);
     Dlg.lblCell.Top := Bottom + Dlg.RowGap * 2;
     Dlg.tbCell.Top := Dlg.lblCell.Top + Dlg.lblCell.Height + Dlg.RowGap;
     Dlg.lblCellVal.Top := Dlg.tbCell.Top + Dlg.tbCell.Height + Dlg.RowGap;
@@ -313,6 +317,13 @@ begin
     Dlg.UpdateCount;
     Dlg.ApplyPreview;
 
+    // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy
+    // i minimalny suwak - przy malym wycinku para ma kilkadziesiat pikseli.
+    ColW := Max(pw + Dlg.CtrlGap * 2 + pw,
+      MinControlColumnW(Dlg, [Dlg.lblCell, Dlg.lblCount]));
+    ColW := Max(ColW, Dlg.lblCount.Width + Dlg.CtrlGap
+      + Dlg.Canvas.TextWidth(Dlg.lblCountVal.Caption));
+    Dlg.tbCell.Width := ColW;
     Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
     Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
 
@@ -320,14 +331,17 @@ begin
     if Dlg.pboxPreview.Left < Dlg.CtrlGap then
       Dlg.pboxPreview.Left := Dlg.CtrlGap;
     Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
+    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
+      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
 
-    // Suwak, wartosc i liczba kostek: lewa krawedz i szerokosc jak para podgladow.
-    Dlg.lblCell.Left := Dlg.pboxPreview.Left;
-    Dlg.tbCell.Left := Dlg.pboxPreview.Left;
-    Dlg.tbCell.Width := Dlg.pboxZoom.Left + Dlg.pboxZoom.Width - Dlg.pboxPreview.Left;
-    Dlg.lblCellVal.Left := Dlg.pboxPreview.Left;
+    // Suwaki i wartosci: kolumna ColW wysrodkowana (zwykle = para podgladow).
+    ColX := Max(Dlg.CtrlGap, (Dlg.ClientWidth - ColW) div 2);
+    Dlg.lblCell.Left := ColX;
+    Dlg.tbCell.Left := ColX;
+    Dlg.tbCell.Width := ColW;
+    Dlg.lblCellVal.Left := ColX;
     Dlg.lblCellVal.Width := Dlg.tbCell.Width;
-    Dlg.lblCount.Left := Dlg.pboxPreview.Left;
+    Dlg.lblCount.Left := ColX;
     Dlg.lblCountVal.Left := Dlg.lblCount.Left + Dlg.lblCount.Width + Dlg.CtrlGap;
     Dlg.lblCountVal.Width := Dlg.tbCell.Left + Dlg.tbCell.Width - Dlg.lblCountVal.Left;
 
@@ -559,7 +573,7 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -589,6 +603,16 @@ begin
       Brush.Style := bsSolid;
     end;
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TDiceImgDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSourceBmp, FZoomX, FZoomY, FZoomW, FZoomH);
+  RenderFragment;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

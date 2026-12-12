@@ -57,7 +57,7 @@ function ShowRisoV3Dlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uColorPicker;
 
 {$R *.dfm}
 
@@ -202,72 +202,47 @@ end;
 
 procedure TRisoV3Dlg.btnColor0Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[0];
-    if Dlg.Execute then
-    begin FColors[0] := Dlg.Color; UpdateSwatches; ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[0];
+  if PickColor(Col) then
+  begin FColors[0] := Col; UpdateSwatches; ApplyPreview; end;
 end;
 
 procedure TRisoV3Dlg.btnColor1Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[1];
-    if Dlg.Execute then
-    begin FColors[1] := Dlg.Color; UpdateSwatches; ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[1];
+  if PickColor(Col) then
+  begin FColors[1] := Col; UpdateSwatches; ApplyPreview; end;
 end;
 
 procedure TRisoV3Dlg.btnColor2Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[2];
-    if Dlg.Execute then
-    begin FColors[2] := Dlg.Color; UpdateSwatches; ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[2];
+  if PickColor(Col) then
+  begin FColors[2] := Col; UpdateSwatches; ApplyPreview; end;
 end;
 
 procedure TRisoV3Dlg.btnColor3Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[3];
-    if Dlg.Execute then
-    begin FColors[3] := Dlg.Color; UpdateSwatches; ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[3];
+  if PickColor(Col) then
+  begin FColors[3] := Col; UpdateSwatches; ApplyPreview; end;
 end;
 
 procedure TRisoV3Dlg.btnColor4Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[4];
-    if Dlg.Execute then
-    begin FColors[4] := Dlg.Color; UpdateSwatches; ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[4];
+  if PickColor(Col) then
+  begin FColors[4] := Col; UpdateSwatches; ApplyPreview; end;
 end;
 
 procedure TRisoV3Dlg.ApplyPreview;

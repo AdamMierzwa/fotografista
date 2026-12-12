@@ -13,10 +13,12 @@ type
     lblLabel: TLabel;
     tbAmount: TTrackBar;
     lblValue: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure tbAmountChange(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -33,7 +35,7 @@ procedure DoGamma(Bitmap: TBitmap; Level: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -116,6 +118,7 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -141,6 +144,16 @@ begin
   tbAmount.Max := 300;
   tbAmount.Position := 100;
   lblValue.Caption := '100';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TGammaDlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure TGammaDlg.FormDestroy(Sender: TObject);
@@ -201,7 +214,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

@@ -59,7 +59,7 @@ const
   BMNames: array[0..BMCount - 1] of string = (
     'Levels', 'Vividness', 'Colorize', 'Cross process',
     'Bas-relief', 'Orton',
-    'Halftone', 'Screen print', 'Risograph v2',
+    'Halftone', 'Screen print', 'Multicolour screen print',
     'HAM8 (64 colors)', 'HAM6 (16 colors)',
     'Emergo');
 
@@ -361,7 +361,12 @@ begin
   memo.ScrollBars := ssBoth;
   memo.WordWrap := False;
   memo.Font.Name := 'Courier New';   // raport w kolumnach - stala szerokosc znakow
-  memo.Text := AReport;
+  // bez koncowego znaku nowej linii (Lines.Text z BuildReport): pole
+  // pokazywalo pusta linie ponad wyliczona wysokosc i trzeba bylo przewijac
+  if AReport.EndsWith(sLineBreak) then
+    memo.Text := Copy(AReport, 1, Length(AReport) - Length(sLineBreak))
+  else
+    memo.Text := AReport;
   L := TStringList.Create;
   try
     L.Text := AReport;

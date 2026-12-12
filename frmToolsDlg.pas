@@ -85,7 +85,7 @@ type
 implementation
 
 uses
-  fMain, uSelection, uI18n, Vcl.Dialogs;
+  fMain, uSelection, uI18n, Vcl.Dialogs, Vcl.Graphics, uColorPicker;
 
 {$R *.dfm}
 
@@ -538,39 +538,27 @@ end;
 
 procedure TToolsDlg.btnColorChooseClick(Sender: TObject);
 var
-  CD: TColorDialog;
+  Col: TColor;
 begin
   if frmMain = nil then Exit;
-  CD := TColorDialog.Create(nil);
-  try
-    CD.Color := frmMain.GetForeColor;
-    CD.Options := CD.Options + [cdFullOpen];
-    if CD.Execute then
-    begin
-      frmMain.SetForeColor(CD.Color);
-      SyncSwatch;
-    end;
-  finally
-    CD.Free;
+  Col := frmMain.GetForeColor;
+  if PickColor(Col) then
+  begin
+    frmMain.SetForeColor(Col);
+    SyncSwatch;
   end;
 end;
 
 procedure TToolsDlg.btnColorChoose2Click(Sender: TObject);
 var
-  CD: TColorDialog;
+  Col: TColor;
 begin
   if frmMain = nil then Exit;
-  CD := TColorDialog.Create(nil);
-  try
-    CD.Color := frmMain.GetReplaceColor;
-    CD.Options := CD.Options + [cdFullOpen];
-    if CD.Execute then
-    begin
-      frmMain.SetReplaceColor(CD.Color);
-      SyncSwatch;
-    end;
-  finally
-    CD.Free;
+  Col := frmMain.GetReplaceColor;
+  if PickColor(Col) then
+  begin
+    frmMain.SetReplaceColor(Col);
+    SyncSwatch;
   end;
 end;
 

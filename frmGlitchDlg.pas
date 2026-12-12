@@ -47,6 +47,8 @@ type
     procedure ApplyPreview;
     procedure ApplyFull;
     procedure UpdateLabels;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowGlitchDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -466,6 +468,19 @@ begin
   P.BlockLoss := tbBlock.Position;
   P.Tracking := tbTracking.Position;
   DoGlitch(FSourceBmp, P, 1.0);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej (wczesniej podglad na gorze
+// i szesc suwakow pod nim - okno na prawie cala wysokosc ekranu).
+procedure TGlitchDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblShift, lblJitter, lblNoise, lblScanlines, lblBlock, lblTracking],
+    [tbShift, tbJitter, tbNoise, tbScanlines, tbBlock, tbTracking],
+    [lblShiftVal, lblJitterVal, lblNoiseVal, lblScanVal, lblBlockVal, lblTrackVal],
+    btnOK, btnCancel);
 end;
 
 procedure TGlitchDlg.pboxPreviewPaint(Sender: TObject);

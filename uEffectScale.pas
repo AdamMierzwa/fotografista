@@ -23,8 +23,8 @@ var
   gEffectGeomT: Double = 0.0;
   gEffectGeomR: Double = 1.0;
   gEffectGeomB: Double = 1.0;
-  // maska wycinka zaznaczenia (1 = efekt, 0 = oryginal: poza ksztaltem albo
-  // chronione), gEffectSelW x gEffectSelH = wymiary wycinka; pusta = brak
+  // maska wycinka zaznaczenia (krycie efektu: 255 = efekt, 0 = oryginal - poza
+  // ksztaltem albo chronione, posrednie = wtapianie krawedzi), gEffectSelW x gEffectSelH = wymiary wycinka; pusta = brak
   gEffectSelMask: TArray<Byte>;
   gEffectSelW: Integer = 0;
   gEffectSelH: Integer = 0;
@@ -45,6 +45,8 @@ procedure EffectMaskPreview(Work, Orig: TBitmap);
 // Fragment 1:1 (podglad 100%): piksel (X, Y) Work = piksel (X0 + X, Y0 + Y)
 // wycinka Src.
 procedure EffectMaskZoom(Work, Src: TBitmap; X0, Y0: Integer);
+// Mieszanie piksela 24-bit: Dst = Dst * Alpha + Src * (255 - Alpha).
+procedure BlendPixel(Dst, Src: PByte; Alpha: Byte);
 // Rog wycinka w pikselach obrazu W x H (wycinek albo jego podglad).
 function EffectOrgX(W: Integer): Integer;
 function EffectOrgY(H: Integer): Integer;
@@ -73,6 +75,15 @@ begin
   Result := Min(W * gEffectRefScale, H * gEffectRefScaleY);
 end;
 
+procedure BlendPixel(Dst, Src: PByte; Alpha: Byte);
+var
+  I: Integer;
+begin
+  if Alpha = 255 then Exit;
+  for I := 0 to 2 do
+    Dst[I] := (Dst[I] * Alpha + Src[I] * (255 - Alpha) + 127) div 255;
+end;
+
 procedure EffectMaskPreview(Work, Orig: TBitmap);
 var
   X, Y, MX, MY, OX, OY: Integer;
@@ -96,13 +107,13 @@ begin
     for X := 0 to Work.Width - 1 do
     begin
       MX := Min(gEffectSelW - 1, Trunc((X + 0.5) * gEffectSelW / Work.Width));
-      if gEffectSelMask[MY * gEffectSelW + MX] = 0 then
+      if gEffectSelMask[MY * gEffectSelW + MX] < 255 then
       begin
         if Same then
           OX := X
         else
           OX := Min(Orig.Width - 1, Trunc((X + 0.5) * Orig.Width / Work.Width));
-        Move(OP[OX * 3], WP[X * 3], 3);
+        BlendPixel(@WP[X * 3], @OP[OX * 3], gEffectSelMask[MY * gEffectSelW + MX]);
       end;
     end;
   end;
@@ -127,8 +138,7 @@ begin
     begin
       SX := X0 + X;
       if (SX < 0) or (SX >= gEffectSelW) then Continue;
-      if gEffectSelMask[SY * gEffectSelW + SX] = 0 then
-        Move(SP[SX * 3], WP[X * 3], 3);
+      BlendPixel(@WP[X * 3], @SP[SX * 3], gEffectSelMask[SY * gEffectSelW + SX]);
     end;
   end;
 end;

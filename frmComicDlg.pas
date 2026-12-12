@@ -42,8 +42,10 @@ type
     btnOK: TButton;
     btnCancel: TButton;
     pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxZoomPaint(Sender: TObject);
+    procedure chkZoom2Click(Sender: TObject);
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure tbColorsChange(Sender: TObject);
     procedure rgStyleClick(Sender: TObject);
@@ -140,10 +142,10 @@ const
   // farby przemianowane na Ben-Day - czern / kolor (czern + jeden kolor, nie
   // dwie farby do wyboru; "pop-art" to nazwa potoczna).
   cComicStyles: array[0..3] of TComicStyle = (
-    (Name: 'Ben-Day - black';    Translate: True;  Proc: DoComicCzarnoBialy; UsesColors: False; UsesThick: True; UsesAccent: False),
-    (Name: 'Ben-Day - color';    Translate: True;  Proc: ComicGazetaProc;    UsesColors: False; UsesThick: True; UsesAccent: True),
-    (Name: 'PRL - soft';         Translate: True;  Proc: DoComic1;           UsesColors: True;  UsesThick: True; UsesAccent: False),
-    (Name: 'PRL - halftone';     Translate: True;  Proc: DoComic2;           UsesColors: True;  UsesThick: True; UsesAccent: False));
+    (Name: 'Ben-Day – black';    Translate: True;  Proc: DoComicCzarnoBialy; UsesColors: False; UsesThick: True; UsesAccent: False),
+    (Name: 'Ben-Day – colour';   Translate: True;  Proc: ComicGazetaProc;    UsesColors: False; UsesThick: True; UsesAccent: True),
+    (Name: 'PRL – soft';         Translate: True;  Proc: DoComic1;           UsesColors: True;  UsesThick: True; UsesAccent: False),
+    (Name: 'PRL – halftone';     Translate: True;  Proc: DoComic2;           UsesColors: True;  UsesThick: True; UsesAccent: False));
 
   // pozycje ramki Kolor tuszu (klucze EN dla T(); kolejnosc = cGazetaInks w uComicGazeta)
   cComicAccentNames: array[0..3] of string = ('Red', 'Green', 'Blue', 'Yellow');
@@ -321,6 +323,8 @@ var
     if Dlg.pboxPreview.Left < Dlg.CtrlGap then
       Dlg.pboxPreview.Left := Dlg.CtrlGap;
     Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
+    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
+      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
     W := ColW;
 
     Lbl[0] := Dlg.lblColors; TB[0] := Dlg.tbColors; Val[0] := Dlg.lblCValue;
@@ -418,6 +422,10 @@ begin
     Dlg.pboxPreview.Left := Dlg.CtrlGap;
     Dlg.pboxZoom.SetBounds(Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2,
       Dlg.pboxPreview.Top, pw, ph);
+    // pole 200% pod podgladem 100%, kolumny ramek i suwakow pod nim
+    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
+    Dlg.rgStyle.Top := Max(Dlg.rgStyle.Top,
+      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height + Dlg.RowGap * 2);
     Dlg.ApplyPreview;
 
     // szerokosc z pary podgladow (suwaki z .dfm stoja jeszcze po lewej, wezsze)
@@ -754,7 +762,7 @@ begin
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      Draw(0, 0, FZoomBmp);
+      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -825,6 +833,16 @@ begin
       end;
     end;
   end;
+end;
+
+// Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
+// wiekszy (uPreviewFit.ToggleZoom2 / DrawZoomBitmap).
+procedure TComicDlg.chkZoom2Click(Sender: TObject);
+begin
+  ToggleZoom2(chkZoom2, pboxZoom, FSourceBmp, FZoomX, FZoomY, FZoomW, FZoomH);
+  RenderFragment;
+  pboxPreview.Invalidate;
+  pboxZoom.Invalidate;
 end;
 
 end.

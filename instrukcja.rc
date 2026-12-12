@@ -1,0 +1,6 @@
+// Skrocona instrukcja (9 jezykow, jedna strona) osadzona w programie.
+// Pomoc > Skrocona instrukcja zapisuje ja do folderu tymczasowego
+// i otwiera w przegladarce (fMain.pas, mnuHelpGuideClick).
+// Po kazdej zmianie instrukcja\skrocona-instrukcja.html:
+//   brcc32 instrukcja.rc
+INSTRUKCJA_HTML RCDATA "instrukcja\\skrocona-instrukcja.html"

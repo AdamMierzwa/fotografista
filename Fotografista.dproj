@@ -109,13 +109,13 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.7.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.7.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.8.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.7.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.7.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.8.0.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -128,7 +128,7 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.7.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.7.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.8.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
         <PF_UWPPublisher>CN=B2DCFCA4-0F3B-40F7-8945-AAA4B21E80F9</PF_UWPPublisher>
         <PF_UWPPackageName>AdamBogumiMierzwa.Fotografista</PF_UWPPackageName>
         <PF_UWPPackageDisplayName>Fotografista</PF_UWPPackageDisplayName>
@@ -138,9 +138,9 @@
     <PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.7.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.7.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.8.0.0;Comments=</VerInfo_Keys>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_MinorVer>7</VerInfo_MinorVer>
+        <VerInfo_MinorVer>8</VerInfo_MinorVer>
         <VerInfo_Release>0</VerInfo_Release>
     </PropertyGroup>
     <ItemGroup>
@@ -154,6 +154,10 @@
         <DCCReference Include="uColorICM.pas"/>
         <DCCReference Include="frmPrintPreviewDlg.pas">
             <Form>PrintPreviewDlg</Form>
+        </DCCReference>
+        <DCCReference Include="uOpenImageDlg.pas"/>
+        <DCCReference Include="frmPartialLoadDlg.pas">
+            <Form>PartialLoadDlg</Form>
         </DCCReference>
         <DCCReference Include="uPrefs.pas"/>
         <DCCReference Include="frmInterfaceDlg.pas">
@@ -278,6 +282,11 @@
         <DCCReference Include="frmRisoV3Dlg.pas">
             <Form>RisoV3Dlg</Form>
         </DCCReference>
+        <DCCReference Include="uDuplicator.pas"/>
+        <DCCReference Include="frmDuplicatorDlg.pas">
+            <Form>DuplicatorDlg</Form>
+        </DCCReference>
+        <DCCReference Include="uInkSeparation.pas"/>
         <DCCReference Include="uTshirt.pas"/>
         <DCCReference Include="frmTshirtDlg.pas">
             <Form>TshirtDlg</Form>
@@ -294,8 +303,21 @@
         <DCCReference Include="frmWBDlg.pas">
             <Form>WBDlg</Form>
         </DCCReference>
+        <DCCReference Include="frmGradFilterDlg.pas">
+            <Form>GradFilterDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmDenoiseDlg.pas">
+            <Form>DenoiseDlg</Form>
+        </DCCReference>
+        <DCCReference Include="uColorPicker.pas"/>
         <DCCReference Include="frmHSBDlg.pas">
             <Form>HSBDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmSelectiveColourDlg.pas">
+            <Form>SelectiveColourDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmSvgSizeDlg.pas">
+            <Form>SvgSizeDlg</Form>
         </DCCReference>
         <DCCReference Include="frmKolorowanieDlg.pas">
             <Form>KolorowanieDlg</Form>

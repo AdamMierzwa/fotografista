@@ -19,12 +19,14 @@ type
     lblWhite: TLabel;
     tbWhite: TTrackBar;
     lblWhiteVal: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure tbBlackChange(Sender: TObject);
     procedure tbGammaChange(Sender: TObject);
     procedure tbWhiteChange(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -33,6 +35,8 @@ type
     FSourceBmp: TBitmap;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowLevelsDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -41,7 +45,7 @@ procedure DoLevels(Bitmap: TBitmap; Black, White, GammaPct: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -135,6 +139,7 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -171,6 +176,16 @@ begin
   tbWhite.Max := 255;
   tbWhite.Position := 255;
   lblWhiteVal.Caption := '255';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TLevelsDlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure TLevelsDlg.FormDestroy(Sender: TObject);
@@ -209,6 +224,16 @@ begin
   DoLevels(FSourceBmp, tbBlack.Position, tbWhite.Position, tbGamma.Position);
 end;
 
+// Uklad zwarty: suwaki i pole czystej bieli z lewej, podglad z prawej.
+procedure TLevelsDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblBlack, lblGamma, lblWhite], [tbBlack, tbGamma, tbWhite],
+    [lblBlackVal, lblGammaVal, lblWhiteVal], btnOK, btnCancel, chkClip);
+end;
+
 procedure TLevelsDlg.pboxPreviewPaint(Sender: TObject);
 var
   SrcW, SrcH, NewW, NewH: Integer;
@@ -243,7 +268,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

@@ -1,0 +1,13 @@
+// Szablon dolnej czesci okna Plik > Otworz (uOpenImageDlg.pas).
+// 0x045f = stc32: w tym miejscu Windows uklada standardowe kontrolki okna
+// plikow, a wszystko ponizej zostaje dla ramki "Informacje o pliku"
+// i pola "Ladowanie czesciowe" (panel VCL wstawiany w DoShow).
+// Wysokosc wolnego obszaru: 122 - 8 = 114 DLU - zawartosc panelu przy
+// najwiekszej czcionce programu (12 pt). Szerokosc bierze sie ze
+// standardowych kontrolek. Kompilacja: brcc32 openimage.rc
+OPENIMAGEDLG DIALOG 0, 0, 280, 122
+STYLE 0x40000000L | 0x10000000L | 0x04000000L | 0x0004L | 0x0400L
+FONT 8, "MS Shell Dlg"
+BEGIN
+  LTEXT "", 0x045f, 0, 0, 280, 8
+END

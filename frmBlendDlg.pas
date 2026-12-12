@@ -47,6 +47,9 @@ procedure DoInvert(Bitmap: TBitmap);
 
 implementation
 
+uses
+  frmEdgeDlg, frmEmbossDlg, frmBlurDlg;
+
 {$R *.dfm}
 
 type
@@ -74,6 +77,12 @@ const
   FX_WORKBENCH1 = 10;
   FX_WORKBENCH2 = 11;
   FX_MAGICWB    = 12;
+  // 2026-12-09: efekty wnoszace strukture (stale ustawienia = domyslne
+  // pozycje suwakow w ich oknach: Detekcja krawedzi 50, Wytlaczanie 30,
+  // Rozmycie 20).
+  FX_EDGE       = 13;
+  FX_EMBOSS     = 14;
+  FX_BLUR       = 15;
 
   // Tryby mieszania (lista "Tryb:", 2026-10-23; klucze i18n 438-441 zostaly
   // po usunietych Warstwach). Wynik trybu M(A, B), potem suwak:
@@ -83,6 +92,12 @@ const
   BM_SCREEN   = 2;
   BM_OVERLAY  = 3;
   BM_DIFFERENCE = 4;
+  // 2026-12-09: Kolor = barwa i nasycenie z B, jasnosc z A; Jasnosc =
+  // odwrotnie (jak tryby Color/Luminosity w W3C Compositing); Swiatlo
+  // lagodne = Soft light (wzor Pegtop, bez skoku w polowie skali).
+  BM_COLOUR     = 5;
+  BM_LUMINOSITY = 6;
+  BM_SOFTLIGHT  = 7;
 
 function LumOf(R, G, B: Byte): Integer; inline;
 begin
@@ -341,6 +356,9 @@ begin
     FX_WORKBENCH1: ApplyWorkbench1(Bitmap);
     FX_WORKBENCH2: ApplyWorkbench2(Bitmap);
     FX_MAGICWB: ApplyMagicWB(Bitmap, True);
+    FX_EDGE: DoEdge(Bitmap, 50);
+    FX_EMBOSS: DoEmboss(Bitmap, 30);
+    FX_BLUR: DoBlur(Bitmap, 20);
   end;
 end;
 
@@ -356,18 +374,47 @@ begin
       else
         Result := 255 - (2 * (255 - A) * (255 - B) + 127) div 255;
     BM_DIFFERENCE: Result := Abs(A - B);
+    BM_SOFTLIGHT:
+      Result := ((255 - 2 * B) * A * A div 255 + 2 * B * A + 127) div 255;
   else
     Result := B;   // BM_NORMAL
+  end;
+end;
+
+// Kolor C z jasnoscia przeniesiona na L (SetLum + ClipColor z W3C
+// Compositing): barwa i nasycenie C zostaja, poza zakresem kolor sciagany
+// ku szarosci o tej samej jasnosci zamiast obcinania kanalow.
+procedure SetLum(var R, G, B: Integer; L: Integer);
+var
+  D, N, Mn, Mx: Integer;
+begin
+  D := L - LumOf(R, G, B);
+  R := R + D; G := G + D; B := B + D;
+  N := (R * 299 + G * 587 + B * 114) div 1000;
+  Mn := Min(R, Min(G, B));
+  Mx := Max(R, Max(G, B));
+  if (Mn < 0) and (N - Mn <> 0) then
+  begin
+    R := N + (R - N) * N div (N - Mn);
+    G := N + (G - N) * N div (N - Mn);
+    B := N + (B - N) * N div (N - Mn);
+  end;
+  if (Mx > 255) and (Mx - N <> 0) then
+  begin
+    R := N + (R - N) * (255 - N) div (Mx - N);
+    G := N + (G - N) * (255 - N) div (Mx - N);
+    B := N + (B - N) * (255 - N) div (Mx - N);
   end;
 end;
 
 procedure BlendTwo(SrcA, SrcB, Dst: TBitmap; T: Double; Mode: Integer);
 // Blend per-pixel: out = A + (M - A) * T, M = wynik trybu (BlendChannel);
 // przy BM_NORMAL M = B, czyli out = A + (B - A) * T (wg blend.hws).
+// Kolor i Jasnosc licza M z calego piksela (SetLum), nie z kanalu.
 var
   W, H, X, Y: Integer;
   RowA, RowB, RowD: PRGBTripleArray;
-  Ro, Go, Bo: Integer;
+  Ro, Go, Bo, Mr, Mg, Mb: Integer;
 begin
   W := SrcA.Width;
   H := SrcA.Height;
@@ -379,9 +426,25 @@ begin
     RowD := Dst.ScanLine[Y];
     for X := 0 to W - 1 do
     begin
-      Ro := RowA[X].R + Round((BlendChannel(RowA[X].R, RowB[X].R, Mode) - RowA[X].R) * T);
-      Go := RowA[X].G + Round((BlendChannel(RowA[X].G, RowB[X].G, Mode) - RowA[X].G) * T);
-      Bo := RowA[X].B + Round((BlendChannel(RowA[X].B, RowB[X].B, Mode) - RowA[X].B) * T);
+      case Mode of
+        BM_COLOUR:
+          begin
+            Mr := RowB[X].R; Mg := RowB[X].G; Mb := RowB[X].B;
+            SetLum(Mr, Mg, Mb, LumOf(RowA[X].R, RowA[X].G, RowA[X].B));
+          end;
+        BM_LUMINOSITY:
+          begin
+            Mr := RowA[X].R; Mg := RowA[X].G; Mb := RowA[X].B;
+            SetLum(Mr, Mg, Mb, LumOf(RowB[X].R, RowB[X].G, RowB[X].B));
+          end;
+      else
+        Mr := BlendChannel(RowA[X].R, RowB[X].R, Mode);
+        Mg := BlendChannel(RowA[X].G, RowB[X].G, Mode);
+        Mb := BlendChannel(RowA[X].B, RowB[X].B, Mode);
+      end;
+      Ro := RowA[X].R + Round((Mr - RowA[X].R) * T);
+      Go := RowA[X].G + Round((Mg - RowA[X].G) * T);
+      Bo := RowA[X].B + Round((Mb - RowA[X].B) * T);
       RowD[X].R := Byte(Max(0, Min(255, Ro)));
       RowD[X].G := Byte(Max(0, Min(255, Go)));
       RowD[X].B := Byte(Max(0, Min(255, Bo)));
@@ -461,6 +524,9 @@ begin
   cbEffectA.Items.Add(T('WB 1.x'));
   cbEffectA.Items.Add(T('WB 2.x'));
   cbEffectA.Items.Add(T('MagicWB'));
+  cbEffectA.Items.Add(T('Edge detection'));
+  cbEffectA.Items.Add(T('Emboss'));
+  cbEffectA.Items.Add(T('Blur'));
   cbEffectB.Items.Assign(cbEffectA.Items);
   cbEffectA.ItemIndex := FX_ORIGINAL;
   cbEffectB.ItemIndex := FX_GRAY;   // domyslnie: oryginal vs szarosc
@@ -470,6 +536,9 @@ begin
   cbMode.Items.Add(T('Screen'));
   cbMode.Items.Add(T('Overlay'));
   cbMode.Items.Add(T('Difference'));
+  cbMode.Items.Add(T('Colour'));
+  cbMode.Items.Add(T('Luminosity'));
+  cbMode.Items.Add(T('Soft light'));
   cbMode.ItemIndex := BM_NORMAL;
   tbMix.Min := 0;
   tbMix.Max := 100;

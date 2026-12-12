@@ -1,0 +1,580 @@
+﻿unit uOpenImageDlg;
+
+// Okno Plik > Otworz na wzor Photo Impact: pod lista plikow ramka
+// "Informacje o pliku" (glebia kolorow, wymiary i rozmiar pliku, format,
+// rozdzielczosc, data) z miniatura oraz pole "Ladowanie czesciowe".
+// Wzorzec VCL: TOpenPictureDialog / TOpenTextFileDialog (Vcl.ExtDlgs.pas) -
+// szablon okna z zasobu (openimage.rc) i panel VCL wstawiany w DoShow.
+// Szablon wymusza stare okno plikow przy kazdym motywie (decyzja 2026-12-06).
+
+interface
+
+uses
+  Winapi.Windows, System.SysUtils, System.Classes, System.Types,
+  Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Dialogs;
+
+type
+  TOpenImageDialog = class(TOpenDialog)
+  private
+    FPanel: TPanel;
+    FGroup: TGroupBox;
+    FInfo: array[0..4] of TLabel;
+    FThumbBox: TPaintBox;
+    FThumb: TBitmap;
+    FChkPartial: TCheckBox;
+    FPartialLoad: Boolean;
+    FShownFile: string;
+    procedure ThumbPaint(Sender: TObject);
+    procedure LayoutPanel;
+    procedure ClearInfo;
+    procedure ShowInfo(const AFile: string);
+    function DlgItemRect(AItem: Integer): TRect;
+  protected
+    procedure DoShow; override;
+    function DoCanClose: Boolean; override;
+    procedure DoSelectionChange; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function Execute(ParentWnd: HWND): Boolean; override;
+    // stan pola "Ladowanie czesciowe" po zamknieciu okna
+    property PartialLoad: Boolean read FPartialLoad write FPartialLoad;
+  end;
+
+implementation
+
+{$R openimage.res}
+
+uses
+  System.Math, Winapi.Messages, Winapi.ActiveX, Winapi.ShlObj, Winapi.Wincodec, Winapi.Dlgs,
+  Vcl.Forms, Vcl.Themes, uI18n, uRetro, uTGA, uSVG, uImageIO;
+
+const
+  cInfoLines = 5;
+
+{ Odczyt informacji z naglowka pliku }
+
+// Format z rodzaju kontenera WIC; nieznany (WebP, HEIC, AVIF z kodekow
+// Windows) - z rozszerzenia pliku.
+function ContainerName(const AGuid: TGUID; const APath: string): string;
+begin
+  if IsEqualGUID(AGuid, GUID_ContainerFormatJpeg) then Result := 'JPEG'
+  else if IsEqualGUID(AGuid, GUID_ContainerFormatPng) then Result := 'PNG'
+  else if IsEqualGUID(AGuid, GUID_ContainerFormatBmp) then Result := 'BMP'
+  else if IsEqualGUID(AGuid, GUID_ContainerFormatGif) then Result := 'GIF'
+  else if IsEqualGUID(AGuid, GUID_ContainerFormatTiff) then Result := 'TIFF'
+  else
+    Result := UpperCase(Copy(ExtractFileExt(APath), 2, MaxInt));
+end;
+
+function IsGrayFormat(const F: TGUID): Boolean;
+begin
+  Result := IsEqualGUID(F, GUID_WICPixelFormatBlackWhite) or
+    IsEqualGUID(F, GUID_WICPixelFormat2bppGray) or
+    IsEqualGUID(F, GUID_WICPixelFormat4bppGray) or
+    IsEqualGUID(F, GUID_WICPixelFormat8bppGray) or
+    IsEqualGUID(F, GUID_WICPixelFormat16bppGray);
+end;
+
+function IsIndexedFormat(const F: TGUID): Boolean;
+begin
+  Result := IsEqualGUID(F, GUID_WICPixelFormat1bppIndexed) or
+    IsEqualGUID(F, GUID_WICPixelFormat2bppIndexed) or
+    IsEqualGUID(F, GUID_WICPixelFormat4bppIndexed) or
+    IsEqualGUID(F, GUID_WICPixelFormat8bppIndexed);
+end;
+
+function SizeText(W, H: Integer; ABytes: Int64): string;
+begin
+  Result := Format(T('%d × %d pixels, %s KB'),
+    [W, H, FormatFloat('#,##0', Round(ABytes / 1024))]);
+end;
+
+// Naglowek przez WIC (te same kodeki co przy wczytywaniu: JPEG, PNG, BMP,
+// GIF, TIFF, HEIC/HEIF/AVIF/WebP z rozszerzen Windows). Bez dekodowania
+// pikseli. False - WIC nie zna pliku.
+function ReadWICInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  Factory: IWICImagingFactory;
+  Decoder: IWICBitmapDecoder;
+  Frame: IWICBitmapFrameDecode;
+  CompInfo: IWICComponentInfo;
+  PixInfo: IWICPixelFormatInfo;
+  Container: TGUID;
+  Fmt: WICPixelFormatGUID;
+  W, H, Bpp: UINT;
+  DpiX, DpiY: Double;
+begin
+  Result := False;
+  SetLength(ALines, cInfoLines);
+  if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+    CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+  if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
+    GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
+  if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+  W := 0;
+  H := 0;
+  if Failed(Frame.GetSize(W, H)) then Exit;
+
+  Bpp := 0;
+  if Succeeded(Frame.GetPixelFormat(Fmt)) then
+  begin
+    if Succeeded(Factory.CreateComponentInfo(Fmt, CompInfo)) and
+       Supports(CompInfo, IWICPixelFormatInfo, PixInfo) then
+      PixInfo.GetBitsPerPixel(Bpp);
+    if IsGrayFormat(Fmt) then
+      ALines[0] := T('Grayscale')
+    else if IsIndexedFormat(Fmt) and (Bpp > 0) then
+      ALines[0] := Format(T('Palette (%d colours)'), [1 shl Bpp])
+    else if Bpp > 0 then
+      ALines[0] := Format(T('%d-bit colour'), [Bpp]);
+  end;
+
+  ALines[1] := SizeText(W, H, AFileSize);
+  if Succeeded(Decoder.GetContainerFormat(Container)) then
+    ALines[2] := ContainerName(Container, APath)
+  else
+    ALines[2] := ContainerName(GUID_NULL, APath);
+  DpiX := 0;
+  DpiY := 0;
+  if Succeeded(Frame.GetResolution(DpiX, DpiY)) and (DpiX > 0) and (DpiY > 0) then
+    ALines[3] := Format(T('%d × %d dpi'), [Round(DpiX), Round(DpiY)]);
+  Result := True;
+end;
+
+function BE16(const B: TBytes; Ofs: Integer): Integer;
+begin
+  Result := (B[Ofs] shl 8) or B[Ofs + 1];
+end;
+
+function BE32(const B: TBytes; Ofs: Integer): Cardinal;
+begin
+  Result := (Cardinal(B[Ofs]) shl 24) or (Cardinal(B[Ofs + 1]) shl 16) or
+    (Cardinal(B[Ofs + 2]) shl 8) or B[Ofs + 3];
+end;
+
+// IFF ILBM/PBM (Amiga) - Windows go nie zna; wymiary i liczba bitplanow
+// z chunka BMHD, tryb HAM z CAMG (bit $800).
+function ReadILBMInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  FS: TFileStream;
+  B: TBytes;
+  N, Ofs, W, H, Planes: Integer;
+  ChunkLen, Camg: Cardinal;
+  Id: AnsiString;
+  HasBMHD: Boolean;
+begin
+  Result := False;
+  SetLength(ALines, cInfoLines);
+  N := 0;
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(B, Integer(Min(Int64(65536), FS.Size)));
+      if Length(B) > 0 then
+        N := FS.Read(B[0], Length(B));
+    finally
+      FS.Free;
+    end;
+  except
+    Exit;
+  end;
+  if (N < 12) or (B[0] <> Ord('F')) or (B[1] <> Ord('O')) or
+     (B[2] <> Ord('R')) or (B[3] <> Ord('M')) then Exit;
+  SetString(Id, PAnsiChar(@B[8]), 4);
+  if (Id <> 'ILBM') and (Id <> 'PBM ') then Exit;
+
+  HasBMHD := False;
+  W := 0;
+  H := 0;
+  Planes := 0;
+  Camg := 0;
+  Ofs := 12;
+  while Ofs + 8 <= N do
+  begin
+    ChunkLen := BE32(B, Ofs + 4);
+    if (B[Ofs] = Ord('B')) and (B[Ofs + 1] = Ord('M')) and
+       (B[Ofs + 2] = Ord('H')) and (B[Ofs + 3] = Ord('D')) and (Ofs + 17 <= N) then
+    begin
+      W := BE16(B, Ofs + 8);
+      H := BE16(B, Ofs + 10);
+      Planes := B[Ofs + 16];
+      HasBMHD := True;
+    end
+    else if (B[Ofs] = Ord('C')) and (B[Ofs + 1] = Ord('A')) and
+       (B[Ofs + 2] = Ord('M')) and (B[Ofs + 3] = Ord('G')) and (Ofs + 12 <= N) then
+      Camg := BE32(B, Ofs + 8)
+    else if (B[Ofs] = Ord('B')) and (B[Ofs + 1] = Ord('O')) and
+       (B[Ofs + 2] = Ord('D')) and (B[Ofs + 3] = Ord('Y')) then
+      Break;
+    Inc(Ofs, 8 + Integer(ChunkLen) + Integer(ChunkLen and 1));
+  end;
+  if not HasBMHD then Exit;
+
+  if (Camg and $800) <> 0 then
+    ALines[0] := 'HAM' + IntToStr(Planes)
+  else if (Planes >= 1) and (Planes <= 8) then
+    ALines[0] := Format(T('Palette (%d colours)'), [1 shl Planes])
+  else if Planes > 0 then
+    ALines[0] := Format(T('%d-bit colour'), [Planes]);
+  ALines[1] := SizeText(W, H, AFileSize);
+  ALines[2] := 'IFF ' + Trim(string(Id));
+  Result := True;
+end;
+
+// TGA (Targa) - Windows go nie zna; wymiary i glebia z 18-bajtowego
+// naglowka, bez dekodowania obrazu.
+function ReadTGAInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  FS: TFileStream;
+  H: array[0..17] of Byte;
+  N, W, Ht, Bpp, Kind, CmCount: Integer;
+begin
+  Result := False;
+  SetLength(ALines, cInfoLines);
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+    try
+      N := FS.Read(H, SizeOf(H));
+    finally
+      FS.Free;
+    end;
+  except
+    Exit;
+  end;
+  if N < SizeOf(H) then Exit;
+  Kind := H[2];
+  if (Kind <> 1) and (Kind <> 2) and (Kind <> 3) and
+     (Kind <> 9) and (Kind <> 10) and (Kind <> 11) then Exit;
+  W := H[12] or (H[13] shl 8);
+  Ht := H[14] or (H[15] shl 8);
+  if (W = 0) or (Ht = 0) then Exit;
+  Bpp := H[16];
+  if (Kind = 1) or (Kind = 9) then
+  begin
+    CmCount := H[5] or (H[6] shl 8);
+    if CmCount > 0 then
+      ALines[0] := Format(T('Palette (%d colours)'), [CmCount]);
+  end
+  else if (Kind = 3) or (Kind = 11) then
+    ALines[0] := T('Grayscale')
+  else if Bpp > 0 then
+    ALines[0] := Format(T('%d-bit colour'), [Bpp]);
+  ALines[1] := SizeText(W, Ht, AFileSize);
+  ALines[2] := 'TGA';
+  Result := True;
+end;
+
+// SVG: rozmiar naturalny z pliku (width/height albo viewBox).
+function ReadSvgInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  W, H: Integer;
+begin
+  Result := ReadSvgSize(APath, W, H);
+  if not Result then Exit;
+  SetLength(ALines, cInfoLines);
+  ALines[1] := SizeText(W, H, AFileSize);
+  ALines[2] := 'SVG';
+end;
+
+// Formaty retro (ZX, Koala, Degas, NEOchrome), TGA i SVG nie maja miniatury
+// powloki Windows - dekodujemy je tym samym czytnikiem co przy otwieraniu.
+function DecodedThumbnail(const APath: string; ASize: Integer): TBitmap;
+var
+  Ext: string;
+  Dummy: TBitmap;
+begin
+  Result := nil;
+  Ext := LowerCase(ExtractFileExt(APath));
+  if (Ext <> '.scr') and (Ext <> '.koa') and (Ext <> '.pi1') and
+     (Ext <> '.neo') and (Ext <> '.tga') and (Ext <> '.svg') then Exit;
+  try
+    if Ext = '.svg' then
+      Result := LoadSvgThumbnail(APath, ASize)
+    else if Ext = '.tga' then
+      Result := LoadTGAImage(APath, False, Dummy)
+    else
+      Result := LoadRetroImage(APath);
+  except
+    FreeAndNil(Result);
+  end;
+end;
+
+// Miniatura z powloki Windows (ta sama co w Eksploratorze, z jego pamieci
+// podrecznej). nil - brak miniatury (np. IFF bez rozszerzenia powloki).
+function ShellThumbnail(const APath: string; ASize: Integer): TBitmap;
+var
+  Factory: IShellItemImageFactory;
+  HBmp: HBITMAP;
+  Sz: TSize;
+  Y, X: Integer;
+  P: PByte;
+  AnyAlpha, AnyTransp: Boolean;
+begin
+  Result := nil;
+  if ASize < 8 then Exit;
+  if Failed(SHCreateItemFromParsingName(PChar(APath), nil,
+    IID_IShellItemImageFactory, Factory)) then Exit;
+  Sz.cx := ASize;
+  Sz.cy := ASize;
+  HBmp := 0;
+  if Failed(Factory.GetImage(Sz, SIIGBF_RESIZETOFIT or SIIGBF_THUMBNAILONLY, HBmp)) or
+     (HBmp = 0) then Exit;
+  Result := TBitmap.Create;
+  try
+    Result.Handle := HBmp;
+    // 32 bity: kanal alfa bywa caly zerowy (zdjecia bez przezroczystosci) -
+    // wtedy rysowanie z alfa daloby pusty prostokat; przezroczystosc tylko,
+    // gdy alfa jest i nie wszedzie 255 (PNG z przezroczystoscia).
+    if Result.PixelFormat = pf32bit then
+    begin
+      AnyAlpha := False;
+      AnyTransp := False;
+      for Y := 0 to Result.Height - 1 do
+      begin
+        P := Result.ScanLine[Y];
+        for X := 0 to Result.Width - 1 do
+        begin
+          if P[3] <> 0 then AnyAlpha := True;
+          if P[3] <> 255 then AnyTransp := True;
+          Inc(P, 4);
+        end;
+      end;
+      if AnyAlpha and AnyTransp then
+        Result.AlphaFormat := afPremultiplied
+      else
+        Result.AlphaFormat := afIgnored;
+    end;
+  except
+    FreeAndNil(Result);
+  end;
+end;
+
+{ TOpenImageDialog }
+
+constructor TOpenImageDialog.Create(AOwner: TComponent);
+var
+  I: Integer;
+begin
+  inherited Create(AOwner);
+  FPanel := TPanel.Create(Self);
+  FPanel.Name := 'OpenImagePanel';
+  FPanel.Caption := '';
+  FPanel.BevelOuter := bvNone;
+  FPanel.BorderWidth := 0;
+
+  FGroup := TGroupBox.Create(Self);
+  FGroup.Parent := FPanel;
+
+  for I := 0 to cInfoLines - 1 do
+  begin
+    FInfo[I] := TLabel.Create(Self);
+    FInfo[I].Parent := FGroup;
+    FInfo[I].AutoSize := False;
+    FInfo[I].EllipsisPosition := epEndEllipsis;
+    FInfo[I].StyleElements := [seClient, seBorder];
+    FInfo[I].Caption := '';
+  end;
+
+  FThumbBox := TPaintBox.Create(Self);
+  FThumbBox.Parent := FGroup;
+  FThumbBox.OnPaint := ThumbPaint;
+
+  FChkPartial := TCheckBox.Create(Self);
+  FChkPartial.Parent := FPanel;
+end;
+
+destructor TOpenImageDialog.Destroy;
+begin
+  FThumb.Free;
+  inherited;
+end;
+
+function TOpenImageDialog.Execute(ParentWnd: HWND): Boolean;
+begin
+  Template := 'OPENIMAGEDLG';
+  Result := inherited Execute(ParentWnd);
+end;
+
+// Polozenie kontrolki okna plikow we wspolrzednych naszego okna-dziecka
+// (jak TOpenTextFileDialog.GetDlgItemRect, Vcl.ExtDlgs.pas).
+function TOpenImageDialog.DlgItemRect(AItem: Integer): TRect;
+var
+  Wnd: HWND;
+begin
+  Result := Rect(0, 0, 0, 0);
+  Wnd := GetDlgItem(GetParent(Handle), AItem);
+  if Wnd = 0 then Exit;
+  GetWindowRect(Wnd, Result);
+  MapWindowPoints(0, Handle, Result, 2);
+end;
+
+// Uklad z czcionki programu: linia tekstu TH, odstep Gap (jak CtrlGap
+// w TFotoForm). Miniatura po prawej w ramce, na wysokosc wierszy informacji.
+procedure TOpenImageDialog.LayoutPanel;
+var
+  Bmp: TBitmap;
+  TH, Gap, TextLeft, ThumbH, ThumbW, LineW, I, ChkW: Integer;
+begin
+  Bmp := TBitmap.Create;
+  try
+    Bmp.Canvas.Font.Assign(FPanel.Font);
+    TH := Bmp.Canvas.TextHeight('Wg');
+    ChkW := Bmp.Canvas.TextWidth(FChkPartial.Caption);
+  finally
+    Bmp.Free;
+  end;
+  Gap := 4;
+
+  FGroup.SetBounds(0, 0, FPanel.ClientWidth, TH + Gap + cInfoLines * TH + Gap * 3);
+  ThumbH := cInfoLines * TH;
+  ThumbW := ThumbH * 16 div 9;
+  FThumbBox.SetBounds(FGroup.ClientWidth - Gap * 3 - ThumbW, TH + Gap, ThumbW, ThumbH);
+  TextLeft := Gap * 3;
+  LineW := Max(TH, FThumbBox.Left - Gap * 3 - TextLeft);
+  for I := 0 to cInfoLines - 1 do
+    FInfo[I].SetBounds(TextLeft, TH + Gap + I * TH, LineW, TH);
+
+  FChkPartial.SetBounds(0, FGroup.Top + FGroup.Height + Gap,
+    ChkW + GetSystemMetrics(SM_CXMENUCHECK) + Gap * 3, TH + Gap);
+end;
+
+procedure TOpenImageDialog.DoShow;
+var
+  R, StaticRect, LabelRect, OKRect: TRect;
+  I: Integer;
+begin
+  GetClientRect(Handle, R);
+  StaticRect := GetStaticRect;
+  // od lewej jak etykieta "Nazwa pliku", do prawej krawedzi przycisku Otworz
+  LabelRect := DlgItemRect(stc3);
+  OKRect := DlgItemRect(IDOK);
+  if LabelRect.Right > LabelRect.Left then R.Left := LabelRect.Left;
+  if OKRect.Right > OKRect.Left then R.Right := OKRect.Right;
+  R.Top := StaticRect.Bottom + 4;
+  Dec(R.Bottom, 4);
+
+  FPanel.Font.Assign(Application.DefaultFont);
+  FGroup.Caption := T('File information');
+  FChkPartial.Caption := T('Partial load');
+  FChkPartial.Checked := FPartialLoad;
+  FPanel.BoundsRect := R;
+  FPanel.ParentWindow := Handle;
+  if TStyleManager.IsCustomStyleActive and (shDialogs in TStyleManager.SystemHooks) then
+    FPanel.Color := StyleServices.GetStyleColor(scWindow)
+  else
+    FPanel.Color := clBtnFace;
+  // etykiety bez seFont rysuja kolorem z Font.Color (czarny clWindowText);
+  // okna programu dostaja kolor z motywu w ApplyThemeLabelColors (fMain.pas),
+  // ten panel nie jest formularzem, wiec kolor nadawany tutaj
+  if StyleServices.Enabled then
+    for I := 0 to cInfoLines - 1 do
+      FInfo[I].Font.Color := StyleServices.GetStyleFontColor(sfTextLabelNormal);
+  LayoutPanel;
+  FShownFile := '';
+  ClearInfo;
+  inherited DoShow;
+end;
+
+// Stan pola z okna (BM_GETCHECK), w chwili Otworz (CDN_FILEOK): przy motywie
+// VCL okno plikow stylizuje mechanizm okien systemowych (shDialogs) i klikniecie
+// zaznacza pole na ekranie, ale nie dociera do FChkPartial.Checked - przy
+// stylu "Windows" dzialalo, przy motywach okno wyboru obszaru sie nie otwieralo.
+function TOpenImageDialog.DoCanClose: Boolean;
+begin
+  if FChkPartial.HandleAllocated then
+    FPartialLoad := SendMessage(FChkPartial.Handle, BM_GETCHECK, 0, 0) = BST_CHECKED
+  else
+    FPartialLoad := FChkPartial.Checked;
+  Result := inherited DoCanClose;
+end;
+
+procedure TOpenImageDialog.ClearInfo;
+var
+  I: Integer;
+begin
+  for I := 0 to cInfoLines - 1 do
+    FInfo[I].Caption := '';
+  FreeAndNil(FThumb);
+  FThumbBox.Invalidate;
+end;
+
+procedure TOpenImageDialog.ShowInfo(const AFile: string);
+var
+  Lines: TArray<string>;
+  Data: TWin32FileAttributeData;
+  Size: Int64;
+  Age: TDateTime;
+  I: Integer;
+begin
+  ClearInfo;
+  if not GetFileAttributesEx(PChar(AFile), GetFileExInfoStandard, @Data) then Exit;
+  Size := Int64(Data.nFileSizeHigh) shl 32 or Data.nFileSizeLow;
+
+  if not ReadWICInfo(AFile, Size, Lines) then
+    if not ReadILBMInfo(AFile, Size, Lines) then
+      if not ReadTGAInfo(AFile, Size, Lines) then
+        if not ReadSvgInfo(AFile, Size, Lines) then
+        begin
+          SetLength(Lines, cInfoLines);
+          Lines[1] := FormatFloat('#,##0', Round(Size / 1024)) + ' KB';
+        end;
+  if FileAge(AFile, Age) then
+    Lines[4] := FormatDateTime('ddddd hh:nn:ss', Age);
+  for I := 0 to cInfoLines - 1 do
+    FInfo[I].Caption := Lines[I];
+
+  FThumb := DecodedThumbnail(AFile, Max(FThumbBox.Width, FThumbBox.Height));
+  if FThumb = nil then
+    FThumb := ShellThumbnail(AFile, Max(FThumbBox.Width, FThumbBox.Height));
+  FThumbBox.Invalidate;
+end;
+
+procedure TOpenImageDialog.DoSelectionChange;
+var
+  F: string;
+begin
+  F := FileName;
+  if F <> FShownFile then
+  begin
+    FShownFile := F;
+    if (F <> '') and FileExists(F) then
+      ShowInfo(F)
+    else
+      ClearInfo;
+  end;
+  inherited DoSelectionChange;
+end;
+
+// Miniatura wpisana w pole z zachowaniem proporcji, wysrodkowana.
+procedure TOpenImageDialog.ThumbPaint(Sender: TObject);
+var
+  C: TCanvas;
+  BoxW, BoxH, W, H: Integer;
+  Scale: Double;
+  Dst: TRect;
+begin
+  C := FThumbBox.Canvas;
+  BoxW := FThumbBox.Width;
+  BoxH := FThumbBox.Height;
+  C.Brush.Color := FPanel.Color;
+  C.FillRect(Rect(0, 0, BoxW, BoxH));
+  if (FThumb = nil) or (FThumb.Width = 0) or (FThumb.Height = 0) then Exit;
+  Scale := Min(1.0, Min(BoxW / FThumb.Width, BoxH / FThumb.Height));
+  W := Max(1, Round(FThumb.Width * Scale));
+  H := Max(1, Round(FThumb.Height * Scale));
+  Dst := Bounds((BoxW - W) div 2, (BoxH - H) div 2, W, H);
+  if (W = FThumb.Width) and (H = FThumb.Height) then
+    C.Draw(Dst.Left, Dst.Top, FThumb)
+  else
+  begin
+    SetStretchBltMode(C.Handle, HALFTONE);
+    C.StretchDraw(Dst, FThumb);
+  end;
+end;
+
+end.

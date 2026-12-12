@@ -17,12 +17,14 @@ type
     lblIntensity: TLabel;
     tbAmount: TTrackBar;
     lblValue: TLabel;
+    chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure rbIncreaseClick(Sender: TObject);
     procedure rbDecreaseClick(Sender: TObject);
     procedure tbAmountChange(Sender: TObject);
+    procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -39,7 +41,7 @@ procedure DoContrast(Bitmap: TBitmap; Increase: Boolean; Amount: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -126,6 +128,7 @@ begin
     Dlg.rbIncrease.Height := Dlg.Canvas.TextHeight('Wg') + 4;
     Dlg.rbDecrease.Height := Dlg.rbIncrease.Height;
     Dlg.Canvas.Font.Assign(Dlg.Font);
+    PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
 
@@ -153,6 +156,16 @@ begin
   tbAmount.Position := 3;
   rbIncrease.Checked := True;
   lblValue.Caption := '3';
+
+  chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TContrastDlg.chkClipClick(Sender: TObject);
+begin
+  if Prefs.ShowClipping = chkClip.Checked then Exit;
+  Prefs.ShowClipping := chkClip.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
 end;
 
 procedure TContrastDlg.FormDestroy(Sender: TObject);
@@ -224,7 +237,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
     end;
   end;
 end;

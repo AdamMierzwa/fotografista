@@ -1,5 +1,739 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [12-12.2026] — wersja 1.8.0
+
+### Added
+
+**Proporcje zaznaczenia** (`uSelection.pas`, `fMain.pas`,
+`frmSelDlg.pas`/`.dfm`, `i18n/*.tsv`, `uI18n.pas`, instrukcja) — lista
+„Proporcje” w panelu Zaznaczenie: dowolne, jak zdjęcie, 1:1, 4:3, 3:2, 16:10,
+16:9, 2:1; prostokąt i elipsa. Wybór z listy daje ramkę poziomą o tym samym
+środku i polu co narysowana, „Dowolne” ją przywraca; pion powstaje przy
+rysowaniu myszą.
+
+**Nazwy plików we wsadzie** (`frmBatchDlg.pas`/`.dfm`, `fMain.pas`,
+`i18n/*.tsv`, `uI18n.pas`, instrukcja) — dopisek na początku i na końcu nazwy
+pliku wynikowego, z przykładem pod polami; „Tylko kopiuj pod nową nazwą”
+kopiuje pliki bajt w bajt, bez przeliczania zdjęć. Przy samym kopiowaniu
+folder docelowy może być folderem źródłowym, jeśli dopisek daje nowe nazwy.
+
+**Operacje na zaznaczeniu** (`uSelection.pas`, `uEffectScale.pas`,
+`frmSelDlg.pas`/`.dfm`, `fMain.pas`, `frmShortcutsDlg.pas`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`, `FUNKCJE.md`, instrukcja) — w panelu
+Zaznaczenie:
+- „Odwróć zaznaczenie” (także Ctrl+Shift+I),
+- „Powiększ” i „Zmniejsz” o podaną liczbę pikseli (1–250, rogi zaokrąglone;
+  krawędź obrazu nie zwęża zaznaczenia),
+- „Wtapianie krawędzi” (0–250 px) — miękkie przejście efektu, także w
+  podglądzie i przy Del; kadrowanie i maska ochronna zostają z ostrą krawędzią.
+- Widok „Maska” to teraz niebieskie półprzezroczyste krycie (wcześniej szraf),
+  przy wtapianiu zanikające ku brzegom. Dymki przy „Powiększ”, „Zmniejsz” i
+  „Wtapianie krawędzi”.
+
+**Kolor pod kursorem** (`fMain.pas`, `frmShortcutsDlg.pas`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`, instrukcja) — przytrzymany klawisz I
+pokazuje przy kursorze dymek z RGB i HEX piksela obrazu (dla wymazanych
+miejsc także A). Po puszczeniu klawisza znika.
+
+**SVG (grafika wektorowa)** (`uSVG.pas`, `frmSvgSizeDlg.pas`/`.dfm`,
+`uImageIO.pas`, `uOpenImageDlg.pas`, `fMain.pas`, `frmTimelapseDlg.pas`,
+`Fotografista.dpr`/`.dproj`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`, `FUNKCJE.md`)
+— odczyt plików `.svg` przez Skię (ta sama `sk4d.dll` co WebP/AVIF; bez nowych
+zależności). Tylko odczyt. SVG nie ma rozmiaru w pikselach, więc przy
+otwieraniu pliku (Plik → Otwórz, przeciągnięcie, ostatnie pliki) pojawia się
+okno „Rozmiar obrazu SVG”: szerokość i wysokość w pikselach (domyślnie dłuższy
+bok 1024 px, a gdy rozmiar z `width`/`height` albo `viewBox` jest większy —
+ten rozmiar; „Zachowaj proporcje” przelicza drugi wymiar) oraz tło — białe albo przezroczyste (przezroczyste idzie jak kanał
+alfa PNG/WebP). Rysunek jest renderowany w docelowym rozmiarze, nie skalowany
+z rastra. Rozmiar ograniczony do 16384 px i 100 Mpx (proporcje zostają).
+Anuluj zostawia obecny obraz. Przegląd folderu (strzałki), wsad i Timelapse
+okna nie pokazują — biorą rozmiar z pliku; Przywróć oryginał bierze ostatni
+wybór. Filtr `SVG` i pozycja w „wszystkie obsługiwane”; okno Otwórz pokazuje
+rozmiar z pliku i podgląd (Windows nie ma miniatury SVG). Okno „Rozmiar obrazu SVG” ma **podgląd na żywo** (do 400 px, z prawej): odświeża się po każdej zmianie rozmiaru, tła i opcji wycinania linii, także w trakcie ruchu suwaka; przezroczystość pokazana na szachownicy. Klasy CSS z bloku `<style>` (zapis z Illustratora; komentarz z napisem `<style>` nie myli już odczytu reguł) są wpisywane w elementy przed renderem, bo Skia ich nie stosuje i obraz wychodził czarny. Bardzo długie ścieżki (wektoryzowane zdjęcia, ścieżki po ponad 100 KB) czyta własny kod programu, w czasie liniowym, zamiast parsera Skii, który dla nich pracuje w czasie kwadratowym (plik 5,7 MB: z ok. 30 s do ułamka sekundy); rysuje je nadal Skia, w tej samej kolejności co reszta pliku. Pliki z gradientami, maskami, obrysem długich ścieżek itp. idą starą drogą. Pozostałe duże pliki wczytują się szybciej: rozmiar naturalny z samego znacznika `<svg>` bez parsowania całego pliku, a ostatnie trzy sparsowane drzewa są pamiętane (informacje, miniatura i obraz nie parsują pliku od nowa).
+- Plik jest czyszczony przed parsowaniem: BOM, odstęp przed `<?xml` i tekst
+  po ostatnim `</svg>` (na takich śmieciach parser Skii odmawia pracy). SVG
+  z szerokością w procentach i bez wysokości bierze rozmiar z `viewBox`.
+- **Usuń cienkie ciemne linie** (np. czarne kreski między kolorami
+  w ilustracjach do Risografii): obrysy `stroke` i wypełnione kształty, o ile
+  są ciemne (żaden kanał RGB powyżej 55; granat 8,32,63 to jeszcze kolor)
+  i cienkie. Obrysy w kolorze i `url(...)` zostają. Render na przezroczystym
+  tle bez ciemnych elementów i drugi z oryginału; miejsca usuniętych elementów
+  wykrywane z różnicy koloru obu renderów. Cienkie = do ok. 2R px grubości,
+  gdzie R to połowa suwaka **Linie do grubości (px)** (2–40, domyślnie 1,6%
+  dłuższego boku); grubsze ciemne plamy (dach, cienie) zostają z oryginału
+  (otwarcie morfologiczne, bez małych skupisk poniżej 100·R² pikseli, o ile nie
+  są wyraźnie grube). Pod cienką linią zostaje kolor z renderu bez linii;
+  z sąsiednich plam (rozchodzenie warstwami o 1 px, kolejka w czasie liniowym)
+  wypełniane są tylko miejsca, gdzie pod linią nie ma nic.
+- **Usuń też ciemne powierzchnie**: znikają także grube ciemne wypełnione
+  kształty, a zostają grube obrysy. Pole nie zaznacza się samo. Na rysunkach
+  nakładanych niestarannie mogą zostać czarne resztki albo odsłonić się to, co
+  autor zakrył.
+  Krycie takiego piksela zostaje z oryginału, więc zewnętrzny kontur jest
+  wygładzony, a tło się nie rozlewa.
+  Białe tło nakładane na końcu.
+- Informacje o obrazie dla plików czytanych własnym czytnikiem (SVG, TGA,
+  retro, IFF — GDI+ ich nie otwiera) pokazują wymiary i liczbę kolorów
+  zamiast komunikatu „Nie można otworzyć pliku do odczytu metadanych”
+  (`frmFileInfoDlg.pas`).
+Nowe klucze 1414–1419 w 9 językach.
+
+**Wsad i Timelapse: TGA, formaty retro, SVG** (`fMain.pas`,
+`frmTimelapseDlg.pas`)
+— przetwarzanie wsadowe i Timelapse przyjmują też `.tga`, `.scr`, `.koa`,
+`.pi1`, `.neo` i `.svg`. We wsadzie te formaty zapisują się jako PNG
+(ostre piksele retro, przezroczystość SVG), nie jako JPEG.
+
+**TGA (Targa)** (`uTGA.pas`, `uImageIO.pas`, `uOpenImageDlg.pas`)
+— odczyt plików `.tga`: 8/15/16/24/32 bity, dane bez kompresji i RLE, mapa
+kolorów, oba kierunki osi (dolny/górny, lewy/prawy początek). Tylko odczyt;
+filtr `TGA` i pozycja w „wszystkie obsługiwane”. Okno otwierania pokazuje
+podgląd i wymiary (Windows nie zna TGA). Bez nowych kluczy tłumaczeń.
+
+**Formaty retro: ZX Spectrum, C64 Koala, Atari ST Degas i NEOchrome**
+(`uRetro.pas`, `uImageIO.pas`, `uOpenImageDlg.pas`)
+— odczyt ekranów ZX Spectrum (`.scr`, 256×192), obrazów C64 Koala (`.koa`,
+320×200), Atari ST Degas (`.pi1`) i NEOchrome (`.neo`, 320×200). Tylko odczyt,
+bez skalowania — rozdzielczość ekranu źródłowego. Filtr `Retro` zastępuje
+`IFF ILBM` (liczba pozycji filtra nie rośnie) i pokazuje w opisie obsługiwane
+rozszerzenia. `.scr` jest także w liście „wszystkie obsługiwane” — prawdziwy
+wygaszacz Windows odrzuca kontrola rozmiaru (ekran ZX ma dokładnie 6912 B),
+z osobnym komunikatem. Okno otwierania pokazuje podgląd obrazu retro (Windows
+nie ma dla tych formatów miniatury powłoki). Paleta Atari: Degas rozpoznaje
+wariant ST i STe, NEOchrome ma zawsze paletę 9-bitową. Nowy klucz tłumaczenia:
+komunikat o wygaszaczu.
+
+**Korektor → Redukcja szumu** (`frmDenoiseDlg.pas`/`.dfm`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`/`.dproj`, `i18n/*.tsv`,
+`uI18n.pas`, `instrukcja/skrocona-instrukcja.html`, `instrukcja.res`)
+— osobno szum jasności i szum kolorów, bo zdjęcia nocne i stare zdjęcia
+z telefonu mają różny szum. Jasność: non-local means (szybka wersja z sumami
+okien) — piksel uśredniany z pikselami o podobnym otoczeniu, faktura
+i krawędzie zostają; kolory: filtr prowadzony (guided filter) Cb/Cr
+z jasnością jako przewodnikiem, większy promień — plamki znikają, kolor nie
+wylewa się poza krawędzie, a zmiana koloru jest ograniczona do poziomu szumu,
+więc małe nasycone szczegóły nie blakną. Suwak Szczegóły oddaje część usuniętej
+faktury. Bloki JPEG: wygładzanie tylko na granicach bloków 8×8 i tylko przy
+gładkich bokach (siatka liczona od rogu zdjęcia, także w zaznaczeniu). Pole
+Usuń gorące piksele: piksel odstający od wszystkich 8 sąsiadów → mediana
+sąsiadów. Gotowe ustawienia Zdjęcie nocne, Stare zdjęcie z telefonu, Własne.
+Dwa podglądy (cały obraz + 100%), pole „200%” pod prawym podglądem
+powiększa go dwukrotnie bez wygładzania (małe, stare zdjęcia). Filtr liczony pasami
+wierszy (mało pamięci w wersji 32-bitowej), jasność na liczbach całkowitych. Krok makra `DENOISE`. Klucze 1353–1362 w 9 językach.
+
+**Otwieranie pliku przy uruchomieniu** (`fMain.pas`)
+— program wczytuje plik podany przy starcie: dwuklik w Eksploratorze
+(gdy Fotografista jest ustawiony jako program do danego formatu), „Otwórz
+za pomocą”, przeciągnięcie pliku na ikonę programu. Wcześniej program się
+uruchamiał, ale zdjęcia nie wczytywał. Plik wczytywany po pokazaniu okna,
+żeby dopasowanie powiększenia liczyło się na prawdziwym rozmiarze okna.
+
+**Własne okno wyboru koloru z próbnikiem** (`uColorPicker.pas`, `uPrefs.pas`,
+11 okien z wyborem koloru, `i18n/*.tsv`, `uI18n.pas`)
+— zastępuje systemowe okno Kolor, które miało małą czcionkę Windows
+i nie reagowało na 12 pt ani na motyw. Układ zwarty, wzorem PhotoImpact:
+kwadrat nasycenie/jasność z paskiem odcienia, siatka 48 kolorów z ramką
+wybranego, podgląd Nowy | Poprzedni (klik w Poprzedni wraca do koloru sprzed
+otwarcia), pola Czerwony/Zielony/Niebieski i Odcień/Saturacja/Jasność
+(strzałki i kółko myszy), HEX. Próbnik: okno koloru się chowa, kolor pobiera
+się kliknięciem z dowolnego miejsca na ekranie (podgląd efektu, zdjęcie),
+Esc anuluje. Pasek Ostatnio użyte (12 kolorów) wspólny dla wszystkich okien,
+zapamiętywany w ustawieniach. Kolory niestandardowe: wiersz 12 pól pod siatką,
+jak w systemowym oknie koloru Windows: kliknięcie pola wskazuje miejsce
+(ramka; pole z kolorem ustawia go jako bieżący), przycisk „Dodaj do kolorów
+niestandardowych” zapisuje bieżący kolor do wskazanego pola, zastępując stary,
+a ramka przechodzi na następne pole (po ostatnim na pierwsze); po otwarciu
+ramka na pierwszym pustym polu. Zapamiętywane w ustawieniach (`CustomColors`,
+z pustymi polami), wspólne dla wszystkich okien.
+Podpięte w oknach: Tło Amiga, Dwukolor,
+Risografia, Kolorowanie, Paleta farb, Sitodruk, Tworzenie nadruku,
+Filtr połówkowy, Interfejs, Znak wodny, panel Retusz. Klucze 1349–1352
+i 1366–1367 w 9 językach.
+
+**Korektor → Filtr połówkowy** (`frmGradFilterDlg.pas`/`.dfm`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`, `uI18n.pas`,
+`instrukcja/skrocona-instrukcja.html`, `instrukcja.res`)
+— wzorem filtra z PhotoImpact: przyciemnia albo zabarwia część zdjęcia
+z łagodnym przejściem (filtr mnożący, biel = brak zmian). Suwaki Siła efektu,
+Miękkość przejścia i Kierunek (0–359°); linię przejścia (biała z czarną
+obwódką, widoczna na każdym tle) przesuwa się myszą na podglądzie. Kolor
+u góry i u dołu, każdy z polem „Bez koloru”. Gotowe
+ustawienia z kolorami PhotoImpact: Sepia #A9853C, Zielony #8AFF50,
+Niebieski #0000FF oraz Własne. Pole „Pokaż czystą biel i czerń”. Krok makra
+`GRADFILTER`. Klucze 1338–1348 w 9 językach; opis w skróconej instrukcji
+(rozdział o korekcji, tabela menu, lista okien z czystą bielą i czernią).
+
+**Klawisz Z: panel Zaznaczenie** (`fMain.pas`, `frmShortcutsDlg.pas`)
+— pokazuje i chowa panel, tak jak W wyrzutnię i R panel Retusz; chowanie
+działa jak zamknięcie panelu krzyżykiem. Dopisany w oknie Skróty klawiszowe.
+W menu Narzędzia przy Zaznaczenie... widać teraz „Z”, a przy Retusz... „R”
+(`fMain.dfm`), tak jak „W” przy wyrzutni.
+
+**Pomoc → Skrócona instrukcja w 9 językach** (`instrukcja/skrocona-instrukcja.html`,
+`instrukcja.rc`/`.res`, `fMain.pas`, `fMain.dfm`, `i18n/*.tsv`, `uI18n.pas`)
+— instrukcja jako jedna strona HTML z przełącznikiem języków (PL, EN, CS,
+FR, DE, IT, ES, PT, AF) w prawym górnym rogu; wydruk obejmuje tylko wybrany
+język. Strona jest osadzona w EXE (zasób `INSTRUKCJA_HTML`); pozycja menu
+zapisuje ją do `%TEMP%\Fotografista` i otwiera w przeglądarce w języku
+programu. Nazwy poleceń w każdym języku wzięte z katalogów. W instrukcji
+nowe akapity o oknie Otwórz (informacje o pliku, ładowanie częściowe)
+i o samej instrukcji, menu Pomoc w nowej kolejności. Po każdej zmianie
+strony: `brcc32 instrukcja.rc`. Klucze 1336, 1337. Punkty spisu treści
+prowadzą do rozdziałów, adres strony i e-mail pomocy są klikalne (linki
+bez podkreślenia); lista języków pogrubiona, z odstępem od prawej krawędzi.
+Na ekranie większe litery (13 pt zamiast 10,5 pt) i proporcjonalnie szersza
+kolumna tekstu; wydruk bez zmian.
+W tabeli skrótów i w rozdziale o zaznaczeniu dopisany klawisz Z, w tabeli
+także przesuwanie obrazu środkowym przyciskiem myszy.
+
+**Okno Otwórz: informacje o pliku i ładowanie częściowe** (`uOpenImageDlg.pas`,
+`openimage.rc`/`.res`, `frmPartialLoadDlg.pas`, `frmPartialLoadDlg.dfm`,
+`fMain.pas`, `Fotografista.dpr`, `i18n/*.tsv`, `uI18n.pas`) — na wzór
+Photo Impact. Plik > Otwórz pokazuje zawsze stare okno plików (szablon
+z zasobu wymusza je przy każdym motywie), pod listą ramkę „Informacje
+o pliku”: głębia kolorów, wymiary i rozmiar pliku, format, rozdzielczość,
+data, z miniaturą z powłoki Windows. Dane z nagłówka przez WIC, bez
+dekodowania pikseli; IFF ILBM z chunków BMHD/CAMG. Pole „Ładowanie
+częściowe” otwiera po wczytaniu okno wyboru obszaru: siatka 1–16 × 1–16
+(kliknięcie wybiera pole, przeciągnięcie prostokąt z pól) albo ramka
+rysowana, przesuwana i rozciągana myszą; wymiary i rozmiar w pamięci
+całego obrazu i obszaru. Fragment jak obraz ze schowka: bez ścieżki,
+niezapisany, na pasku tytułu nazwa z dopiskiem „(fragment)”, Zapisz jako
+otwiera się w folderze oryginału. Plik jest dekodowany w całości — wybór
+kadru, nie oszczędność pamięci. Klucze 1325–1335. Inne okna wyboru pliku
+bez zmian.
+
+**Balans bieli: obszary neutralne** (`frmWBDlg.pas`, `frmWBDlg.dfm`,
+`uPrefs.pas`, `i18n/*.tsv`, `uI18n.pas`) — pole „Pokaż obszary neutralne”
+(klucz 1324) nad przyciskami. Włączone: na podglądzie na zielono piksele
+dobre do kliknięcia pipetą (najjaśniejsze 20% obrazu jak w Automatycznym,
+różnica kanałów do 16, żaden kanał ponad 253); na fioletowo przepalone
+(wszystkie kanały ≥ 254), w których pipeta nic nie zmienia. Próg 16 dobrany
+na benchmark.png: przy 32 zielone było też jasne drewno; biel z wyraźnym
+zafarbem odpada przy nim tak samo. Maska liczona raz z oryginału przy
+otwarciu okna, suwaki jej nie zmieniają; lupa ma te same znaczniki, liczone
+na jej pikselach w pełnej rozdzielczości. Stan w `Prefs.ShowWBNeutral`
+(INI, `[Colour] ShowWBNeutral`), domyślnie wyłączony. Oba nowe pola
+(obszary neutralne i czysta biel i czerń) opisane w skróconej instrukcji
+(`instrukcja/skrocona-instrukcja.html`, rozdział 3); PDF instrukcji do
+przebudowy przy jej najbliższym wydaniu.
+
+**Podgląd czystej bieli i czerni** (`uPreviewFit.pas`, `uPrefs.pas`,
+`frmLevelsDlg`, `frmBrightnessDlg`, `frmContrastDlg`, `frmGammaDlg`,
+`frmHDR1Dlg`, `frmUsunMgleDlg` — `.pas` i `.dfm`, `i18n/*.tsv`,
+`uI18n.pas`) — w Poziomach, Jasności, Kontraście, Gammie, Soczystości
+i Usuń mgłę pole „Pokaż czystą biel i czerń” (klucz 1323) nad przyciskami.
+Emergo bez pola: jego tabela jasności kończy się na 254, więc niczego nie
+przepala (światła spłaszcza do 252–254, ale lekko kolorowe nie są czystą
+bielą — sprawdzone na benchmark.png).
+Włączone: w podglądzie piksele o R = G = B = 255 na czerwono, o R = G = B = 0
+na niebiesko. Znaczniki rysowane na kopii podglądu (`ClipMarkedPreview`),
+wynik efektu bez zmian. Stan wspólny dla czterech okien, zapamiętany
+w `Prefs.ShowClipping` (INI, `[Colour] ShowClipping`), domyślnie wyłączony.
+
+**Risografia** (w wersji roboczej „Duplikator cyfrowy”; `uDuplicator.pas`,
+`frmDuplicatorDlg.pas`, `frmDuplicatorDlg.dfm` — nowe, `fMain.pas`, `fMain.dfm`, `uMacros.pas`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`) — nowa pozycja w menu Druk: symulator wydruku
+z risografu (duplikatora cyfrowego), osobny kod (Sitodruk wielobarwny i Paleta
+farb bez zmian). Działa także bez otwartego obrazu: otwiera się
+z zapamiętanymi przebiegami (arkusz ma wymiary pierwszego z ich plików, a gdy
+żadnego nie ma, program pyta o plik), oryginały przebiegów biorą się tylko
+z plików („bieżący wygląd” i rozdział na farby wyłączone), a odbitka
+otwiera się jako nowy, niezapisany obraz. Okno jak
+panel operatora maszyny, w trzech kolumnach: przejścia (1–4, kolejność
+zmieniana, miniatura oryginału w szarości), arkusz (wynik, podgląd 100%
+z przesuwaniem lewym albo środkowym przyciskiem myszy, numer egzemplarza, kolor papieru, format A6–A3) i ustawienia
+aktywnego przejścia. Oryginałem bębna jest bieżący obraz albo plik z dysku,
+widziany w szarości jak na szybie skanera. Ustawienia (przebiegi, pliki,
+papier, format) zapamiętane przy każdym zamknięciu okna, także po ponownym
+uruchomieniu programu (`uPrefs.pas`); plik, którego już nie ma, wraca do
+bieżącego wyglądu. Przyciski maszyny: tryb Kreska/Zdjęcie/Duo/Ołówek, poziom
+skanowania 1–5 (Auto w Kresce), raster 53/106 lpi (liczony w 600 dpi
+i uśredniany do piksela, rozstaw kropek dopasowany do całych pikseli — bez
+szumu i bez rombów mory na małych obrazach; każda próbka kropki ma własny
+próg według odległości od środka — przejścia tonalne bez pasów, a krycie
+równe tonowi, bez skoku w miejscu, gdzie kropki się stykają; czysta biel
+bez farby i pełna plama bez mikrodziurek), oszczędzanie farby, skala
+50–200%, bęben (karta 20 farb), gęstość 1–5, położenie druku (pion ±15 mm,
+poziom ±10 mm). Wygląd odbitki bez dodatkowych pokręteł: ziarno maszyny
+600 dpi w odcieniach, płaskie pola, rzadkie drobinki braków farby w pełnych
+polach, równe krycie (bez plam nierównego krycia — na gładkich przejściach
+dawały „pęcherze”), lekko rozlana krawędź, mały rozjazd inny w każdym egzemplarzu, farby
+półprzezroczyste (mnożenie na papierze). Krok makra `DUPLICATOR`. Raster
+liczony bez dzielenia w pętli próbek, pole rozjazdu z tablic kolumn
+i wierszy, wiersze obrazu liczone równolegle na wszystkich rdzeniach
+(`TParallel.For`; losowanie drobinek i pól rozjazdu w jednym wątku) —
+szybciej, wynik ten sam.
+Klucze 1271–1317. Prototyp i ustalenia:
+`tools/tmp/duplikator/`, `ZADANIA.md`.
+
+**Risografia: przygotowanie plików do druku** (`uInkSeparation.pas` —
+nowy, `frmDuplicatorDlg.pas`, `frmDuplicatorDlg.dfm`, `uDuplicator.pas`,
+`fMain.pas`) — sekcja nad przebiegami z przyciskiem „Rozdziel na farby…”:
+bieżący obraz dzielony na szare oryginały dla farb z bębnów przebiegów
+(bichromia, trichromia, cztery farby). Dla każdego koloru liczone jest krycie
+farb, które nałożone na papierze dają ten kolor — ten sam model farb
+półprzezroczystych co w Risografii, czarna ma pierwszeństwo przed
+kolorowymi. Pliki PNG `<obraz>_<nr>_<farba>.png` do wybranego folderu
+(domyślnie folder obrazu); każdy przebieg dostaje swój plik jako oryginał.
+Obok przycisku miniatura rozdzielanego obrazu (obraz z głównego okna), a
+miniatury przebiegów pokazują oryginał wydrukowany farbą bębna na wybranym
+papierze, nie w szarości — od razu widać, który plik jest dla której farby.
+Klucze 1318, 1319, 1322. Prototyp: `tools/tmp/duplikator/podzial_na_farby.py`.
+
+**Del wymazuje zawartość zaznaczenia** (`fMain.pas` — `EraseSelectionPixels`,
+`frmShortcutsDlg.pas`, `i18n/*.tsv`, `instrukcja/skrocona-instrukcja.html`;
+klucz 1374 „Wymaż zaznaczenie”)
+- Del robi obszar zaznaczenia przezroczystym (jak Gumka, jedno Cofnij),
+  dla każdego zaznaczenia: prostokąt, różdżka, lasso. Wcześniej Del usuwał
+  sam obrys — to nadal robi prawy przycisk myszy. Obrys po Del zostaje.
+
+**Informacje o pliku: wiersz Ścieżka** (`frmFileInfoDlg.pas`, `fMain.pas`,
+`i18n/*.tsv`, `instrukcja/skrocona-instrukcja.html`)
+- Pod nazwą pliku pełna ścieżka z nazwą pliku — do otwarcia zdjęcia
+  otwartego z listy ostatnich w innym programie; tekst da się zaznaczyć
+  i skopiować. Fragment wczytany częściowo: ścieżka oryginału z dopiskiem
+  „(fragment)”; obraz wklejony ze schowka: „Schowek”. Klucz 1373.
+- Błąd: dla fragmentu i obrazu ze schowka okno pokazywało pustą nazwę
+  i format, „0.00 MB” i komunikat, że pliku nie da się otworzyć. Teraz
+  fragment ma nazwę, format, rozmiar i EXIF oryginału, a szerokość i wysokość
+  fragmentu; obraz ze schowka — tylko wymiary i liczbę kolorów.
+
+**Korekcja wybranych barw** (`frmSelectiveColourDlg.pas`/`.dfm`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`, `uI18n.pas`, `tools/i18n_common.ps1`,
+`instrukcja/skrocona-instrukcja.html`, `instrukcja.res`)
+- Korektor → Korekcja wybranych barw…: odcień (±30°), nasycenie i jasność
+  osobno dla 8 zakresów barw (czerwienie, pomarańcze, żółcie, zielenie,
+  turkusy, błękity, fiolety, purpury), jak HSL w innych programach.
+- Kliknięcie w podgląd wybiera zakres barwy pod kursorem. Każdy zakres
+  pamięta swoje ustawienia, OK nakłada wszystkie naraz; „Wyzeruj zakres”.
+- Zakresy płynnie zachodzą na siebie (bez pasów na przejściach), szarości,
+  biel i czerń bez zmian. O sile korekty decyduje lekko rozmyta kopia
+  obrazu, więc korekta nie wydobywa szumu (zdjęcia ze starych telefonów). Działa w zaznaczeniu i z maską, krok makra
+  SELCOLOUR (24 liczby). Klucze 1394–1410 w 9 językach.
+
+### Changed
+
+**Błąd: nieudany zapis niszczył istniejący plik** (`uImageIO.pas`,
+`fMain.pas`) — kodery pisały wprost na plik docelowy, więc brak miejsca albo
+zerwane połączenie zostawiały go uciętym. Teraz zapis idzie do pliku
+tymczasowego obok i dopiero gotowy zastępuje stary.
+
+**Błąd: metadane ginęły po cichu** — nieudane dopisanie EXIF, GPS, DPI albo
+profilu było połykane. Teraz jest komunikat, a stary plik zostaje.
+
+**Błąd: nieprzeliczone kolory zapisywane z etykietą sRGB** — przy wyłączonych
+profilach ICC (albo nieudanej konwersji) plik dostaje profil RGB oryginału.
+
+**Błąd: uszkodzony znacznik obrotu EXIF mógł wywołać Access Violation.**
+
+**Błąd: eksport PDF i porównania nadpisywał plik bez pytania** (`fMain.pas`,
+`uImageIO.pas`) — okna zapisu pytają teraz o zastąpienie, a PDF, jak zdjęcia,
+powstaje w pliku tymczasowym i dopiero gotowy zastępuje stary.
+
+**Błąd: duży TIFF w wersji 32-bitowej tracił po cichu EXIF** (`uImageIO.pas`)
+— czytane są tylko katalogi metadanych, nie cały plik.
+
+- Poprawka: pytania o zapis, nadpisanie i usunięcie miały angielskie
+  przyciski Yes, No i Cancel w każdym języku (`fMain.pas`,
+  `frmBatchDlg.pas`, `frmDuplicatorDlg.pas`, `frmTimelapseDlg.pas`).
+- Okno „Rozmiar obrazu SVG”: liczba ponad granicę (100 milionów pikseli, bok
+  do 16384) zmienia się po wyjściu z pola na tę, która naprawdę powstanie;
+  granica opisana w instrukcji (`frmSvgSizeDlg.pas`,
+  `instrukcja/skrocona-instrukcja.html`).
+- Poprawka: powiększenie dużego obrazu dawało „Out of system resources” i pusty
+  ekran (12198 × 8197 przy 200%). Bufor rysowania ma teraz rozmiar widocznej
+  części, nie całego powiększonego obrazu (`fMain.pas`).
+- Poprawka: po powiększeniu dużego obrazu pomniejszanie zatrzymywało się na
+  25%; teraz wraca do widoku całego obrazu w oknie (`fMain.pas`).
+- Poprawka: nieudany zapis listy makr mógł skasować wszystkie makra — zapis
+  idzie przez plik tymczasowy (`uMacros.pas`).
+- Poprawka: uszkodzony plik IFF ILBM mógł zawiesić program albo wywołać Access
+  Violation (`uILBM.pas`).
+- Poprawka: uszkodzona liczba presetów duotonu w `fotografista.ini` nie
+  pozwalała uruchomić programu (`uPrefs.pas`).
+- Poprawka: skalowanie we wsadzie potrafiło dać dłuższy bok o 1 piksel krótszy
+  od zadanego (`fMain.pas`).
+- Poprawka: różdżka, pipeta, wiaderko i pobranie koloru do zamiany brały przy
+  powiększeniu sąsiedni piksel po kliknięciu w prawą lub dolną połowę piksela
+  (`fMain.pas`).
+- Poprawka: brak pamięci przy lassie zostawiał niezwolnioną bitmapę i pustą
+  maskę zaznaczenia (`uSelection.pas`).
+
+- Poprawka: zaznaczenie prostokątne o wymiarach W × H obejmowało o jeden
+  piksel więcej w każdą stronę — „Ustaw wymiary zaznaczenia” 300 × 200 i
+  „Przytnij do zaznaczenia” dawały obraz 301 × 201 (`uSelection.pas`).
+
+**Informacje o obrazie: podsumowanie na górze, profil ICC osobno**
+(`frmFileInfoDlg.pas`)
+- Rozmiar pliku przeniesiony do sekcji Plik, liczba kolorów i stan profilu
+  do sekcji Obraz. Usunięte dwie linie podsumowania pod listą EXIF (nazwa,
+  rozmiar, liczba kolorów, aparat) — aparat zostaje tylko przy 0x0110.
+- Profil ICC (0x8773) ma własną sekcję „ICC profile” zamiast kończyć listę
+  EXIF po pustej linii.
+- Liczba kolorów z separatorem tysięcy (74 731 zamiast 74.731), żeby nie
+  wyglądała jak ułamek dziesiętny.
+- Pusty `User comment` (0x9286) zgłaszany przez GDI+ przy braku EXIF nie jest
+  już pokazywany ani liczony.
+- Puste wartości (np. `Copyright holder` z samych spacji) też nie są pokazywane
+  ani liczone; teksty EXIF bez dopchanych spacji z prawej.
+- `File source` (0xA300) i `Scene type` (0xA301) pokazują opis kodu
+  (aparat cyfrowy, zdjęcie wykonane bezpośrednio), a `Maker note` (0x927C)
+  i `Print image matching` (0xC4A5) — rozmiar zamiast zrzutu bajtów.
+- Czas naświetlania jako ułamek (0.0005 s → 1/2000 s), korekta ekspozycji
+  z jednostką EV; `Subject area` (0x9214) jako współrzędne i wymiary
+  (x, y, średnica albo x, y, szerokość × wysokość).
+- Znaczniki miniatury (0x5012–0x503B) w osobnej sekcji „Thumbnail”: dane JPEG
+  z wymiarami i rozmiarem („JPEG, 160×120, 5205 bytes”), a położenie i długość
+  miniatury (0x0201/0x0202) bez osobnych wierszy; miniatura nie wchodzi
+  do licznika EXIF.
+
+**Balans bieli: czerwone przepalenia, kolor w etykiecie pola**
+(`frmWBDlg.pas`/`.dfm`, `frmBrightnessDlg.dfm`, `frmContrastDlg.dfm`,
+`frmGammaDlg.dfm`, `frmLevelsDlg.dfm`, `frmHDR1Dlg.dfm`,
+`frmUsunMgleDlg.dfm`, `frmGradFilterDlg.dfm`, `i18n/*.tsv`, `uI18n.pas`)
+— przepalone piksele podglądu są teraz czerwone, jak czysta biel w oknach
+tonalnych (wcześniej magenta; czysta czerń dalej niebieska). Pole wyboru
+nosi teraz nazwę „Pokaż obszary neutralne (zieleń)” — kolor w nawiasie
+zastępuje osobną linię legendy, której nie ma. W pozostałych siedmiu oknach
+dymek przy polu „Pokaż czystą biel i czerń” objaśnia, że czerwony oznacza
+przepalone światła, a niebieski czystą czerń. Klucz 1412; 1411 usunięty,
+1298 rekordów.
+
+**Mieszanie efektów: nowe efekty i tryby** (`frmBlendDlg.pas`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`)
+- Efekty A i B: dodane Detekcja krawędzi, Wytłaczanie i Rozmycie (stałe
+  ustawienia, jak domyślne w ich oknach). Wnoszą rysunek, a nie tylko kolor:
+  krawędzie z Mnożeniem dają kreskę na zdjęciu, wytłaczanie z Nakładką
+  płaskorzeźbę.
+- Tryby: dodane Kolor (barwy z B, jasność z A), Jasność (odwrotnie)
+  i Światło łagodne (delikatniejsza Nakładka). Klucze 1391–1393 w 9 językach.
+
+**Brakujący plik na liście ostatnio otwieranych** (`fMain.pas`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`)
+— gdy brak całego dysku (odłączony dysk zewnętrzny, niedostępny udział
+sieciowy): komunikat „Dysk E:\ jest niedostępny. Podłącz go i spróbuj
+ponownie.”, wpis zostaje. Gdy dysk jest, a pliku nie ma: pytanie, czy usunąć
+wpis z listy (Tak/Nie, domyślnie Tak). Wcześniej tylko ostrzeżenie, a martwy
+wpis zostawał na zawsze. Oba okna mają tytuł „Fotografista” zamiast
+angielskiego „Warning” i przetłumaczone przyciski. Klucze 1375–1376
+w 9 językach.
+
+**Podpowiedzi menu na pasku stanu** (`fMain.dfm`, `frmLauncherDlg.dfm`,
+`i18n/*.tsv`, `uI18n.pas`)
+— błędna treść: Wklej mówiło o „nowej warstwie” (program nie ma warstw,
+9 języków), Jakość zapisu wymieniała JPEG 2000 zamiast WebP (9 języków),
+po polsku Histogram pokazywał „Pokaż historię”, Makieta podpowiedź
+Sztucznego bokeh, Strona programu „dokumentację online”. Literówki
+w polskich podpowiedziach (Cofnij, Eksportuj PDF, Szarość, Czarno-biały,
+Sitodruk, Wir, Termiczny, Skróty klawiszowe), palety retrokomputerów
+z dopiskiem „z roztrząsaniem” jak w pozostałych językach, niemiecka
+podpowiedź Strony programu bez kropki na końcu.
+- Nowe podpowiedzi tam, gdzie ich brakowało albo powtarzały nazwę pozycji:
+  Płynne skalowanie podglądu, Blask, Raster CMYK, Tworzenie nadruku (dotąd
+  etykieta pola z okna efektu), Zaznaczenie, Retusz, Timelapse, Obraz
+  z kostek do gry, Stereogram, Usuń tło, Usuń czerwone oczy, Znak wodny,
+  Porównaj dwa obrazy, Tło Amiga. Klucze 1377–1390 w 9 językach.
+
+**Wersja 1.8.0** (`Fotografista.dproj`, `AboutBoxUnit.pas`, `tools/build_msix.cmd`,
+`tools/setup_win32.iss`, `tools/setup_win64.iss`,
+`packaging/x64/AppxManifest.xml` poza gitem) — numer ustawiony w projekcie,
+oknie O programie, paczce do sklepu i obu instalatorach.
+
+**Błąd: zapis gubił gęstość (DPI) pliku** (`uImageIO.pas`)
+- Program nie czytał DPI, a zapisany plik miał to, co wpisała biblioteka:
+  JPEG z `TJPEGImage` — brak jednostki, JPEG z EXIF i TIFF — 96, PNG
+  i WebP — nic. Skan 300 dpi po poprawce wstawiony do Worda wychodził kilka
+  razy za duży, a drukarnia mogła zgłosić „za niską rozdzielczość”.
+- Teraz zapis bierze DPI z pliku źródłowego (ten sam co dla EXIF: otwarty
+  plik, w przetwarzaniu wsadowym plik wejściowy, w Risografii przy
+  rozdzieleniu na farby — otwarte zdjęcie, `frmDuplicatorDlg.pas`), niezależnie
+  od opcji „Zachowaj informacje o zdjęciu” — to nie dane osobiste. Pliki
+  farb idą do druku, więc mają DPI zdjęcia (uwaga BigPickle; wcześniej zawsze
+  96). Bez źródła (schowek, fragment, porównanie) albo bez DPI w pliku:
+  96, jak przyjmuje Windows. Po zmianie wymiarów DPI zostaje, zmienia się
+  rozmiar na papierze.
+- Odczyt `ReadSourceDpi`: JPEG, PNG, BMP, TIFF przez GDI+
+  (`GetHorizontalResolution`, jak w Informacjach o pliku); HEIC, AVIF i WebP
+  ze znaczników EXIF 0x011A/0x0128 (`ExifResolution`).
+- JPEG z blokiem EXIF (opcja „Zachowaj informacje o zdjęciu” i EXIF
+  w źródle) ma DPI także w EXIF, z tą samą wartością co w JFIF. JPEG bez
+  EXIF — tylko JFIF: doklejenie znaczników zawsze przełączyłoby każdy zapis
+  JPEG z `TJPEGImage` na koder GDI+.
+- Zapis po zakodowaniu pliku, jak profil sRGB: JPEG — gęstość w nagłówku
+  JFIF (`SetJpegDpi`, brak JFIF — wstawiany za SOI), PNG — chunk `pHYs`
+  (`SetPngDpi`, istniejący nadpisywany), BMP — pola w nagłówku
+  (`SetBmpDpi`); TIFF — `TGPBitmap.SetResolution` przed zapisem; WebP —
+  znaczniki rozdzielczości w bloku EXIF (`DpiExifItems`), więc WebP dostaje
+  teraz blok EXIF zawsze. GIF bez DPI (format go nie ma).
+- Bajty JFIF, `pHYs` i BMP sprawdzone poza programem (PIL i GDI+ czytają
+  wpisane DPI): `tools/tmp/dpi/bajty.py`.
+
+**Błąd: zdjęcie AVIF traciło EXIF przy zapisie** (`uImageIO.pas`)
+- Przenoszenie EXIF (`ReadExifForCopy`) obsługiwało HEIC i WebP, ale nie
+  AVIF: zdjęcie AVIF zapisane jako JPEG, TIFF albo WebP traciło datę,
+  aparat i GPS mimo opcji „Zachowaj informacje o zdjęciu”. AVIF ma ten sam
+  kontener co HEIC, więc blok EXIF czyta ta sama `HeicExifTiff`.
+
+**Błąd: PNG gubił EXIF przy zapisie i nie przekazywał go dalej** (`uImageIO.pas`)
+- „Zachowaj informacje o zdjęciu” obejmowało tylko JPEG, TIFF i WebP: JPEG
+  zapisany jako PNG tracił datę, aparat i GPS, a EXIF z PNG (chunk `eXIf`)
+  nie przechodził do innych formatów. GDI+ nie zapisuje ani nie czyta `eXIf`,
+  więc blok TIFF obsługują własne `PngExifTiff` (odczyt) i `AddExifToPNG`
+  (zapis przed pierwszym IDAT, stary `eXIf` usuwany).
+- Informacje o pliku pokazują EXIF z PNG; PNG bez `eXIf` idzie zwykłą drogą
+  GDI+ (profil ICC i gamma zostają w oknie).
+
+**Błąd: TIFF gubił datę zdjęcia i GPS przy każdym zapisie** (`uImageIO.pas`,
+`frmFileInfoDlg.pas`)
+- Audyt metadanych (`tools/tmp/audyt_metadane/`, pliki źródłowe ze wszystkim,
+  co dany format przechowuje, tabela z bajtów pliku): GDI+ czyta z pliku TIFF
+  tylko katalog główny (IFD0), bez podkatalogów EXIF (0x8769) i GPS (0x8825).
+  TIFF z Lightrooma, skanera albo zapisany przez sam program tracił więc datę
+  zdjęcia, ekspozycję i GPS po otwarciu i zapisie w dowolnym formacie.
+- Nowa `TiffExifTiff`: mały blok TIFF z IFD0 (bez danych obrazu, ICC, XMP,
+  IPTC), IFD EXIF i IFD GPS, dalej jak HEIC/WebP/PNG przez `JpegWithExifTiff`.
+  Znaczniki EXIF leżące płasko w IFD0 (tak zapisuje GDI+) idą do IFD EXIF.
+  Sprawdzone odtworzeniem w Pythonie (`tiff_blok.py`) i odczytem przez GDI+.
+- Informacje o pliku pokazują dla TIFF pełny EXIF z GPS.
+
+**Błąd: GIF tracił przezroczystość** (`uImageIO.pas`, `fMain.pas`)
+- Zapis GIF zawsze dawał białe tło (z ostrzeżeniem), choć format obsługuje
+  przezroczystość jednym kolorem palety. Teraz `SaveBitmapAsGIF`: piksel
+  z alfą < 128 przezroczysty; kolor przezroczysty to nowy wpis palety, a przy
+  pełnej (256) najrzadziej używany kolor przechodzi na najbliższy.
+  `SaveFormatKeepsAlpha` obejmuje GIF, więc ostrzeżenie o białym tle dla GIF
+  znika; miękkie krawędzie wymazania stają się ostre (cecha formatu).
+- Odczyt (`PaletteHasAlpha`, `DecodeGPBitmap`): GDI+ podaje GIF i PNG
+  z paletą jako 8bppIndexed bez znacznika alfy, a przezroczystość trzyma
+  w palecie. Test `IsAlphaPixelFormat` jej nie widział, więc przezroczystość
+  GIF-a (i PNG z paletą) ginęła już przy otwarciu.
+
+**Błąd: AVIF tracił przezroczystość przy otwarciu** (`uImageIO.pas` —
+`ReadHeifAlphaMask`, `TryDecodeWIC`)
+- AVIF otwiera kodek Windows (Skia go odrzuca), a ten oddaje obraz bez alfy
+  (Bgr32): przezroczyste tło wychodziło czarne we wszystkich formatach
+  zapisu. Alfa leży w pliku jako osobny obraz w szarościach (odwołanie
+  `auxl`, własność `auxC` z typem alfy). Teraz kopia pliku w pamięci dostaje
+  ten obraz jako główny (`pitm`) i ten sam kodek oddaje maskę. Mapy głębi
+  i HDR z iPhone'a (też `auxl`) są pomijane. Maska innego rozmiaru albo
+  nieczytelny kontener — obraz jak dotąd, bez przezroczystości. Ta sama droga
+  działa dla HEIC z przezroczystością (niesprawdzone, brak pliku).
+
+**Tryb wiersza poleceń do testów zapisu** (`uImageIO.pas` — `CmdLineSave`,
+`Fotografista.dpr`)
+- `Fotografista.exe /zapisz <wejście> <wyjście>`: otwiera i zapisuje plik jak
+  przebieg wsadowy (profil wg Preferencji, maska przezroczystości, EXIF i DPI
+  z pliku wejściowego), bez okien; kod wyjścia 0 / 1 (odczyt) / 2 (zapis),
+  treść błędu w `<wyjście>.blad.txt`. Audyt metadanych
+  (`tools/tmp/audyt_metadane/audyt.py`) zapisuje nim każde źródło do każdego
+  formatu i czyta wynik z bajtów — bez ręcznego zapisywania.
+
+**Data zmiany w EXIF = czas zapisu** (`uImageIO.pas`, `SetExifDateTimeNow`)
+- Znacznik 0x0132 (File date/time) był kopiowany bez zmian, więc edytowany
+  plik twierdził, że zmieniono go w dniu zdjęcia. Teraz dostaje czas zapisu
+  (format z dwukropkami niezależnie od ustawień regionalnych), strefę czasową
+  0x9010 i zerowe ułamki sekundy 0x9290. Data zdjęcia (0x9003) zostaje.
+
+**Błąd: Informacje o pliku — tabele JPEG jako EXIF, sklejone wartości**
+(`frmFileInfoDlg.pas`)
+- GDI+ zwraca tabele kwantyzacji każdego JPEG-a (0x5090, 0x5091) jako
+  właściwości obrazu, więc JPEG bez metadanych pokazywał „EXIF (2 properties)”
+  i dwa niezrozumiałe wiersze. Teraz są pomijane w liście i w liczniku.
+  Licznik nie obejmuje też profilu ICC (0x8773 leży poza EXIF, w bloku APP2);
+  wiersz profilu zostaje.
+- WebP, HEIC i AVIF otwiera Skia, więc GDI+ nie widział ich metadanych: okno
+  pokazywało tylko rozmiar pliku i stan profilu. Teraz wymiary biorą się
+  z pliku przez kodek Windows (`ReadImageSize`, WIC bez dekodowania pikseli;
+  bitmapa w programie bywa zmniejszona limitem rozdzielczości lub edycją —
+  jest tylko zapasem, gdy kodek nie zna formatu), DPI z `ReadSourceDpi`,
+  a EXIF z bloku pliku przez mały JPEG w pamięci (`WebPExifTiff`/`HeicExifTiff`,
+  `ReadExifTiffStream`).
+- Wartości typu Short i Long (`FormatValue`) dopisywały się do tekstu
+  z poprzedniego wiersza, bo wynik funkcji nie był zerowany: orientacja
+  „iPhone 51” zamiast 1, jednostka rozdzielczości „4718592/655362” zamiast 2,
+  wymiary EXIF jako rosnący ciąg liczb.
+- Nazwy znaczników: GPS (0x0000–0x001F), miniatura i dane GDI+ (0x50xx),
+  0x5041–0x5042 (indeks i wersja interoperacyjności), obiektyw i strefa
+  czasowa z EXIF 2.3; poprawione błędne nazwy 0x0201–0x0203
+  (położenie i długość miniatury, nie „JPEG lossless predictor”) oraz
+  0x8830–0x8831. Nieznany znacznik pokazuje sam numer zamiast
+  „0x013C (Unknown (0x013C))”. Nazwy i opisy wartości zostają po angielsku.
+- Wartości (`FormatTag`): wszystkie ułamki, nie tylko pierwszy; ułamek
+  całkowity jako liczba (72 zamiast 4718592/65536), reszta dziesiętnie;
+  współrzędne GPS w stopniach, minutach i sekundach; czas GPS; kody jako opis
+  (orientacja, program, pomiar, przestrzeń barw, balans bieli…); jednostki
+  s, mm, m, px; wersje EXIF, FlashPix i interoperacyjności jako cztery znaki
+  („0220”, „0100”); miniatura jednym wierszem
+  („JPEG, 4740 bytes”) zamiast zrzutu bajtów; APEX z wartością dla fotografa
+  („9.5565 (1/753 s)”, „2.5261 (f/2.4)”); stopnie przy kierunkach GPS;
+  układ składowych jako „Y, Cb, Cr, -”.
+- Lampa błyskowa (`FormatFlash`): pełny odczyt pola bitowego (błysk, tryb,
+  odbicie, redukcja czerwonych oczu). Wcześniej tylko 4 kody, reszta jako
+  „0x0009”, a bity 5 i 6 były opisane odwrotnie niż w specyfikacji.
+
+**Druk: nowe nazwy efektów, Risografia v1 i v2 w jednym oknie**
+(`fMain.pas`, `fMain.dfm`, `frmRisoDlg.pas`/`.dfm`, `frmRisoV3Dlg.dfm`,
+`frmDuplicatorDlg.dfm`, `uMacros.pas`, `frmBenchmarkDlg.pas`, `i18n/*.tsv`,
+`uI18n.pas`, `tools/i18n_common.ps1`, `instrukcja/skrocona-instrukcja.html`,
+`instrukcja.res`)
+- Nazwę „Risografia” nosi teraz symulator maszyny (w wersji roboczej
+  „Duplikator cyfrowy”), jedyny efekt, który naprawdę odwzorowuje tę
+  technikę.
+- Risografia v1 i v2 → „Sitodruk wielobarwny”: obie miały to samo okno,
+  ten sam raster i te same zestawy farb, różniły się tylko podziałem obrazu
+  na farby. Teraz jedna pozycja menu, w oknie pole „Podział na farby:”
+  „Według jasności” (dawna v1, domyślnie) albo „Według barwy” (dawna v2);
+  wybór pamiętany do zamknięcia programu. Kroki makr `RISO1` i `RISO2`
+  działają bez zmian; w szczegółach kroku widać podział na farby.
+- Risografia v3 → „Paleta farb”: farby wybierane dowolnie, bez rastra,
+  więc to nie risografia ani sitodruk. Algorytm bez zmian, krok `RISO3`.
+- Menu Druk: Sitodruk, Sitodruk wielobarwny, Paleta farb, Risografia,
+  Tworzenie nadruku. Podpowiedzi na pasku stanu dla każdej z trzech pozycji
+  osobno (wcześniej v1–v3 miały wspólną).
+- Klucze 1368–1372 nowe; usunięte 708, 750, 870, 937 i 1270 (numery
+  wolne, nie wracają). Opis menu Druk w skróconej instrukcji poprawiony
+  w 9 językach.
+- Sitodruk wielobarwny: podgląd 100% obok podglądu całości, z ramką
+  przesuwaną myszą i polem „200%” (wzór: Sitodruk). Dotąd efekt liczył się
+  tylko na miniaturze 400 px, na której kropka rastra i przesunięcie warstw
+  wychodziły kilka razy za duże w stosunku do zdjęcia. Fragment 100% liczony
+  na pikselach zdjęcia z komórką rastra i rogiem siatki całego zdjęcia
+  (`uRiso.pas`: `DoRisoV1Cell`, `DoRisoV2Cell`, `RisoCell`), z marginesem
+  4 px na przesunięcie warstw — wygląda jak wynik po OK. Wynik efektu
+  i kroki makr bez zmian.
+- Sitodruk wielobarwny: trzeci podział na farby „Według doboru operatora”
+  (EN „Operator's choice”; „Według kolorów” odrzucone — barwa i kolor
+  to po polsku to samo). Kolory
+  zdjęcia rozkładane na wybrane farby rachunkiem z Rozdzielania na farby
+  (`uInkSeparation.pas`: nowa `PixelCoverage` — pokrycie każdej farby dla
+  każdego piksela), dalej jak operator przy przygotowaniu sit: każde sito
+  bez najdrobniejszych kropek (krycie poniżej 8%) i z domkniętymi cieniami
+  (powyżej 92%), druk od najjaśniejszej farby do najciemniejszej, farba
+  półprzezroczysta — nałożenie daje ciemne tony. Wspólna siatka 45° jak
+  w dwóch pozostałych trybach, kropki kolejnych farb przesunięte o pół
+  komórki: w jasnych miejscach obok siebie, w ciemnych zachodzą na siebie
+  (`uRiso.pas`: `DoRisoV4`, `DoRisoV4Cell`, `cRisoV4Lo`/`Hi`,
+  `cRisoV4Offs`). Odrzucone próby: osobny kąt każdej farby (rozety jak
+  w druku offsetowym) i farby kryjące bez nakładania (obraz prawie w całości
+  w jednej farbie). Kolory wierniejsze niż „Według barwy”; jasny
+  napis na ciemnym tle (SHOT na zdjęciu właściciela, który w „Według barwy”
+  znika) zostaje czytelny. Podgląd 100% jak w dwóch
+  pozostałych trybach. Nowy krok makra `RISO4`, klucz 1372.
+
+**Porównaj dwa obrazy: Zachowaj pierwotne rozmiary obrazów**
+(`frmCompareDlg.pas`/`.dfm`, `fMain.pas`, `i18n/*.tsv`, `uI18n.pas`)
+- Nowe pole w oknie. Dotąd oba obrazy dostawały wspólną wysokość (obok
+  siebie) albo szerokość (jeden pod drugim), więc mniejszy — np. zrzut
+  starego okna obok nowego — był rozciągany. Z polem oba mają tę samą skalę
+  (1, chyba że większy przekracza 1080 px wysokości / 1920 px szerokości),
+  obok siebie wyrównane do góry, jeden pod drugim do lewej. Wolne miejsce
+  obok mniejszego obrazu jest przezroczyste (maska alfa, jak po Gumce; PNG
+  zachowuje przezroczystość, JPEG zapisuje je na biało), szczelina z kreską
+  zostaje. Napis pod polami mówi wtedy o limicie większego obrazu. Klucze
+  1363–1365 w 9 językach.
+
+**Pole „200%” we wszystkich oknach z podglądem 100%** (`uPreviewFit.pas`,
+`frmBWDlg`, `frmCharcoalDlg`, `frmComicDlg`, `frmCrosshatchDlg`, `frmDiceDlg`,
+`frmDiceImgDlg`, `frmEngravingDlg`, `frmFilmGrainDlg`, `frmGlowDlg`,
+`frmHalftoneDlg`, `frmLineRasterDlg`, `frmLinocutDlg`, `frmLinocut2Dlg`,
+`frmObrysDlg`, `frmOleoDlg`, `frmPixelateDlg`, `frmPoissonDlg`,
+`frmRasterKrzyzowyDlg`, `frmRasterPunktowyDlg`, `frmRastrCmykDlg`,
+`frmReliefDlg`, `frmScreenPrintDlg`, `frmStencilDlg`, `frmStippleDlg`,
+`frmDenoiseDlg` — `.pas`/`.dfm`)
+- Pod prawym podglądem (100%) pole „200%”: podgląd pokazuje ćwiartkę
+  fragmentu, każdy piksel jako kwadrat 2 × 2, bez wygładzania; środek
+  fragmentu zostaje przy przełączaniu. Przy małych zdjęciach podgląd 100%
+  niewiele pokazywał. Wspólne procedury `PlaceZoom2Check`, `ToggleZoom2`,
+  `DrawZoomBitmap` w `uPreviewFit.pas`; w Redukcji szumu pole przeniesione
+  z wiersza listy gotowych ustawień pod podgląd, jak w pozostałych oknach.
+- Raster krzyżowy, Raster punktowy, Obraz z kostek, Poisson i Płaskorzeźba:
+  kolumna suwaków pod podglądami miała szerokość pary podglądów, więc przy
+  efekcie na małym zaznaczeniu suwaki i napisy kurczyły się do kilkudziesięciu
+  pikseli. Teraz szerokość = max(para podglądów, najszerszy napis, suwak
+  na 25 cyfr) — `MinControlColumnW` w `uPreviewFit.pas`.
+
+**Zwarte okna: suwaki z lewej, podgląd z prawej** (`uPreviewFit.pas`,
+`frmGlitchDlg.pas`, `frmBokehDlg.pas`, `frmMakietaDlg.pas`, `frmHDR1Dlg.pas`,
+`frmWBDlg.pas`, `frmLevelsDlg.pas`, `frmUsunTloDlg.pas`, `frmHSBDlg.pas`,
+`frmCmykDlg.pas`, `frmAgonyDlg.pas`, `frmWaterRippleDlg.pas`)
+- Glitch, Sztuczne bokeh, Makieta, Soczystość, Balans bieli, Poziomy, Usuń
+  tło, Balans HSB, Błąd CMYK i Gradient Amiga (Agony) miały podgląd na
+  górze, a pod nim suwaki z wartością w osobnym wierszu — Glitch zajmował
+  prawie całą wysokość ekranu. Teraz suwaki stoją w kolumnie z lewej
+  (etykieta nad suwakiem, wartość w tym samym wierszu co suwak, pod nimi
+  pole wyboru), podgląd z prawej, jak w Risografii, Stereogramie, Tworzeniu
+  nadruku i Znaku wodnym; w Balansie bieli przycisk Auto z lewej w rzędzie
+  OK/Anuluj. Fale wodne miały podgląd z lewej — przełożony na prawą stronę.
+  Wspólny układ: `LayoutSlidersPreviewRight` / `PlaceSliderColumn`
+  w `uPreviewFit.pas`. Filtr połówkowy (nowy w tej wersji) ma ten sam układ
+  od razu.
+
+**Błąd: W i R przejmowały skróty z Ctrl** (`fMain.pas`)
+- Ctrl+W (Zamknij) pokazywał wyrzutnię zamiast zamykać obraz,
+  a Ctrl+Shift+R (Rozmiar zaznaczenia) przełączał panel Retusz
+- W, R i Z działają teraz tylko jako sama litera, bez Ctrl i Alt, i nie
+  w polu tekstowym ani na liście
+
+**Okno Skróty klawiszowe: luźniejszy układ w dwóch kolumnach** (`frmShortcutsDlg.pas`)
+- sekcje w dwóch kolumnach zamiast jednej (okno było za wysokie); podział
+  w kolejności sekcji, w miejscu dającym najbardziej wyrównane kolumny
+- odstępy liczone z czcionki (`CtrlGap`/`RowGap`/`SectionGap`) zamiast stałych
+  w pikselach; pierwszy wiersz grupy pod pogrubionym tytułem ramki, a nie
+  zawsze 16 px pod jej górą — przy 12 pt tytuł nachodził na wiersz
+- rozmiar okna z `FitToContent`, przycisk Zamknij przez `FitButton`
+  i `AlignButtonsRight` zamiast sztywnych `ClientWidth`/`ClientHeight`
+
+**Przyciski: dopasowanie szerokości także w oknach z jednym przyciskiem**
+(`uTitleBar.pas`)
+- dotąd po tłumaczeniu i zmianie czcionki przeliczana była tylko para
+  OK/Anuluj; okna z samym Zamknij (Skróty klawiszowe, Informacje o pliku)
+  zostawały z szerokością z `.dfm` i dłuższy napis mógł się nie mieścić
+- nowe `FitSingleButton`: przycisk tylko rośnie, przy prawej krawędzi
+  w lewo; pomija okna, w których obok Zamknij są inne przyciski
+
+**Tłumaczenia: poprawki nazw w menu** (`i18n/*.tsv`, `uI18n.pas`,
+`frmComicDlg.pas`, `instrukcja/skrocona-instrukcja.html`, `instrukcja.res`)
+— DE: menu Pomoc „Helfen” → „Hilfe”. CS: Korektor „Úpravy” → „Korekce”
+(miał tę samą nazwę co Edycja), Powielacz „Rastříkovače” → „Cyklostyl”,
+fotografia solna „Sůl-tisk” → „Solný tisk”. FR: „Comparaison
+d’exportation…” → „Exporter la comparaison…” (też podpowiedź). EN: style
+Komiksu z półpauzą i po brytyjsku („Ben-Day – colour”), literały
+w `frmComicDlg.pas` razem z kluczem. Zmierz wydajność: krótka nazwa w FR,
+DE, IT, ES, PT, AF jak w EN. Instrukcja poprawiona tak samo. Nagłówek
+w Informacjach o pliku we wszystkich językach jako wyliczenie: „Nazwa pliku,
+rozmiar, liczba kolorów i aparat:” (było „Nazwa pliku i rozmiar, liczba
+kolorów, aparat:”); EN razem z literałem w `frmFileInfoDlg.pas`.
+
+**Menu Pomoc: kolejność jak w programach Windows** (`fMain.dfm`)
+— Skróty klawiszowe, Wyrzutnia, Strona programu, Zmierz wydajność,
+a „O programie” na końcu (wcześniej na drugim miejscu). Bez nowych pozycji
+i tekstów.
+
+**Skrócona instrukcja: myślnik jako pauza** (`instrukcja/skrocona-instrukcja.html`)
+— 51 myślników zapisanych półpauzą zamienionych na pauzę ze spacjami (normy
+PWN, jak w katalogach; nazwy stylów Komiksu zgodne teraz z programem).
+Zakresy liczb („v1–v3”, „60–80%”) zostają z półpauzą bez spacji. PDF
+instrukcji do przebudowy przy jej najbliższym wydaniu.
+
+**Porównaj dwa obrazy: układ jeden pod drugim** (`frmCompareDlg.pas`,
+`frmCompareDlg.dfm`, `fMain.pas`, `i18n/*.tsv`, `uI18n.pas`,
+`tools/i18n_common.ps1`) — kratka „Jeden pod drugim” w oknie wyboru plików:
+lewy obraz trafia nad prawy, wspólna jest szerokość (szerszy z obu, najwyżej
+1920 px), rozdziela je pozioma szara kreska (`ComposeStacked`). Pod kratką
+informacja o wymiarze wyniku: „Wspólna wysokość: najwyżej 1080 px” obok
+siebie albo „Wspólna szerokość: najwyżej 1920 px” nad sobą. Stan kratki
+pamiętany do zamknięcia programu, jak ścieżki. Limity w stałych
+`cCompareMaxHeight`/`cCompareMaxWidth` (`frmCompareDlg.pas`); Eksport
+porównania bez zmian. Klucze 1267–1269.
+
+**Wyniki testu wydajności bez przewijania** (`frmBenchmarkDlg.pas`) — raport
+kończył się pustą linią, której nie liczyła wysokość pola, więc trzeba było
+przewijać o jedną linię (widać przy czcionce 12 pt).
+
 ## [05-12.2026] — wersja 1.7.0
 
 ### Added

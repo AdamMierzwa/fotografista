@@ -3,7 +3,7 @@
   Top = 0
   BorderStyle = bsDialog
   Caption = 'Remove haze'
-  ClientHeight = 460
+  ClientHeight = 488
   ClientWidth = 430
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -51,24 +51,35 @@
     Caption = '100'
     StyleElements = [seClient, seBorder]
   end
+  object chkClip: TCheckBox
+    Left = 15
+    Top = 400
+    Width = 394
+    Height = 17
+    Hint = 'Red — clipped highlights; blue — pure black'
+    ShowHint = True
+    Caption = 'Show pure white and black'
+    TabOrder = 1
+    OnClick = chkClipClick
+  end
   object btnOK: TButton
     Left = 240
-    Top = 400
+    Top = 428
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 1
+    TabOrder = 2
   end
   object btnCancel: TButton
     Left = 326
-    Top = 400
+    Top = 428
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 2
+    TabOrder = 3
   end
 end

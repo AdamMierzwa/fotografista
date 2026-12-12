@@ -6,6 +6,8 @@ uses
   uImageIO in 'uImageIO.pas',
   uColorICM in 'uColorICM.pas',
   frmPrintPreviewDlg in 'frmPrintPreviewDlg.pas' {PrintPreviewDlg},
+  uOpenImageDlg in 'uOpenImageDlg.pas',
+  frmPartialLoadDlg in 'frmPartialLoadDlg.pas' {PartialLoadDlg},
   uPrefs in 'uPrefs.pas',
   frmInterfaceDlg in 'frmInterfaceDlg.pas' {InterfaceDlg},
   frmFileInfoDlg in 'frmFileInfoDlg.pas' {frmFileInfo},
@@ -57,13 +59,21 @@ uses
   uMacros in 'uMacros.pas',
   frmRisoDlg in 'frmRisoDlg.pas' {RisoDlg},
   frmRisoV3Dlg in 'frmRisoV3Dlg.pas' {RisoV3Dlg},
+  uDuplicator in 'uDuplicator.pas',
+  frmDuplicatorDlg in 'frmDuplicatorDlg.pas' {DuplicatorDlg},
+  uInkSeparation in 'uInkSeparation.pas',
   uTshirt in 'uTshirt.pas',
   frmTshirtDlg in 'frmTshirtDlg.pas' {TshirtDlg},
   frmBrightnessDlg in 'frmBrightnessDlg.pas' {BrightnessDlg},
   frmGammaDlg in 'frmGammaDlg.pas' {GammaDlg},
   frmLevelsDlg in 'frmLevelsDlg.pas' {LevelsDlg},
   frmWBDlg in 'frmWBDlg.pas' {WBDlg},
+  frmGradFilterDlg in 'frmGradFilterDlg.pas' {GradFilterDlg},
+  frmDenoiseDlg in 'frmDenoiseDlg.pas' {DenoiseDlg},
+  uColorPicker in 'uColorPicker.pas',
   frmHSBDlg in 'frmHSBDlg.pas' {HSBDlg},
+  frmSelectiveColourDlg in 'frmSelectiveColourDlg.pas' {SelectiveColourDlg},
+  frmSvgSizeDlg in 'frmSvgSizeDlg.pas' {SvgSizeDlg},
   frmKolorowanieDlg in 'frmKolorowanieDlg.pas' {KolorowanieDlg},
   frmSharpenDlg in 'frmSharpenDlg.pas' {SharpenDlg},
   uDuotone in 'uDuotone.pas',
@@ -85,9 +95,17 @@ uses
 {$ENDIF}
 
 begin
+  // raport wycieków pamięci tylko pod debuggerem IDE; u klienta DebugHook = 0
+  {$WARN SYMBOL_PLATFORM OFF}
+  ReportMemoryLeaksOnShutdown := DebugHook <> 0;
+  {$WARN SYMBOL_PLATFORM ON}
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
   LoadPrefs;
+  // tryb wiersza poleceń do testów zapisu (audyt metadanych):
+  // Fotografista.exe /zapisz <wejście> <wyjście> - bez okien, kod wyjścia 0/1/2
+  if (ParamCount = 3) and (ParamStr(1) = '/zapisz') then
+    Halt(CmdLineSave(ParamStr(2), ParamStr(3)));
   Application.DefaultFont.Size := Application.DefaultFont.Size + Prefs.UIFontSize;
   Screen.MenuFont.Size := Screen.MenuFont.Size + Prefs.UIFontSize;
   // komunikaty i pytania VCL (MessageDlg, InputQuery) biora Screen.MessageFont

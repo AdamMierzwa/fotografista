@@ -96,7 +96,7 @@ procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinAre
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uColorPicker;
 
 {$R *.dfm}
 
@@ -586,121 +586,91 @@ end;
 
 procedure TTshirtDlg.btnInk0Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 0;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 0;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 
 procedure TTshirtDlg.btnInk1Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 1;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 1;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 
 procedure TTshirtDlg.btnInk2Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 2;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 2;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 
 procedure TTshirtDlg.btnInk3Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 3;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 3;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 
 procedure TTshirtDlg.btnInk4Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 4;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 4;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 
 procedure TTshirtDlg.btnInk5Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
   I: Integer;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    EnsureInks(cmbColors.ItemIndex + 2);
-    I := 5;
-    Dlg.Color := FInks[I];
-    if Dlg.Execute then
-    begin
-      FInks[I] := Dlg.Color;
-      ApplyPreview;
-    end;
-  finally
-    Dlg.Free;
+  EnsureInks(cmbColors.ItemIndex + 2);
+  I := 5;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    ApplyPreview;
   end;
 end;
 

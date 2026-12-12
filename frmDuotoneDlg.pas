@@ -61,7 +61,7 @@ implementation
 {$R *.dfm}
 
 uses
-  uDuotone, uMacros, uEffectScale;
+  uDuotone, uMacros, uEffectScale, uColorPicker;
 
 function DoShowDuotoneDlg(Bitmap: TBitmap; AMode: TDuotoneMode; out ElapsedSec: Double): Boolean;
 var
@@ -359,58 +359,38 @@ end;
 
 procedure TDuotoneDlg.btnColor1Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[0];
-    if Dlg.Execute then
-    begin FColors[0] := Dlg.Color; UpdateSwatch(0); ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[0];
+  if PickColor(Col) then
+  begin FColors[0] := Col; UpdateSwatch(0); ApplyPreview; end;
 end;
 
 procedure TDuotoneDlg.btnColor2Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[1];
-    if Dlg.Execute then
-    begin FColors[1] := Dlg.Color; UpdateSwatch(1); ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[1];
+  if PickColor(Col) then
+  begin FColors[1] := Col; UpdateSwatch(1); ApplyPreview; end;
 end;
 
 procedure TDuotoneDlg.btnColor3Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[2];
-    if Dlg.Execute then
-    begin FColors[2] := Dlg.Color; UpdateSwatch(2); ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[2];
+  if PickColor(Col) then
+  begin FColors[2] := Col; UpdateSwatch(2); ApplyPreview; end;
 end;
 
 procedure TDuotoneDlg.btnColor4Click(Sender: TObject);
 var
-  Dlg: TColorDialog;
+  Col: TColor;
 begin
-  Dlg := TColorDialog.Create(nil);
-  try
-    Dlg.Color := FColors[3];
-    if Dlg.Execute then
-    begin FColors[3] := Dlg.Color; UpdateSwatch(3); ApplyPreview; end;
-  finally
-    Dlg.Free;
-  end;
+  Col := FColors[3];
+  if PickColor(Col) then
+  begin FColors[3] := Col; UpdateSwatch(3); ApplyPreview; end;
 end;
 
 procedure TDuotoneDlg.ApplyPreview;

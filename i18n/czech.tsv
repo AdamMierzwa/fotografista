@@ -3,7 +3,7 @@
 3	Míchání efektů
 4	Zobrazení
 5	Analýza
-6	Úpravy
+6	Korekce
 7	Barvy
 8	Efekty
 9	Tisk
@@ -59,7 +59,7 @@
 60	Duotón...
 61	Sépie...
 62	Kyanotypie
-63	Sůl-tisk
+63	Solný tisk
 64	Rentgen
 65	Falešné barvy IR
 66	Noční vidění
@@ -82,7 +82,7 @@
 84	Půltón...
 85	Tečkování...
 86	Kostky...
-87	Risograf v1...
+87	Vícebarevný sítotisk...
 88	Sítotisk...
 89	Soudkové zkreslení...
 90	Obloukové zkreslení...
@@ -106,7 +106,7 @@
 108	Zpět poslední operaci
 109	Znovu vrácenou operaci
 110	Kopírovat obrázek do schránky
-111	Vložit obrázek ze schránky jako novou vrstvu
+111	Vložit obrázek ze schránky
 112	Obnovit původní stav obrázku
 113	Vymazat historii operací - nevratné
 114	Míchání dvou efektů posuvníkem
@@ -145,7 +145,7 @@
 147	Dvoubarevný efekt - stíny a světla
 148	Sépie - teplá hnědá monochromie
 149	Kyanotypie - modrá monochromie
-150	Sůl-tisk - teplá hnědá
+150	Solný tisk - teplá hnědá
 151	Rentgen - invertované barvy
 152	Falešné barvy IR - prohození kanálů, červené rostliny, modrá obloha
 153	Noční vidění - šedá + zelený fosfor
@@ -169,7 +169,7 @@
 171	Půltón - rostoucí body podle jasu
 172	Tečkování - hustota bodů podle jasu
 173	Kostky - vzor ok kostek
-174	Risograf - vrstvený tisk s posunem barev
+174	Vícebarevný sítotisk — hotové sady barev, posunuté vrstvy
 175	Jednobarevný sítotisk - šedá + půltón na pozadí
 176	Soudkové / poduškové zkreslení
 177	Obloukové zkreslení - prohnout obrázek
@@ -445,7 +445,7 @@
 526	Zrušit nahrávání bez uložení
 527	Spustit, přejmenovat nebo smazat makra
 528	Změnit jazyk aplikace
-529	Nastavit kvalitu exportu JPEG, JPEG 2000 a TIFF
+529	Nastavit kvalitu exportu JPEG, WebP a TIFF
 530	O programu Fotografista
 531	Zobrazit klávesové zkratky
 532	Rozhraní...
@@ -610,8 +610,7 @@
 705	Korálová
 706	Vínová
 707	Mátová
-708	Risograf v2...
-709	Risograf v3...
+709	Paleta tiskových barev...
 710	Počet vrstev:
 711	Vrstva 1...
 712	Vrstva 2...
@@ -645,7 +644,6 @@
 741	Výsledky výkonu
 745	Křížový proces
 746	Basreliéf
-750	Risografie v2
 751	HAM8 (64 barev)
 752	HAM6 (16 barev)
 753	Emergo
@@ -663,9 +661,9 @@
 765	Ztmaví každý druhý řádek při poměru PAL — vyšší hodnota = tmavší mezery
 766	Webové stránky programu
 767	Otevřete webové stránky Fotografista ve webovém prohlížeči
-768	Rastříkovače...
-769	Rastříkovače — inkoustové okraje na bílém pozadí
-770	Rastříkovače
+768	Cyklostyl...
+769	Cyklostyl — inkoustové okraje na bílém pozadí
+770	Cyklostyl
 771	Zrnitost:
 772	Citlivost okrajů:
 773	Intenzita toneru:
@@ -759,7 +757,6 @@
 867	Citlivost detekce (1-100):
 868	Násobitel velikosti bodu:
 869	Velikost podbuňky bodu (3-8 px):
-870	Duplikátor
 871	Efekt A:
 872	Efekt B:
 873	Prolínání efektů
@@ -823,8 +820,7 @@
 931	Vysoce výkonná desktopová aplikace
 932	bez zatížení webovými frameworky.
 935	Spravovat makra
-936	Risograf v1
-937	Risograf v2
+936	Vícebarevný sítotisk
 938	Hustota vlny
 939	Test výkonu změří rychlost 12 grafických operací.
 940	Délka trvání: od desítek sekund do několika minut — závisí na rozlišení obrázku a výkonu procesoru.
@@ -846,7 +842,7 @@
 956	Paleta Workbench 256
 957	Paleta MagicWB
 958	Dlaždění
-959	Risograf v3
+959	Paleta tiskových barev
 960	Pozadí Amiga
 961	Pozadí Amiga (roztažené, MagicWB)
 962	Záře
@@ -1154,7 +1150,176 @@
 1260	Tiskový profil:
 1261	Zvýraznit šedě barvy mimo gamut tisku
 1262	Barvy na obrazovce jsou přepočteny podle vybraného tiskového profilu. Soubor na disku se nemění.
-1263	Název a velikost souboru, počet barev, fotoaparát:
+1263	Název souboru, velikost, počet barev a fotoaparát:
 1264	Odstranit opar...
 1265	Odstranit opar
 1266	Odstranit opar — vrací černou tam, kde snímek zahalil odlesk
+1267	Pod sebou
+1268	Společná výška: nejvýše %d px
+1269	Společná šířka: nejvýše %d px
+1271	Risograf...
+1272	Risograf — tisk přímými barvami vrstvu po vrstvě
+1273	Průchody:
+1274	Přidat průchod
+1275	Nahoru
+1276	Dolů
+1277	Foto
+1278	Kresba
+1279	Rastr:
+1280	Žádný
+1281	Hrubý (53 lpi)
+1282	Jemný (106 lpi)
+1283	Hustota:
+1284	Úroveň skenování:
+1285	Aktuální vzhled
+1286	Soubor z disku
+1287	Výtisk %d
+1288	Další výtisk
+1289	Černá
+1290	Modrá
+1291	Kobaltová
+1292	Námořnická modrá
+1293	Jasně červená
+1294	Teplá červená
+1295	Tmavě červená
+1296	Vínová
+1297	Fluorescenční růžová
+1298	Fluorescenční oranžová
+1299	Oranžová
+1300	Žlutá
+1301	Fluorescenční zelená
+1302	Zelená
+1303	Tmavě zelená
+1304	Petrolejová
+1305	Fialová
+1306	Hnědá
+1307	Šedá
+1308	Zlatá
+1309	Matrice
+1310	Měřítko:
+1311	Úspora barvy
+1312	Válec:
+1313	Poloha tisku
+1314	Svisle:
+1315	Vodorovně:
+1316	Duo
+1317	Tužka
+1318	Rozdělit na barvy...
+1319	Příprava souborů k tisku
+1324	Zobrazit neutrální oblasti (zeleně)
+1323	Zobrazit čistou bílou a černou
+1322	Uloženo souborů: %d do složky: %s
+1325	Částečné načtení
+1326	Vybrat oblast k načtení:
+1327	Mřížka:
+1328	Informace o souboru
+1329	Celý obrázek:
+1330	Vybraná oblast:
+1331	%d × %d pixelů, %s KB
+1332	%d bitové barvy
+1333	Paleta (%d barev)
+1334	%d × %d dpi
+1335	(výřez)
+1336	Stručný návod
+1337	Otevřít stručný návod ve webovém prohlížeči
+1338	Přechodový filtr...
+1339	Přechodový filtr
+1340	Přechodový filtr - ztmavení nebo tónování části fotografie
+1341	Linii přechodu posunete myší v náhledu.
+1342	Měkkost přechodu (0-100):
+1343	Směr (0-359°):
+1344	Barva nahoře
+1345	Barva dole
+1346	Bez barvy
+1347	Předvolby:
+1348	Vlastní
+1349	Nová
+1350	Předchozí
+1351	Naposledy použité:
+1352	Klepněte kamkoli a vyberte barvu. Esc – zrušit.
+1353	Redukce šumu...
+1354	Redukce šumu – noční snímky a staré fotky z telefonu
+1355	Redukce šumu
+1356	Noční snímek
+1357	Stará fotka z telefonu
+1358	Jasový šum (0-100):
+1359	Barevný šum (0-100):
+1360	Detaily (0-100):
+1361	Bloky JPEG (0-100):
+1362	Odstranit horké pixely
+1363	Zachovat původní velikosti obrázků
+1364	Větší obrázek: nejvýše %d px na výšku
+1365	Větší obrázek: nejvýše %d px na šířku
+1366	Vlastní barvy:
+1367	Přidat do vlastních barev
+1368	Rozdělení na barvy:
+1369	Podle jasu
+1370	Podle odstínu
+1371	Paleta tiskových barev — obraz jen z vybraných barev
+1372	Podle volby operátora
+1373	Cesta
+1374	Vymazat výběr
+1375	Disk %s není dostupný. Připojte jej a zkuste to znovu.
+1376	Odebrat jej ze seznamu naposledy otevřených?
+1377	Oddálený náhled vyhlazený, nebo s viditelnou texturou rastru
+1378	Záře — světlé části obrázku vyzařují světlo
+1379	Rastr CMYK — rozklad na čtyři tiskové rastry
+1380	Návrh trička — obraz rozdělený na barevné plochy pro sítotisk
+1381	Panel Výběr a ochranná maska (Z)
+1382	Panel Retuš — guma a štětce (R)
+1383	Video nebo prezentace ze složky fotografií
+1384	Mozaika z hracích kostek s počtem potřebných kostek
+1385	Autostereogram z jasu obrázku
+1386	Odstranit pozadí podobné barvy od rohu
+1387	Odstranit červené oči ve vybrané zornici
+1388	Podepsat fotografii textem nebo logem
+1389	Dva soubory vedle sebe v jednom obrázku
+1390	Obrázek jako pozadí Workbench v rozlišení Amigy
+1391	Barva
+1392	Světlost
+1393	Měkké světlo
+1394	Korekce vybraných barev...
+1395	Korekce vybraných barev
+1396	Změnit odstín, sytost a světlost jednoho rozsahu barev
+1397	Rozsah barev:
+1398	Vynulovat rozsah
+1399	Červené
+1400	Oranžové
+1401	Žluté
+1402	Zelené
+1403	Akvamarínové
+1404	Modré
+1405	Fialové
+1406	Purpurové
+1407	Odstín:
+1408	Sytost:
+1409	Světlost:
+1410	Klepněte na náhled pro výběr rozsahu barev
+1412	Červená — přepálená světla; modrá — čistá černá
+1413	Toto není obrazovka ZX Spectrum (očekává se 6912 bajtů).
+1414	Velikost obrázku SVG
+1415	Bílé pozadí
+1416	Průhledné pozadí
+1417	Odstranit tenké tmavé čáry
+1418	Odstranit i tmavé plochy
+1419	Čáry do tloušťky (px):
+1420	Barva pod kurzorem (podržet)
+1421	Invertovat výběr
+1422	Pixely
+1423	Zvětšit
+1424	Zmenšit
+1425	Prolnutí okrajů
+1426	Zvětší výběr o zadaný počet pixelů a zaoblí rohy
+1427	Zmenší výběr o zadaný počet pixelů
+1428	Platí pro další efekt a pro klávesu Del
+1429	Poměr stran
+1430	Libovolný
+1431	Jako fotografie
+1432	Na začátku názvu:
+1433	Na konci názvu:
+1434	Příklad
+1435	Pouze kopírovat pod novým názvem (fotografie se neukládají znovu)
+1436	Název souboru nesmí obsahovat znaky
+1437	Chcete-li kopírovat do stejné složky, zadejte text na začátek nebo na konec názvu.
+1438	Nový název se shoduje s existující fotografií. Zadejte jiný text.
+1439	Soubor se nepodařilo uložit. Předchozí verze zůstala beze změny.

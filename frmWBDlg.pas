@@ -19,10 +19,12 @@ type
     lblValR: TLabel;
     lblValG: TLabel;
     lblValB: TLabel;
+    chkNeutral: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     btnAuto: TButton;
     procedure btnAutoClick(Sender: TObject);
+    procedure chkNeutralClick(Sender: TObject);
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxPreviewMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -42,9 +44,17 @@ type
     FZoomX: Integer;
     FZoomY: Integer;
     FUpdating: Boolean;
+    FNeutralMask: TBytes;   // na pikselu podgladu: 0 = nic, 1 = punkt neutralny, 2 = przepalony
+    FMarkBuf: TBitmap;
+    FNeutralL: Integer;     // prog jasnosci punktow neutralnych (najjasniejsze 20%)
+    function NeutralClass(R, G, B: Integer): Byte;
+    procedure BuildNeutralMask;
+    function NeutralView: TBitmap;
     function SliderVal(Chan, Target: Integer): Integer;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowWBDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -53,7 +63,7 @@ procedure DoWhiteBalance(Bitmap: TBitmap; R, G, B: Integer);
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uMacros, uEffectScale, uPrefs;
 
 {$R *.dfm}
 
@@ -145,9 +155,12 @@ begin
       Scaled.Free;
     end;
 
+    Dlg.BuildNeutralMask;
+
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
 
     Dlg.FitButton(Dlg.btnAuto);
+    PlaceCheckRow(Dlg, Dlg.chkNeutral, Dlg.btnOK, Dlg.btnCancel, Dlg.btnAuto);
 
     Dlg.ApplyPreview;
 
@@ -184,12 +197,126 @@ begin
   lblValB.Caption := '100';
   FZoomX := -1;
   FZoomY := -1;
+  chkNeutral.Checked := Prefs.ShowWBNeutral;
 end;
 
 procedure TWBDlg.FormDestroy(Sender: TObject);
 begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
+  FMarkBuf.Free;
+end;
+
+procedure TWBDlg.chkNeutralClick(Sender: TObject);
+begin
+  if Prefs.ShowWBNeutral = chkNeutral.Checked then Exit;
+  Prefs.ShowWBNeutral := chkNeutral.Checked;
+  SavePrefs;
+  pboxPreview.Invalidate;
+end;
+
+// Maska z oryginalu (pipeta i Automatyczny tez patrza na oryginal), liczona
+// raz przy otwarciu okna. Punkt neutralny = te same piksele, ktore bierze
+// btnAutoClick: najjasniejsze 20% obrazu, prawie szare, zaden kanal > 253
+// (taki kanal pipeta pomija). Przepalony = wszystkie kanaly >= 254: pipeta
+// zostawia wtedy suwaki na 100.
+// Prog szarosci 16 dobrany na benchmark.png (2026-12-06): przy 32 zielone
+// wychodzilo tez jasne drewno krzesel i blatu. Koszt: biel z wyraznym
+// zafarbem tez odpada - po samych pikselach nie da sie jej odroznic od
+// jasnego drewna.
+function TWBDlg.NeutralClass(R, G, B: Integer): Byte;
+const
+  cMaxChroma = 16;
+var
+  MaxC, MinC, Luma: Integer;
+begin
+  Result := 0;
+  MaxC := Max(R, Max(G, B));
+  MinC := Min(R, Min(G, B));
+  if MinC >= 254 then
+    Exit(2);
+  Luma := (R * 299 + G * 587 + B * 114) div 1000;
+  if (Luma >= FNeutralL) and (MaxC <= 253) and (MaxC - MinC <= cMaxChroma) then
+    Result := 1;
+end;
+
+procedure TWBDlg.BuildNeutralMask;
+const
+  cPoolFrac = 0.20;
+var
+  W, H, X, Y, L: Integer;
+  Row: PRGBTripleArray;
+  Hist: array[0..255] of Integer;
+  Luma: Integer;
+  Cum, Thresh: Int64;
+begin
+  FNeutralMask := nil;
+  if not Assigned(FOriginalPreview) then Exit;
+  W := FOriginalPreview.Width;
+  H := FOriginalPreview.Height;
+  if (W = 0) or (H = 0) then Exit;
+  SetLength(FNeutralMask, W * H);
+
+  FillChar(Hist, SizeOf(Hist), 0);
+  for Y := 0 to H - 1 do
+  begin
+    Row := FOriginalPreview.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      Luma := (Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) div 1000;
+      Inc(Hist[Luma]);
+    end;
+  end;
+
+  Thresh := Round(W * H * cPoolFrac);
+  if Thresh < 1 then Thresh := 1;
+  Cum := 0;
+  L := 255;
+  while (L > 0) and (Cum < Thresh) do
+  begin
+    Cum := Cum + Hist[L];
+    if Cum < Thresh then Dec(L);
+  end;
+  FNeutralL := L;
+
+  for Y := 0 to H - 1 do
+  begin
+    Row := FOriginalPreview.ScanLine[Y];
+    for X := 0 to W - 1 do
+      FNeutralMask[Y * W + X] := NeutralClass(Row[X].R, Row[X].G, Row[X].B);
+  end;
+end;
+
+// Kopia podgladu ze znacznikami; FWorkingPreview i wynik efektu nietkniete.
+function TWBDlg.NeutralView: TBitmap;
+var
+  W, H, X, Y: Integer;
+  P: PByte;
+begin
+  Result := FWorkingPreview;
+  if not Prefs.ShowWBNeutral then Exit;
+  if not Assigned(FWorkingPreview) then Exit;
+  W := FWorkingPreview.Width;
+  H := FWorkingPreview.Height;
+  if (W = 0) or (H = 0) or (Length(FNeutralMask) <> W * H) then Exit;
+  if FMarkBuf = nil then
+    FMarkBuf := TBitmap.Create;
+  FMarkBuf.Assign(FWorkingPreview);
+  FMarkBuf.PixelFormat := pf24bit;
+  for Y := 0 to H - 1 do
+  begin
+    P := FMarkBuf.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      // kolejnosc bajtow B, G, R
+      case FNeutralMask[Y * W + X] of
+        1: begin P[0] := 0; P[1] := 255; P[2] := 0; end;     // zielony
+        2: begin P[0] := 0; P[1] := 0; P[2] := 255; end;     // czerwony
+      end;
+      Inc(P, 3);
+    end;
+  end;
+  Result := FMarkBuf;
 end;
 
 procedure TWBDlg.pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState;
@@ -411,6 +538,17 @@ begin
   tbB.Position := SliderVal(B, Round(B + (T - B) * cWBDamping));
 end;
 
+// Uklad zwarty: suwaki i pole obszarow neutralnych z lewej, podglad z prawej,
+// Auto z lewej w rzedzie OK/Anuluj.
+procedure TWBDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblR, lblG, lblB], [tbR, tbG, tbB], [lblValR, lblValG, lblValB],
+    btnOK, btnCancel, chkNeutral, btnAuto);
+end;
+
 procedure TWBDlg.pboxPreviewPaint(Sender: TObject);
 const
   cLoupeSz = 120;
@@ -424,6 +562,9 @@ var
   LOffset, TOffset, LSize, TSize: Integer;
   Lrx, Lry: Integer;
   MX, MY, CX, CY: Integer;
+  Loupe: TBitmap;
+  LRow: PRGBTripleArray;
+  LX, LY: Integer;
 begin
   with pboxPreview.Canvas do
   begin
@@ -452,7 +593,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, NeutralView);
 
       if (FZoomX >= 0) and (FZoomY >= 0) and (Scale > 0) and
         (FPreviewScale > 0) and Assigned(FSourceBmp) and
@@ -483,10 +624,34 @@ begin
         if (Lrx >= 0) and (Lry >= 0) and
           (Lrx + cLoupeSz <= TargetW) and (Lry + cLoupeSz <= TargetH) then
         begin
-          CopyRect(
-            Rect(Lrx, Lry, Lrx + cLoupeSz, Lry + cLoupeSz),
-            FSourceBmp.Canvas,
-            Rect(LOffset, TOffset, LOffset + LSize, TOffset + TSize));
+          if Prefs.ShowWBNeutral then
+          begin
+            // lupa 1:1 z oryginalu, znaczniki liczone na jej pikselach
+            Loupe := TBitmap.Create;
+            try
+              Loupe.PixelFormat := pf24bit;
+              Loupe.SetSize(LSize, TSize);
+              Loupe.Canvas.CopyRect(Rect(0, 0, LSize, TSize), FSourceBmp.Canvas,
+                Rect(LOffset, TOffset, LOffset + LSize, TOffset + TSize));
+              for LY := 0 to TSize - 1 do
+              begin
+                LRow := Loupe.ScanLine[LY];
+                for LX := 0 to LSize - 1 do
+                  case NeutralClass(LRow[LX].R, LRow[LX].G, LRow[LX].B) of
+                    1: begin LRow[LX].R := 0; LRow[LX].G := 255; LRow[LX].B := 0; end;
+                    2: begin LRow[LX].R := 255; LRow[LX].G := 0; LRow[LX].B := 255; end;
+                  end;
+              end;
+              Draw(Lrx, Lry, Loupe);
+            finally
+              Loupe.Free;
+            end;
+          end
+          else
+            CopyRect(
+              Rect(Lrx, Lry, Lrx + cLoupeSz, Lry + cLoupeSz),
+              FSourceBmp.Canvas,
+              Rect(LOffset, TOffset, LOffset + LSize, TOffset + TSize));
           MX := Lrx + (PicX - LOffset);
           MY := Lry + (PicY - TOffset);
           Pen.Color := clBlack;

@@ -45,6 +45,7 @@ type
   private
     procedure DisableTrackBarTicksIn(Host: TWinControl);
     procedure FitOkCancelPair;
+    procedure FitSingleButton;
   end;
 
 procedure PaintTitleBarCaption(Canvas: TCanvas; const ARect: TRect; AForm: TCustomForm);
@@ -554,8 +555,12 @@ var
   end;
 
 begin
+  if not (FindComponent('btnCancel') is TButton) then
+  begin
+    FitSingleButton;
+    Exit;
+  end;
   if not (FindComponent('btnOK') is TButton) then Exit;
-  if not (FindComponent('btnCancel') is TButton) then Exit;
   BtnOK := TButton(FindComponent('btnOK'));
   BtnCancel := TButton(FindComponent('btnCancel'));
 
@@ -620,6 +625,39 @@ begin
 
   BtnCancel.Left := BtnCancel.Left - Over;
   BtnOK.Left := BtnOK.Left - Over;
+end;
+
+{ Okna z jednym przyciskiem zamykajacym (btnOK albo btnClose, bez btnCancel -
+  Skroty klawiszowe, Informacje o pliku; 2026-12-06). Te same zasady co dla
+  pary: przycisk tylko rosnie, przy prawej krawedzi rosnie w lewo (prawa
+  krawedz zostaje), wycentrowany / po lewej rosnie w prawo. Tylko gdy to
+  jedyny TButton w swoim kontenerze - okna z btnStart + btnClose (Wsadowe,
+  Timelapse) licza uklad pary same i zostaja nietkniete. }
+procedure TFotoForm.FitSingleButton;
+var
+  B: TButton;
+  HostCtl: TWinControl;
+  I, W0, Need: Integer;
+begin
+  if FindComponent('btnOK') is TButton then
+    B := TButton(FindComponent('btnOK'))
+  else if FindComponent('btnClose') is TButton then
+    B := TButton(FindComponent('btnClose'))
+  else
+    Exit;
+  if B.Align <> alNone then Exit;
+  if not (B.Parent is TWinControl) then Exit;
+  HostCtl := TWinControl(B.Parent);
+  for I := 0 to HostCtl.ControlCount - 1 do
+    if (HostCtl.Controls[I] <> B) and (HostCtl.Controls[I] is TButton) then
+      Exit;
+
+  W0 := B.Width;
+  Need := Self.Canvas.TextWidth(B.Caption) + ButtonPad;
+  if W0 >= Need then Exit;
+  B.Width := Need;
+  if B.Left + W0 >= HostCtl.ClientWidth div 2 then
+    B.Left := B.Left - (Need - W0);
 end;
 
 procedure TFotoForm.CMParentFontChanged(var Message: TCMParentFontChanged);

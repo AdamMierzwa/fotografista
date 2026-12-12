@@ -100,6 +100,9 @@ implementation
 
 {$R *.dfm}
 
+uses
+  fMain;
+
 type
   TTimelapseFile = record
     Path: string;
@@ -200,8 +203,9 @@ function TimelapseImageFile(const AName: string): Boolean;
 const
   // HEIC/HEIF/AVIF: zdjecia prosto z iPhone'a (wczytywane przez Skia);
   // IFF ILBM: obrazy Amigi (uILBM) - te same formaty co okno Otworz
-  Exts: array[0..13] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
-    '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.iff', '.ilbm', '.lbm');
+  Exts: array[0..19] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
+    '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.iff', '.ilbm', '.lbm',
+    '.tga', '.scr', '.koa', '.pi1', '.neo', '.svg');
 var
   E: string;
   i: Integer;
@@ -599,8 +603,8 @@ begin
 
   if FOpts.Mode = tlmSave then
     if FileExists(IncludeTrailingPathDelimiter(FOpts.DstDir) + FOpts.FileName) then
-      if MessageDlg(Format(T('File "%s" already exists.'), [FOpts.FileName]) + #13#10 +
-        T('Overwrite?'), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+      if FotoMessageDlg(Format(T('File "%s" already exists.'), [FOpts.FileName]) + #13#10 +
+        T('Overwrite?'), mtConfirmation, [mbYes, mbNo], mbYes) <> mrYes then
         Exit;
 
   ModalResult := mrOk;

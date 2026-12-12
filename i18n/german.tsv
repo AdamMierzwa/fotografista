@@ -10,7 +10,7 @@
 10	Experimentell
 11	Verzerrungen
 12	Amiga
-13	Helfen
+13	Hilfe
 14	Öffnen...
 15	Speichern unter...
 16	Bildinfo
@@ -82,7 +82,7 @@
 84	Raster...
 85	Punktierung...
 86	Würfel...
-87	Risografie v1...
+87	Mehrfarbiger Siebdruck...
 88	Siebdruck...
 89	Tonnenverzerrung...
 90	Bogenverzerrung...
@@ -106,7 +106,7 @@
 108	Letzten Schritt rückgängig machen
 109	Rückgängig gemachten Schritt wiederholen
 110	Bild in Zwischenablage kopieren
-111	Bild aus Zwischenablage als neue Ebene einfügen
+111	Bild aus Zwischenablage einfügen
 112	Bild in Originalzustand zurückversetzen
 113	Operationsverlauf löschen - nicht umkehrbar
 114	Zwei Effekte mit Schieberegler mischen
@@ -169,7 +169,7 @@
 171	Raster - wachsende Punkte basierend auf Helligkeit
 172	Punktierung - Punktedichte basierend auf Helligkeit
 173	Würfel - Würfelaugen-Muster
-174	Risografie - Schichtdruck mit Farbversatz
+174	Mehrfarbiger Siebdruck — fertige Farbsätze, versetzte Schichten
 175	Einfarbiger Siebdruck - Graustufen + Raster auf Hintergrund
 176	Tonnen- / Kissenverzerrung
 177	Bogenverzerrung - Bild biegen
@@ -445,7 +445,7 @@
 526	Aufnahme abbrechen ohne zu speichern
 527	Makros abspielen, umbenennen oder löschen
 528	Anwendungssprache ändern
-529	JPEG-, JPEG-2000- und TIFF-Exportqualität festlegen
+529	JPEG-, WebP- und TIFF-Exportqualität festlegen
 530	Über Fotografista
 531	Tastenkombinationen anzeigen
 532	Oberfläche...
@@ -610,8 +610,7 @@
 705	Koralle
 706	Burgunderrot
 707	Mint
-708	Risografie v2...
-709	Risografie v3...
+709	Druckfarbenpalette...
 710	Anzahl der Ebenen:
 711	Ebene 1...
 712	Ebene 2...
@@ -633,7 +632,7 @@
 729	Inseln entfernt:
 730	T-Shirt-Design
 731	Glatte Vorschau-Skalierung
-732	Leistungsmessung von Grafikeffekten
+732	Leistungsmessung
 733	Dieser Test misst die Geschwindigkeit von 12 Bildverarbeitungseffekten.\nDauer: von wenigen Sekunden bis zu mehreren Minuten – abhängig von Bildauflösung und CPU-Leistung.
 734	Leistungstest
 735	Bild wird vorbereitet...
@@ -645,7 +644,6 @@
 741	Leistungsergebnisse
 745	Cross-Prozess
 746	Basrelief
-750	Risography v2
 751	HAM8 (64 Farben)
 752	HAM6 (16 Farben)
 753	Emergo
@@ -662,7 +660,7 @@
 764	Horizontale Schnittverschiebung:
 765	Verdunkelt jede zweite Zeile im PAL-Verhältnis – höherer Wert = dunklere Zwischenräume
 766	Programm-Website
-767	Öffnen Sie die Fotografista-Website in Ihrem Webbrowser.
+767	Öffnen Sie die Fotografista-Website in Ihrem Webbrowser
 768	Mimeograph...
 769	Mimeograph – Tintenränder auf weißem Hintergrund
 770	Mimeograph
@@ -759,7 +757,6 @@
 867	Erkennungsempfindlichkeit (1-100):
 868	Punktgrößen-Multiplikator:
 869	Unterzellengröße des Punkts (3-8 px):
-870	Vervielfältiger
 871	Effekt A:
 872	Effekt B:
 873	Effektmischung
@@ -823,8 +820,7 @@
 931	Hochleistungs-Desktop-Anwendung
 932	ohne den Overhead von Web-Frameworks.
 935	Makros verwalten
-936	Risografie v1
-937	Risografie v2
+936	Mehrfarbiger Siebdruck
 938	Wellendichte
 939	Der Leistungstest prüft die Geschwindigkeit von 12 Grafikoperationen.
 940	Dauer: von etwa zehn Sekunden bis zu einigen Minuten — abhängig von Bildauflösung und Prozessorleistung.
@@ -846,7 +842,7 @@
 956	Workbench-256-Palette
 957	MagicWB-Palette
 958	Kacheln
-959	Risographie v3
+959	Druckfarbenpalette
 960	Amiga-Hintergrund
 961	Amiga-Hintergrund (gestreckt, MagicWB)
 962	Glühen
@@ -1154,7 +1150,176 @@
 1260	Druckprofil:
 1261	Farben außerhalb des Druckfarbraums grau markieren
 1262	Die Farben auf dem Bildschirm werden mit dem gewählten Druckprofil umgerechnet. Die Datei auf dem Datenträger wird nicht verändert.
-1263	Dateiname und Größe, Anzahl der Farben, Kamera:
+1263	Dateiname, Größe, Anzahl der Farben und Kamera:
 1264	Dunst entfernen...
 1265	Dunst entfernen
 1266	Dunst entfernen — stellt Schwarz dort wieder her, wo Streulicht das Foto verschleiert
+1267	Übereinander
+1268	Gemeinsame Höhe: höchstens %d px
+1269	Gemeinsame Breite: höchstens %d px
+1271	Risografie...
+1272	Risografie — Schmuckfarben Schicht für Schicht gedruckt
+1273	Durchgänge:
+1274	Durchgang hinzufügen
+1275	Nach oben
+1276	Nach unten
+1277	Foto
+1278	Strich
+1279	Raster:
+1280	Keiner
+1281	Grob (53 lpi)
+1282	Fein (106 lpi)
+1283	Dichte:
+1284	Scanstufe:
+1285	Aktuelles Aussehen
+1286	Datei vom Datenträger
+1287	Exemplar %d
+1288	Nächstes Exemplar
+1289	Schwarz
+1290	Blau
+1291	Kobaltblau
+1292	Marineblau
+1293	Hellrot
+1294	Warmrot
+1295	Dunkelrot
+1296	Weinrot
+1297	Neonpink
+1298	Neonorange
+1299	Orange
+1300	Gelb
+1301	Neongrün
+1302	Grün
+1303	Dunkelgrün
+1304	Petrol
+1305	Violett
+1306	Braun
+1307	Grau
+1308	Gold
+1309	Master
+1310	Abbildungsmaßstab:
+1311	Farbsparmodus
+1312	Trommel:
+1313	Druckposition
+1314	Vertikal:
+1315	Horizontal:
+1316	Duo
+1317	Bleistift
+1318	In Druckfarben trennen...
+1319	Vorbereitung der Druckdateien
+1324	Neutrale Bereiche anzeigen (Grün)
+1323	Reines Weiß und Schwarz anzeigen
+1322	Gespeicherte Dateien: %d im Ordner: %s
+1325	Teilweise laden
+1326	Bereich zum Laden wählen:
+1327	Raster:
+1328	Dateiinformationen
+1329	Ganzes Bild:
+1330	Ausgewählter Bereich:
+1331	%d × %d Pixel, %s KB
+1332	%d-Bit-Farbe
+1333	Palette (%d Farben)
+1334	%d × %d dpi
+1335	(Ausschnitt)
+1336	Kurzanleitung
+1337	Kurzanleitung im Webbrowser öffnen
+1338	Grauverlaufsfilter...
+1339	Grauverlaufsfilter
+1340	Grauverlaufsfilter - einen Teil des Fotos abdunkeln oder tönen
+1341	Ziehen Sie die Linie in der Vorschau, um den Übergang zu verschieben.
+1342	Weichheit des Übergangs (0-100):
+1343	Richtung (0-359°):
+1344	Farbe oben
+1345	Farbe unten
+1346	Keine Farbe
+1347	Voreinstellungen:
+1348	Benutzerdefiniert
+1349	Neu
+1350	Vorherige
+1351	Zuletzt verwendet:
+1352	Irgendwo klicken, um eine Farbe aufzunehmen. Esc – abbrechen.
+1353	Rauschreduzierung...
+1354	Rauschreduzierung – Nachtaufnahmen und alte Handyfotos
+1355	Rauschreduzierung
+1356	Nachtaufnahme
+1357	Altes Handyfoto
+1358	Helligkeitsrauschen (0-100):
+1359	Farbrauschen (0-100):
+1360	Details (0-100):
+1361	JPEG-Blöcke (0-100):
+1362	Hotpixel entfernen
+1363	Ursprüngliche Bildgrößen beibehalten
+1364	Größeres Bild: höchstens %d px hoch
+1365	Größeres Bild: höchstens %d px breit
+1366	Benutzerdefinierte Farben:
+1367	Zu benutzerdefinierten Farben hinzufügen
+1368	Farbtrennung:
+1369	Nach Helligkeit
+1370	Nach Farbton
+1371	Druckfarbenpalette — das Bild nur aus den gewählten Druckfarben
+1372	Nach Wahl des Druckers
+1373	Pfad
+1374	Auswahl löschen
+1375	Laufwerk %s ist nicht verfügbar. Schließen Sie es an und versuchen Sie es erneut.
+1376	Aus der Liste der zuletzt geöffneten Dateien entfernen?
+1377	Verkleinerte Ansicht geglättet oder mit sichtbarer Rasterstruktur
+1378	Glühen — helle Bildbereiche strahlen Licht aus
+1379	CMYK-Raster — Zerlegung in vier Druckraster
+1380	T-Shirt-Design — Bild in Farbflächen für den Siebdruck aufgeteilt
+1381	Bereich Auswahl und Schutzmaske (Z)
+1382	Bereich Retusche — Radiergummi und Pinsel (R)
+1383	Video oder Diashow aus einem Fotoordner
+1384	Mosaik aus Spielwürfeln mit der Anzahl benötigter Würfel
+1385	Autostereogramm aus der Bildhelligkeit
+1386	Hintergrund ähnlicher Farbe von einer Ecke aus entfernen
+1387	Rote Augen in der ausgewählten Pupille entfernen
+1388	Foto mit Text oder Logo signieren
+1389	Zwei Dateien nebeneinander in einem Bild
+1390	Bild als Workbench-Hintergrund in Amiga-Auflösung
+1391	Farbe
+1392	Luminanz
+1393	Weiches Licht
+1394	Selektive Farbkorrektur...
+1395	Selektive Farbkorrektur
+1396	Farbton, Sättigung und Luminanz eines Farbbereichs ändern
+1397	Farbbereich:
+1398	Bereich zurücksetzen
+1399	Rottöne
+1400	Orangetöne
+1401	Gelbtöne
+1402	Grüntöne
+1403	Aquatöne
+1404	Blautöne
+1405	Lilatöne
+1406	Magentatöne
+1407	Farbton:
+1408	Sättigung:
+1409	Luminanz:
+1410	Klicken Sie auf die Vorschau, um den Farbbereich zu wählen
+1412	Rot — überstrahlte Lichter; Blau — reines Schwarz
+1413	Dies ist kein ZX-Spectrum-Bildschirm (6912 Bytes erwartet).
+1414	Größe des SVG-Bildes
+1415	Weißer Hintergrund
+1416	Transparenter Hintergrund
+1417	Dünne dunkle Linien entfernen
+1418	Auch dunkle Flächen entfernen
+1419	Linien bis zur Stärke (px):
+1420	Farbe unter dem Mauszeiger (gedrückt halten)
+1421	Auswahl umkehren
+1422	Pixel
+1423	Erweitern
+1424	Verkleinern
+1425	Weiche Kante
+1426	Erweitert die Auswahl um die angegebene Pixelzahl und rundet die Ecken ab
+1427	Verkleinert die Auswahl um die angegebene Pixelzahl
+1428	Gilt für den nächsten Effekt und für die Taste Entf
+1429	Seitenverhältnis
+1430	Beliebig
+1431	Wie das Foto
+1432	Am Anfang des Namens:
+1433	Am Ende des Namens:
+1434	Beispiel
+1435	Nur unter neuem Namen kopieren (Fotos werden nicht neu gespeichert)
+1436	Ein Dateiname darf diese Zeichen nicht enthalten
+1437	Um in denselben Ordner zu kopieren, geben Sie einen Text für den Anfang oder das Ende des Namens ein.
+1438	Ein neuer Name stimmt mit einem vorhandenen Foto überein. Geben Sie einen anderen Text ein.
+1439	Die Datei konnte nicht gespeichert werden. Die vorherige Version wurde nicht verändert.
