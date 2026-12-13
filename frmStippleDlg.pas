@@ -82,7 +82,7 @@ var
   cx, cy, dx, dy, cov, dist: Double;
 begin
   if DotSize < 3 then DotSize := 3;
-  if DotSize > 8 then DotSize := 8;
+  if DotSize > 85 then DotSize := 85;   // dawniej 8; kafel do 255 px
   SIZE := 3 * DotSize;
   NTiles := 10;
   dot_r := Max(1, DotSize div 2);
@@ -316,6 +316,11 @@ begin
   Dlg := TStippleDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    // Gorna granica kropki wg rozmiaru zdjecia: kafel (3 x kropka) do granicy
+    // komorki z Halftone, nie mniej niz 8 px. Stale 8 px to przy 12000 px
+    // bardzo drobny raster (przeglad Neona, porcja 6)
+    Dlg.tbDot.Max := Min(85, Max(8, 2 * Max(1, Round(Sqrt(Bitmap.Width *
+      Bitmap.Height) * EffectAreaScale / 700.0)) * 4 div 3));
 
     // Nawigator: cały obraz skalowany do 400 px (jak pozostałe dialogi).
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);

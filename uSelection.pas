@@ -397,12 +397,35 @@ end;
 
 procedure BuildFillMask(Src: TBitmap; SX, SY, Tol: Integer;
   var Mask: TArray<Byte>; out W, H, MinX, MinY, MaxX, MaxY: Integer);
+// Wypelnianie odcinkami poziomymi, jak Wiaderko (TFloodFillTool.FloodFill,
+// fMain.pas): na stosie jeden punkt na ciagly odcinek, a za "odwiedzone"
+// sluzy sama maska. Wczesniej osobna tablica Visited (bajt na piksel) i stos
+// z punktem na kazdy piksel - przy 12000 x 8000 kilkaset MB naraz, w wersji
+// 32-bitowej brak pamieci (przeglad Neona, porcja 4, 2026-12-13).
 var
-  I, Row, SP, Cap, Cur, NX, NY: Integer;
+  I, SP, Cur, X, Y, L, Rt, XX, NY, Pass: Integer;
   SR, SG, SB: Byte;
   Rows: array of PRGBTripleArray;
-  Visited: array of Byte;
   Stack: array of Integer;
+  InRun: Boolean;
+
+  // piksel pasuje: jeszcze nie w masce, kanaly w tolerancji wzgledem ziarna
+  function Fits(AX, AY: Integer): Boolean;
+  begin
+    Result := (Mask[AY * W + AX] = 0) and
+      (Abs(Rows[AY][AX].rgbtRed - SR) <= Tol) and
+      (Abs(Rows[AY][AX].rgbtGreen - SG) <= Tol) and
+      (Abs(Rows[AY][AX].rgbtBlue - SB) <= Tol);
+  end;
+
+  procedure Push(AValue: Integer);
+  begin
+    if SP = Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := AValue;
+    Inc(SP);
+  end;
+
 begin
   W := 0; H := 0;
   MinX := 0; MinY := 0; MaxX := 0; MaxY := 0;
@@ -426,120 +449,47 @@ begin
 
   SetLength(Mask, W * H);
   FillChar(Mask[0], W * H, 0);
-  SetLength(Visited, W * H);
-  FillChar(Visited[0], W * H, 0);
 
-  Cap := 4096;
-  SetLength(Stack, Cap);
   SP := 0;
   MinX := SX; MinY := SY; MaxX := SX; MaxY := SY;
-  Row := SY * W + SX;
-  Stack[SP] := Row;
-  Inc(SP);
-  Visited[Row] := 1;
-  Mask[Row] := 1;
-
+  // ziarno zawsze czescia regionu (pasuje samo do siebie)
+  Push(SY * W + SX);
   while SP > 0 do
   begin
     Dec(SP);
     Cur := Stack[SP];
-    NX := Cur mod W;
-    NY := Cur div W;
-    if NX > 0 then
+    X := Cur mod W;
+    Y := Cur div W;
+    if not Fits(X, Y) then Continue;
+
+    // caly ciagly odcinek w wierszu Y
+    L := X;
+    while (L > 0) and Fits(L - 1, Y) do
+      Dec(L);
+    Rt := X;
+    while (Rt < W - 1) and Fits(Rt + 1, Y) do
+      Inc(Rt);
+    FillChar(Mask[Y * W + L], Rt - L + 1, 1);
+    if L < MinX then MinX := L;
+    if Rt > MaxX then MaxX := Rt;
+    if Y < MinY then MinY := Y;
+    if Y > MaxY then MaxY := Y;
+
+    // wiersz wyzej i nizej: jeden punkt na kazdy ciagly kawalek pasujacych
+    for Pass := 0 to 1 do
     begin
-      Row := NY * W + NX - 1;
-      if Visited[Row] = 0 then
-      begin
-        Visited[Row] := 1;
-        if (Abs(Rows[NY][NX - 1].rgbtRed - SR) <= Tol) and
-           (Abs(Rows[NY][NX - 1].rgbtGreen - SG) <= Tol) and
-           (Abs(Rows[NY][NX - 1].rgbtBlue - SB) <= Tol) then
+      NY := Y - 1 + Pass * 2;
+      if (NY < 0) or (NY >= H) then Continue;
+      InRun := False;
+      for XX := L to Rt do
+        if Fits(XX, NY) then
         begin
-          Mask[Row] := 1;
-          if NX - 1 < MinX then MinX := NX - 1;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          if SP = Cap then
-          begin
-            Cap := Cap * 2;
-            SetLength(Stack, Cap);
-          end;
-          Stack[SP] := Row;
-          Inc(SP);
-        end;
-      end;
-    end;
-    if NX < W - 1 then
-    begin
-      Row := NY * W + NX + 1;
-      if Visited[Row] = 0 then
-      begin
-        Visited[Row] := 1;
-        if (Abs(Rows[NY][NX + 1].rgbtRed - SR) <= Tol) and
-           (Abs(Rows[NY][NX + 1].rgbtGreen - SG) <= Tol) and
-           (Abs(Rows[NY][NX + 1].rgbtBlue - SB) <= Tol) then
-        begin
-          Mask[Row] := 1;
-          if NX + 1 > MaxX then MaxX := NX + 1;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          if SP = Cap then
-          begin
-            Cap := Cap * 2;
-            SetLength(Stack, Cap);
-          end;
-          Stack[SP] := Row;
-          Inc(SP);
-        end;
-      end;
-    end;
-    if NY > 0 then
-    begin
-      Row := (NY - 1) * W + NX;
-      if Visited[Row] = 0 then
-      begin
-        Visited[Row] := 1;
-        if (Abs(Rows[NY - 1][NX].rgbtRed - SR) <= Tol) and
-           (Abs(Rows[NY - 1][NX].rgbtGreen - SG) <= Tol) and
-           (Abs(Rows[NY - 1][NX].rgbtBlue - SB) <= Tol) then
-        begin
-          Mask[Row] := 1;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY - 1 < MinY then MinY := NY - 1;
-          if SP = Cap then
-          begin
-            Cap := Cap * 2;
-            SetLength(Stack, Cap);
-          end;
-          Stack[SP] := Row;
-          Inc(SP);
-        end;
-      end;
-    end;
-    if NY < H - 1 then
-    begin
-      Row := (NY + 1) * W + NX;
-      if Visited[Row] = 0 then
-      begin
-        Visited[Row] := 1;
-        if (Abs(Rows[NY + 1][NX].rgbtRed - SR) <= Tol) and
-           (Abs(Rows[NY + 1][NX].rgbtGreen - SG) <= Tol) and
-           (Abs(Rows[NY + 1][NX].rgbtBlue - SB) <= Tol) then
-        begin
-          Mask[Row] := 1;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY + 1 > MaxY then MaxY := NY + 1;
-          if SP = Cap then
-          begin
-            Cap := Cap * 2;
-            SetLength(Stack, Cap);
-          end;
-          Stack[SP] := Row;
-          Inc(SP);
-        end;
-      end;
+          if not InRun then
+            Push(NY * W + XX);
+          InRun := True;
+        end
+        else
+          InRun := False;
     end;
   end;
 end;
@@ -1551,11 +1501,15 @@ var
   Map: TBytes;
   W, H, N, Margin, X, Y, Reach: Integer;
   Target: Byte;
-  Dist, Half: TArray<Integer>;
+  // Dist: Word, nie Integer - odleglosc nie przekracza N + 1 (N najwyzej
+  // TfrmMain.SelectionPxMax, ponizej 65535); przy 12000 x 8000 to 192 MB zamiast 384 MB
+  // (przeglad Neona, porcja 4)
+  Dist: TArray<Word>;
+  Half: TArray<Integer>;
   Near: TBytes;
 begin
   Result := False;
-  N := Abs(Delta);
+  N := Min(Abs(Delta), High(Word) - 1);   // Dist to Word
   if (not IsValid) or (N = 0) or (ImgW <= 0) or (ImgH <= 0) then Exit;
   R := ClampedRect(ImgW, ImgH);
   if (R.Right < R.Left) or (R.Bottom < R.Top) then Exit;

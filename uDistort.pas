@@ -1,4 +1,4 @@
-unit uDistort;
+﻿unit uDistort;
 
 interface
 
@@ -47,16 +47,18 @@ var
 begin
   X0 := Floor(X);
   Y0 := Floor(Y);
-  X1 := X0 + 1;
-  Y1 := Y0 + 1;
   Dx := X - X0;
   Dy := Y - Y0;
 
-  if (X0 < 0) or (Y0 < 0) or (X1 >= W) or (Y1 >= H) then
+  if (X0 < 0) or (Y0 < 0) or (X0 >= W) or (Y0 >= H) then
   begin
     R := 0; G := 0; B := 0;
     Exit;
   end;
+  // sasiad przy prawej/dolnej krawedzi = ten sam piksel; dotad czern, a przy
+  // obrazie szerokim lub wysokim na 1 px caly obraz byl czarny
+  X1 := Min(X0 + 1, W - 1);
+  Y1 := Min(Y0 + 1, H - 1);
 
   P00 := Lines[Y0][X0];
   P01 := Lines[Y0][X1];
@@ -77,7 +79,8 @@ begin
 end;
 
 // Wspolrzedna odbita lustrzanie w 0..N-1. Tuz ponizej N-1, bo GetPixelBilinear
-// daje czern, gdy X+1 wychodzi poza obraz (dotad czarna ostatnia kolumna i wiersz).
+// dawal czern, gdy X+1 wychodzil poza obraz (dawniej czarna ostatnia kolumna
+// i wiersz); od porcji 10 przegladu Neona sam przycina sasiada do krawedzi.
 function MirrorCoord(V: Double; N: Integer): Double;
 var
   M, Period: Double;

@@ -209,8 +209,8 @@ Say("ROZJAZD WERSJI - popraw pliki ponizej, potem buduj ponownie.")
 Say("Referencja (trafia do EXE): $refQuad z ${dprojRel}:$($sources[0].Line)")
 Say("")
 foreach ($s in $bad) {
-    $parts = @($s.Quad -split '\.')
-    if ($s.Fmt -eq 3) { $want = ($parts[0..2] -join '.') } else { $want = $s.Quad }
+    $parts = @($refQuad -split '\.')
+    if ($s.Fmt -eq 3) { $want = ($parts[0..2] -join '.') } else { $want = $refQuad }
     Say(("  {0}:{1}  {2}" -f $s.Rel, $s.Line, $s.What))
     Say(("      jest:  {0}   ->  ma byc: {1}" -f $s.Short, $want))
 }

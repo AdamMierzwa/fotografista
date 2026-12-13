@@ -118,7 +118,9 @@ var
   W, H, X, Y, XX, YY, Sum, Cnt, S: Integer;
   Depth, lx, ly, lz, lLen, sx, sy, nz, len, dot, light, plane, grain, tone: Double;
   Br, Bg, Bb: Integer;
-  HeightArr, SmoothArr: array of Integer;
+  // luminancja i jej srednia 3x3 to 0..255: bajt zamiast 4 bajtow na piksel
+  // (przy 12000 x 8000 192 MB zamiast 768 MB)
+  HeightArr, SmoothArr: array of Byte;
   Lines: array of PRGBTripleArray;
 begin
   W := Bitmap.Width;

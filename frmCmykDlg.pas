@@ -229,8 +229,12 @@ end;
 procedure TCmykDlg.ApplyPreview;
 begin
   FWorkingPreview.Assign(FOriginalPreview);
+  // przesuniecie od wymiarow podgladu, nie zdjecia: wczesniej przy 12000 px
+  // kanaly na podgladzie rozjezdzaly sie o 60% jego szerokosci, a po OK
+  // o 2% (przeglad Neona, porcja 6)
   DoCmykMisreg(FWorkingPreview, tbC.Position, tbM.Position, tbY.Position,
-    Round(FSourceBmp.Width * gEffectRefScale), Round(FSourceBmp.Height * gEffectRefScaleY));
+    Round(FWorkingPreview.Width * gEffectRefScale),
+    Round(FWorkingPreview.Height * gEffectRefScaleY));
   pboxPreview.Invalidate;
 end;
 

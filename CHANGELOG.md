@@ -1,5 +1,247 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [13-12.2026] — wersja 1.8.1
+
+### Changed
+
+**Błąd: suwak „Linie do grubości” nie działał przy dużym rozmiarze SVG**
+(`frmSvgSizeDlg.pas`, `uSVG.pas`)
+- Zakres suwaka był stały (2–40 px), a promień wycinania obcięty do 20 px.
+  Kontury rosną z rozmiarem renderu, więc np. przy 12198 × 8197 żadne
+  ustawienie ich nie usuwało, a podgląd (ok. 30 razy mniejszy) dostawał
+  zawsze promień 1 px i nie zmieniał się przy ruchu suwaka.
+- Górna granica promienia to teraz 2% dłuższego boku, nie mniej niż 20 px
+  (`SvgMaxGap`); suwak ma zakres do dwukrotności tej granicy. Po zmianie
+  rozmiaru w oknie pozycja suwaka przelicza się tak, by wycinane były te same
+  linie rysunku. Przy domyślnym rozmiarze 1024 px bez zmian.
+- Podgląd ogranicza rozmiar (`ClampSvgSize`) jak obraz po OK, także zanim
+  kursor wyjdzie z pola z liczbą ponad granicę (uwaga Neona).
+
+**Większy pędzel przy dużych zdjęciach** (`fMain.pas`, `frmToolsDlg.pas`)
+— Gumka, pędzle Retuszu i maska ochronna miały najwyżej 100 px, czyli ok. 1%
+boku zdjęcia 6000–12000 px. Granica to teraz 1/10 dłuższego boku obrazu,
+co najmniej 100 px (`RetouchBrushMax`); suwak w panelu Retusz zmienia zakres
+po otwarciu innego obrazu, a za duży pędzel zmniejsza się do nowej granicy
+(przegląd Neona, porcja 3).
+
+**Błąd: Wiaderko na dużym obrazie w wersji 32-bitowej — brak pamięci**
+(`fMain.pas`, `TFloodFillTool.FloodFill`) — wypełnianie brało z góry bajt
+i liczbę całkowitą na każdy piksel (12000 × 8000: ok. 480 MB naraz). Teraz
+wypełnia odcinkami poziomymi: bit na piksel i stos rosnący z potrzeby
+(przegląd Neona, porcja 3).
+
+**Błąd: Różdżka oraz Powiększ/Zmniejsz zaznaczenie w wersji 32-bitowej
+— brak pamięci** (`uSelection.pas`)
+- Różdżka brała osobną tablicę odwiedzonych pikseli i stos z punktem na
+  każdy piksel (przy 12000 × 8000 kilkaset MB naraz). Teraz wypełnia
+  odcinkami poziomymi jak Wiaderko, a odwiedzone zaznacza w samej masce.
+- Powiększ/Zmniejsz trzyma odległości w 2 bajtach na piksel zamiast 4
+  (przegląd Neona, porcja 4).
+
+**Większy zakres Powiększ/Zmniejsz i wtapiania przy dużych zdjęciach**
+(`frmSelDlg.pas`, `fMain.pas`) — pola „Piksele” i „Wtapianie krawędzi”
+w panelu Zaznaczenie miały najwyżej 250 px, czyli ok. 2% boku zdjęcia
+12000 px. Granica to teraz 1/10 dłuższego boku obrazu, co najmniej 250 px
+(`SelectionPxMax`); za duża wartość zmniejsza się po otwarciu mniejszego
+obrazu (przegląd Neona, porcja 4).
+
+**Błąd: lista „Proporcje” zostawała szara po usunięciu zaznaczenia**
+(`frmSelDlg.pas`) — po „Powiększ” lub „Odwróć” i usunięciu zaznaczenia
+lista była nieaktywna do zmiany kształtu. Teraz odświeża się przy każdej
+zmianie zaznaczenia (przegląd Neona, porcja 4).
+
+**Większa komórka w efektach Raster (Halftone) i Raster CMYK przy dużych
+zdjęciach** (`frmHalftoneDlg.pas`, `frmRastrCmykDlg.pas`)
+- Raster (Halftone) miał komórkę najwyżej 16 px, czyli przy zdjęciu
+  12000 px ok. 750 komórek w poprzek — raster zawsze bardzo drobny.
+- Raster CMYK liczył komórkę z rozmiaru zdjęcia, ale obcinał ją do 32 px,
+  więc od ok. 30 MP suwak stał od razu na końcu.
+- Górna granica w obu oknach to teraz dwa razy komórka domyślna Rastra CMYK,
+  co najmniej 16 i 32 px (przy 12000 × 8000: 112 px). Raster CMYK startuje
+  od komórki wyliczonej z rozmiaru, bez obcinania (przegląd Neona, porcja 5).
+
+**Błąd: Błąd CMYK — podgląd rozjeżdżał się bardziej niż wynik**
+(`frmCmykDlg.pas`) — przesunięcie kanałów w podglądzie (ok. 400 px) liczone
+było od wymiarów zdjęcia: przy 12000 px kanały przesuwały się o 60%
+szerokości podglądu, a po OK o 2%. Teraz od wymiarów podglądu (przegląd
+Neona, porcja 6).
+
+**Błędy: Raster kropkowany przy wąskim obrazie i przy zaznaczeniu**
+(`uPoissonStipple.pas`, `frmPoissonDlg.pas`)
+- Przy pasku 1 × 5000 i najmniejszej kropce (0,001 px) siatka pomocnicza
+  miała miliardy pól — przepełnienie i brak pamięci. Kropka ma teraz
+  co najmniej 1 px.
+- Z zaznaczeniem podgląd liczył kropkę od krótszego boku wycinka, a wynik
+  od krótszego boku całego zdjęcia, więc podgląd miał drobniejsze kropki.
+  Teraz oba liczą tak samo (przegląd Neona, porcja 6).
+
+**Większa komórka w efektach Raster liniowy i Kropkowanie przy dużych
+zdjęciach** (`frmLineRasterDlg.pas`, `frmStippleDlg.pas`) — odstęp linii
+miał najwyżej 16 px, a kropka Kropkowania 8 px. Górna granica rośnie teraz
+z rozmiarem zdjęcia jak w efekcie Raster (Halftone): przy 12000 × 8000
+odstęp do 112 px, kropka do 37 px. Wartości domyślne bez zmian (przegląd
+Neona, porcja 6).
+
+**Błąd: Soczystość — „Kontrast” na 0 i tak podbijał kontrast**
+(`frmHDR1Dlg.pas`) — mimo opisu „0 = brak” obraz dostawał najsłabszy
+stopień podbicia. Teraz 0 wyłącza podbicie, pozostałe wartości działają
+jak dotąd (przegląd Neona, porcja 7).
+
+**Redukcja szumu: „Szczegóły” wyszarzone przy szumie jasności 0**
+(`frmDenoiseDlg.pas`) — suwak działa tylko razem z odszumianiem jasności,
+więc przy 0 nic nie zmieniał (przegląd Neona, porcja 7).
+
+**Płynniejszy suwak w Rozmyciu i Wyostrzeniu przy dużych zdjęciach**
+(`frmBlurDlg.pas`, `frmSharpenDlg.pas`) — promień zmieniał się skokami:
+przy szerokości 12000 px co 12 px, a z 1 od razu na 12. Teraz co ok. 4 px
+(przegląd Neona, porcja 7).
+
+**Błąd: Korekta perspektywy przy skrajnie wąskim obrazie**
+(`frmPerspectiveDlg.pas`) — przy obrazie ponad 680 razy wyższym niż
+szerokim dolne uchwyty lądowały poza oknem. Skala podglądu liczy się teraz
+od dłuższego boku (przegląd Neona, porcja 8).
+
+**Mniej pamięci w efektach Makieta i Sztuczne bokeh** (`uConvolution.pas`) — wynik
+trafia wprost do obrazu, bez piątej pełnej kopii (przy 12000 × 8000
+ok. 290 MB mniej). Przy braku pamięci rozmyte kopie są teraz zwalniane
+(przegląd Neona, porcja 8).
+
+**Mniej pamięci w efektach Węgiel, Kontur i Płaskorzeźba**
+(`frmCharcoalDlg.pas`, `frmObrysDlg.pas`, `frmReliefDlg.pas`) — wynik bez
+zmian, przy 12000 × 8000:
+- Węgiel liczy krawędzie przesuwanym oknem zamiast tablicy sum całego
+  obrazu (ok. 0,9 GB) i rozmywa wprost do wyniku: szczyt ok. 1 GB zamiast
+  ok. 2,2 GB.
+- Kontur nie robi osobnej kopii obrazu jasności (ok. 290 MB mniej).
+- Płaskorzeźba trzyma wysokość w bajcie zamiast 4 bajtów na piksel
+  (192 MB zamiast 768 MB) (przegląd Neona, porcja 9).
+
+**Płynniejszy suwak w efekcie Węgiel przy dużych zdjęciach**
+(`frmCharcoalDlg.pas`) — jak w Rozmyciu: promień zmieniał się co 12 px przy
+szerokości 12000 px, teraz co ok. 4 px (przegląd Neona, porcja 9).
+
+**Większa komórka i grubsza kreska w Krzyżowaniu i Grawerowaniu przy dużych
+zdjęciach** (`frmCrosshatchDlg.pas`, `frmEngravingDlg.pas`) — komórka miała
+najwyżej 16 px, a kreska 8 px. Górna granica komórki rośnie teraz
+z rozmiarem zdjęcia jak w Rastrze liniowym (przy 12000 × 8000 do 112 px),
+grubości — do połowy komórki. Wartości domyślne bez zmian (przegląd Neona,
+porcja 9).
+
+**Komiks: raster CMYK rośnie z rozmiarem zdjęcia bez limitu 32 px**
+(`uComicKomiks2.pas`) — od ok. 7000 × 4500 px siatka przestawała rosnąć;
+przy 12000 × 8000 ma teraz 56 px zamiast 32 (przegląd Neona, porcja 9).
+
+**Błędy: Glitch — podgląd inny niż wynik i zapis poza obrazem**
+(`frmGlitchDlg.pas`)
+- Podgląd pomniejszał drżenie linii i przesunięcia pasm dwa razy (spadek
+  po wersji Hollywood): przy suwaku 0 i tak drżał, a na dużym zdjęciu suwak
+  w podglądzie prawie nic nie zmieniał. Teraz podgląd liczy jak wynik.
+- Na wąskim zaznaczeniu dużego zdjęcia przesunięcie pasma mogło być
+  większe niż szerokość zaznaczenia i program pisał poza obrazem. Teraz
+  przesunięcie jest ograniczone do szerokości (przegląd Neona, porcja 10).
+
+**Błąd: zniekształcenia dawały czarny obraz o szerokości lub wysokości
+1 px** (`uDistort.pas`) — Beczka, Wir, Fale wodne, Dystorsja łukowa,
+Zniekształcenie biegunowe i Rybie oko. Przy prawej i dolnej krawędzi
+brany jest teraz piksel krawędzi zamiast czerni (przegląd Neona,
+porcja 10).
+
+**Nawigator w Konturze, Progu, Powielaczu i Blasku pokazuje to, co da OK**
+(`frmObrysDlg.pas`, `frmLinocutDlg.pas`, `frmStencilDlg.pas`,
+`frmGlowDlg.pas`) — pomniejszony podgląd liczył efekt z tymi samymi
+promieniami w pikselach co całe zdjęcie, więc na dużym zdjęciu pokazywał
+kreski i poświatę kilkanaście razy grubsze niż wynik. Teraz promienie w
+nawigatorze maleją razem z obrazem. Wynik po OK i makra bez zmian.
+
+**Mniej pamięci w Powielaczu** (`frmStencilDlg.pas`) — suma pomocnicza
+krawędzi zajmuje 2 bajty zamiast 4 na piksel (przy 12000 × 8000 192 MB
+zamiast 384 MB); wynik bez zmian (przegląd Neona, porcja 10).
+
+**Błąd: Posteryzacja i dobór kolorów Duotonu — przekłamane kolory na dużych
+jasnych powierzchniach** (`uQuantize.pas`) — suma kolorów w pudełku palety
+przekraczała zakres liczby już przy ok. 8,5 mln jasnych pikseli (np. niebo
+na zdjęciu 10 MP), więc kolor palety wychodził zły. Teraz sumy są 64-bitowe
+(przegląd Neona, porcja 11).
+
+**Błąd: Tło Amiga — wybór z listy po „Innym kolorze” był pomijany**
+(`frmAmigaBGDlg.pas`) — tło dostawało wcześniej wybrany kolor własny. Teraz
+wybór z listy go zastępuje (przegląd Neona, porcja 11).
+
+**Stereogram: zasiew wyszarzony w trybie anaglifu, mniej pamięci**
+(`frmStereogramDlg.pas`, `uStereogram.pas`) — anaglif nie losuje, więc
+przełącznik i pole zasiewu są w nim nieaktywne. Anaglif liczy jasność
+wierszami zamiast tablicy całego obrazu (przy 12000 × 8000 ok. 384 MB
+mniej); wynik bez zmian (przegląd Neona, porcja 11).
+
+**Mniej pamięci w Usuń tło i Znaku wodnym** (`frmUsunTloDlg.pas`,
+`uWatermark.pas`) — wynik bez zmian, przy 12000 × 8000:
+- Usuń tło nie rezerwuje z góry stosu na cały obraz (384 MB w jednym
+  kawałku): stos rośnie w miarę potrzeby, a wnętrze tła usuniętego już
+  w podglądzie jest czyszczone od razu, bez stosu.
+- Znak wodny jest nakładany pasami po 512 wierszy zamiast na 32-bitowej
+  kopii całego obrazu (ok. 24 MB zamiast 384 MB i bez drugiej kopii przy
+  oddawaniu wyniku) (przegląd Neona, porcja 12).
+
+**Wydajność: pole karty graficznej wyszarzone bez sprzętowego kodera**
+(`frmPerformanceDlg.pas`) — bez kodera H.264 pole „Korzystaj z karty
+graficznej tam, gdzie to możliwe” nic nie zmieniało (przegląd Neona,
+porcja 12).
+
+**Błąd: Tworzenie nadruku — „Min. obszar” usuwał na podglądzie co innego
+niż po OK** (`frmTshirtDlg.pas`) — ta sama liczba pikseli trafiała do
+podglądu (ok. 400 px) i do pełnego obrazu, więc na podglądzie znikały duże
+plamy, a na zdjęciu tylko drobinki. Teraz próg w podglądzie jest zmniejszony
+tak jak obraz. Licznik „Usunięte wyspy” liczy wyspy na całym zdjęciu (dotąd
+podawał liczbę pikseli z podglądu): pokazuje, ile wysp usunie OK, i rośnie
+płynnie (`uTshirt.pas` — `TshirtRegionSizes`). Wielkości plam całego
+zdjęcia liczą się w tle zaraz po otwarciu okna i po zmianie liczby kolorów;
+do tego czasu licznik pokazuje „…”. Wynik po OK i makra jak w 1.8.0.
+
+**Błąd: Tworzenie nadruku — farby zależały od kolejności kliknięć**
+(`frmTshirtDlg.pas`, `uMacros.pas`, `fMain.pas`)
+- Przy zaznaczonym „Symuluj raster sitodruku” zmiana liczby kolorów (także
+  kółkiem myszy) dawała farby domyślne zamiast kolorów zdjęcia, a każda
+  liczba kolorów inne. Po odznaczeniu rastra zostawały.
+- Farby startowe są teraz zawsze kolorami zdjęcia. Raster zmienia tylko
+  sposób druku. Zmiana liczby kolorów ustawia farby od nowa; farby wybrane
+  przyciskiem „Wybierz” zostają przy przełączaniu rastra i suwakach.
+- Wyłączone wiersze farb nie pokazują już starych kolorów.
+- Makro zapamiętuje farby wybrane ręcznie. Dotąd zawsze dawało kolory
+  zdjęcia, więc inny wynik niż okno. Stare makra działają jak dotąd.
+
+**Mniej pamięci w T-Shirt Design i separacji farb** (`uTshirt.pas`,
+`uInkSeparation.pas`, `uRiso.pas`)
+- T-Shirt Design z rastrem nie robi już trzeciej kopii obrazu, indeks farby
+  zajmuje bajt zamiast 4 na piksel, a duże plamy nie trzymają listy swoich
+  pikseli (przy 12000 × 8000 ok. 0,5 GB mniej).
+- „Rozdziel na farby...” i Sitodruk wielobarwny w trybie „Według doboru
+  operatora”
+  zapisują krycie farby w bajcie zamiast 4 bajtów: przy 12000 × 8000
+  i 4 farbach 384 MB zamiast 1,5 GB w jednym kawałku. Wersja 32-bitowa
+  (przegląd Neona, porcja 5).
+
+**Cofnij i Ponów: kopia stanu przed zmianą stosów** (`uUndo.pas`) — kopie
+obrazu, maski i maski ochronnej na drugi stos powstają przed zdjęciem kroku;
+przy błędzie stosy zostają spójne, a krok nie ginie. Zabezpieczenie na zapas:
+`TBitmap.Assign` nie kopiuje pikseli, więc objaw był mało prawdopodobny
+(przegląd Neona, porcja 2).
+
+**Błąd: ładowanie częściowe dawało pusty fragment przy bardzo małym obrazie**
+(`frmPartialLoadDlg.pas`) — siatka 2 × 2 (do 16 × 16) przy obrazie węższym
+lub niższym niż liczba pól dawała pole 0 px, np. 1 × 1 albo pasek 1 × 5000.
+Liczba kolumn i wierszy jest teraz ograniczona do liczby pikseli (przegląd
+Neona, porcja 1).
+
+**Błąd: „Usuń też ciemne powierzchnie” odsłaniało warstwę pod spodem**
+(`uSVG.pas`)
+- Usunięta duża ciemna powierzchnia brała to, co autor narysował pod nią:
+  ciemny dach dostawał kolor nieba z tła, a suwak nic nie zmieniał, bo
+  cienkie i grube miejsca dostawały ten sam kolor spod spodu.
+- Teraz gruba ciemna powierzchnia staje się papierem (biel albo
+  przezroczystość), a cieńsze od ustawienia suwaka wypełnia kolor spod
+  spodu lub z sąsiedztwa. Grube obrysy zostają, jak dotąd. Bez drugiej
+  opcji („Usuń cienkie ciemne linie”) bez zmian.
+
 ## [12-12.2026] — wersja 1.8.0
 
 ### Added

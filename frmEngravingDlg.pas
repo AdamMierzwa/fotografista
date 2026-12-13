@@ -91,10 +91,11 @@ var
 begin
   SIZE := CellSize;
   if SIZE < 4 then SIZE := 4;
-  if SIZE > 16 then SIZE := 16;
+  // gorne granice jak suwaki w ShowEngravingDlg; kafle SIZE^3 bajtow (16 MB)
+  if SIZE > 256 then SIZE := 256;
   N := SIZE;
   if MaxThick < 1 then MaxThick := 1;
-  if MaxThick > 8 then MaxThick := 8;
+  if MaxThick > 128 then MaxThick := 128;
 
   alpha := Angle * Pi / 180.0;
   sin_a := Sin(alpha);
@@ -222,6 +223,13 @@ begin
   Dlg := TEngravingDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    // Gorne granice wg rozmiaru zdjecia, jak w Rastrze liniowym: komorka do
+    // dwoch domyslnych komorek Rastra CMYK (min. 16 px), grubosc do polowy
+    // komorki (min. 8 px). Stale 16/8 px to przy 12000 px mikroskopijna
+    // kreska (przeglad Neona, porcja 9)
+    Dlg.tbCell.Max := Min(256, Max(16, 2 * Max(1, Round(Sqrt(Bitmap.Width *
+      Bitmap.Height) * EffectAreaScale / 700.0)) * 4));
+    Dlg.tbThick.Max := Max(8, Dlg.tbCell.Max div 2);
 
     // Nawigator: cały obraz skalowany do 400 px (jak pozostałe dialogi).
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);

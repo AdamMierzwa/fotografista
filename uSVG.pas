@@ -18,7 +18,7 @@ const
   cSvgMaxSide = 16384;
   cSvgMaxPixels = 100000000;
   cSvgDefaultSide = 1024;
-  cSvgMaxGap = 20;
+  cSvgMinMaxGap = 20;     // najmniejsza gorna granica promienia R (bok 1024 px)
   cSvgMinGraphic = 100;   // min. wielkosc plamy-grafiki w R*R pikseli
 
 type
@@ -60,6 +60,11 @@ procedure ClampSvgSize(var W, H: Integer);
 // do ok. 2R px grubosci (granice miedzy kolorami); grubsze ciemne plamy zostaja
 // jako grafika. Ten sam R to zasieg wypelnienia kolorem sasiednich plam.
 function SuggestSvgGap(const APath: string; W, H: Integer): Integer;
+
+// Najwiekszy promien R dla renderu W x H: 2% dluzszego boku, co najmniej
+// cSvgMinMaxGap. Kontur ilustracji rosnie z rozmiarem renderu, wiec granica
+// tez - przy stalej (20 px) linie w duzym rozmiarze zostawaly (2026-12-13).
+function SvgMaxGap(W, H: Integer): Integer;
 
 // SVG -> PNG W x H. nil - blad.
 function RenderSvgPng(const APath: string; W, H: Integer;
@@ -1472,7 +1477,12 @@ end;
 // zostaja jako grafika.
 function SuggestSvgGap(const APath: string; W, H: Integer): Integer;
 begin
-  Result := EnsureRange(Round(Max(W, H) * 0.008), 2, cSvgMaxGap);
+  Result := EnsureRange(Round(Max(W, H) * 0.008), 2, SvgMaxGap(W, H));
+end;
+
+function SvgMaxGap(W, H: Integer): Integer;
+begin
+  Result := Max(cSvgMinMaxGap, Round(Max(W, H) * 0.02));
 end;
 
 // ---------------------------------------------------------------------------
@@ -1549,8 +1559,12 @@ end;
 // sie nie rozlewa. Nie dosiegniete miejsca zostaja takie jak w B.
 // ARestore: skad wracaja grube plamy (zwykle A; przy "usun tez ciemne
 // wypelnienia" - render bez ciemnych wypelnien, ale z obrysami).
+// ARemoveDark: gruba plama, w ktorej ARestore nie rozni sie od B (usuniete
+// ciemne wypelnienie, nie gruby obrys), staje sie papierem (przezroczysta,
+// na bialym tle biala). Wczesniej brala to, co lezy pod nia w rysunku - np.
+// ciemny dach dostawal kolor nieba z tla (2026-12-13).
 procedure FillSvgGaps(var APxB: TArray<Cardinal>; const APxA, ARestore: TArray<Cardinal>;
-  W, H, R: Integer);
+  W, H, R: Integer; ARemoveDark: Boolean);
 var
   N, I, J, K, X, Y, Q, Layer, MinArea: Integer;
   State, Mask, Thick, Core, Visited: TBytes;
@@ -1701,7 +1715,19 @@ begin
     if Mask[I] = 1 then
     begin
       if Thick[I] = 1 then
-        APxB[I] := ARestore[I]   // gruba plama: grafika
+      begin
+        // gruba plama: grafika; przy ARemoveDark bez grubego obrysu - papier
+        PA := ARestore[I];
+        PB := APxB[I];
+        D := Abs(Integer(PA shr 24) - Integer(PB shr 24)) +
+          Abs(Integer((PA shr 16) and $FF) - Integer((PB shr 16) and $FF)) +
+          Abs(Integer((PA shr 8) and $FF) - Integer((PB shr 8) and $FF)) +
+          Abs(Integer(PA and $FF) - Integer(PB and $FF));
+        if ARemoveDark and (D <= 60) then
+          APxB[I] := 0
+        else
+          APxB[I] := PA;
+      end
       else if State[I] = 1 then
       begin
         // kolor z sasiada, krycie z oryginalu
@@ -1773,7 +1799,8 @@ begin
     end
     else
       PxC := PxA;
-    FillSvgGaps(PxB, PxA, PxC, W, H, EnsureRange(AOpts.Gap, 1, cSvgMaxGap));
+    FillSvgGaps(PxB, PxA, PxC, W, H, EnsureRange(AOpts.Gap, 1, SvgMaxGap(W, H)),
+      AOpts.RemoveDark);
     PxA := nil;
     PxC := nil;
     if not AOpts.Transparent then

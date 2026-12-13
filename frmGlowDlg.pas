@@ -48,7 +48,9 @@ type
   end;
 
 function ShowGlowDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoGlow(Bitmap: TBitmap; Radius: Integer);
+// Scale < 1 tylko dla nawigatora (szerokosc nawigatora / zdjecia): promien
+// pomniejszony jak obraz. Wynik i makra: Scale = 1, promien bez zmian.
+procedure DoGlow(Bitmap: TBitmap; Radius: Integer; Scale: Double = 1.0);
 
 implementation
 
@@ -67,7 +69,7 @@ type
   PRGBTripleArray = ^TRGBTripleArray;
   TRGBTripleArray = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
 
-procedure DoGlow(Bitmap: TBitmap; Radius: Integer);
+procedure DoGlow(Bitmap: TBitmap; Radius: Integer; Scale: Double);
 // Blask (NeonGlow) wg Hollywood p_FxNeonGlow:
 // 1. Maska: tylko jasne (lum>128) lub nasycone (sat>80) piksele, reszta czarna.
 // 2. Rozmycie maski o promieniu Radius (rozchodzenie się światła).
@@ -85,6 +87,9 @@ begin
     Bitmap.PixelFormat := pf24bit;
 
   Radius := Max(1, Min(20, Radius));
+  // nawigator: promien pomniejszony jak obraz (2026-12-13); wynik: Scale = 1
+  if Scale < 1.0 then
+    Radius := Max(1, Round(Radius * Scale));
 
   // 1. Maska
   Mask := TBitmap.Create;
@@ -282,7 +287,7 @@ procedure TGlowDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoGlow(FWorkingPreview, tbRadius.Position);
+  DoGlow(FWorkingPreview, tbRadius.Position, FWorkingPreview.Width / FSourceBmp.Width);
   FEffValid := False;   // zmiana parametrów — region podglądu 100% do przeliczenia
   RenderFragment;
   pboxPreview.Invalidate;

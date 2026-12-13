@@ -252,7 +252,7 @@ begin
   if (W < 2) or (H < 2) then Exit;
   S := CellSize;
   if S < 4 then S := 4;
-  if S > 16 then S := 16;
+  if S > 256 then S := 256;   // dawniej 16; granica suwaka wg zdjecia
   if MaxThick < 1 then MaxThick := 1;
   if MaxThick > 8 then MaxThick := 8;
   if Follow < 0 then Follow := 0;
@@ -370,6 +370,11 @@ begin
   Dlg := TLineRasterDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    // Gorna granica odstepu linii wg rozmiaru zdjecia, jak w Halftone: dwa razy
+    // domyslna komorka Rastra CMYK, nie mniej niz 16 px. Stale 16 px to przy
+    // 12000 px bardzo drobny raster (przeglad Neona, porcja 6)
+    Dlg.tbCell.Max := Min(256, Max(16, 2 * Max(1, Round(Sqrt(Bitmap.Width *
+      Bitmap.Height) * EffectAreaScale / 700.0)) * 4));
     LineRasterRange(Bitmap, Dlg.FStretchLo, Dlg.FStretchHi);
 
     // Nawigator: cały obraz skalowany do 400 px (jak pozostałe dialogi).

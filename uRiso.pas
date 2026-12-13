@@ -430,7 +430,7 @@ var
   Inks: array of TColor;
   Order: array of Integer;
   Lum: array of Integer;
-  Cov: TArray<Single>;
+  Cov: TArray<Byte>;   // krycie 0..255 (uInkSeparation.PixelCoverage)
   Tile: TScreenTile;
   Dst: PRGBTripleArray;
   C: Double;
@@ -491,7 +491,7 @@ begin
         Sx := X - Pal[B].Dx;
         if (Sx < 0) or (Sx >= W) then Continue;
         // poprawka tonow sita
-        C := (Cov[(Sy * W + Sx) * N + B] - cRisoV4Lo) / (cRisoV4Hi - cRisoV4Lo);
+        C := (Cov[(Sy * W + Sx) * N + B] / 255 - cRisoV4Lo) / (cRisoV4Hi - cRisoV4Lo);
         if C <= 0 then Continue;
         if C > ThreshOff(Tile, X + GOX, Y + GOY,
           cRisoV4Offs[B, 0], cRisoV4Offs[B, 1]) then

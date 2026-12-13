@@ -307,7 +307,7 @@ const
   cRisoLayers: array[0..4] of string = ('Layer 1...', 'Layer 2...',
     'Layer 3...', 'Layer 4...', 'Layer 5...');
 var
-  N, L, Cnt, Ri: Integer;
+  N, L, Cnt, Ri, Ik: Integer;
 
   // pozycja listy z parametru Idx: „Etykieta: nazwa”; poza zakresem - liczba
   procedure Pick(const LabelEN: string; const List: array of string; Idx: Integer);
@@ -539,6 +539,10 @@ begin
     Add(MacroParamLabel('Dot size multiplier:') + LabelColon +
       FormatFloat('0.00×', StrToIntDef(P[2], 4) * 0.25));
     Nums(['Min. area (px):'], 3);
+    // od P[4]: farby wybrane recznie w oknie; puste = kolor palety zdjecia
+    for Ik := 4 to High(P) do
+      if (Ik <= 9) and (P[Ik] <> '') then
+        Add(T('Assign ink ' + IntToStr(Ik - 3)) + LabelColon + MacroColorStr(P[Ik]));
   end
   else if SameText(Code, 'RASTRCMYK') then
     Nums(['Cell size (1-32 px):', 'Dot scale [%]:'])

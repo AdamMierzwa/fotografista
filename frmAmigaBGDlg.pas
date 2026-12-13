@@ -23,6 +23,7 @@ type
     FHasCustom: Boolean;
     FSourceBmp: TBitmap;
     function GetFillColor: TColor;
+    procedure cbColorChange(Sender: TObject);
     procedure ApplyFull(Tw, Th: Integer; FillColor: TColor);
   end;
 
@@ -116,6 +117,7 @@ begin
   for I := 0 to High(MagicColors) do
     cbColor.Items.Add(T(MagicColors[I].Name));
   cbColor.ItemIndex := 0;
+  cbColor.OnChange := cbColorChange;
 
   FCustomColor := RgbToColor(MagicColors[0].RGB);
 
@@ -178,6 +180,13 @@ begin
     Result := FCustomColor
   else
     Result := RgbToColor(MagicColors[Max(0, cbColor.ItemIndex)].RGB);
+end;
+
+procedure TAmigaBGDlg.cbColorChange(Sender: TObject);
+begin
+  // wybor z listy po „Innym kolorze” ma wygrac z wlasnym kolorem
+  // (przeglad Neona, porcja 11)
+  FHasCustom := False;
 end;
 
 procedure TAmigaBGDlg.ApplyFull(Tw, Th: Integer; FillColor: TColor);

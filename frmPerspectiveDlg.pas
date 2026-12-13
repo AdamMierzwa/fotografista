@@ -114,7 +114,8 @@ begin
     PH := cPreviewMax;
     PW := Max(1, Round(FImgW / FImgH * cPreviewMax));
   end;
-  FScale := PW / FImgW;
+  // od dluzszego boku: przy pasku 1 x 5000 PW obciete do 1 px dawaloby skale 1
+  FScale := cPreviewMax / Max(FImgW, FImgH);
 
   FPad := (Round((cHandleSize + 2) * FDpiScale) div 2) + 1;
   if FPad < 2 then FPad := 2;

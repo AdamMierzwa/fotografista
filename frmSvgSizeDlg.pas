@@ -47,7 +47,11 @@ type
     FPath: string;
     FPreview: TBitmap;
     FFirstPreview: Boolean;
+    FGapSide: Integer;     // dluzszy bok, do ktorego odnosi sie suwak
+    FGapRel: Double;       // grubosc linii z suwaka / dluzszy bok
+    FGapSync: Boolean;     // suwak ustawiany z kodu - FGapRel bez zmian
     function CurrentOpts: TSvgOptions;
+    procedure UpdateGapRange;
     procedure SchedulePreview;
     procedure RenderPreview;
     procedure SizeExit(Sender: TObject);
@@ -98,7 +102,33 @@ begin
   finally
     FUpdating := False;
   end;
+  UpdateGapRange;
   SchedulePreview;
+end;
+
+// Suwak pokazuje grubosc linii w pikselach obrazu wynikowego. Po zmianie
+// rozmiaru zakres rosnie z dluzszym bokiem (uSVG.SvgMaxGap), a pozycja
+// przechodzi tak, by wycinane byly te same linie rysunku (FGapRel) - przy
+// stalym zakresie 2-40 duzy rozmiar zostawial kontury (2026-12-13).
+procedure TSvgSizeDlg.UpdateGapRange;
+var
+  W, H, Side: Integer;
+begin
+  W := StrToIntDef(edtWidth.Text, 0);
+  H := StrToIntDef(edtHeight.Text, 0);
+  if (W < 1) or (H < 1) then Exit;
+  ClampSvgSize(W, H);
+  Side := Max(W, H);
+  if Side = FGapSide then Exit;
+  FGapSide := Side;
+  FGapSync := True;
+  try
+    tbGap.Max := Max(tbGap.Min + 1, 2 * SvgMaxGap(W, H));
+    tbGap.Position := EnsureRange(Round(FGapRel * Side), tbGap.Min, tbGap.Max);
+  finally
+    FGapSync := False;
+  end;
+  lblGapVal.Caption := IntToStr(tbGap.Position);
 end;
 
 destructor TSvgSizeDlg.Destroy;
@@ -211,8 +241,17 @@ begin
   rbWhite.Checked := not StartOpts.Transparent;
   chkLines.Checked := StartOpts.RemoveLines;
   chkDark.Checked := StartOpts.RemoveDark;
-  // suwak pokazuje grubosc linii (2R), w opcjach zapisany jest promien R
-  tbGap.Position := EnsureRange(StartOpts.Gap * 2, tbGap.Min, tbGap.Max);
+  // suwak pokazuje grubosc linii (2R), w opcjach zapisany jest promien R;
+  // zakres zalezy od rozmiaru (UpdateGapRange)
+  FGapSide := Max(1, Max(StartW, StartH));
+  FGapSync := True;
+  try
+    tbGap.Max := Max(tbGap.Min + 1, 2 * SvgMaxGap(StartW, StartH));
+    tbGap.Position := EnsureRange(StartOpts.Gap * 2, tbGap.Min, tbGap.Max);
+  finally
+    FGapSync := False;
+  end;
+  FGapRel := tbGap.Position / FGapSide;
   tbGapChange(nil);
   chkLinesClick(nil);
   edtWidth.SelectAll;
@@ -263,6 +302,7 @@ begin
   H := StrToIntDef(edtHeight.Text, StartH);
   if W < 1 then W := Max(1, StartW);
   if H < 1 then H := Max(1, StartH);
+  ClampSvgSize(W, H);   // jak UpdateGapRange i obraz po OK
   Scale := Min(pbPreview.Width / W, pbPreview.Height / H);
   PW := Max(1, Round(W * Scale));
   PH := Max(1, Round(H * Scale));
@@ -329,6 +369,7 @@ begin
   if FUpdating then Exit;
   if not chkRatio.Checked then
   begin
+    UpdateGapRange;
     SchedulePreview;
     Exit;
   end;
@@ -340,6 +381,7 @@ begin
   finally
     FUpdating := False;
   end;
+  UpdateGapRange;
   SchedulePreview;
 end;
 
@@ -350,6 +392,7 @@ begin
   if FUpdating then Exit;
   if not chkRatio.Checked then
   begin
+    UpdateGapRange;
     SchedulePreview;
     Exit;
   end;
@@ -361,6 +404,7 @@ begin
   finally
     FUpdating := False;
   end;
+  UpdateGapRange;
   SchedulePreview;
 end;
 
@@ -377,6 +421,8 @@ end;
 procedure TSvgSizeDlg.tbGapChange(Sender: TObject);
 begin
   lblGapVal.Caption := IntToStr(tbGap.Position);
+  if not FGapSync and (FGapSide > 0) then
+    FGapRel := tbGap.Position / FGapSide;
   SchedulePreview;
 end;
 

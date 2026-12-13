@@ -130,11 +130,6 @@ begin
     for var I := 0 to High(cRatios) do
       if Abs(cRatios[I] - frmMain.FSelection.Aspect) < 0.001 then
         cmbRatio.ItemIndex := I;
-    // proporcje tylko dla prostokata i elipsy
-    // (po "Powieksz" / "Odwroc" to juz region, nie ramka)
-    cmbRatio.Enabled := (frmMain.FSelection.Shape in [hsRect, hsEllipse]) and
-      not frmMain.FSelection.HasRegion;
-    lblRatio.Enabled := cmbRatio.Enabled;
     // tylko przy roznicy - nie przestawiac kursora w trakcie wpisywania
     if spnFeather.Value <> frmMain.FSelection.Feather then
       spnFeather.Value := frmMain.FSelection.Feather;
@@ -148,10 +143,33 @@ end;
 // chronionego (te same warunki, przy ktorych handlery menu cokolwiek robia,
 // fMain.mnuProtFromSelClick / mnuProtUnprotSelClick).
 procedure TSelDlg.UpdateProtControls;
+var
+  PxMax: Integer;
 begin
   if frmMain = nil then Exit;
   FUpdating := True;
   try
+    // proporcje tylko dla prostokata i elipsy
+    // (po "Powieksz" / "Odwroc" to juz region, nie ramka). Tutaj, nie w
+    // ResyncView: po usunieciu zaznaczenia lista zostawala szara do zmiany
+    // ksztaltu (przeglad Neona, porcja 4)
+    cmbRatio.Enabled := (frmMain.FSelection.Shape in [hsRect, hsEllipse]) and
+      not frmMain.FSelection.HasRegion;
+    lblRatio.Enabled := cmbRatio.Enabled;
+    // Piksele (Powieksz/Zmniejsz) i Wtapianie krawedzi: zakres wg obrazu
+    // (frmMain.SelectionPxMax), za duza wartosc zmniejsza sie do nowej granicy
+    PxMax := frmMain.SelectionPxMax;
+    if spnSelPx.MaxValue <> PxMax then
+    begin
+      spnSelPx.MaxValue := PxMax;
+      spnFeather.MaxValue := PxMax;
+      if spnSelPx.Value > PxMax then
+        spnSelPx.Value := PxMax;
+      if frmMain.FSelection.Feather > PxMax then
+        frmMain.FSelection.Feather := PxMax;
+      if spnFeather.Value <> frmMain.FSelection.Feather then
+        spnFeather.Value := frmMain.FSelection.Feather;
+    end;
     btnProtect.Enabled := frmMain.FSelection.IsValid;
     // Odwolaj: zawsze gdy maska istnieje - bez zaznaczenia maska wraca jako
     // zaznaczenie, z zaznaczeniem ochrona zdejmowana w zaznaczeniu

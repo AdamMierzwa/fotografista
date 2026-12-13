@@ -1,4 +1,4 @@
-unit uQuantize;
+﻿unit uQuantize;
 
 interface
 
@@ -59,8 +59,9 @@ var
   Cols: array of TColorCount;
   Boxes: array of TRGBBox;
   Pal: array of TColorCount;
-  Ch, R, G, B, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
+  Ch, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
   Bi: Integer;
+  SumR, SumG, SumB: Int64;
 begin
   SetLength(Result, 0);
   W := Bitmap.Width;
@@ -167,20 +168,22 @@ begin
     SetLength(Pal, Length(Boxes));
     for I := 0 to Length(Boxes) - 1 do
     begin
-      CntSum := 0; R := 0; G := 0; B := 0;
+      // sumy w Int64: 255 * liczba pikseli przekracza Integer juz przy
+      // ok. 8,5 mln jasnych pikseli w pudelku (przeglad Neona, porcja 11)
+      CntSum := 0; SumR := 0; SumG := 0; SumB := 0;
       for J := 0 to Boxes[I].Cnt - 1 do
       begin
         Bi := Boxes[I].Idxs[J];
-        R := R + Cols[Bi].R * Cols[Bi].C;
-        G := G + Cols[Bi].G * Cols[Bi].C;
-        B := B + Cols[Bi].B * Cols[Bi].C;
+        SumR := SumR + Int64(Cols[Bi].R) * Cols[Bi].C;
+        SumG := SumG + Int64(Cols[Bi].G) * Cols[Bi].C;
+        SumB := SumB + Int64(Cols[Bi].B) * Cols[Bi].C;
         CntSum := CntSum + Cols[Bi].C;
       end;
       if CntSum > 0 then
       begin
-        Pal[I].R := R div CntSum;
-        Pal[I].G := G div CntSum;
-        Pal[I].B := B div CntSum;
+        Pal[I].R := Integer(SumR div CntSum);
+        Pal[I].G := Integer(SumG div CntSum);
+        Pal[I].B := Integer(SumB div CntSum);
       end
       else
         Pal[I] := Cols[Boxes[I].Idxs[0]];
@@ -260,6 +263,7 @@ var
   ErrLineR, ErrNextR, ErrLineG, ErrNextG, ErrLineB, ErrNextB: array of Integer;
   R, G, B, QErrR, QErrG, QErrB, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
   BestDist, Dist, dR, dG, dB, Bi, NewR, NewG, NewB: Integer;
+  SumR, SumG, SumB: Int64;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -375,20 +379,22 @@ begin
     SetLength(Pal, Length(Boxes));
     for I := 0 to Length(Boxes) - 1 do
     begin
-      CntSum := 0; R := 0; G := 0; B := 0;
+      // sumy w Int64: 255 * liczba pikseli przekracza Integer juz przy
+      // ok. 8,5 mln jasnych pikseli w pudelku (przeglad Neona, porcja 11)
+      CntSum := 0; SumR := 0; SumG := 0; SumB := 0;
       for J := 0 to Boxes[I].Cnt - 1 do
       begin
         Bi := Boxes[I].Idxs[J];
-        R := R + Cols[Bi].R * Cols[Bi].C;
-        G := G + Cols[Bi].G * Cols[Bi].C;
-        B := B + Cols[Bi].B * Cols[Bi].C;
+        SumR := SumR + Int64(Cols[Bi].R) * Cols[Bi].C;
+        SumG := SumG + Int64(Cols[Bi].G) * Cols[Bi].C;
+        SumB := SumB + Int64(Cols[Bi].B) * Cols[Bi].C;
         CntSum := CntSum + Cols[Bi].C;
       end;
       if CntSum > 0 then
       begin
-        Pal[I].R := R div CntSum;
-        Pal[I].G := G div CntSum;
-        Pal[I].B := B div CntSum;
+        Pal[I].R := Integer(SumR div CntSum);
+        Pal[I].G := Integer(SumG div CntSum);
+        Pal[I].B := Integer(SumB div CntSum);
       end
       else
         Pal[I] := Cols[Boxes[I].Idxs[0]];

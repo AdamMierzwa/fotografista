@@ -148,7 +148,10 @@ begin
   if Bitmap = nil then Exit;
   W := Bitmap.Width;
   H := Bitmap.Height;
-  rMin := Max(DiamPx, MinDiamPx);
+  // kropka co najmniej 1 px: mniejsza nic nie rysuje, a przy pasku 1 x 5000
+  // i najmniejszej kropce (0,001 px) siatka miala miliardy pol - przepelnienie
+  // GW * GH (przeglad Neona, porcja 6)
+  rMin := Max(1.0, Max(DiamPx, MinDiamPx));
   if (W = 0) or (H = 0) or (rMin <= 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
 

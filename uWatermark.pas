@@ -212,9 +212,18 @@ end;
 
 function DoWatermark(Bitmap: TBitmap; const P: TWatermarkParams;
   Logo: TBitmap32): Boolean;
+// Znak nakladany pasami po cWmStrip wierszy: 32-bitowy jest tylko pas
+// (przy 12000 px ok. 24 MB), a nie kopia calego obrazu (384 MB) i druga przy
+// oddawaniu wyniku. Mieszanie jest per piksel, wiec wynik ten sam co dawniej
+// na calym obrazie (przeglad Neona, porcja 12).
+const
+  cWmStrip = 512;
 var
   Dst, Stamp, Rot, Mark: TBitmap32;
   Short, HeightPx, MarginPx, X, Y, Col, Row, StepX, StepY, Gap, Shift: Integer;
+  W, H, Top, SH, SX, SY: Integer;
+  Src: PByte;
+  Pix: PColor32Array;
 begin
   Result := False;
   if (Bitmap.Width < 1) or (Bitmap.Height < 1) then Exit;
@@ -225,12 +234,15 @@ begin
   HeightPx := Max(1, Round(Short * EnsureRange(P.SizePct, cWmSizeMin, cWmSizeMax) / 100));
   MarginPx := Round(Short * EnsureRange(P.MarginPct, cWmMarginMin, cWmMarginMax) / 100);
 
+  if Bitmap.PixelFormat <> pf24bit then
+    Bitmap.PixelFormat := pf24bit;
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+
   Dst := TBitmap32.Create;
   Stamp := TBitmap32.Create;
   Rot := TBitmap32.Create;
   try
-    Dst.Assign(Bitmap);
-    Dst.ResetAlpha;
     if P.Kind = wkText then
       BuildTextStamp(Stamp, P, HeightPx)
     else
@@ -248,49 +260,89 @@ begin
     Mark.CombineMode := cmBlend;   // cel (zdjecie) nieprzezroczysty
     Mark.MasterAlpha := Round(255 * EnsureRange(P.Opacity, cWmOpacityMin, cWmOpacityMax) / 100);
 
-    if P.Tiled then
-    begin
-      // siatka "cegielek": co drugi wiersz przesuniety o pol kroku; start
-      // przed krawedzia, zeby znak wchodzil tez na brzegi
-      Gap := Max(MarginPx, Mark.Height div 2);
-      StepX := Mark.Width + Gap;
-      StepY := Mark.Height + Gap;
-      Row := 0;
-      Y := -StepY div 2;
-      while Y < Dst.Height do
-      begin
-        if Odd(Row) then Shift := StepX div 2 else Shift := 0;
-        X := -StepX + Shift;
-        while X < Dst.Width do
-        begin
-          Mark.DrawTo(Dst, X, Y);
-          Inc(X, StepX);
-        end;
-        Inc(Y, StepY);
-        Inc(Row);
-      end;
-    end
-    else
+    // pozycja pojedynczego znaku (jak dotad, wzgledem calego obrazu)
+    X := 0;
+    Y := 0;
+    if not P.Tiled then
     begin
       Col := EnsureRange(P.Anchor, 0, 8) mod 3;
       Row := EnsureRange(P.Anchor, 0, 8) div 3;
       case Col of
         0: X := MarginPx;
-        1: X := (Dst.Width - Mark.Width) div 2;
+        1: X := (W - Mark.Width) div 2;
       else
-        X := Dst.Width - Mark.Width - MarginPx;
+        X := W - Mark.Width - MarginPx;
       end;
       case Row of
         0: Y := MarginPx;
-        1: Y := (Dst.Height - Mark.Height) div 2;
+        1: Y := (H - Mark.Height) div 2;
       else
-        Y := Dst.Height - Mark.Height - MarginPx;
+        Y := H - Mark.Height - MarginPx;
       end;
-      Mark.DrawTo(Dst, X, Y);
     end;
 
-    Bitmap.Assign(Dst);
-    Bitmap.PixelFormat := pf24bit;
+    Top := 0;
+    while Top < H do
+    begin
+      SH := Min(cWmStrip, H - Top);
+      // pas obrazu -> 32 bity, alfa 255 (jak dawniej Assign + ResetAlpha)
+      Dst.SetSize(W, SH);
+      for SY := 0 to SH - 1 do
+      begin
+        Src := Bitmap.ScanLine[Top + SY];
+        Pix := Dst.ScanLine[SY];
+        for SX := 0 to W - 1 do
+        begin
+          Pix[SX] := $FF000000 or (TColor32(Src[2]) shl 16) or
+            (TColor32(Src[1]) shl 8) or TColor32(Src[0]);
+          Inc(Src, 3);
+        end;
+      end;
+
+      if P.Tiled then
+      begin
+        // siatka "cegielek": co drugi wiersz przesuniety o pol kroku; start
+        // przed krawedzia, zeby znak wchodzil tez na brzegi
+        Gap := Max(MarginPx, Mark.Height div 2);
+        StepX := Mark.Width + Gap;
+        StepY := Mark.Height + Gap;
+        Row := 0;
+        Y := -StepY div 2;
+        while Y < H do
+        begin
+          // tylko wiersze siatki, ktore zachodza na ten pas
+          if (Y + Mark.Height > Top) and (Y < Top + SH) then
+          begin
+            if Odd(Row) then Shift := StepX div 2 else Shift := 0;
+            X := -StepX + Shift;
+            while X < W do
+            begin
+              Mark.DrawTo(Dst, X, Y - Top);
+              Inc(X, StepX);
+            end;
+          end;
+          Inc(Y, StepY);
+          Inc(Row);
+        end;
+      end
+      else if (Y + Mark.Height > Top) and (Y < Top + SH) then
+        Mark.DrawTo(Dst, X, Y - Top);
+
+      // pas z powrotem do 24 bitow
+      for SY := 0 to SH - 1 do
+      begin
+        Src := Bitmap.ScanLine[Top + SY];
+        Pix := Dst.ScanLine[SY];
+        for SX := 0 to W - 1 do
+        begin
+          Src[0] := Byte(Pix[SX]);
+          Src[1] := Byte(Pix[SX] shr 8);
+          Src[2] := Byte(Pix[SX] shr 16);
+          Inc(Src, 3);
+        end;
+      end;
+      Inc(Top, SH);
+    end;
     Result := True;
   finally
     Rot.Free;

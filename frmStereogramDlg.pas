@@ -245,6 +245,9 @@ begin
   tbPeriod.Enabled := IsSIRDS;
   lblPeriod.Enabled := IsSIRDS;
   lblPeriodVal.Enabled := IsSIRDS;
+  // anaglif nie losuje - zasiew bez znaczenia (przeglad Neona, porcja 11)
+  chkRandomSeed.Enabled := IsSIRDS;
+  edSeed.Enabled := IsSIRDS and (not chkRandomSeed.Checked);
 end;
 
 procedure TStereogramDlg.rgModeClick(Sender: TObject);
@@ -269,7 +272,7 @@ end;
 
 procedure TStereogramDlg.chkRandomSeedClick(Sender: TObject);
 begin
-  edSeed.Enabled := not chkRandomSeed.Checked;
+  edSeed.Enabled := (rgMode.ItemIndex = 0) and (not chkRandomSeed.Checked);
   // podglad czyta zasiew z pola i z tego przelacznika - bez odswiezenia OK dawal
   // inny wzor niz podglad (kontrola parametrow 2026-11-08)
   ApplyPreview;

@@ -81,7 +81,10 @@ var
 begin
   SIZE := CellSize;
   if SIZE < 4 then SIZE := 4;
-  if SIZE > 16 then SIZE := 16;
+  // dawniej 16 - za drobno przy duzym zdjeciu; granica suwaka liczona
+  // w ShowHalftoneDlg z rozmiaru obrazu (przeglad Neona, porcja 5).
+  // Kafle zajmuja SIZE^3 bajtow: 256 px to 16 MB
+  if SIZE > 256 then SIZE := 256;
   N := SIZE;
   cx := (SIZE - 1) / 2.0;
   cy := (SIZE - 1) / 2.0;
@@ -207,6 +210,11 @@ begin
   Dlg := THalftoneDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    // Gorna granica komorki wg rozmiaru zdjecia: dwa razy domyslna komorka
+    // Rastra CMYK (Sqrt(W * H) / 700 * 4), nie mniej niz 16 px. Stale 16 px
+    // to przy 12000 px ok. 750 komorek w poprzek (przeglad Neona, porcja 5)
+    Dlg.tbCell.Max := Min(256, Max(16, 2 * Max(1, Round(Sqrt(Bitmap.Width *
+      Bitmap.Height) * EffectAreaScale / 700.0)) * 4));
 
     // Nawigator: cały obraz skalowany do 400 px (jak pozostałe dialogi).
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);

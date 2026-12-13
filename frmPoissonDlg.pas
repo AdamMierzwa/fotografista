@@ -334,9 +334,12 @@ begin
   Crop.Canvas.CopyRect(Rect(0, 0, FZoomW, FZoomH), FSrcCopy.Canvas,
     Rect(FZoomX, FZoomY, FZoomX + FZoomW, FZoomY + FZoomH));
 
+  // EffectMinSide, jak DoPoissonStipple po OK: przy zaznaczeniu krotszy bok
+  // calego zdjecia, nie wycinka - wczesniej podglad mial drobniejsze kropki
+  // niz wynik (przeglad Neona, porcja 6)
   FWorker := TPoissonWorker.Create(Nav, Crop,
-    FSize / 1000.0 * Min(FNavW, FNavH),
-    FSize / 1000.0 * Min(FSrcCopy.Width, FSrcCopy.Height),
+    FSize / 1000.0 * EffectMinSide(FNavW, FNavH),
+    FSize / 1000.0 * EffectMinSide(FSrcCopy.Width, FSrcCopy.Height),
     FGamma);
   FWorker.Start;
   FTimer.Enabled := True;

@@ -99,6 +99,12 @@ begin
   if (ABitmap.Width < 1) or (ABitmap.Height < 1) then Exit;
   Dlg := TPartialLoadDlg.Create(Application);
   try
+    // pola liczby kolumn i wierszy nie pozwalaja wpisac wiecej pol niz pikseli;
+    // przed FImgW, bo przy FImgW = 0 zmiana pola nie odswieza okna bez podgladu
+    Dlg.spnCols.MaxValue := Max(1, Min(16, ABitmap.Width));
+    Dlg.spnRows.MaxValue := Max(1, Min(16, ABitmap.Height));
+    Dlg.spnCols.Value := Min(Dlg.spnCols.Value, Dlg.spnCols.MaxValue);
+    Dlg.spnRows.Value := Min(Dlg.spnRows.Value, Dlg.spnRows.MaxValue);
     Dlg.FImgW := ABitmap.Width;
     Dlg.FImgH := ABitmap.Height;
     Dlg.FScale := Min(1.0, Min(cPreviewLimit / Dlg.FImgW, cPreviewLimit / Dlg.FImgH));
@@ -175,12 +181,13 @@ end;
 
 function TPartialLoadDlg.GridCols: Integer;
 begin
-  Result := EnsureRange(spnCols.Value, 1, 16);
+  // nie wiecej pol niz pikseli: inaczej pole ma 0 px (obraz 1 x 1, pasek 1 x 5000)
+  Result := EnsureRange(spnCols.Value, 1, Max(1, Min(16, FImgW)));
 end;
 
 function TPartialLoadDlg.GridRows: Integer;
 begin
-  Result := EnsureRange(spnRows.Value, 1, 16);
+  Result := EnsureRange(spnRows.Value, 1, Max(1, Min(16, FImgH)));
 end;
 
 function TPartialLoadDlg.ToImage(X, Y: Integer): TPoint;

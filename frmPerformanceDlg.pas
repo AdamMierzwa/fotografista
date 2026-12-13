@@ -67,6 +67,9 @@ begin
   FHasHWEncoder := Length(HardwareH264EncoderNames) > 0;
   FAdapters := GraphicsAdapterNames(Chosen);
   lblGPUInfo.Caption := GPUInfoText(True);
+  // bez sprzetowego kodera pole nic nie zmienia - wyszarzone, opis zostaje
+  // (przeglad Neona, porcja 12)
+  chkUseGPU.Enabled := FHasHWEncoder;
   // osobny napis: "Original" (361) jest wspoldzielony z Mieszaniem, Kafelkowaniem i Timelapse
   rgMaxResolution.Items.Add(T('Original (no downscaling)'));
   rgMaxResolution.Items.Add(T('4K (3840×2160)'));

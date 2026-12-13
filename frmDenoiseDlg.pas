@@ -753,6 +753,10 @@ begin
   lblChromaVal.Caption := IntToStr(tbChroma.Position);
   lblDetailVal.Caption := IntToStr(tbDetail.Position);
   lblJpegVal.Caption := IntToStr(tbJpeg.Position);
+  // Szczegoly dzialaja tylko z odszumianiem jasnosci (FilterLuma)
+  lblDetail.Enabled := tbLum.Position > 0;
+  tbDetail.Enabled := lblDetail.Enabled;
+  lblDetailVal.Enabled := lblDetail.Enabled;
 end;
 
 procedure TDenoiseDlg.SliderChange(Sender: TObject);

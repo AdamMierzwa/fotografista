@@ -8,6 +8,20 @@ uses
   Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTshirt, uI18n, uTitleBar;
 
 type
+  // Watek licznika wysp: mapa kolorow calego zdjecia i wielkosci jego plam
+  // (TshirtRegionSizes) na wlasnej kopii obrazu; bez metod VCL (Canvas).
+  TIslandWorker = class(TThread)
+  private
+    FBmp: TBitmap;
+    FPalette: TShirtColors;
+  public
+    Gen: Integer;              // numer palety, dla ktorej liczono
+    Sizes: TArray<Integer>;    // wynik (posortowane rosnaco)
+    constructor Create(ASource: TBitmap; const APalette: TShirtColors; AGen: Integer);
+    destructor Destroy; override;
+    procedure Execute; override;
+  end;
+
   TTshirtDlg = class(TFotoForm)
     grpStage1: TGroupBox;
     grpStage2: TGroupBox;
@@ -75,10 +89,24 @@ type
     // FPaletteN = liczba kolorow, dla ktorej paleta jest policzona.
     FPalette: TShirtColors;
     FPaletteN: Integer;
+    // FPicked[J]: farba J wybrana recznie (Wybierz) - tylko takie trafiaja do
+    // kroku makra; pozostale to kolory palety zdjecia, na ktorym makro dziala
+    FPicked: array of Boolean;
+    // Wielkosci plam calego zdjecia (TshirtRegionSizes) dla licznika wysp,
+    // liczone w tle (TIslandWorker) po kazdej nowej palecie. FRegionValid =
+    // gotowe dla obecnej palety (FIslandGen).
+    FRegionSizes: TArray<Integer>;
+    FRegionValid: Boolean;
+    FIslandGen: Integer;
+    FIslandWorker: TIslandWorker;
+    FIslandTimer: TTimer;
     procedure EnsurePalette(Bitmap: TBitmap; N: Integer);
-    function NearestDefaultInks(const Pal: TShirtColors; N: Integer): TShirtColors;
-    function DefaultInk(I, N: Integer): TColor;
-    procedure EnsureInks(N: Integer);
+    procedure StartIslandWork;
+    procedure StopIslandWork;
+    procedure IslandTimerTick(Sender: TObject);
+    procedure UpdateIslandCount;
+    procedure PickInk(I: Integer);
+    function MacroInksStr: string;
     procedure RunPreview(Bitmap: TBitmap);
     procedure UpdateMapping;
     procedure ApplyPreview;
@@ -89,9 +117,11 @@ type
 
 function ShowTshirtDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 // Krok makra TSHIRT: paleta liczona od nowa z miniatury 400 px (jak w oknie),
-// farby = kolory palety (domyslne przy otwarciu okna). CellPos = pozycja suwaka
-// mnoznika 1..16 (x0,25).
-procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer);
+// farby = kolory palety. CellPos = pozycja suwaka mnoznika 1..16 (x0,25).
+// Inks[J]: farba J wybrana recznie w oknie (liczba TColor) albo '' = kolor
+// palety; brak (stare makra) = same kolory palety.
+procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer;
+  const Inks: TArray<string> = nil);
 
 implementation
 
@@ -100,12 +130,26 @@ uses
 
 {$R *.dfm}
 
-procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer);
+// "Min. obszar" dotyczy pikseli zdjecia (wynik jak w 1.8.0). Nawigator jest
+// zmniejszony, wiec dostaje prog zmniejszony o kwadrat skali - pokazuje to,
+// co da OK (2026-12-13). Wartosc <= 1 = bez czyszczenia.
+function TshirtNavMinArea(NavW, SrcW, MinArea: Integer): Integer;
 var
   Scale: Double;
-  pw, ph: Integer;
+begin
+  Result := MinArea;
+  if (MinArea <= 1) or (NavW <= 0) or (SrcW <= NavW) then Exit;
+  Scale := NavW / SrcW;
+  Result := Round(MinArea * Sqr(Scale));
+end;
+
+procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer;
+  const Inks: TArray<string>);
+var
+  Scale: Double;
+  pw, ph, J: Integer;
   Small: TBitmap;
-  Pal: TShirtColors;
+  Pal, InkCols: TShirtColors;
 begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
   Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
@@ -122,12 +166,18 @@ begin
     Small.Free;
   end;
   if Length(Pal) = 0 then Exit;
+  // farby: kolory palety, a tam gdzie w oknie wybrano recznie - ta farba
+  InkCols := Copy(Pal);
+  for J := 0 to Min(Length(Inks), Length(InkCols)) - 1 do
+    if Inks[J] <> '' then
+      InkCols[J] := TColor(StrToIntDef(Inks[J], InkCols[J]));
   if Raster then
-    TshirtRender(Bitmap, Pal, Copy(Pal), CellPos * 0.25, MinArea)
+    TshirtRender(Bitmap, Pal, InkCols, CellPos * 0.25, MinArea)
   else
   begin
     TshirtMapToInks(Bitmap, Pal);
     TshirtClean(Bitmap, MinArea);
+    TshirtReplaceColors(Bitmap, Pal, InkCols);
     TshirtWhiteToFabric(Bitmap);
   end;
 end;
@@ -178,18 +228,47 @@ begin
     if Dlg.ShowModal = mrOk then
     begin
       SW := TStopwatch.StartNew;
+      Dlg.StopIslandWork;   // bez dwoch pelnych obrazow w pamieci naraz
       Dlg.ApplyFull;
       ElapsedSec := SW.Elapsed.TotalSeconds;
-      // krok makra: kolory|raster|mnoznik (pozycja 1..16)|min. obszar
+      // krok makra: kolory|raster|mnoznik (pozycja 1..16)|min. obszar|farby
+      // wybrane recznie (puste = kolor palety)
       gMacroPending.Code := 'TSHIRT';
       gMacroPending.Params := IntToStr(Dlg.cmbColors.ItemIndex + 2) + '|' +
         IntToStr(Ord(Dlg.chkRaster.Checked)) + '|' + IntToStr(Dlg.tbCellMult.Position) + '|' +
-        IntToStr(Dlg.tbMinArea.Position);
+        IntToStr(Dlg.tbMinArea.Position) + Dlg.MacroInksStr;
       Result := True;
     end;
   finally
     Dlg.Free;
   end;
+end;
+
+{ TIslandWorker }
+
+constructor TIslandWorker.Create(ASource: TBitmap; const APalette: TShirtColors;
+  AGen: Integer);
+begin
+  inherited Create(True);   // wstrzymany; Start po przypisaniu do FIslandWorker
+  FBmp := TBitmap.Create;
+  FBmp.Assign(ASource);
+  FBmp.PixelFormat := pf24bit;
+  FPalette := Copy(APalette);
+  Gen := AGen;
+end;
+
+destructor TIslandWorker.Destroy;
+begin
+  FBmp.Free;
+  inherited;
+end;
+
+procedure TIslandWorker.Execute;
+begin
+  // ta sama mapa, na ktorej po OK dziala TshirtClean (oba tryby)
+  TshirtMapToInks(FBmp, FPalette);
+  Sizes := TshirtRegionSizes(FBmp);
+  FreeAndNil(FBmp);   // kopia zbedna - pamiec oddana od razu
 end;
 
 { TTshirtDlg }
@@ -217,7 +296,13 @@ begin
   lblCellMultVal.Caption := FormatFloat('0.00×', GetCellMultValue);
   tbCellMult.Enabled := chkRaster.Checked;
 
-    lblCleanCount.Caption := T('Islands removed:') + ' 0';
+  lblCleanCount.Caption := T('Islands removed:') + ' 0';
+
+  // licznik wysp liczony w tle (TIslandWorker): sprawdzanie co 100 ms
+  FIslandTimer := TTimer.Create(Self);
+  FIslandTimer.Enabled := False;
+  FIslandTimer.Interval := 100;
+  FIslandTimer.OnTimer := IslandTimerTick;
 
   for I := 0 to 5 do
   begin
@@ -228,6 +313,7 @@ end;
 
 procedure TTshirtDlg.FormDestroy(Sender: TObject);
 begin
+  StopIslandWork;
   FOriginalPreview.Free;
   FWorkingPreview.Free;
 end;
@@ -372,99 +458,139 @@ begin
   ClientHeight := ButtonTop + 25 + 15;
 end;
 
-function TTshirtDlg.DefaultInk(I, N: Integer): TColor;
-const
-  Def: array[0..4] of TColor = (
-    $00C83746,
-    $001E1E23,
-    $00F0C814,
-    $0000A5C3,
-    $0046AA50);
-begin
-  if I <= 4 then
-    Result := Def[I]
-  else
-    Result := TshirtHSVToRGB(I * 360.0 / N, 255.0, 255.0);
-end;
-
-procedure TTshirtDlg.EnsureInks(N: Integer);
-var
-  I, Len: Integer;
-begin
-  Len := Length(FInks);
-  if Len < N then
-  begin
-    SetLength(FInks, N);
-    for I := Len to N - 1 do
-      FInks[I] := DefaultInk(I, N);
-  end;
-end;
-
 procedure TTshirtDlg.EnsurePalette(Bitmap: TBitmap; N: Integer);
 begin
+  // Farby startowe = kolory palety zdjecia, zawsze - bez wzgledu na pole
+  // rastra (raster zmienia tylko sposob druku). Dawniej przy zaznaczonym
+  // rastrze farby domyslne, wiec kolory zalezaly od kolejnosci klikniec
+  // (2026-12-13). Nowa paleta tylko przy zmianie liczby kolorow - wtedy i farby
+  // od nowa; farby wybrane recznie zostaja przy rastrze i suwakach.
   if FPaletteN <> N then
   begin
     FPalette := TshirtExtractPalette(Bitmap, N);
     FPaletteN := N;
-  end;
-  // farby startowe (brakujace pozycje; wybrane zostaja)
-  if Length(FInks) < Length(FPalette) then
-  begin
-    if chkRaster.Checked then
-      FInks := NearestDefaultInks(FPalette, N)
-    else
-      FInks := Copy(FPalette);
+    FInks := Copy(FPalette);
+    SetLength(FPicked, 0);
+    SetLength(FPicked, Length(FInks));
+    // nowa paleta - plamy calego zdjecia od nowa, w tle
+    FRegionValid := False;
+    Inc(FIslandGen);
+    StartIslandWork;
   end;
 end;
 
-// Sitodruk: farba startowa koloru palety = najblizsza farba domyslna
-// (EnsureInks) - wyglad startowy jak przed rozdzieleniem palety i farb, gdy
-// piksel szedl do najblizszej farby domyslnej. Kazda farba domyslna najwyzej
-// raz (para kolor palety - farba o najmniejszej odleglosci przydzielana
-// pierwsza), zeby dwie plamy nie zaczynaly z ta sama farba. Kolorow palety
-// jest najwyzej N, farb domyslnych N - kazdy kolor dostaje farbe.
-function TTshirtDlg.NearestDefaultInks(const Pal: TShirtColors; N: Integer): TShirtColors;
+// Licznik wysp, ktore OK usunie na calym zdjeciu (FSourceBmp). Nawigator
+// (ok. 400 px) nie ma pikseli mniejszych niz 1, wiec jego licznik skakal
+// (np. 0 przy 34, tysiace przy 35). Wielkosci plam calego zdjecia liczy
+// watek w tle raz na palete; tu tylko zliczanie plam mniejszych od progu.
+// Do czasu wyniku watku licznik pokazuje wielokropek (2026-12-13).
+procedure TTshirtDlg.UpdateIslandCount;
 var
-  I, J, K, BestI, BestJ: Integer;
-  D, BestD: Integer;
-  Def: TShirtColors;
-  PalDone, DefUsed: array of Boolean;
+  MinArea, Lo, Hi, Mid: Integer;
 begin
-  SetLength(Def, N);
-  for J := 0 to N - 1 do
-    Def[J] := DefaultInk(J, N);
-  SetLength(Result, Length(Pal));
-  SetLength(PalDone, Length(Pal));
-  SetLength(DefUsed, N);
-  for K := 0 to Min(Length(Pal), N) - 1 do
+  MinArea := tbMinArea.Position;
+  if MinArea <= 1 then
   begin
-    BestI := -1;
-    BestJ := -1;
-    BestD := MaxInt;
-    for I := 0 to Length(Pal) - 1 do
-    begin
-      if PalDone[I] then Continue;
-      for J := 0 to N - 1 do
-      begin
-        if DefUsed[J] then Continue;
-        D := Sqr(GetRValue(Pal[I]) - GetRValue(Def[J])) +
-          Sqr(GetGValue(Pal[I]) - GetGValue(Def[J])) +
-          Sqr(GetBValue(Pal[I]) - GetBValue(Def[J]));
-        if D < BestD then
-        begin
-          BestD := D;
-          BestI := I;
-          BestJ := J;
-        end;
-      end;
-    end;
-    if BestI < 0 then Break;
-    Result[BestI] := Def[BestJ];
-    PalDone[BestI] := True;
-    DefUsed[BestJ] := True;
+    lblCleanCount.Caption := T('Islands removed:') + ' 0';
+    Exit;
+  end;
+  if not FRegionValid then
+  begin
+    lblCleanCount.Caption := T('Islands removed:') + ' …';
+    Exit;
+  end;
+  // plamy posortowane rosnaco: liczba tych < MinArea
+  Lo := 0;
+  Hi := Length(FRegionSizes);
+  while Lo < Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if FRegionSizes[Mid] < MinArea then
+      Lo := Mid + 1
+    else
+      Hi := Mid;
+  end;
+  lblCleanCount.Caption := T('Islands removed:') + ' ' + IntToStr(Lo);
+end;
+
+// Uruchamia liczenie plam dla obecnej palety. Gdy watek jeszcze liczy stara
+// palete, nowy startuje po jego koncu (IslandTimerTick) - naraz najwyzej
+// jedna kopia zdjecia.
+procedure TTshirtDlg.StartIslandWork;
+begin
+  if (FSourceBmp = nil) or (Length(FPalette) = 0) then Exit;
+  if FIslandWorker <> nil then Exit;
+  // kopia obrazu tworzona w watku glownym (VCL)
+  FIslandWorker := TIslandWorker.Create(FSourceBmp, FPalette, FIslandGen);
+  FIslandWorker.Start;
+  FIslandTimer.Enabled := True;
+end;
+
+// Przed OK i przy zamknieciu: czeka na watek (liczenie nie da sie przerwac
+// w polowie kwantyzacji), zeby nie liczyc dwoch pelnych obrazow naraz.
+procedure TTshirtDlg.StopIslandWork;
+begin
+  FIslandTimer.Enabled := False;
+  if FIslandWorker <> nil then
+  begin
+    FIslandWorker.WaitFor;
+    FreeAndNil(FIslandWorker);
   end;
 end;
 
+procedure TTshirtDlg.IslandTimerTick(Sender: TObject);
+var
+  W: TIslandWorker;
+begin
+  if (FIslandWorker = nil) or not FIslandWorker.Finished then Exit;
+  W := FIslandWorker;
+  FIslandWorker := nil;
+  FIslandTimer.Enabled := False;
+  W.WaitFor;
+  try
+    if W.Gen = FIslandGen then
+    begin
+      FRegionSizes := W.Sizes;
+      FRegionValid := True;
+      UpdateIslandCount;
+    end
+    else
+      StartIslandWork;   // w miedzyczasie zmieniono liczbe kolorow
+  finally
+    W.Free;
+  end;
+end;
+
+procedure TTshirtDlg.PickInk(I: Integer);
+var
+  Col: TColor;
+begin
+  if (I < 0) or (I >= Length(FInks)) then Exit;
+  Col := FInks[I];
+  if PickColor(Col) then
+  begin
+    FInks[I] := Col;
+    FPicked[I] := True;
+    ApplyPreview;
+  end;
+end;
+
+// Farby wybrane recznie do kroku makra: '|' + kolor albo puste pole na farbe;
+// bez recznych wyborow nic (makro wezmie kolory palety, jak dotad).
+function TTshirtDlg.MacroInksStr: string;
+var
+  J, Last: Integer;
+begin
+  Result := '';
+  Last := -1;
+  for J := 0 to Length(FPicked) - 1 do
+    if FPicked[J] then Last := J;
+  for J := 0 to Last do
+    if FPicked[J] then
+      Result := Result + '|' + IntToStr(Integer(FInks[J]))
+    else
+      Result := Result + '|';
+end;
 procedure TTshirtDlg.UpdateMapping;
 var
   I, N: Integer;
@@ -481,36 +607,41 @@ begin
     LblInk := TLabel(FindComponent('lblInk' + IntToStr(I)));
     Btn := TButton(FindComponent('btnInk' + IntToStr(I)));
 
-    Active := I < N;
+    // paleta moze miec mniej kolorow niz N (malo barw w zdjeciu)
+    Active := (I < N) and (I < Length(FInks));
     Btn.Enabled := Active;
     LblInk.Enabled := Active;
 
     LblPal.Caption := T('Assign ink ' + IntToStr(I + 1));
 
-    if Active and (I < Length(FInks)) then
+    if Active then
     begin
       LblInk.Caption := T('Ink:') + ' ' + TshirtColorStr(FInks[I]);
+      SW.Brush.Style := bsSolid;
       SW.Brush.Color := FInks[I];
     end
     else
+    begin
+      // wylaczony wiersz bez koloru (dawniej zostawala stara farba)
       LblInk.Caption := T('Ink:');
+      SW.Brush.Style := bsClear;
+    end;
   end;
 end;
 
 procedure TTshirtDlg.RunPreview(Bitmap: TBitmap);
 var
   N, MinArea: Integer;
-  CleanCount: Integer;
 begin
   N := cmbColors.ItemIndex + 2;
-  MinArea := tbMinArea.Position;
+  // nawigator zmniejszony: prog przeliczony, zeby pokazal to, co da OK
+  MinArea := TshirtNavMinArea(Bitmap.Width, FSourceBmp.Width, tbMinArea.Position);
 
   if chkRaster.Checked then
   begin
     EnsurePalette(Bitmap, N);
     // czyszczenie wysp na mapie farb przed rastrem (wewnatrz TshirtRender)
-    CleanCount := TshirtRender(Bitmap, FPalette, FInks, GetCellMultValue, MinArea);
-    lblCleanCount.Caption := T('Islands removed:') + ' ' + IntToStr(CleanCount);
+    TshirtRender(Bitmap, FPalette, FInks, GetCellMultValue, MinArea);
   end
   else
   begin
@@ -518,11 +649,13 @@ begin
     // dopiero potem kolor plamy J -> farba J
     EnsurePalette(Bitmap, N);
     TshirtMapToInks(Bitmap, FPalette);
-    lblCleanCount.Caption := T('Islands removed:') + ' '
-      + IntToStr(TshirtClean(Bitmap, MinArea));
+    TshirtClean(Bitmap, MinArea);
     TshirtReplaceColors(Bitmap, FPalette, FInks);
     TshirtWhiteToFabric(Bitmap);
   end;
+  // licznik z calego zdjecia (to, co usunie OK), nie z nawigatora; dawniej
+  // podawal liczbe pikseli nawigatora, choc etykieta mowi o wyspach
+  UpdateIslandCount;
 
   UpdateMapping;
 end;
@@ -536,17 +669,20 @@ begin
 end;
 
 procedure TTshirtDlg.ApplyFull;
+var
+  MinArea: Integer;
 begin
+  MinArea := tbMinArea.Position;   // piksele zdjecia (jak w 1.8.0)
   if chkRaster.Checked then
   begin
     EnsurePalette(FSourceBmp, cmbColors.ItemIndex + 2);
-    TshirtRender(FSourceBmp, FPalette, FInks, GetCellMultValue, tbMinArea.Position);
+    TshirtRender(FSourceBmp, FPalette, FInks, GetCellMultValue, MinArea);
   end
   else
   begin
     EnsurePalette(FSourceBmp, cmbColors.ItemIndex + 2);
     TshirtMapToInks(FSourceBmp, FPalette);
-    TshirtClean(FSourceBmp, tbMinArea.Position);
+    TshirtClean(FSourceBmp, MinArea);
     TshirtReplaceColors(FSourceBmp, FPalette, FInks);
     TshirtWhiteToFabric(FSourceBmp);
   end;
@@ -585,93 +721,33 @@ begin
 end;
 
 procedure TTshirtDlg.btnInk0Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 0;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(0);
 end;
 
 procedure TTshirtDlg.btnInk1Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 1;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(1);
 end;
 
 procedure TTshirtDlg.btnInk2Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 2;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(2);
 end;
 
 procedure TTshirtDlg.btnInk3Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 3;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(3);
 end;
 
 procedure TTshirtDlg.btnInk4Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 4;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(4);
 end;
 
 procedure TTshirtDlg.btnInk5Click(Sender: TObject);
-var
-  Col: TColor;
-  I: Integer;
 begin
-  EnsureInks(cmbColors.ItemIndex + 2);
-  I := 5;
-  Col := FInks[I];
-  if PickColor(Col) then
-  begin
-    FInks[I] := Col;
-    ApplyPreview;
-  end;
+  PickInk(5);
 end;
 
 procedure TTshirtDlg.pboxPreviewPaint(Sender: TObject);

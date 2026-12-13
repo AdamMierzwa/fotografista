@@ -21,10 +21,12 @@ const
 
 // Szare oryginaly, po jednym na farbe (pf24bit); zwolnic wywolujacy.
 function SepSeparate(Src: TBitmap; const Inks: array of TColor): TArray<TBitmap>;
-// Krycie farb (0..1) dla kazdego piksela: Cov[(Y * W + X) * N + k], N = liczba
-// farb (najwyzej cSepMaxInks). Uzywa tez Sitodruk wielobarwny, tryb „Wedlug
-// kolorow” (uRiso.DoRisoV4Cell, 2026-12-07).
-function PixelCoverage(Src: TBitmap; const Inks: array of TColor): TArray<Single>;
+// Krycie farb (0..255 = 0..1) dla kazdego piksela: Cov[(Y * W + X) * N + k],
+// N = liczba farb (najwyzej cSepMaxInks). Uzywa tez Sitodruk wielobarwny, tryb
+// „Wedlug kolorow” (uRiso.DoRisoV4Cell, 2026-12-07). Bajt, nie Single:
+// 4 razy mniej pamieci, przy 12000 x 8000 i 4 farbach 384 MB zamiast 1,5 GB
+// w jednym kawalku (przeglad Neona, porcja 5).
+function PixelCoverage(Src: TBitmap; const Inks: array of TColor): TArray<Byte>;
 
 implementation
 
@@ -229,7 +231,7 @@ begin
 end;
 
 // Krycie farb dla kazdego piksela (Cov[piksel * N + k]).
-function PixelCoverage(Src: TBitmap; const Inks: array of TColor): TArray<Single>;
+function PixelCoverage(Src: TBitmap; const Inks: array of TColor): TArray<Byte>;
 var
   W, H, X, Y, K, N, Base, O000, SR, SG, SB: Integer;
   Line: PByte;
@@ -283,7 +285,7 @@ begin
                         Fg * ((1 - Fb) * Cv[O000 + SG + K] + Fb * Cv[O000 + SG + SB + K])) +
             Fr * ((1 - Fg) * ((1 - Fb) * Cv[O000 + SR + K] + Fb * Cv[O000 + SR + SB + K]) +
                   Fg * ((1 - Fb) * Cv[O000 + SR + SG + K] + Fb * Cv[O000 + SR + SG + SB + K]));
-          Result[Base + K] := EnsureRange(V, 0, 1);
+          Result[Base + K] := Round(EnsureRange(V, 0, 1) * 255);
         end;
         Inc(Line, 3);
       end;
@@ -295,7 +297,7 @@ end;
 
 function SepSeparate(Src: TBitmap; const Inks: array of TColor): TArray<TBitmap>;
 var
-  Cov: TArray<Single>;
+  Cov: TArray<Byte>;
   N, K, X, Y, W, H: Integer;
   Line: PByte;
   V: Byte;
@@ -317,7 +319,7 @@ begin
       Line := Result[K].ScanLine[Y];
       for X := 0 to W - 1 do
       begin
-        V := Round(255 * (1 - Cov[(Y * W + X) * N + K]));
+        V := 255 - Cov[(Y * W + X) * N + K];
         Line[0] := V; Line[1] := V; Line[2] := V;
         Inc(Line, 3);
       end;

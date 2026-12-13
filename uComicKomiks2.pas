@@ -541,7 +541,9 @@ begin
     // podgladzie ~400 px dawal siatke 1 px = inne kolory). Min. 2 px.
     if Raster then
     begin
-      Grid := Min(32, Max(2, Round(Sqrt(Int64(W) * H) * EffectAreaScale / 175.0)));
+      // limit 256 jak suwak w Rastrze CMYK (wczesniej 32: siatka przestawala
+      // rosnac od ok. 7000 x 4500 px; przeglad Neona, porcja 9)
+      Grid := Min(256, Max(2, Round(Sqrt(Int64(W) * H) * EffectAreaScale / 175.0)));
       DoRastrCmyk(Bitmap, Grid, 100);
       if Bitmap.PixelFormat <> pf24bit then
         Bitmap.PixelFormat := pf24bit;

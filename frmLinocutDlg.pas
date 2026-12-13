@@ -47,7 +47,9 @@ type
   end;
 
 function ShowLinocutDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoLinocut(Bitmap: TBitmap; Threshold: Integer);
+// Scale < 1 tylko dla nawigatora (szerokosc nawigatora / zdjecia): promienie
+// pomniejszone jak obraz. Wynik i makra: Scale = 1, promienie bez zmian.
+procedure DoLinocut(Bitmap: TBitmap; Threshold: Integer; Scale: Double = 1.0);
 // wspolne z Linorytem (uLinocut) - ten sam krok wyostrzenia co w Progu
 procedure SharpenFixedRadius(Bitmap: TBitmap; Radius: Integer);
 
@@ -106,7 +108,14 @@ end;
 
 // Linoryt (p_LinocutCore z image_fx_effects.hws:793):
 // grayscale -> Blur(3) -> Sharpen(6) -> próg > threshold*2 -> czerń/biel
-procedure DoLinocut(Bitmap: TBitmap; Threshold: Integer);
+// Promien dla nawigatora pomniejszony jak obraz (Scale); przy Scale = 1
+// (wynik) promienie 3 i 6 px bez zmian (2026-12-13).
+function LinocutRadius(Base: Integer; Scale: Double): Integer;
+begin
+  Result := Max(1, Round(Base * Scale));
+end;
+
+procedure DoLinocut(Bitmap: TBitmap; Threshold: Integer; Scale: Double);
 var
   W, H, X, Y, Lum: Integer;
   Tmp, Blurred: TBitmap;
@@ -142,14 +151,14 @@ begin
     // Silne rozmycie usuwa drobne detale (BlurBrush(tmp, 3))
     Blurred := TBitmap.Create;
     try
-      BoxBlur(Tmp, Blurred, 3);
+      BoxBlur(Tmp, Blurred, LinocutRadius(3, Scale));
       Tmp.Assign(Blurred);
     finally
       Blurred.Free;
     end;
 
     // Szerokie wyostrzenie = rowki dłuta na granicach płaszczyzn (SharpenBrush(tmp, 6))
-    SharpenFixedRadius(Tmp, 6);
+    SharpenFixedRadius(Tmp, LinocutRadius(6, Scale));
 
     // Kwantyzacja do 2 kolorów
     SetLength(TmpLines, H);
@@ -322,7 +331,7 @@ procedure TLinocutDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoLinocut(FWorkingPreview, tbAmount.Position);
+  DoLinocut(FWorkingPreview, tbAmount.Position, FWorkingPreview.Width / FSourceBmp.Width);
   FEffValid := False;
   RenderFragment;
   pboxPreview.Invalidate;

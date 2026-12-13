@@ -74,7 +74,10 @@ type
   end;
 
 function ShowStencilDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoStencil(Bitmap: TBitmap; Smooth, Edge, Thresh: Integer; Ink: TColor; Wear: Integer);
+// Scale < 1 tylko dla nawigatora (szerokosc nawigatora / zdjecia): promienie
+// pomniejszone jak obraz. Wynik i makra: Scale = 1, promienie bez zmian.
+procedure DoStencil(Bitmap: TBitmap; Smooth, Edge, Thresh: Integer; Ink: TColor;
+  Wear: Integer; Scale: Double = 1.0);
 
 implementation
 
@@ -201,12 +204,20 @@ end;
 // Dla R<=10 wszystkie wartości pośrednie <= 112455, więc Int32 jest bezpieczny
 // (Int32 byłby błędny dla samego SAT — suma narasta z całym obrazem — ale nie
 // dla sumy okna). Dodawanie całkowite jest łączne: wynik bit-identyczny z SAT.
-procedure DoStencilEdge(Bitmap: TBitmap; Edge: Integer);
+// BaseEdge: promien z suwaka. W nawigatorze Edge jest pomniejszony; suma
+// roznic w oknie maleje z jego powierzchnia, wiec wynik mnozymy przez
+// NBase / N - krawedz w nawigatorze ma te sama sile co w wyniku. Przy
+// Edge = BaseEdge (wynik) bez zmian (2026-12-13).
+procedure DoStencilEdge(Bitmap: TBitmap; Edge, BaseEdge: Integer);
 var
-  W, H, X, Y, R, N, C, EdgeVal: Integer;
+  W, H, X, Y, R, N, C, EdgeVal, NBase: Integer;
+  E: Int64;
   PW, I, sy, dy: Integer;
   WinSum: Integer;
-  HSum, ColSum, RowExt: TArray<Integer>;
+  ColSum, RowExt: TArray<Integer>;
+  // pozioma suma okna <= 21 * 255 = 5355 (R <= 10): Word zamiast Integer,
+  // 2 bajty na piksel (przy 12000 x 8000 192 MB zamiast 384 MB)
+  HSum: TArray<Word>;
   Lines: array of PRGBTripleArray;
 begin
   W := Bitmap.Width;
@@ -214,8 +225,10 @@ begin
   if (W = 0) or (H = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
 
-  R := Max(1, Min(10, Edge));
+  R := Max(1, Min(10, Edge));   // Min(10) trzyma HSum w zakresie Word
   N := (2 * R + 1) * (2 * R + 1);
+  NBase := Max(1, Min(10, BaseEdge));
+  NBase := (2 * NBase + 1) * (2 * NBase + 1);
 
   SetLength(Lines, H);
   for Y := 0 to H - 1 do
@@ -278,9 +291,12 @@ begin
     for X := 0 to W - 1 do
     begin
       C := Lines[Y][X].R;
-      EdgeVal := N * C - ColSum[X];
-      if EdgeVal < 0 then EdgeVal := 0
-      else if EdgeVal > 255 then EdgeVal := 255;
+      E := N * C - ColSum[X];
+      if N <> NBase then
+        E := E * NBase div N;
+      if E < 0 then EdgeVal := 0
+      else if E > 255 then EdgeVal := 255
+      else EdgeVal := Integer(E);
       Lines[Y][X].R := Byte(EdgeVal);
       Lines[Y][X].G := Byte(EdgeVal);
       Lines[Y][X].B := Byte(EdgeVal);
@@ -371,17 +387,30 @@ end;
 // Powielacz (wierny port p_StencilCore z image_fx_effects.hws:829).
 // grayscale -> Blur(smooth) -> EdgeBrush(edge) -> Invert -> prog
 // -> opening: erozja (blur 2, >112) -> dylatacja (blur 2, >144). open_r=2.
-procedure DoStencil(Bitmap: TBitmap; Smooth, Edge, Thresh: Integer; Ink: TColor; Wear: Integer);
+// Promien dla nawigatora pomniejszony jak obraz (Scale); przy Scale = 1
+// (wynik) bez zmian (2026-12-13).
+function StencilRadius(Base: Integer; Scale: Double): Integer;
+begin
+  if Base <= 0 then Exit(0);
+  Result := Max(1, Round(Base * Scale));
+end;
+
+procedure DoStencil(Bitmap: TBitmap; Smooth, Edge, Thresh: Integer; Ink: TColor;
+  Wear: Integer; Scale: Double);
 var
   W, H: Integer;
   Tmp: TBitmap;
   Lines: array of PRGBTripleArray;
-  X, Y, Lum, V: Integer;
+  X, Y, Lum, V, OpenR, EdgePx: Integer;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
+  if Scale > 1.0 then Scale := 1.0;
+  Smooth := StencilRadius(Smooth, Scale);
+  EdgePx := StencilRadius(Edge, Scale);
+  OpenR := StencilRadius(2, Scale);
 
   Tmp := TBitmap.Create;
   try
@@ -409,7 +438,7 @@ begin
       BoxBlur(Tmp, Tmp, Smooth);
 
     // EdgeBrush(tmp, edge) — DoG
-    DoStencilEdge(Tmp, Edge);
+    DoStencilEdge(Tmp, EdgePx, Edge);
 
     // InvertBrush(tmp)
     SetLength(Lines, H);
@@ -429,10 +458,10 @@ begin
     ThresholdBinary(Tmp, Thresh);
 
     // Opening: erozja (blur 2, >112) usuwa izolowane kropki
-    BlurThenThreshold(Tmp, 2, 112);
+    BlurThenThreshold(Tmp, OpenR, 112);
 
     // Dylatacja (blur 2, >144) — odrost grubości
-    BlurThenThreshold(Tmp, 2, 144);
+    BlurThenThreshold(Tmp, OpenR, 144);
 
     // Rekolor binarnego wyniku na wybrany tusz (+ symulacja zużycia matrycy)
     TintBinary(Tmp, Ink, Wear);
@@ -804,7 +833,7 @@ begin
   // utworzeniem bitmap -> guard jak w innych dialogach.
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoStencil(FWorkingPreview, FSm, FEd, FTh, FInk, FWear);
+  DoStencil(FWorkingPreview, FSm, FEd, FTh, FInk, FWear, FWorkingPreview.Width / FSourceBmp.Width);
   FEffValid := False;   // zmiana parametrów — region podglądu 100% do przeliczenia
   RenderFragment;
   pboxPreview.Invalidate;

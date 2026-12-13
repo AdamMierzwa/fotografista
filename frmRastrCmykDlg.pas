@@ -78,10 +78,17 @@ begin
   if (Bitmap = nil) or (Bitmap.Width = 0) then Exit;
   // Grid domyślny wg rozdzielczości wejścia (~240 komórek w poprzek, jak
   // Cell w uPixelEngine): małe zdjęcia dostają mniejszą komórkę, duże większą.
-  RcGrid := Min(32, Max(1, Round(Sqrt(Bitmap.Width * Bitmap.Height) * EffectAreaScale / 700.0) * 4));
+  // Bez obcinania do 32: od ok. 30 MP suwak stal od razu na koncu (przeglad
+  // Neona, porcja 5). Gorna granica suwaka: dwa razy domyslna, min. 32 px.
+  RcGrid := Max(1, Round(Sqrt(Bitmap.Width * Bitmap.Height) * EffectAreaScale / 700.0) * 4);
   Dlg := TRastrCmykDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    // FormCreate ustawil pozycje przy Max = 32 z DFM - jeszcze raz po zmianie
+    Dlg.tbGrid.Max := Min(256, Max(32, 2 * RcGrid));
+    RcGrid := Min(RcGrid, Dlg.tbGrid.Max);
+    Dlg.tbGrid.Position := RcGrid;
+    Dlg.UpdateReadouts;
 
     // Nawigator: cały obraz skalowany do 400 px (jak pozostałe dialogi).
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);

@@ -80,6 +80,10 @@ type
     // z podgladem (jak w TSelDlg) - wolane przy kazdym odrysowaniu obrazu
     // (frmMain.PaintBoxPaint)
     procedure UpdateProtControls;
+    // Zakres suwaka pedzla wg obrazu (frmMain.RetouchBrushMax); wolane przy
+    // otwarciu i przy kazdym odrysowaniu obrazu - zmienia cos tylko, gdy
+    // zmienila sie granica.
+    procedure SyncBrushRange;
   end;
 
 implementation
@@ -440,6 +444,7 @@ begin
   FUpdating := True;
   try
     FillTools;
+    tbrBrush.Max := frmMain.RetouchBrushMax;
     tbrBrush.Position := frmMain.GetRetouchBrushSize;
     lblBrushVal.Caption := IntToStr(tbrBrush.Position);
     tbrStrength.Position := FStrengthByFam[FActiveFam];
@@ -511,6 +516,27 @@ begin
         frmMain.SetRetouchBrushMode(bmBlur);
     rfProtect:
       frmMain.SetRetouchProtectMode(rbErase.Checked);
+  end;
+end;
+
+procedure TToolsDlg.SyncBrushRange;
+var
+  M: Integer;
+  OldUpdating: Boolean;
+begin
+  if frmMain = nil then Exit;
+  M := frmMain.RetouchBrushMax;
+  if tbrBrush.Max = M then Exit;
+  // mniejszy obraz: pedzel nie wiekszy niz nowa granica
+  frmMain.SetRetouchBrushSize(frmMain.GetRetouchBrushSize);
+  OldUpdating := FUpdating;
+  FUpdating := True;
+  try
+    tbrBrush.Max := M;
+    tbrBrush.Position := frmMain.GetRetouchBrushSize;
+    lblBrushVal.Caption := IntToStr(tbrBrush.Position);
+  finally
+    FUpdating := OldUpdating;
   end;
 end;
 

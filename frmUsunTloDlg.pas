@@ -109,6 +109,16 @@ var
   Changed: Boolean;
   Block: TRect;
 
+  // stos rosnie w miare potrzeb zamiast od razu W*H Integer (przy 12000 x 8000
+  // 384 MB w jednym kawalku; przeglad Neona, porcja 12)
+  procedure PushIdx(I: Integer);
+  begin
+    if SP >= Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := I;
+    Inc(SP);
+  end;
+
   procedure TryPush(NX, NY: Integer);
   var
     I: Integer;
@@ -119,10 +129,7 @@ var
     if (Abs(Rows[NY][NX].R - CR) <= Tol) and
        (Abs(Rows[NY][NX].G - CG) <= Tol) and
        (Abs(Rows[NY][NX].B - CB) <= Tol) then
-    begin
-      Stack[SP] := I;
-      Inc(SP);
-    end;
+      PushIdx(I);
   end;
 
 begin
@@ -190,7 +197,6 @@ begin
 
   SetLength(Visited, W * H);
   FillChar(Visited[0], W * H, 0);
-  SetLength(Stack, W * H);
 
   SP := 0;
   for Y := Y0 to Y0 + S - 1 do
@@ -202,10 +208,7 @@ begin
     Cur := StartY * W + StartX;
   if Visited[Cur] = 0 then Visited[Cur] := 1;
   if SP = 0 then
-  begin
-    Stack[SP] := Cur;
-    Inc(SP);
-  end;
+    PushIdx(Cur);
 
   MinX := MaxInt;
   MinY := MaxInt;
@@ -289,6 +292,16 @@ var
       (Abs(Rows[AY][AX].B - SB) <= Tol);
   end;
 
+  // stos rosnie w miare potrzeb zamiast od razu W*H Integer (przeglad Neona,
+  // porcja 12)
+  procedure PushIdx(K: Integer);
+  begin
+    if SP >= Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := K;
+    Inc(SP);
+  end;
+
   procedure TryPush(NX, NY: Integer);
   var
     K: Integer;
@@ -298,8 +311,20 @@ var
     if (Cls[YMap[NY] * PW + XMap[NX]] <> cOutside) and Fits(NX, NY) then
     begin
       Visited[K] := 1;
-      Stack[SP] := K;
-      Inc(SP);
+      PushIdx(K);
+    end;
+  end;
+
+  procedure ClearMask(AX, AY: Integer);
+  begin
+    if MaskRows[AY][AX] <> 0 then
+    begin
+      MaskRows[AY][AX] := 0;
+      Changed := True;
+      if AX < MinX then MinX := AX;
+      if AX > MaxX then MaxX := AX;
+      if AY < MinY then MinY := AY;
+      if AY > MaxY then MaxY := AY;
     end;
   end;
 
@@ -387,10 +412,19 @@ begin
   end;
   SetLength(Visited, W * H);
   FillChar(Visited[0], W * H, 0);
-  SetLength(Stack, W * H);
+
+  MinX := MaxInt;
+  MinY := MaxInt;
+  MaxX := -1;
+  MaxY := -1;
+  Changed := False;
 
   // start: cale wnetrze i piksele komorek usunietych w podgladzie, ktore mieszcza
-  // sie w tolerancji; pas na zewnatrz obszaru tylko przez sasiedztwo z nimi
+  // sie w tolerancji; pas na zewnatrz obszaru tylko przez sasiedztwo z nimi.
+  // Przebieg 1: punkty startu od razu usuwane i oznaczone. Przebieg 2: na stos
+  // tylko te z nieoznaczonym sasiadem - sasiedzi pozostalych to tez punkty
+  // startu, wiec usuniety obszar ten sam, a stos nie ma rozmiaru calego tla
+  // (przeglad Neona, porcja 12).
   SP := 0;
   for Y := 0 to H - 1 do
     for X := 0 to W - 1 do
@@ -398,33 +432,29 @@ begin
       C := Cls[YMap[Y] * PW + XMap[X]];
       if (C = cCore) or ((C = cBandIn) and Fits(X, Y)) then
       begin
-        I := Y * W + X;
-        Visited[I] := 1;
-        Stack[SP] := I;
-        Inc(SP);
+        Visited[Y * W + X] := 1;
+        ClearMask(X, Y);
       end;
     end;
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+    begin
+      I := Y * W + X;
+      if (Visited[I] <> 0) and
+         (((X > 0) and (Visited[I - 1] = 0)) or
+          ((X + 1 < W) and (Visited[I + 1] = 0)) or
+          ((Y > 0) and (Visited[I - W] = 0)) or
+          ((Y + 1 < H) and (Visited[I + W] = 0))) then
+        PushIdx(I);
+    end;
 
-  MinX := MaxInt;
-  MinY := MaxInt;
-  MaxX := -1;
-  MaxY := -1;
-  Changed := False;
   while SP > 0 do
   begin
     Dec(SP);
     Cur := Stack[SP];
     X := Cur mod W;
     Y := Cur div W;
-    if MaskRows[Y][X] <> 0 then
-    begin
-      MaskRows[Y][X] := 0;
-      Changed := True;
-      if X < MinX then MinX := X;
-      if X > MaxX then MaxX := X;
-      if Y < MinY then MinY := Y;
-      if Y > MaxY then MaxY := Y;
-    end;
+    ClearMask(X, Y);
     if X > 0 then TryPush(X - 1, Y);
     if X + 1 < W then TryPush(X + 1, Y);
     if Y > 0 then TryPush(X, Y - 1);

@@ -735,6 +735,10 @@ type
     procedure SetRetouchEraseMode(AErase: Boolean);
     function GetRetouchBrushSize: Integer;
     procedure SetRetouchBrushSize(AValue: Integer);
+    // najwiekszy pedzel: 1/10 dluzszego boku obrazu, co najmniej 100 px
+    function RetouchBrushMax: Integer;
+    // Piksele i Wtapianie w panelu Zaznaczenie: 1/10 dluzszego boku, min. 250
+    function SelectionPxMax: Integer;
     function GetRetouchStrength: Integer;
     procedure SetRetouchStrength(AValue: Integer);
     function GetRetouchTolerance: Integer;
@@ -2124,12 +2128,54 @@ end;
 
 procedure TFloodFillTool.FloodFill(Bmp: TBitmap; SX, SY, SR, SG, SB, Tol: Integer;
   TargetR, TargetG, TargetB: Byte; var R: TRect);
+// Wypelnianie odcinkami poziomymi (scanline): na stosie lezy jeden punkt na
+// ciagly odcinek pasujacych pikseli, a nie kazdy piksel, wiec stos rosnie
+// tylko tyle, ile trzeba. Visited to bit na piksel. Wczesniej Visited (bajt na
+// piksel) i Stack (4 bajty na piksel) brane z gory dla calego obrazu - przy
+// 12000 x 8000 ok. 480 MB naraz, w wersji 32-bitowej brak pamieci (przeglad
+// Neona, 2026-12-13).
 var
-  W, H, Y, X, NX, NY, SP, Cur: Integer;
+  W, H, Y, X, L, Rt, XX, NY, Pass, SP, Cur: Integer;
   Rows: array of PRGBTripleArray;
   Visited: array of Byte;
   Stack: array of Integer;
+  InRun: Boolean;
   MinX, MinY, MaxX, MaxY: Integer;
+
+  function IsVisited(AX, AY: Integer): Boolean;
+  var
+    I: Integer;
+  begin
+    I := AY * W + AX;
+    Result := Visited[I shr 3] and (1 shl (I and 7)) <> 0;
+  end;
+
+  procedure MarkVisited(AX, AY: Integer);
+  var
+    I: Integer;
+  begin
+    I := AY * W + AX;
+    Visited[I shr 3] := Byte(Visited[I shr 3] or (1 shl (I and 7)));
+  end;
+
+  // Piksel pasuje (lezy w regionie), gdy nie byl jeszcze odwiedzony, a wszystkie
+  // kanaly mieszcza sie w tolerancji wzgledem ziarna (SR/SG/SB).
+  function Fits(AX, AY: Integer): Boolean;
+  begin
+    Result := (not IsVisited(AX, AY)) and
+      (Abs(Rows[AY][AX].R - SR) <= Tol) and
+      (Abs(Rows[AY][AX].G - SG) <= Tol) and
+      (Abs(Rows[AY][AX].B - SB) <= Tol);
+  end;
+
+  procedure Push(AValue: Integer);
+  begin
+    if SP = Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := AValue;
+    Inc(SP);
+  end;
+
 begin
   R := Rect(0, 0, 0, 0);
   if Bmp = nil then Exit;
@@ -2140,127 +2186,57 @@ begin
   SetLength(Rows, H);
   for Y := 0 to H - 1 do
     Rows[Y] := Bmp.ScanLine[Y];
-
-  // Visited: bajt na piksel; ziarno zawsze częścią regionu.
-  SetLength(Visited, W * H);
-  FillChar(Visited[0], W * H, 0);
-  SetLength(Stack, W * H);
-
+  SetLength(Visited, (Int64(W) * H + 7) shr 3);   // zerowane przez SetLength
   SP := 0;
-  Stack[SP] := SY * W + SX;
-  Inc(SP);
-  Visited[SY * W + SX] := 1;
-  Rows[SY][SX].R := TargetR;
-  Rows[SY][SX].G := TargetG;
-  Rows[SY][SX].B := TargetB;
   MinX := SX;
   MinY := SY;
   MaxX := SX;
   MaxY := SY;
 
+  // ziarno zawsze czescia regionu (pasuje samo do siebie)
+  Push(SY * W + SX);
   while SP > 0 do
   begin
     Dec(SP);
     Cur := Stack[SP];
     X := Cur mod W;
     Y := Cur div W;
+    if not Fits(X, Y) then Continue;
 
-    // Piksel pasuje (leży w regionie), gdy wszystkie kanały mieszczą się
-    // w tolerancji względem ziarna (SR/SG/SB).
-    if X > 0 then
+    // caly ciagly odcinek w wierszu Y
+    L := X;
+    while (L > 0) and Fits(L - 1, Y) do
+      Dec(L);
+    Rt := X;
+    while (Rt < W - 1) and Fits(Rt + 1, Y) do
+      Inc(Rt);
+    for XX := L to Rt do
     begin
-      NX := X - 1;
-      NY := Y;
-      if Visited[NY * W + NX] = 0 then
-      begin
-        Visited[NY * W + NX] := 1;
-        if (Abs(Rows[NY][NX].R - SR) <= Tol) and
-           (Abs(Rows[NY][NX].G - SG) <= Tol) and
-           (Abs(Rows[NY][NX].B - SB) <= Tol) then
-        begin
-          Rows[NY][NX].R := TargetR;
-          Rows[NY][NX].G := TargetG;
-          Rows[NY][NX].B := TargetB;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          Stack[SP] := NY * W + NX;
-          Inc(SP);
-        end;
-      end;
+      MarkVisited(XX, Y);
+      Rows[Y][XX].R := TargetR;
+      Rows[Y][XX].G := TargetG;
+      Rows[Y][XX].B := TargetB;
     end;
+    if L < MinX then MinX := L;
+    if Rt > MaxX then MaxX := Rt;
+    if Y < MinY then MinY := Y;
+    if Y > MaxY then MaxY := Y;
 
-    if X + 1 < W then
+    // wiersz wyzej i nizej: jeden punkt na kazdy ciagly kawalek pasujacych
+    for Pass := 0 to 1 do
     begin
-      NX := X + 1;
-      NY := Y;
-      if Visited[NY * W + NX] = 0 then
-      begin
-        Visited[NY * W + NX] := 1;
-        if (Abs(Rows[NY][NX].R - SR) <= Tol) and
-           (Abs(Rows[NY][NX].G - SG) <= Tol) and
-           (Abs(Rows[NY][NX].B - SB) <= Tol) then
+      NY := Y - 1 + Pass * 2;
+      if (NY < 0) or (NY >= H) then Continue;
+      InRun := False;
+      for XX := L to Rt do
+        if Fits(XX, NY) then
         begin
-          Rows[NY][NX].R := TargetR;
-          Rows[NY][NX].G := TargetG;
-          Rows[NY][NX].B := TargetB;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          Stack[SP] := NY * W + NX;
-          Inc(SP);
-        end;
-      end;
-    end;
-
-    if Y > 0 then
-    begin
-      NX := X;
-      NY := Y - 1;
-      if Visited[NY * W + NX] = 0 then
-      begin
-        Visited[NY * W + NX] := 1;
-        if (Abs(Rows[NY][NX].R - SR) <= Tol) and
-           (Abs(Rows[NY][NX].G - SG) <= Tol) and
-           (Abs(Rows[NY][NX].B - SB) <= Tol) then
-        begin
-          Rows[NY][NX].R := TargetR;
-          Rows[NY][NX].G := TargetG;
-          Rows[NY][NX].B := TargetB;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          Stack[SP] := NY * W + NX;
-          Inc(SP);
-        end;
-      end;
-    end;
-
-    if Y + 1 < H then
-    begin
-      NX := X;
-      NY := Y + 1;
-      if Visited[NY * W + NX] = 0 then
-      begin
-        Visited[NY * W + NX] := 1;
-        if (Abs(Rows[NY][NX].R - SR) <= Tol) and
-           (Abs(Rows[NY][NX].G - SG) <= Tol) and
-           (Abs(Rows[NY][NX].B - SB) <= Tol) then
-        begin
-          Rows[NY][NX].R := TargetR;
-          Rows[NY][NX].G := TargetG;
-          Rows[NY][NX].B := TargetB;
-          if NX < MinX then MinX := NX;
-          if NX > MaxX then MaxX := NX;
-          if NY < MinY then MinY := NY;
-          if NY > MaxY then MaxY := NY;
-          Stack[SP] := NY * W + NX;
-          Inc(SP);
-        end;
-      end;
+          if not InRun then
+            Push(NY * W + XX);
+          InRun := True;
+        end
+        else
+          InRun := False;
     end;
   end;
 
@@ -3647,7 +3623,10 @@ begin
     SelDlgInst.UpdateProtControls;
   // to samo dla Wyczysc maske ochronna w panelu Retusz (pedzel maski)
   if (FToolsDlg <> nil) and FToolsDlg.Visible then
+  begin
     FToolsDlg.UpdateProtControls;
+    FToolsDlg.SyncBrushRange;   // zakres pedzla wg rozmiaru obrazu
+  end;
 end;
 
 procedure TfrmMain.InvalidatePreviewCache;
@@ -8262,7 +8241,7 @@ begin
   else if SameText(Step.Code, 'RASTERKRZ') then DoRasterKrzyzowy(Bitmap, StrToIntDef(P[0], 8), StrToIntDef(P[1], 4), StrToIntDef(P[2], 45), StrToIntDef(P[3], 135))
   else if SameText(Step.Code, 'RASTERPUNKT') then DoRasterPunktowy(Bitmap, StrToIntDef(P[0], 8), StrToIntDef(P[1], 45), StrToIntDef(P[2], 70), StrToIntDef(P[3], 100), StrToIntDef(P[4], 10))
   else if SameText(Step.Code, 'POISSON') then DoPoissonStipple(Bitmap, StrToIntDef(P[0], 4), StrToIntDef(P[1], 100))
-  else if SameText(Step.Code, 'TSHIRT') then DoTshirt(Bitmap, StrToIntDef(P[0], 2), P[1] = '1', StrToIntDef(P[2], 4), StrToIntDef(P[3], 0))
+  else if SameText(Step.Code, 'TSHIRT') then DoTshirt(Bitmap, StrToIntDef(P[0], 2), P[1] = '1', StrToIntDef(P[2], 4), StrToIntDef(P[3], 0), Copy(P, 4, MaxInt))   // od P[4]: farby wybrane recznie
   else if SameText(Step.Code, 'HALFTONE') then DoHalftone(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'STIPPLE') then DoStipple(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'DICE') then DoDice(Bitmap, StrToIntDef(P[0], 0))
@@ -9229,8 +9208,24 @@ end;
 procedure TfrmMain.SetRetouchBrushSize(AValue: Integer);
 begin
   if AValue < 1 then AValue := 1;
-  if AValue > 100 then AValue := 100;
+  if AValue > RetouchBrushMax then AValue := RetouchBrushMax;
   FRetouchBrushSize := AValue;
+end;
+
+// Stale 100 px to przy zdjeciu 6000-12000 px ok. 1% boku - wieksze miejsca
+// malowalo sie bardzo dlugo (przeglad Neona, 2026-12-13).
+function TfrmMain.RetouchBrushMax: Integer;
+begin
+  Result := Max(100, Max(FBitmap.Width, FBitmap.Height) div 10);
+end;
+
+// Panel Zaznaczenie: Piksele (Powieksz/Zmniejsz) i Wtapianie krawedzi.
+// Stale 250 px to przy zdjeciu 12000 px ok. 2% boku (przeglad Neona, porcja 4).
+function TfrmMain.SelectionPxMax: Integer;
+begin
+  if FBitmap = nil then
+    Exit(250);
+  Result := Max(250, Max(FBitmap.Width, FBitmap.Height) div 10);
 end;
 
 function TfrmMain.GetRetouchStrength: Integer;

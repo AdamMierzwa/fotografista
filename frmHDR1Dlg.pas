@@ -199,8 +199,14 @@ begin
     DoModulateHSB(Vivid, 1.2, Sat);
 
     // 2. Contrast boost
-    Reps := Max(1, ContrastBoost div 15);
-    TotalReps := Reps * 5;
+    // 0 = brak podbicia (jak na etykiecie); 1..29 = najslabszy stopien jak dotad
+    if ContrastBoost <= 0 then
+      TotalReps := 0
+    else
+    begin
+      Reps := Max(1, ContrastBoost div 15);
+      TotalReps := Reps * 5;
+    end;
     if TotalReps > 0 then
       DoContrastRepeat(Vivid, TotalReps);
 

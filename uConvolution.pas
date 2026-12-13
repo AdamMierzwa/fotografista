@@ -84,8 +84,6 @@ var
   W, H, X, Y, i, li, MaxR: Integer;
   Levels: array[0..3] of TBitmap;
   LevelLines: array[0..3] of array of PRGBTripleArray;
-  OutBmp: TBitmap;
-  OutLines: array of PRGBTripleArray;
   Radii: array[0..3] of Integer;
   CenterX, CenterY, BandCenY, Rad, BandH, PowExp, GX, GY, GW, GH: Double;
   dx, dy, t, lf, Frac: Double;
@@ -107,20 +105,17 @@ begin
 
   Levels[0] := Bitmap;
   for i := 1 to 3 do
-  begin
-    Levels[i] := TBitmap.Create;
-    try
+    Levels[i] := nil;
+  try
+    // przy braku pamieci finally zwalnia tez wczesniej utworzone poziomy
+    for i := 1 to 3 do
+    begin
+      Levels[i] := TBitmap.Create;
       Levels[i].PixelFormat := pf24bit;
       Levels[i].SetSize(W, H);
       BoxBlur(Bitmap, Levels[i], Radii[i]);
-    except
-      Levels[i].Free;
-      Levels[i] := nil;
-      raise;
     end;
-  end;
 
-  try
     for i := 0 to 3 do
     begin
       SetLength(LevelLines[i], H);
@@ -128,60 +123,49 @@ begin
         LevelLines[i][Y] := Levels[i].ScanLine[Y];
     end;
 
-    OutBmp := TBitmap.Create;
-    try
-      OutBmp.PixelFormat := pf24bit;
-      OutBmp.SetSize(W, H);
-      SetLength(OutLines, H);
-      for Y := 0 to H - 1 do
-        OutLines[Y] := OutBmp.ScanLine[Y];
+    // wynik wprost do Bitmap (= Levels[0]): piksel wyniku czyta tylko ten sam
+    // piksel poziomow, wiec zapis w miejscu daje to samo bez 5. pelnej kopii
+    // geometria wzgledem prostokata zaznaczenia w wycinku (uEffectScale;
+    // domyslnie caly obraz - wynik jak dotad)
+    GX := gEffectGeomL * W;
+    GY := gEffectGeomT * H;
+    GW := (gEffectGeomR - gEffectGeomL) * W;
+    GH := (gEffectGeomB - gEffectGeomT) * H;
+    CenterX := GX + cx_norm * GW;
+    CenterY := GY + cy_norm * GH;
+    BandCenY := GY + band_y_norm * GH;
+    Rad := Max(5, size_norm * 1.5 * Min(GW, GH));
+    BandH := Max(5, size_norm * 0.4 * GH);
+    PowExp := 0.5 + falloff_norm * 2.5;
 
-      // geometria wzgledem prostokata zaznaczenia w wycinku (uEffectScale;
-      // domyslnie caly obraz - wynik jak dotad)
-      GX := gEffectGeomL * W;
-      GY := gEffectGeomT * H;
-      GW := (gEffectGeomR - gEffectGeomL) * W;
-      GH := (gEffectGeomB - gEffectGeomT) * H;
-      CenterX := GX + cx_norm * GW;
-      CenterY := GY + cy_norm * GH;
-      BandCenY := GY + band_y_norm * GH;
-      Rad := Max(5, size_norm * 1.5 * Min(GW, GH));
-      BandH := Max(5, size_norm * 0.4 * GH);
-      PowExp := 0.5 + falloff_norm * 2.5;
-
-      for Y := 0 to H - 1 do
-        for X := 0 to W - 1 do
+    for Y := 0 to H - 1 do
+      for X := 0 to W - 1 do
+      begin
+        if Shape = 0 then
         begin
-          if Shape = 0 then
-          begin
-            dx := (X - CenterX) / Rad;
-            dy := (Y - CenterY) / Rad;
-            t := Sqrt(dx * dx + dy * dy);
-          end
-          else
-            t := Abs(Y - BandCenY) / BandH;
+          dx := (X - CenterX) / Rad;
+          dy := (Y - CenterY) / Rad;
+          t := Sqrt(dx * dx + dy * dy);
+        end
+        else
+          t := Abs(Y - BandCenY) / BandH;
 
-          if t < 0 then t := 0
-          else if t > 1 then t := 1;
-          t := Power(t, PowExp);
+        if t < 0 then t := 0
+        else if t > 1 then t := 1;
+        t := Power(t, PowExp);
 
-          lf := t * 3.0;
-          li := Trunc(lf);
-          if li >= 3 then li := 2;
-          Frac := lf - li;
+        lf := t * 3.0;
+        li := Trunc(lf);
+        if li >= 3 then li := 2;
+        Frac := lf - li;
 
-          OutLines[Y][X].R := ClampByte(Round(
-            LevelLines[li][Y][X].R * (1.0 - Frac) + LevelLines[li + 1][Y][X].R * Frac));
-          OutLines[Y][X].G := ClampByte(Round(
-            LevelLines[li][Y][X].G * (1.0 - Frac) + LevelLines[li + 1][Y][X].G * Frac));
-          OutLines[Y][X].B := ClampByte(Round(
-            LevelLines[li][Y][X].B * (1.0 - Frac) + LevelLines[li + 1][Y][X].B * Frac));
-        end;
-
-      Bitmap.Assign(OutBmp);
-    finally
-      OutBmp.Free;
-    end;
+        LevelLines[0][Y][X].R := ClampByte(Round(
+          LevelLines[li][Y][X].R * (1.0 - Frac) + LevelLines[li + 1][Y][X].R * Frac));
+        LevelLines[0][Y][X].G := ClampByte(Round(
+          LevelLines[li][Y][X].G * (1.0 - Frac) + LevelLines[li + 1][Y][X].G * Frac));
+        LevelLines[0][Y][X].B := ClampByte(Round(
+          LevelLines[li][Y][X].B * (1.0 - Frac) + LevelLines[li + 1][Y][X].B * Frac));
+      end;
   finally
     for i := 1 to 3 do
     begin

@@ -40,7 +40,7 @@ uses
 const
   REFERENCE_WIDTH = 1000;
 
-function ScaledRadius(SliderValue, ImageWidth: Integer): Integer;
+function ScaledRadius(SliderValue: Double; ImageWidth: Integer): Integer;
 begin
   // skala wzgledem calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
   Result := Max(1, Round(SliderValue * ImageWidth * gEffectRefScale / REFERENCE_WIDTH));
@@ -57,7 +57,8 @@ begin
   if (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
 
   Pct := Max(1, Min(100, Pct));
-  Radius := ScaledRadius(Round(Pct / 100 * 30), Bitmap.Width);
+  // bez posredniego Round: na duzym zdjeciu kazdy krok suwaka zmienia promien
+  Radius := ScaledRadius(Pct / 100 * 30, Bitmap.Width);
 
   Tmp := TBitmap.Create;
   try

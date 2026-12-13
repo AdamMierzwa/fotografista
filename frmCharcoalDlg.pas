@@ -92,7 +92,7 @@ type
 const
   REFERENCE_WIDTH = 1000;
 
-function ScaledRadius(SliderValue, ImageWidth: Integer): Integer;
+function ScaledRadius(SliderValue: Double; ImageWidth: Integer): Integer;
 // Wzorzec jak frmBlurDlg: promień skaluje się do szerokości obrazu, więc podgląd
 // (400px) i pełny oryginał dają spójny efekt względny. Hollywood (stały 1..30)
 // jest tu tylko punktem odniesienia, nie wzorcem.
@@ -127,11 +127,11 @@ end;
 procedure ApplyCharcoalEffect(Src, Dst: TBitmap; Radius, BlurRadius: Integer);
 var
   W, H, X, Y, R, N, ch, C, EdgeVal: Integer;
-  PW, PH, px, py, sx, sy: Integer;
-  WinSum: Int64;
-  SAT: array of array of Int64;
+  PW, px, py, sy, sy2: Integer;
+  WinSum, D: Int64;
+  ColSum: array of Int64;
   SrcLines, EdgeLines, BlurLines, DstLines: array of PRGBTripleArray;
-  EdgeBmp, BlurBmp: TBitmap;
+  EdgeBmp: TBitmap;
   MinV, MaxV: array[0..2] of Integer;
   NR, NG, NB, L: Integer;
 begin
@@ -144,24 +144,14 @@ begin
   if BlurRadius < 1 then BlurRadius := 1;
   N := (2 * R + 1) * (2 * R + 1);
 
-  Dst.PixelFormat := pf24bit;
-  Dst.SetSize(W, H);
-
   SetLength(SrcLines, H);
-  SetLength(DstLines, H);
   for Y := 0 to H - 1 do
-  begin
     SrcLines[Y] := Src.ScanLine[Y];
-    DstLines[Y] := Dst.ScanLine[Y];
-  end;
 
   EdgeBmp := TBitmap.Create;
-  BlurBmp := TBitmap.Create;
   try
     EdgeBmp.PixelFormat := pf24bit;
     EdgeBmp.SetSize(W, H);
-    BlurBmp.PixelFormat := pf24bit;
-    BlurBmp.SetSize(W, H);
 
     SetLength(EdgeLines, H);
     for Y := 0 to H - 1 do
@@ -172,35 +162,39 @@ begin
     // brzegów — to samo robi ImageMagick ConvolveImage). Wtedy okno (2R+1)x(2R+1)
     // ma pełne N pikseli także przy brzegach, a edge = N*center - winSum jest
     // identyczny z pełną konwolucją. O(1) na piksel zamiast O(N).
+    // Okno liczone przesuwnie: ColSum[px] = suma kolumny px (w obrazie
+    // dopelnionym) po wierszach okna. Pamiec: jeden wiersz zamiast tablicy sum
+    // calego obrazu (przy 12000 x 8000 ok. 0,9 GB); wynik ten sam.
     PW := W + 2 * R;
-    PH := H + 2 * R;
-    SetLength(SAT, PH + 1);
-    for Y := 0 to PH do
-      SetLength(SAT[Y], PW + 1);
+    SetLength(ColSum, PW);
 
     for ch := 0 to 2 do
     begin
-      for py := 0 to PH - 1 do
+      // okno dla wiersza 0: wiersze dopelnione 0..2R
+      for px := 0 to PW - 1 do
+        ColSum[px] := 0;
+      for py := 0 to 2 * R do
       begin
         sy := ClampInt(py - R, 0, H - 1);
-        SAT[py + 1][0] := 0;
         for px := 0 to PW - 1 do
-        begin
-          sx := ClampInt(px - R, 0, W - 1);
-          SAT[py + 1][px + 1] := SAT[py][px + 1] + SAT[py + 1][px] - SAT[py][px]
-            + ChannelValue(SrcLines[sy][sx], ch);
-        end;
+          Inc(ColSum[px], ChannelValue(SrcLines[sy][ClampInt(px - R, 0, W - 1)], ch));
       end;
 
       for Y := 0 to H - 1 do
+      begin
+        WinSum := 0;
+        for px := 0 to 2 * R do
+          Inc(WinSum, ColSum[px]);
         for X := 0 to W - 1 do
         begin
-          WinSum := SAT[Y + 2*R + 1][X + 2*R + 1]
-                  - SAT[Y][X + 2*R + 1]
-                  - SAT[Y + 2*R + 1][X]
-                  + SAT[Y][X];
+          // okno kolumn dopelnionych X..X+2R
+          if X > 0 then
+            WinSum := WinSum + ColSum[X + 2 * R] - ColSum[X - 1];
           C := ChannelValue(SrcLines[Y][X], ch);
-          EdgeVal := ClampByte(N * C - Integer(WinSum));
+          D := Int64(N) * C - WinSum;
+          if D < 0 then EdgeVal := 0
+          else if D > 255 then EdgeVal := 255
+          else EdgeVal := Integer(D);
           case ch of
             0: EdgeLines[Y][X].R := Byte(EdgeVal);
             1: EdgeLines[Y][X].G := Byte(EdgeVal);
@@ -208,21 +202,39 @@ begin
             EdgeLines[Y][X].B := Byte(EdgeVal);
           end;
         end;
-    end;
 
-    for Y := 0 to PH do
-      SetLength(SAT[Y], 0);
-    SetLength(SAT, 0);
+        // przesuniecie okna w dol: wiersz dopelniony Y wychodzi, Y+2R+1 wchodzi
+        if Y < H - 1 then
+        begin
+          sy := ClampInt(Y - R, 0, H - 1);
+          sy2 := ClampInt(Y + R + 1, 0, H - 1);
+          if sy <> sy2 then
+            for px := 0 to PW - 1 do
+              ColSum[px] := ColSum[px]
+                + ChannelValue(SrcLines[sy2][ClampInt(px - R, 0, W - 1)], ch)
+                - ChannelValue(SrcLines[sy][ClampInt(px - R, 0, W - 1)], ch);
+        end;
+      end;
+    end;
+    SetLength(ColSum, 0);
 
     // 2. BLUR — łagodne rozmycie, STAŁE względem rozmiaru obrazu, niezależne od
     // suwaka. Suwak steruje tylko kernelem krawędzi (intensywność węgla), nie
     // rozmyciem — w przeciwnym razie rosnący suwak rozmywałby obraz (to był błąd).
     // BlurRadius jest parametrem (liczonym z szerokości PEŁNEGO obrazu), żeby
     // wycinek 1:1 rozmywał tak samo jak pełny obraz.
-    BoxBlur(EdgeBmp, BlurBmp, BlurRadius);
+    // Rozmycie wprost do Dst; normalizacja ponizej czyta i zapisuje ten sam
+    // piksel, wiec bez osobnej pelnej kopii BlurBmp. BoxBlur podmienia bitmape
+    // Dst (Assign), dlatego wiersze bierzemy dopiero teraz.
+    BoxBlur(EdgeBmp, Dst, BlurRadius);
+    if Dst.PixelFormat <> pf24bit then Dst.PixelFormat := pf24bit;
     SetLength(BlurLines, H);
+    SetLength(DstLines, H);
     for Y := 0 to H - 1 do
-      BlurLines[Y] := BlurBmp.ScanLine[Y];
+    begin
+      BlurLines[Y] := Dst.ScanLine[Y];
+      DstLines[Y] := BlurLines[Y];
+    end;
 
     // 3. NORMALIZE per-kanał
     MinV[0] := 255; MaxV[0] := 0;
@@ -256,7 +268,6 @@ begin
       end;
   finally
     EdgeBmp.Free;
-    BlurBmp.Free;
   end;
 end;
 
@@ -272,7 +283,8 @@ begin
   Pct := Max(1, Min(100, Pct));
   RW := RefWidth;
   if RW <= 0 then RW := Bitmap.Width;
-  Radius := ScaledRadius(Round(Pct / 100 * 30), RW);
+  // bez posredniego Round: na duzym zdjeciu kazdy krok suwaka zmienia promien
+  Radius := ScaledRadius(Pct / 100 * 30, RW);
   BlurRadius := Max(1, Round(2 * RW / REFERENCE_WIDTH));
 
   Tmp := TBitmap.Create;
@@ -544,7 +556,7 @@ var
   SrcRegion, DstRegion: TBitmap;
 begin
   if (FZoomBmp = nil) or (FSourceBmp = nil) then Exit;
-  Radius := ScaledRadius(Round(tbAmount.Position / 100 * 30), Round(FSourceBmp.Width * FRefScale));
+  Radius := ScaledRadius(tbAmount.Position / 100 * 30, Round(FSourceBmp.Width * FRefScale));
   BlurRadius := Max(1, Round(2 * FSourceBmp.Width * FRefScale / REFERENCE_WIDTH));
   Margin := Radius + BlurRadius + 32;
   if Margin < 64 then Margin := 64;

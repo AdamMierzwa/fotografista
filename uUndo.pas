@@ -236,12 +236,46 @@ begin
   UndoPushFinish(AName);
 end;
 
+// Kopie stanu biezacego dla drugiego stosu, robione PRZED zmiana stosow:
+// przy bledzie (brak pamieci) nic nie jest zwalniane ani przestawiane, wyjatek
+// idzie dalej, a stosy zostaja spojne (uwaga Neona, 2026-12-13).
+procedure CopyCurrentState(ABmp, AMask, AProt: TBitmap;
+  out ANewBmp, ANewMsk, ANewProt: TBitmap);
+begin
+  ANewBmp := nil;
+  ANewMsk := nil;
+  ANewProt := nil;
+  try
+    ANewBmp := TBitmap.Create;
+    ANewBmp.Assign(ABmp);
+    if AMask <> nil then
+    begin
+      ANewMsk := TBitmap.Create;
+      ANewMsk.Assign(AMask);
+    end;
+    if AProt <> nil then
+    begin
+      ANewProt := TBitmap.Create;
+      ANewProt.Assign(AProt);
+    end;
+  except
+    ANewBmp.Free;   // bez FreeAndNil: modul nie uzywa System.SysUtils
+    ANewMsk.Free;
+    ANewProt.Free;
+    ANewBmp := nil;
+    ANewMsk := nil;
+    ANewProt := nil;
+    raise;
+  end;
+end;
+
 function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
 var
-  Bmp, Msk, Prot: TBitmap;
+  Bmp, Msk, Prot, NewBmp, NewMsk, NewProt: TBitmap;
 begin
   UndoDiscardPending;
   if Length(UndoStack) = 0 then Exit(False);
+  CopyCurrentState(ABmp, AMask, AProt, NewBmp, NewMsk, NewProt);
   Bmp := UndoStack[High(UndoStack)];
   Msk := UndoMaskStack[High(UndoMaskStack)];
   Prot := UndoProtStack[High(UndoProtStack)];
@@ -254,22 +288,11 @@ begin
   SetLength(UndoNames, Length(UndoNames) - 1);
   // Push current to redo
   SetLength(RedoStack, Length(RedoStack) + 1);
-  RedoStack[High(RedoStack)] := TBitmap.Create;
-  RedoStack[High(RedoStack)].Assign(ABmp);
+  RedoStack[High(RedoStack)] := NewBmp;
   SetLength(RedoMaskStack, Length(RedoMaskStack) + 1);
-  RedoMaskStack[High(RedoMaskStack)] := nil;
-  if AMask <> nil then
-  begin
-    RedoMaskStack[High(RedoMaskStack)] := TBitmap.Create;
-    RedoMaskStack[High(RedoMaskStack)].Assign(AMask);
-  end;
+  RedoMaskStack[High(RedoMaskStack)] := NewMsk;
   SetLength(RedoProtStack, Length(RedoProtStack) + 1);
-  RedoProtStack[High(RedoProtStack)] := nil;
-  if AProt <> nil then
-  begin
-    RedoProtStack[High(RedoProtStack)] := TBitmap.Create;
-    RedoProtStack[High(RedoProtStack)].Assign(AProt);
-  end;
+  RedoProtStack[High(RedoProtStack)] := NewProt;
   // Restore
   ABmp.Assign(Bmp);
   Bmp.Free;
@@ -292,10 +315,11 @@ end;
 
 function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
 var
-  Bmp, Msk, Prot: TBitmap;
+  Bmp, Msk, Prot, NewBmp, NewMsk, NewProt: TBitmap;
 begin
   UndoDiscardPending;
   if Length(RedoStack) = 0 then Exit(False);
+  CopyCurrentState(ABmp, AMask, AProt, NewBmp, NewMsk, NewProt);
   Bmp := RedoStack[High(RedoStack)];
   Msk := RedoMaskStack[High(RedoMaskStack)];
   Prot := RedoProtStack[High(RedoProtStack)];
@@ -308,22 +332,11 @@ begin
   SetLength(RedoNames, Length(RedoNames) - 1);
   // Push current to undo
   SetLength(UndoStack, Length(UndoStack) + 1);
-  UndoStack[High(UndoStack)] := TBitmap.Create;
-  UndoStack[High(UndoStack)].Assign(ABmp);
+  UndoStack[High(UndoStack)] := NewBmp;
   SetLength(UndoMaskStack, Length(UndoMaskStack) + 1);
-  UndoMaskStack[High(UndoMaskStack)] := nil;
-  if AMask <> nil then
-  begin
-    UndoMaskStack[High(UndoMaskStack)] := TBitmap.Create;
-    UndoMaskStack[High(UndoMaskStack)].Assign(AMask);
-  end;
+  UndoMaskStack[High(UndoMaskStack)] := NewMsk;
   SetLength(UndoProtStack, Length(UndoProtStack) + 1);
-  UndoProtStack[High(UndoProtStack)] := nil;
-  if AProt <> nil then
-  begin
-    UndoProtStack[High(UndoProtStack)] := TBitmap.Create;
-    UndoProtStack[High(UndoProtStack)].Assign(AProt);
-  end;
+  UndoProtStack[High(UndoProtStack)] := NewProt;
   // Restore
   ABmp.Assign(Bmp);
   Bmp.Free;

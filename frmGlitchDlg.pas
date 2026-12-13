@@ -91,7 +91,8 @@ end;
 
 procedure DoGlitch(Bitmap: TBitmap; const P: TGlitchParams; PreviewScale: Double);
 // Cyfrowe zaklucenia wg Hollywood p_ApplyGlitch (image_fx_glitch.hws:4-149).
-// Random(N) = Rnd(N) (0..N-1), Trunc = Int, PreviewScale = g_preview_scale.
+// Random(N) = Rnd(N) (0..N-1), Trunc = Int. PreviewScale (g_preview_scale)
+// juz nieuzywany - skale daje szerokosc bitmapy (Scale).
 var
   W, H, X, Y, I, S: Integer;
   Scale, Dark: Double;
@@ -181,9 +182,10 @@ begin
   end;
 
   // --- 3. Drzenie linii ---
+  // Bez mnozenia przez PreviewScale (g_preview_scale z Hollywood): przesuniecia
+  // w pikselach skaluje juz Scale (od szerokosci podgladu), wiec podglad byl
+  // zmniejszany dwa razy, a przy suwaku 0 i tak drzal (przeglad Neona, porcja 10)
   JEff := P.Jitter;
-  if PreviewScale < 1.0 then
-    JEff := Max(1, Trunc(P.Jitter * PreviewScale));
   if JEff > 0 then
   begin
     for Y := 0 to H - 1 do
@@ -231,9 +233,7 @@ begin
   end;
 
   // --- 5. Przesuniecia pasm poziomych ---
-  TEff := P.Tracking;
-  if PreviewScale < 1.0 then
-    TEff := Max(1, Trunc(P.Tracking * PreviewScale));
+  TEff := P.Tracking;   // bez PreviewScale - jak JEff wyzej
   if TEff > 0 then
   begin
     NSlices := Max(1, Round((Trunc(TEff / 8) + 1) / gEffectRefScaleY));
@@ -244,6 +244,9 @@ begin
       Sh := Random(Max(1, Trunc(50 * Scale))) + Max(1, Trunc(6 * Scale));
       Sy2 := Min(Sy + Sh - 1, H - 1);
       Shift := Random(MaxShift * 2 + 1) - MaxShift;
+      // na waskim wycinku duzego zdjecia MaxShift bywa wiekszy niz W - zapis
+      // poza wierszem; przesuniecie o W to i tak caly wiersz w kolorze krawedzi
+      Shift := EnsureRange(Shift, -W, W);
       if Shift <> 0 then
         for Y := Sy to Sy2 do
         begin

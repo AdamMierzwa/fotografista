@@ -48,7 +48,9 @@ type
   end;
 
 function ShowObrysDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoObrys(Bitmap: TBitmap; Pct: Integer);
+// Scale < 1 tylko dla nawigatora (szerokosc nawigatora / zdjecia): promienie
+// pomniejszone jak obraz. Wynik i makra: Scale = 1, promienie bez zmian.
+procedure DoObrys(Bitmap: TBitmap; Pct: Integer; Scale: Double = 1.0);
 
 implementation
 
@@ -76,8 +78,15 @@ const
   OBRYS_PHI     = 0.04;  // ϕ: stromość miękkiego progu tanh (skala 0..255)
   OBRYS_P_MIN   = 15;    // Pct=1   -> p=15  (dolna granica, poniżej zanika kreska)
   OBRYS_P_MAX   = 85;    // Pct=100 -> p=45  (wartość robocza, do doprecyzowania testem)
+// Promien dla nawigatora: Scale = szerokosc nawigatora / szerokosc zdjecia,
+// zeby pomniejszony podglad pokazywal to, co da OK. Wynik (Scale = 1) bez
+// zmian - promienie OBRYS_R1/R2 w pikselach zdjecia (2026-12-13).
+function ObrysRadius(Base: Integer; Scale: Double): Integer;
+begin
+  Result := Max(1, Round(Base * Scale));
+end;
 
-procedure ApplyObrysEffect(Src, Dst: TBitmap; P, Epsilon: Double);
+procedure ApplyObrysEffect(Src, Dst: TBitmap; P, Epsilon, Scale: Double);
 // Pipeline XDoG (Winnemöller, Kyprianidis, Olsen — CAG 2012):
 //   S = (1+p)·G1 − p·G2            — wyostrzony DoG (Eq.7)
 //   out = 255                       dla S ≥ ε     — papier
@@ -106,12 +115,12 @@ begin
   Dst.PixelFormat := pf24bit;
   Dst.SetSize(W, H);
 
-  TmpBmp := TBitmap.Create;
+  // Luminancja trafia do Dst (bez osobnej pelnej kopii TmpBmp); XDoG nizej
+  // czyta tylko BlurFine/BlurWide, wiec moze zapisywac do Dst.
+  TmpBmp := Dst;
   BlurFine := TBitmap.Create;
   BlurWide := TBitmap.Create;
   try
-    TmpBmp.PixelFormat := pf24bit;
-    TmpBmp.SetSize(W, H);
     BlurFine.PixelFormat := pf24bit;
     BlurFine.SetSize(W, H);
     BlurWide.PixelFormat := pf24bit;
@@ -140,8 +149,8 @@ begin
       end;
 
     // Dwa rozmycia gaussowskie -> G1 (σ1) i G2 (σ2); XDoG = (1+p)·G1 − p·G2
-    BoxBlur(TmpBmp, BlurFine, OBRYS_R1);
-    BoxBlur(TmpBmp, BlurWide, OBRYS_R2);
+    BoxBlur(TmpBmp, BlurFine, ObrysRadius(OBRYS_R1, Scale));
+    BoxBlur(TmpBmp, BlurWide, ObrysRadius(OBRYS_R2, Scale));
 
     for Y := 0 to H - 1 do
     begin
@@ -166,7 +175,6 @@ begin
         DstLines[Y][X].B := Byte(L);
       end;
   finally
-    TmpBmp.Free;
     BlurFine.Free;
     BlurWide.Free;
   end;
@@ -196,7 +204,7 @@ begin
   Result := Sum / (W * H);
 end;
 
-procedure DoObrys(Bitmap: TBitmap; Pct: Integer);
+procedure DoObrys(Bitmap: TBitmap; Pct: Integer; Scale: Double);
 // Wrapper: suwak 1..100 -> p (wzmocnienie krawędzi XDoG, Eq.7); p = Pct·0.6.
 var
   Tmp: TBitmap;
@@ -208,7 +216,7 @@ begin
 
   Tmp := TBitmap.Create;
   try
-    ApplyObrysEffect(Bitmap, Tmp, P, MeanLuma(Bitmap));
+    ApplyObrysEffect(Bitmap, Tmp, P, MeanLuma(Bitmap), Scale);
     Bitmap.Assign(Tmp);
   finally
     Tmp.Free;
@@ -361,7 +369,7 @@ procedure TObrysDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoObrys(FWorkingPreview, tbAmount.Position);
+  DoObrys(FWorkingPreview, tbAmount.Position, FWorkingPreview.Width / FSourceBmp.Width);
   FEffValid := False;   // zmiana parametrów — region podglądu 100% do przeliczenia
   RenderFragment;
   pboxPreview.Invalidate;
@@ -500,7 +508,7 @@ begin
       SrcRegion.SetSize(CW, CH);
       SrcRegion.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
         Rect(X0, Y0, X1 + 1, Y1 + 1));
-      ApplyObrysEffect(SrcRegion, DstRegion, P, FEpsilon);
+      ApplyObrysEffect(SrcRegion, DstRegion, P, FEpsilon, 1.0);
       FEffBmp.Canvas.Draw(0, 0, DstRegion);
     finally
       SrcRegion.Free;

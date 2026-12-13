@@ -34,9 +34,9 @@ var
   W, H, X, Y: Integer;
   Dst: TBitmap;
   SrcRow, DstRow: PRGBTripleArray;
-  Luminance: array of Integer;
+  Luminance: array of Byte;
   D, Shift, FromX, LeftX, RightX: Integer;
-  G, R, G2, Idx: Integer;
+  G, R, G2: Integer;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -82,28 +82,27 @@ begin
     end
     else
     begin
-      // Anaglif: luminancja + przesuniecie R w lewo, G/B w prawo
-      SetLength(Luminance, W * H);
+      // Anaglif: luminancja + przesuniecie R w lewo, G/B w prawo.
+      // Przesuniecie tylko w obrebie wiersza: bufor jednego wiersza w bajtach
+      // zamiast tablicy W*H Integer (przy 12000 x 8000 ok. 384 MB; przeglad
+      // Neona, porcja 11)
+      SetLength(Luminance, W);
       for Y := 0 to H - 1 do
       begin
         SrcRow := Bitmap.ScanLine[Y];
         for X := 0 to W - 1 do
-          Luminance[Y * W + X] := (SrcRow[X].R * 299 + SrcRow[X].G * 587 + SrcRow[X].B * 114) div 1000;
-      end;
-      for Y := 0 to H - 1 do
-      begin
+          Luminance[X] := (SrcRow[X].R * 299 + SrcRow[X].G * 587 + SrcRow[X].B * 114) div 1000;
         DstRow := Dst.ScanLine[Y];
         for X := 0 to W - 1 do
         begin
-          Idx := Y * W + X;
-          D := Luminance[Idx];
+          D := Luminance[X];
           Shift := D * Depth div 255;
           LeftX := X - Shift;
           if LeftX < 0 then LeftX := 0;
           RightX := X + Shift;
           if RightX >= W then RightX := W - 1;
-          R := Luminance[Y * W + LeftX];
-          G2 := Luminance[Y * W + RightX];
+          R := Luminance[LeftX];
+          G2 := Luminance[RightX];
           DstRow[X].R := Byte(R);
           DstRow[X].G := Byte(G2);
           DstRow[X].B := Byte(G2);

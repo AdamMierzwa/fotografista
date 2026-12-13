@@ -22,6 +22,12 @@ procedure TshirtReplaceColors(Bitmap: TBitmap; const Palette, Inks: TShirtColors
 //    najczęstszym kolorem sąsiada. Zwraca liczbę usuniętych pikseli.
 function TshirtClean(Bitmap: TBitmap; MinArea: Integer): Integer;
 
+// Wielkosci (w pikselach) wszystkich plam mapy kolorow - te same plamy co w
+// TshirtClean (sasiedztwo 4, ten sam kolor) - posortowane rosnaco. Liczba
+// plam mniejszych niz MinArea = liczba wysp, ktore TshirtClean usunie.
+// Nie zmienia Map. Pamiec: bit na piksel + stos odcinkow (2026-12-13).
+function TshirtRegionSizes(Map: TBitmap): TArray<Integer>;
+
 // Biały -> kolor tkaniny ($F8F6F0).
 procedure TshirtWhiteToFabric(Bitmap: TBitmap);
 
@@ -431,7 +437,9 @@ begin
       RegSize[NextLab] := Sz;
       RegCol[NextLab] := Color;
       if Sz < MinArea then
-        SetLength(RegPix[NextLab], Np);
+        SetLength(RegPix[NextLab], Np)
+      else
+        RegPix[NextLab] := nil;   // duza plama zostaje - lista pikseli zbedna
       Inc(NextLab);
     end;
 
@@ -531,6 +539,110 @@ begin
   end;
 end;
 
+function TshirtRegionSizes(Map: TBitmap): TArray<Integer>;
+// Wypelnianie odcinkami poziomymi: na stosie jeden punkt na odcinek, a nie
+// kazdy piksel; odwiedzone piksele to bity.
+var
+  W, H, X, Y, Cx, Cy, L, Rt, XX, NY, Pass, SP, Cur, Cnt, Sz: Integer;
+  Lines: array of PRGBTripleArray;
+  Visited: array of Byte;
+  Stack: array of Integer;
+  Color: Cardinal;
+  InRun: Boolean;
+
+  function Seen(AX, AY: Integer): Boolean;
+  var
+    I: Integer;
+  begin
+    I := AY * W + AX;
+    Result := Visited[I shr 3] and (1 shl (I and 7)) <> 0;
+  end;
+
+  procedure Mark(AX, AY: Integer);
+  var
+    I: Integer;
+  begin
+    I := AY * W + AX;
+    Visited[I shr 3] := Byte(Visited[I shr 3] or (1 shl (I and 7)));
+  end;
+
+  function Fits(AX, AY: Integer): Boolean;
+  begin
+    Result := (not Seen(AX, AY)) and (GetPixel(Lines[AY], AX) = Color);
+  end;
+
+  procedure Push(AValue: Integer);
+  begin
+    if SP = Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := AValue;
+    Inc(SP);
+  end;
+
+begin
+  Result := nil;
+  W := Map.Width;
+  H := Map.Height;
+  if (W = 0) or (H = 0) then Exit;
+  Map.PixelFormat := pf24bit;
+  SetLength(Lines, H);
+  for Y := 0 to H - 1 do
+    Lines[Y] := Map.ScanLine[Y];
+  SetLength(Visited, (W * H + 7) div 8);   // zera
+  SetLength(Result, 1024);
+  Cnt := 0;
+  SP := 0;
+
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+    begin
+      if Seen(X, Y) then Continue;
+      Color := GetPixel(Lines[Y], X);
+      Sz := 0;
+      Push(Y * W + X);
+      while SP > 0 do
+      begin
+        Dec(SP);
+        Cur := Stack[SP];
+        Cx := Cur mod W;
+        Cy := Cur div W;
+        if not Fits(Cx, Cy) then Continue;
+        L := Cx;
+        while (L > 0) and Fits(L - 1, Cy) do
+          Dec(L);
+        Rt := Cx;
+        while (Rt < W - 1) and Fits(Rt + 1, Cy) do
+          Inc(Rt);
+        for XX := L to Rt do
+          Mark(XX, Cy);
+        Inc(Sz, Rt - L + 1);
+        for Pass := 0 to 1 do
+        begin
+          NY := Cy - 1 + Pass * 2;
+          if (NY < 0) or (NY >= H) then Continue;
+          InRun := False;
+          for XX := L to Rt do
+            if Fits(XX, NY) then
+            begin
+              if not InRun then
+              begin
+                Push(NY * W + XX);
+                InRun := True;
+              end;
+            end
+            else
+              InRun := False;
+        end;
+      end;
+      if Cnt = Length(Result) then
+        SetLength(Result, Cnt * 2);
+      Result[Cnt] := Sz;
+      Inc(Cnt);
+    end;
+  SetLength(Result, Cnt);
+  TArray.Sort<Integer>(Result);
+end;
+
 procedure TshirtWhiteToFabric(Bitmap: TBitmap);
 var
   W, H, X, Y: Integer;
@@ -596,10 +708,13 @@ var
   GOX, GOY: Integer;
   W, H, X, Y, N, I, BestI, T: Integer;
   Dr, Dg, Db, D, BestD, Lum, Coverage, Bias: Double;
-  Qb, SrcBmp, MapBmp: TBitmap;
+  Qb, MapBmp: TBitmap;
   QLines, DstLines, MapLines: array of PRGBTripleArray;
   InkRgb, PalRgb: array of Cardinal;
-  InkIdx: array of Integer;
+  // indeks farby: bajt na piksel (farb najwyzej kilka), nie Integer; bez
+  // osobnej kopii zrodla (SrcBmp) - Bitmap jest juz pf24bit. Przy 12000 x 8000
+  // ok. 0,5 GB mniej, wersja 32-bitowa (przeglad Neona, porcja 5)
+  InkIdx: array of ShortInt;
   Tile: TTshirtTile;
   Painted: Boolean;
   Qpx, Mpx: Cardinal;
@@ -635,12 +750,9 @@ begin
   end;
 
   Qb := TBitmap.Create;
-  SrcBmp := TBitmap.Create;
   MapBmp := TBitmap.Create;
   try
-    SrcBmp.Assign(Bitmap);
-    SrcBmp.PixelFormat := pf24bit;
-    Qb.Assign(SrcBmp);
+    Qb.Assign(Bitmap);
     Qb.PixelFormat := pf24bit;
     // Kwantyzacja 64 kolorów (spójna z POSTERIZE) jako etap pośredni;
     // farba wybierana później wg najbliższego dystansu do ink.
@@ -743,7 +855,6 @@ begin
     end;
   finally
     Qb.Free;
-    SrcBmp.Free;
     MapBmp.Free;
   end;
 end;
