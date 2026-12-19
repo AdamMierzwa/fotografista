@@ -18,9 +18,21 @@ procedure UndoPushMasked(ABmp, AMask: TBitmap; AProt: TBitmap = nil;
 procedure UndoCommit(const AName: string);
 // AMask/AProt var: maska z historii wraca takze, gdy obecnie jej nie ma (nil -
 // maski tworzone przy pierwszym uzyciu). Krok bez maski (nil) = maska bez zmian.
-function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
-function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
-function UndoRestoreOriginal(ABmp: TBitmap): Boolean;
+// ADpi: DPI obrazu (Korektor > Zmien DPI) - wraca razem z pikselami.
+function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap;
+  var ADpi: Integer): Boolean;
+function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap;
+  var ADpi: Integer): Boolean;
+function UndoRestoreOriginal(ABmp: TBitmap; var ADpi: Integer): Boolean;
+// DPI biezacego obrazu, zapisywane z kazdym krokiem (UndoPush*); fMain
+// ustawia je przy kazdej zmianie FImageDpi.
+procedure UndoSetCurrentDpi(ADpi: Integer);
+// Stan profilu ICC obrazu (Ord(TICCState) z uImageIO), zapisywany z kazdym
+// krokiem jak DPI (BR-16: po Przypisz profil kolorow Cofnij przywraca tez
+// stan sprzed przeliczenia). fMain ustawia go przy kazdej zmianie
+// FLoadedICCState, po Undo/Redo/UndoRestoreOriginal czyta UndoCurrentICCState.
+procedure UndoSetCurrentICCState(AState: Integer);
+function UndoCurrentICCState: Integer;
 function UndoCanUndo: Boolean;
 // liczba zatwierdzonych krokow Cofnij (bez kroku wstepnego otwartego okna efektu)
 function UndoDepth: Integer;
@@ -53,6 +65,14 @@ var
   // w Hollywood, image_undo.hws).
   UndoNames: TArray<string>;
   RedoNames: TArray<string>;
+  // DPI obrazu rownolegle do stosow (jak nazwy)
+  UndoDpis: TArray<Integer>;
+  RedoDpis: TArray<Integer>;
+  CurrentDpi: Integer = 96;
+  // stan profilu ICC rownolegle do stosow (jak DPI; 0 = icsNoProfile)
+  UndoIccs: TArray<Integer>;
+  RedoIccs: TArray<Integer>;
+  CurrentIcc: Integer = 0;
   // Wierzch UndoStack to stan wstepny (UndoPush bez nazwy, przed oknem
   // efektu), jeszcze nie zatwierdzony przez UndoCommit.
   UndoPending: Boolean;
@@ -120,6 +140,8 @@ begin
     Delete(UndoMaskStack, 0, 1);
     Delete(UndoProtStack, 0, 1);
     Delete(UndoNames, 0, 1);
+    Delete(UndoDpis, 0, 1);
+    Delete(UndoIccs, 0, 1);
     Inc(LastDropped);
   end;
 end;
@@ -142,6 +164,8 @@ begin
   SetLength(UndoMaskStack, Length(UndoMaskStack) - 1);
   SetLength(UndoProtStack, Length(UndoProtStack) - 1);
   SetLength(UndoNames, Length(UndoNames) - 1);
+  SetLength(UndoDpis, Length(UndoDpis) - 1);
+  SetLength(UndoIccs, Length(UndoIccs) - 1);
 end;
 
 // Limit (UndoLimit, 0 = bez limitu) pilnowany przy zatwierdzeniu - anulowany
@@ -158,6 +182,8 @@ begin
     Delete(UndoMaskStack, 0, 1);
     Delete(UndoProtStack, 0, 1);
     Delete(UndoNames, 0, 1);
+    Delete(UndoDpis, 0, 1);
+    Delete(UndoIccs, 0, 1);
   end;
 end;
 
@@ -178,10 +204,29 @@ begin
   UndoTrim;
 end;
 
+procedure UndoSetCurrentDpi(ADpi: Integer);
+begin
+  CurrentDpi := ADpi;
+end;
+
+procedure UndoSetCurrentICCState(AState: Integer);
+begin
+  CurrentIcc := AState;
+end;
+
+function UndoCurrentICCState: Integer;
+begin
+  Result := CurrentIcc;
+end;
+
 procedure UndoPushFinish(const AName: string);
 begin
   SetLength(UndoNames, Length(UndoNames) + 1);
   UndoNames[High(UndoNames)] := '';
+  SetLength(UndoDpis, Length(UndoDpis) + 1);
+  UndoDpis[High(UndoDpis)] := CurrentDpi;
+  SetLength(UndoIccs, Length(UndoIccs) + 1);
+  UndoIccs[High(UndoIccs)] := CurrentIcc;
   UndoPending := True;
   if AName <> '' then
     UndoCommit(AName);
@@ -269,7 +314,8 @@ begin
   end;
 end;
 
-function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
+function Undo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap;
+  var ADpi: Integer): Boolean;
 var
   Bmp, Msk, Prot, NewBmp, NewMsk, NewProt: TBitmap;
 begin
@@ -286,6 +332,17 @@ begin
   SetLength(RedoNames, Length(RedoNames) + 1);
   RedoNames[High(RedoNames)] := UndoNames[High(UndoNames)];
   SetLength(UndoNames, Length(UndoNames) - 1);
+  // DPI: biezace na Ponow, z Cofnij do obrazu
+  SetLength(RedoDpis, Length(RedoDpis) + 1);
+  RedoDpis[High(RedoDpis)] := ADpi;
+  ADpi := UndoDpis[High(UndoDpis)];
+  SetLength(UndoDpis, Length(UndoDpis) - 1);
+  CurrentDpi := ADpi;
+  // stan ICC tak samo
+  SetLength(RedoIccs, Length(RedoIccs) + 1);
+  RedoIccs[High(RedoIccs)] := CurrentIcc;
+  CurrentIcc := UndoIccs[High(UndoIccs)];
+  SetLength(UndoIccs, Length(UndoIccs) - 1);
   // Push current to redo
   SetLength(RedoStack, Length(RedoStack) + 1);
   RedoStack[High(RedoStack)] := NewBmp;
@@ -313,7 +370,8 @@ begin
   Result := True;
 end;
 
-function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap): Boolean;
+function Redo(ABmp: TBitmap; var AMask: TBitmap; var AProt: TBitmap;
+  var ADpi: Integer): Boolean;
 var
   Bmp, Msk, Prot, NewBmp, NewMsk, NewProt: TBitmap;
 begin
@@ -330,6 +388,17 @@ begin
   SetLength(UndoNames, Length(UndoNames) + 1);
   UndoNames[High(UndoNames)] := RedoNames[High(RedoNames)];
   SetLength(RedoNames, Length(RedoNames) - 1);
+  // DPI: biezace na Cofnij, z Ponow do obrazu
+  SetLength(UndoDpis, Length(UndoDpis) + 1);
+  UndoDpis[High(UndoDpis)] := ADpi;
+  ADpi := RedoDpis[High(RedoDpis)];
+  SetLength(RedoDpis, Length(RedoDpis) - 1);
+  CurrentDpi := ADpi;
+  // stan ICC tak samo
+  SetLength(UndoIccs, Length(UndoIccs) + 1);
+  UndoIccs[High(UndoIccs)] := CurrentIcc;
+  CurrentIcc := RedoIccs[High(RedoIccs)];
+  SetLength(RedoIccs, Length(RedoIccs) - 1);
   // Push current to undo
   SetLength(UndoStack, Length(UndoStack) + 1);
   UndoStack[High(UndoStack)] := NewBmp;
@@ -357,11 +426,12 @@ begin
   Result := True;
 end;
 
-function UndoRestoreOriginal(ABmp: TBitmap): Boolean;
+function UndoRestoreOriginal(ABmp: TBitmap; var ADpi: Integer): Boolean;
 var
   OrigBmp: TBitmap;
   I: Integer;
   Names: TArray<string>;
+  Dpis, Iccs: TArray<Integer>;
 begin
   UndoDiscardPending;
   if Length(UndoStack) = 0 then Exit(False);
@@ -371,6 +441,14 @@ begin
   Names := [UndoNames[High(UndoNames)]];
   for I := High(UndoStack) downto 1 do
     Names := Names + [UndoNames[I - 1]];
+  // DPI w kolejnosci RedoStack: biezace, potem UndoStack[High..1];
+  // oryginal (UndoStack[0]) wraca ze swoim DPI
+  Dpis := [ADpi];
+  for I := High(UndoStack) downto 1 do
+    Dpis := Dpis + [UndoDpis[I]];
+  Iccs := [CurrentIcc];
+  for I := High(UndoStack) downto 1 do
+    Iccs := Iccs + [UndoIccs[I]];
 
   // Maski alfa i protekcja sa pomijane przez "wroc do oryginalu" - zwalniane.
   for I := 0 to High(UndoMaskStack) do
@@ -418,6 +496,13 @@ begin
   SetLength(UndoProtStack, 0);
   RedoNames := Names;
   SetLength(UndoNames, 0);
+  ADpi := UndoDpis[0];
+  CurrentDpi := ADpi;
+  RedoDpis := Dpis;
+  SetLength(UndoDpis, 0);
+  CurrentIcc := UndoIccs[0];
+  RedoIccs := Iccs;
+  SetLength(UndoIccs, 0);
 
   Result := True;
 end;
@@ -436,6 +521,8 @@ begin
     RedoProtStack[I].Free;
   SetLength(RedoProtStack, 0);
   SetLength(RedoNames, 0);
+  SetLength(RedoDpis, 0);
+  SetLength(RedoIccs, 0);
 end;
 
 function UndoCanUndo: Boolean;
@@ -483,6 +570,8 @@ begin
     UndoProtStack[I].Free;
   SetLength(UndoProtStack, 0);
   SetLength(UndoNames, 0);
+  SetLength(UndoDpis, 0);
+  SetLength(UndoIccs, 0);
   UndoPending := False;
   UndoClearRedo;
 end;

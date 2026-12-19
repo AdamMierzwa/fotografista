@@ -22,13 +22,28 @@ uses
   Vcl.Graphics;
 
 procedure DoComicGazeta(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer);
+// Jak DoComicGazeta, dodatkowo warstwy do szybkiej zmiany farby w oknie
+// Komiksu: Cls - rodzaj piksela (0 czern, 1 farba akcentu, 2 papier), Msk -
+// krycie tuszu kreski (0..255); po W*H bajtow, wiersz po wierszu.
+procedure DoComicGazetaLayers(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer;
+  var Cls, Msk: TArray<Byte>);
+// Wynik z warstw DoComicGazetaLayers dla innej farby - co do bajtu ten sam,
+// co DoComicGazeta z ta farba. Bitmap: wynik pf24bit tych samych wymiarow.
+procedure GazetaCompose(Bitmap: TBitmap; Accent: Integer;
+  const Cls, Msk: TArray<Byte>);
 
 implementation
 
 uses
   System.Math, uQuantize, uTransform, uComicTools, uEffectScale;
 
-procedure DoComicGazeta(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer);
+const
+  // farby akcentu: R, G, B
+  cGazetaInks: array[0..3, 0..2] of Byte = (
+    (204, 0, 0), (0, 140, 70), (0, 90, 170), (240, 170, 0));
+
+procedure GazetaRender(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer;
+  KeepLayers: Boolean; var Cls, Msk: TArray<Byte>);
 const
   cRefSize = 600.0;
   cBilatIter = 4;
@@ -57,9 +72,6 @@ const
   cAccTone = 2;
   cAccCover = 0.60;
   cAccAngle = 15.0;    // siatka akcentu w stopniach (czern 45)
-  // farby akcentu: R, G, B
-  cGazetaInks: array[0..3, 0..2] of Byte = (
-    (204, 0, 0), (0, 140, 70), (0, 90, 170), (240, 170, 0));
   cHistBins = 25601;   // srednia jasnosc plamy z dokladnoscia 0.01 (0..255)
 var
   W, H, Ww, Hw, X, Y, K, N, I, P, Q, Qh, Qt, NLab, A: Integer;
@@ -515,6 +527,11 @@ begin
     Ca := Cos(DegToRad(cAccAngle));
     Sa := Sin(DegToRad(cAccAngle));
     Bitmap.SetSize(W, H);
+    if KeepLayers then
+    begin
+      SetLength(Cls, W * H);
+      SetLength(Msk, W * H);
+    end;
     SetLength(Lines, H);
     for Y := 0 to H - 1 do
       Lines[Y] := Bitmap.ScanLine[Y];
@@ -570,6 +587,7 @@ begin
           Lines[Y][X].R := 0;
           Lines[Y][X].G := 0;
           Lines[Y][X].B := 0;
+          if KeepLayers then Cls[Y * W + X] := 0;
           Continue;
         end;
         // akcent
@@ -585,12 +603,14 @@ begin
             Lines[Y][X].R := InkR;
             Lines[Y][X].G := InkG;
             Lines[Y][X].B := InkB;
+            if KeepLayers then Cls[Y * W + X] := 1;
             Continue;
           end;
         end;
         Lines[Y][X].R := 255;
         Lines[Y][X].G := 255;
         Lines[Y][X].B := 255;
+        if KeepLayers then Cls[Y * W + X] := 2;
       end;
     end;
 
@@ -604,6 +624,7 @@ begin
       for X := 0 to W - 1 do
       begin
         A := MLines[Y][X].R;
+        if KeepLayers then Msk[Y * W + X] := A;
         if A = 0 then Continue;
         Lines[Y][X].R := Lines[Y][X].R * (255 - A) div 255;
         Lines[Y][X].G := Lines[Y][X].G * (255 - A) div 255;
@@ -612,6 +633,62 @@ begin
   finally
     Work.Free;
     Mask.Free;
+  end;
+end;
+
+procedure DoComicGazeta(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer);
+var
+  NoCls, NoMsk: TArray<Byte>;
+begin
+  GazetaRender(Bitmap, Accent, EdgePct, ThickPct, False, NoCls, NoMsk);
+end;
+
+procedure DoComicGazetaLayers(Bitmap: TBitmap; Accent, EdgePct, ThickPct: Integer;
+  var Cls, Msk: TArray<Byte>);
+begin
+  Cls := nil;
+  Msk := nil;
+  GazetaRender(Bitmap, Accent, EdgePct, ThickPct, True, Cls, Msk);
+end;
+
+// Te same dzialania co koniec GazetaRender: papier/farba/czern, potem tusz
+// kreski wg maski (czern pod tuszem zostaje czarna).
+procedure GazetaCompose(Bitmap: TBitmap; Accent: Integer;
+  const Cls, Msk: TArray<Byte>);
+var
+  X, Y, W, H, A: Integer;
+  Base: array[0..2, 0..2] of Byte;
+  Row: PRGBTripleArray;
+  C: Byte;
+begin
+  if Bitmap = nil then Exit;
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (Length(Cls) <> W * H) or (Length(Msk) <> W * H) then Exit;
+  if Bitmap.PixelFormat <> pf24bit then
+    Bitmap.PixelFormat := pf24bit;
+  Accent := EnsureRange(Accent, Low(cGazetaInks), High(cGazetaInks));
+  for C := 0 to 2 do
+  begin
+    Base[0, C] := 0;
+    Base[1, C] := cGazetaInks[Accent, C];
+    Base[2, C] := 255;
+  end;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      C := Cls[Y * W + X];
+      Row[X].R := Base[C, 0];
+      Row[X].G := Base[C, 1];
+      Row[X].B := Base[C, 2];
+      A := Msk[Y * W + X];
+      if A = 0 then Continue;
+      Row[X].R := Row[X].R * (255 - A) div 255;
+      Row[X].G := Row[X].G * (255 - A) div 255;
+      Row[X].B := Row[X].B * (255 - A) div 255;
+    end;
   end;
 end;
 

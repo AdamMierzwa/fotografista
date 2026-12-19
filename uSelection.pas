@@ -80,8 +80,7 @@ type
     function ApplyMap(const Map: TBytes; const R: TRect; ImgW, ImgH: Integer): Boolean;
     procedure DrawMaskOverlay(Canvas: TCanvas; Zoom: Double;
       OffsetX, OffsetY, ImgW, ImgH: Integer);
-    procedure DrawRegionOutline(Canvas: TCanvas; Zoom: Double; OffsetX, OffsetY: Integer);
-    function RegionFromMask(const Mask: TBitmap; Zoom: Double; OffsetX, OffsetY: Integer): HRGN;
+    procedure DrawRegionOutline(Target: TBitmap; Zoom: Double; OffsetX, OffsetY: Integer);
     procedure ShiftRegion(Dx, Dy: Integer);
     function GetW: Double;
     function GetH: Double;
@@ -139,7 +138,8 @@ type
     procedure CommitRegionScale;
     procedure CancelRegionScale;
     procedure Draw(Canvas: TCanvas; Zoom: Double; OffsetX, OffsetY: Integer;
-      ShowHandles: Boolean; ImgW: Integer = 0; ImgH: Integer = 0);
+      ShowHandles: Boolean; ImgW: Integer = 0; ImgH: Integer = 0;
+      Target: TBitmap = nil);
     property Active: Boolean read FActive write FActive;
     property Shape: THitShape read FShape write FShape;
     property View: TSelectionView read FView write FView;
@@ -157,16 +157,41 @@ type
 
 function SelectionCrop(Bitmap: TBitmap; const Sel: TSelection): TBitmap;
 
+var
+  // Siatka kompozycyjna w ramce zaznaczenia (panel Zaznaczenie, 2026-12-16):
+  // 0 bez siatki, 1 trojpodzial, 2 zloty podzial, 3 przekatne. Tylko na
+  // ekranie; pamietana do zamkniecia programu.
+  gSelGrid: Integer = 0;
+
 implementation
 
 { helpers }
+
+// Mrowki tylko w widoku (2026-12-15): przy duzym powiekszeniu obwod
+// zaznaczenia ma setki tysiecy pikseli ekranu, a odrysowanie idzie co 150 ms.
+// Kreski poza widokiem bez wywolan GDI, odcinki poza widokiem bez liczenia
+// po pikselu - faza kresek liczona jak wczesniej, wiec obraz ten sam.
+// Widok = obszar rysowania plotna z zapasem na grubosc linii.
+function AntsView(Canvas: TCanvas): TRect;
+begin
+  Result := Canvas.ClipRect;
+  InflateRect(Result, 2, 2);
+end;
+
+// odcinek w calosci poza widokiem
+function SegOutside(X1, Y1, X2, Y2: Integer; const V: TRect): Boolean;
+begin
+  Result := (Max(X1, X2) < V.Left) or (Min(X1, X2) > V.Right) or
+    (Max(Y1, Y2) < V.Top) or (Min(Y1, Y2) > V.Bottom);
+end;
 
 procedure MarchingAntsRect
 (Canvas: TCanvas; const R: TRect; Offset: Integer);
 var
   DashLen: Integer;
-  Phase, X, Y, Rem: Integer;
+  Phase, X, Y, Rem, E: Integer;
   Drawing: Boolean;
+  V: TRect;
 begin
   // white base
   Canvas.Pen.Width := 1;
@@ -179,6 +204,7 @@ begin
   Canvas.Pen.Color := clBlack;
   Canvas.Pen.Width := 1;
   Canvas.Pen.Style := psSolid;
+  V := AntsView(Canvas);
 
   // Top edge
   Phase := Offset mod (DashLen * 2);
@@ -186,13 +212,18 @@ begin
   Drawing := Phase < DashLen;
   X := R.Left + Phase;
   Rem := DashLen - Phase;
-  while X < R.Right do
+  if (R.Top < V.Top) or (R.Top > V.Bottom) then X := R.Right;
+  while (X < R.Right) and (X <= V.Right) do
   begin
     if Drawing then
     begin
-      Canvas.MoveTo(X, R.Top);
-      X := Min(X + Rem, R.Right);
-      Canvas.LineTo(X, R.Top);
+      E := Min(X + Rem, R.Right);
+      if E >= V.Left then
+      begin
+        Canvas.MoveTo(X, R.Top);
+        Canvas.LineTo(E, R.Top);
+      end;
+      X := E;
     end;
     Inc(X, DashLen);
     Drawing := not Drawing;
@@ -205,13 +236,18 @@ begin
   Drawing := Phase < DashLen;
   X := R.Left + Phase;
   Rem := DashLen - Phase;
-  while X < R.Right do
+  if (R.Bottom - 1 < V.Top) or (R.Bottom - 1 > V.Bottom) then X := R.Right;
+  while (X < R.Right) and (X <= V.Right) do
   begin
     if Drawing then
     begin
-      Canvas.MoveTo(X, R.Bottom - 1);
-      X := Min(X + Rem, R.Right);
-      Canvas.LineTo(X, R.Bottom - 1);
+      E := Min(X + Rem, R.Right);
+      if E >= V.Left then
+      begin
+        Canvas.MoveTo(X, R.Bottom - 1);
+        Canvas.LineTo(E, R.Bottom - 1);
+      end;
+      X := E;
     end;
     Inc(X, DashLen);
     Drawing := not Drawing;
@@ -224,13 +260,18 @@ begin
   Drawing := Phase < DashLen;
   Y := R.Top + Phase;
   Rem := DashLen - Phase;
-  while Y < R.Bottom do
+  if (R.Left < V.Left) or (R.Left > V.Right) then Y := R.Bottom;
+  while (Y < R.Bottom) and (Y <= V.Bottom) do
   begin
     if Drawing then
     begin
-      Canvas.MoveTo(R.Left, Y);
-      Y := Min(Y + Rem, R.Bottom);
-      Canvas.LineTo(R.Left, Y);
+      E := Min(Y + Rem, R.Bottom);
+      if E >= V.Top then
+      begin
+        Canvas.MoveTo(R.Left, Y);
+        Canvas.LineTo(R.Left, E);
+      end;
+      Y := E;
     end;
     Inc(Y, DashLen);
     Drawing := not Drawing;
@@ -243,13 +284,18 @@ begin
   Drawing := Phase < DashLen;
   Y := R.Top + Phase;
   Rem := DashLen - Phase;
-  while Y < R.Bottom do
+  if (R.Right - 1 < V.Left) or (R.Right - 1 > V.Right) then Y := R.Bottom;
+  while (Y < R.Bottom) and (Y <= V.Bottom) do
   begin
     if Drawing then
     begin
-      Canvas.MoveTo(R.Right - 1, Y);
-      Y := Min(Y + Rem, R.Bottom);
-      Canvas.LineTo(R.Right - 1, Y);
+      E := Min(Y + Rem, R.Bottom);
+      if E >= V.Top then
+      begin
+        Canvas.MoveTo(R.Right - 1, Y);
+        Canvas.LineTo(R.Right - 1, E);
+      end;
+      Y := E;
     end;
     Inc(Y, DashLen);
     Drawing := not Drawing;
@@ -266,12 +312,14 @@ var
   Px, Py, PrevX, PrevY, CurX, CurY: Integer;
   Angle, Step, SegLen, S: Double;
   On, InDash: Boolean;
+  V: TRect;
 begin
   // white base
   Canvas.Pen.Width := 1;
   Canvas.Pen.Color := clWhite;
   Canvas.Brush.Style := bsClear;
   Canvas.Ellipse(R);
+  V := AntsView(Canvas);
 
   DashLen := 6;
   CX := (R.Left + R.Right) div 2;
@@ -298,22 +346,32 @@ begin
     Px := CX + Round(RX * Cos(Angle));
     Py := CY + Round(RY * Sin(Angle));
     SegLen := Hypot(Px - PrevX, Py - PrevY);
-    K := Max(1, Round(SegLen));
-    for J := 1 to K do
+    if SegOutside(PrevX, PrevY, Px, Py, V) then
     begin
-      S := S + SegLen / K;
-      CurX := PrevX + Round((Px - PrevX) * J / K);
-      CurY := PrevY + Round((Py - PrevY) * J / K);
-      On := (Round(Offset + S) mod (DashLen * 2)) < DashLen;
-      if On then
+      // poza widokiem: sama droga dla fazy kresek
+      S := S + SegLen;
+      if InDash then Canvas.LineTo(PrevX, PrevY);
+      InDash := False;
+    end
+    else
+    begin
+      K := Max(1, Round(SegLen));
+      for J := 1 to K do
       begin
-        if not InDash then Canvas.MoveTo(CurX, CurY);
-        InDash := True;
-      end
-      else
-      begin
-        if InDash then Canvas.LineTo(CurX, CurY);
-        InDash := False;
+        S := S + SegLen / K;
+        CurX := PrevX + Round((Px - PrevX) * J / K);
+        CurY := PrevY + Round((Py - PrevY) * J / K);
+        On := (Round(Offset + S) mod (DashLen * 2)) < DashLen;
+        if On then
+        begin
+          if not InDash then Canvas.MoveTo(CurX, CurY);
+          InDash := True;
+        end
+        else
+        begin
+          if InDash then Canvas.LineTo(CurX, CurY);
+          InDash := False;
+        end;
       end;
     end;
     PrevX := Px;
@@ -330,10 +388,12 @@ var
   SP: TArray<TPoint>;
   SegLen, S: Double;
   On, InDash: Boolean;
+  V: TRect;
 begin
   N := Length(Pts);
   if N < 2 then Exit;
   DashLen := 6;
+  V := AntsView(Canvas);
 
   SetLength(SP, N + 1);
   for I := 0 to N - 1 do
@@ -359,6 +419,14 @@ begin
     PrevX := SP[I].X;
     PrevY := SP[I].Y;
     SegLen := Hypot(SP[I + 1].X - PrevX, SP[I + 1].Y - PrevY);
+    if SegOutside(PrevX, PrevY, SP[I + 1].X, SP[I + 1].Y, V) then
+    begin
+      // poza widokiem: sama droga dla fazy kresek
+      S := S + SegLen;
+      if InDash then Canvas.LineTo(PrevX, PrevY);
+      InDash := False;
+      Continue;
+    end;
     K := Max(1, Round(SegLen));
     for J := 1 to K do
     begin
@@ -395,81 +463,86 @@ begin
     CX - Size div 2 + Size, CY - Size div 2 + Size);
 end;
 
-procedure BuildFillMask(Src: TBitmap; SX, SY, Tol: Integer;
-  var Mask: TArray<Byte>; out W, H, MinX, MinY, MaxX, MaxY: Integer);
 // Wypelnianie odcinkami poziomymi, jak Wiaderko (TFloodFillTool.FloodFill,
 // fMain.pas): na stosie jeden punkt na ciagly odcinek, a za "odwiedzone"
 // sluzy sama maska. Wczesniej osobna tablica Visited (bajt na piksel) i stos
 // z punktem na kazdy piksel - przy 12000 x 8000 kilkaset MB naraz, w wersji
 // 32-bitowej brak pamieci (przeglad Neona, porcja 4, 2026-12-13).
+// 2026-12-15 (Neon): wynik wprost w Dst (pf8bit W x H, 255 = zaznaczone) -
+// bez posredniej tablicy i kopii bajt po bajcie; warunek tolerancji wpisany
+// w petle zamiast lokalnej funkcji wolanej kilka razy na piksel; bez kontroli
+// zakresu w tej procedurze (Debug liczyl zalewanie sekundami). Indeksy
+// pilnowane recznie: X w 0..W-1, Y w 0..H-1.
+// False = nic nie zaznaczone (zle wymiary albo punkt poza obrazem).
+{$IFOPT Q+}{$DEFINE FILL_QON}{$ENDIF}
+{$IFOPT R+}{$DEFINE FILL_RON}{$ENDIF}
+{$Q-}{$R-}
+function BuildFillRegion(Src, Dst: TBitmap; SX, SY, Tol: Integer;
+  out MinX, MinY, MaxX, MaxY: Integer): Boolean;
 var
-  I, SP, Cur, X, Y, L, Rt, XX, NY, Pass: Integer;
-  SR, SG, SB: Byte;
-  Rows: array of PRGBTripleArray;
+  W, H, I, SP, Cur, X, Y, L, Rt, XX, NY, Pass: Integer;
+  SR, SG, SB: Integer;
+  SrcRows: array of PRGBTripleArray;
+  DstRows: array of PByteArray;
+  RowSrc: PRGBTripleArray;
+  RowDst: PByteArray;
   Stack: array of Integer;
   InRun: Boolean;
-
-  // piksel pasuje: jeszcze nie w masce, kanaly w tolerancji wzgledem ziarna
-  function Fits(AX, AY: Integer): Boolean;
-  begin
-    Result := (Mask[AY * W + AX] = 0) and
-      (Abs(Rows[AY][AX].rgbtRed - SR) <= Tol) and
-      (Abs(Rows[AY][AX].rgbtGreen - SG) <= Tol) and
-      (Abs(Rows[AY][AX].rgbtBlue - SB) <= Tol);
-  end;
-
-  procedure Push(AValue: Integer);
-  begin
-    if SP = Length(Stack) then
-      SetLength(Stack, Max(1024, Length(Stack) * 2));
-    Stack[SP] := AValue;
-    Inc(SP);
-  end;
-
 begin
-  W := 0; H := 0;
-  MinX := 0; MinY := 0; MaxX := 0; MaxY := 0;
-  Mask := nil;
-  if Src = nil then Exit;
+  Result := False;
+  MinX := 0; MinY := 0; MaxX := -1; MaxY := -1;
+  if (Src = nil) or (Dst = nil) then Exit;
   W := Src.Width;
   H := Src.Height;
   if (W <= 0) or (H <= 0) then Exit;
+  if (Dst.Width <> W) or (Dst.Height <> H) or (Dst.PixelFormat <> pf8bit) then Exit;
   if (SX < 0) or (SY < 0) or (SX >= W) or (SY >= H) then Exit;
 
-  // Wiersze Zachowujemy jako wskaźniki ScanLine (bez kopii) — zalewanie
-  // wykonuje się synchronicznie w głównym wątku, więc obraz nie może być
-  // podmieniony/zwolniony w trakcie przetwarzania.
-  SetLength(Rows, H);
+  // Wiersze jako wskaźniki ScanLine (bez kopii) — zalewanie wykonuje się
+  // synchronicznie w głównym wątku, obraz nie zmienia się w trakcie.
+  SetLength(SrcRows, H);
+  SetLength(DstRows, H);
   for I := 0 to H - 1 do
-    Rows[I] := Src.ScanLine[I];
+  begin
+    SrcRows[I] := Src.ScanLine[I];
+    DstRows[I] := Dst.ScanLine[I];
+    FillChar(DstRows[I]^, W, 0);
+  end;
 
-  SR := Rows[SY][SX].rgbtRed;
-  SG := Rows[SY][SX].rgbtGreen;
-  SB := Rows[SY][SX].rgbtBlue;
+  SR := SrcRows[SY][SX].rgbtRed;
+  SG := SrcRows[SY][SX].rgbtGreen;
+  SB := SrcRows[SY][SX].rgbtBlue;
 
-  SetLength(Mask, W * H);
-  FillChar(Mask[0], W * H, 0);
-
-  SP := 0;
+  SetLength(Stack, 4096);
   MinX := SX; MinY := SY; MaxX := SX; MaxY := SY;
   // ziarno zawsze czescia regionu (pasuje samo do siebie)
-  Push(SY * W + SX);
+  Stack[0] := SY * W + SX;
+  SP := 1;
   while SP > 0 do
   begin
     Dec(SP);
     Cur := Stack[SP];
-    X := Cur mod W;
     Y := Cur div W;
-    if not Fits(X, Y) then Continue;
+    X := Cur - Y * W;
+    RowDst := DstRows[Y];
+    RowSrc := SrcRows[Y];
+    // punkt mogl zostac zalany od czasu wlozenia na stos
+    if RowDst[X] <> 0 then Continue;
 
-    // caly ciagly odcinek w wierszu Y
+    // caly ciagly odcinek w wierszu Y (punkt na stosie zawsze pasuje)
     L := X;
-    while (L > 0) and Fits(L - 1, Y) do
+    while (L > 0) and (RowDst[L - 1] = 0) and
+      (Abs(RowSrc[L - 1].rgbtRed - SR) <= Tol) and
+      (Abs(RowSrc[L - 1].rgbtGreen - SG) <= Tol) and
+      (Abs(RowSrc[L - 1].rgbtBlue - SB) <= Tol) do
       Dec(L);
     Rt := X;
-    while (Rt < W - 1) and Fits(Rt + 1, Y) do
+    while (Rt < W - 1) and (RowDst[Rt + 1] = 0) and
+      (Abs(RowSrc[Rt + 1].rgbtRed - SR) <= Tol) and
+      (Abs(RowSrc[Rt + 1].rgbtGreen - SG) <= Tol) and
+      (Abs(RowSrc[Rt + 1].rgbtBlue - SB) <= Tol) do
       Inc(Rt);
-    FillChar(Mask[Y * W + L], Rt - L + 1, 1);
+    FillChar(RowDst[L], Rt - L + 1, 255);
     if L < MinX then MinX := L;
     if Rt > MaxX then MaxX := Rt;
     if Y < MinY then MinY := Y;
@@ -480,19 +553,32 @@ begin
     begin
       NY := Y - 1 + Pass * 2;
       if (NY < 0) or (NY >= H) then Continue;
+      RowDst := DstRows[NY];
+      RowSrc := SrcRows[NY];
       InRun := False;
       for XX := L to Rt do
-        if Fits(XX, NY) then
+        if (RowDst[XX] = 0) and
+          (Abs(RowSrc[XX].rgbtRed - SR) <= Tol) and
+          (Abs(RowSrc[XX].rgbtGreen - SG) <= Tol) and
+          (Abs(RowSrc[XX].rgbtBlue - SB) <= Tol) then
         begin
           if not InRun then
-            Push(NY * W + XX);
+          begin
+            if SP = Length(Stack) then
+              SetLength(Stack, Length(Stack) * 2);
+            Stack[SP] := NY * W + XX;
+            Inc(SP);
+          end;
           InRun := True;
         end
         else
           InRun := False;
     end;
   end;
+  Result := True;
 end;
+{$IFDEF FILL_QON}{$Q+}{$UNDEF FILL_QON}{$ENDIF}
+{$IFDEF FILL_RON}{$R+}{$UNDEF FILL_RON}{$ENDIF}
 
 // Rozmycie prostokatne jednej linii (Count probek co Step), krance powielone.
 procedure BoxLine(P: PByte; Count, Step, Radius: Integer; var Line: TBytes);
@@ -1231,50 +1317,42 @@ end;
 
 procedure TSelection.SetRegionFromSeed(Bitmap: TBitmap; X, Y, Tolerance: Integer);
 var
-  W, H, Row, X2: Integer;
+  W, H: Integer;
   X1r, Y1r, X2r, Y2r: Integer;
-  Mask: TArray<Byte>;
-  NeedCreate: Boolean;
-  DstRow: PByte;
+  Keep: TBitmap;
 begin
   if (Bitmap = nil) or (Tolerance < 0) then Exit;
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W <= 0) or (H <= 0) then Exit;
   if (X < 0) or (Y < 0) or (X >= W) or (Y >= H) then Exit;
+  // Clear zwalnia FRegion - przy kazdym ruchu suwaka tolerancji byloby to
+  // zwolnienie i nowa bitmapa W x H; ta sama bitmapa wraca, gdy pasuje
+  // (BuildFillRegion i tak ja zeruje). Przeglad Neona 2026-12-15.
+  Keep := FRegion;
+  FRegion := nil;
   Clear;
+  if (Keep = nil) or (Keep.Width <> W) or (Keep.Height <> H) or
+     (Keep.PixelFormat <> pf8bit) then
+  begin
+    Keep.Free;
+    Keep := TBitmap.Create;
+    Keep.PixelFormat := pf8bit;
+    Keep.SetSize(W, H);
+  end;
 
   FSeedX := X;
   FSeedY := Y;
 
-  // Synchroniczne zalewanie - ten sam algorytm co różdżka po kliknięciu:
-  // maska 1 B/px z bboxem. Nic asynchronicznego - wynik gotowy natychmiast.
-  BuildFillMask(Bitmap, X, Y, Tolerance, Mask, W, H, X1r, Y1r, X2r, Y2r);
-  if (Length(Mask) < W * H) or (X2r < X1r) or (Y2r < Y1r) then
+  // Synchroniczne zalewanie - wynik wprost w bitmape regionu z bboxem.
+  if not BuildFillRegion(Bitmap, Keep, X, Y, Tolerance, X1r, Y1r, X2r, Y2r) or
+     (X2r < X1r) or (Y2r < Y1r) then
   begin
+    Keep.Free;
     Clear;
     Exit;
   end;
-
-  NeedCreate := (FRegion = nil) or (FRegion.Width <> W) or (FRegion.Height <> H);
-  if NeedCreate then
-  begin
-    FRegion.Free;
-    FRegion := TBitmap.Create;
-    FRegion.PixelFormat := pf8bit;
-    FRegion.SetSize(W, H);
-  end;
-  for Row := 0 to H - 1 do
-  begin
-    DstRow := FRegion.ScanLine[Row];
-    for X2 := 0 to W - 1 do
-    begin
-      if Mask[Row * W + X2] <> 0 then
-        DstRow[X2] := 255
-      else
-        DstRow[X2] := 0;
-    end;
-  end;
+  FRegion := Keep;
 
   SetLength(FRegionPts, 0);
   FX1 := X1r;
@@ -1582,93 +1660,111 @@ begin
   SetRegionFromSeed(Bitmap, FSeedX, FSeedY, Tolerance);
 end;
 
-function TSelection.RegionFromMask(const Mask: TBitmap; Zoom: Double; OffsetX, OffsetY: Integer): HRGN;
+// Obrys regionu (rozdzka, lasso bez sciezki, region z maski) rysowany wprost
+// w pikselach widoku (Target = FBacking, pf24bit, rozmiar widocznej czesci):
+// piksel zaznaczony z niezaznaczonym sasiadem - czarny, niezaznaczony
+// z zaznaczonym sasiadem - bialy. Widoczny na kazdym tle.
+// 2026-12-15: wczesniej region GDI z calego obrazu i FrameRgn, potem
+// PolyPolyline piorem 3 px - przy rozdzce na zdjeciu (tysiace plamek) jedno
+// i drugie liczylo sie sekundami przy kazdym odrysowaniu i program przestawal
+// odpowiadac. Teraz koszt zalezy tylko od wielkosci widoku (pomysl Neona).
+// Przynaleznosc piksela ekranu: srodek piksela, jak RowMask / Contains.
+procedure TSelection.DrawRegionOutline(Target: TBitmap; Zoom: Double; OffsetX, OffsetY: Integer);
 var
-  W, H, Y, X, RunStart, N, Cap: Integer;
-  P: PByte;
-  Rects: array of TRect;
-  Data: PRgnData;
-  BufSize: Integer;
-  L, T, R, B: Integer;
-begin
-  Result := 0;
-  if Mask = nil then Exit;
-  W := Mask.Width;
-  H := Mask.Height;
-  if (W <= 0) or (H <= 0) then Exit;
+  W, H, VW, VH, K, SX, SY, IX, CurImgY, NextImgY: Integer;
+  ColOf: TArray<Integer>;
+  Prev, Cur, Next, Tmp: TBytes;
+  Line: PRGBTripleArray;
+  C: Byte;
 
-  Cap := 256;
-  N := 0;
-  SetLength(Rects, Cap);
-  L := MaxInt; T := MaxInt; R := -MaxInt; B := -MaxInt;
-
-  for Y := 0 to H - 1 do
+  // wiersz obrazu pod wierszem ekranu AScrY, -1 = poza obrazem
+  function ImgRowOf(AScrY: Integer): Integer;
   begin
-    P := Mask.ScanLine[Y];
-    RunStart := -1;
-    X := 0;
-    while X <= W do
+    Result := Floor((AScrY + 0.5 - OffsetY) / Zoom);
+    if (Result < 0) or (Result >= H) then
+      Result := -1;
+  end;
+
+  // ADst[K] = przynaleznosc kolumny ekranu K - 1 (K = 0..VW + 1)
+  procedure SampleRow(AImgY: Integer; var ADst: TBytes);
+  var
+    J: Integer;
+    Src: PByte;
+  begin
+    if AImgY < 0 then
     begin
-      if (X < W) and (P[X] <> 0) then
-      begin
-        if RunStart < 0 then RunStart := X;
-      end
-      else if RunStart >= 0 then
-      begin
-        if N >= Cap then
-        begin
-          Cap := Cap * 2;
-          SetLength(Rects, Cap);
-        end;
-        Rects[N] := Rect(
-          OffsetX + Round(RunStart * Zoom),
-          OffsetY + Round(Y * Zoom),
-          OffsetX + Round(X * Zoom),
-          OffsetY + Round((Y + 1) * Zoom));
-        if Rects[N].Left < L then L := Rects[N].Left;
-        if Rects[N].Top < T then T := Rects[N].Top;
-        if Rects[N].Right > R then R := Rects[N].Right;
-        if Rects[N].Bottom > B then B := Rects[N].Bottom;
-        Inc(N);
-        RunStart := -1;
-      end;
-      Inc(X);
+      FillChar(ADst[0], VW + 2, 0);
+      Exit;
     end;
+    Src := FRegion.ScanLine[AImgY];
+    for J := 0 to VW + 1 do
+      if (ColOf[J] >= 0) and (Src[ColOf[J]] <> 0) then
+        ADst[J] := 1
+      else
+        ADst[J] := 0;
   end;
 
-  if N = 0 then Exit;
-
-  BufSize := SizeOf(TRgnDataHeader) + N * SizeOf(TRect);
-  GetMem(Data, BufSize);
-  try
-    Data.rdh.dwSize := SizeOf(TRgnDataHeader);
-    Data.rdh.iType := RDH_RECTANGLES;
-    Data.rdh.nCount := N;
-    Data.rdh.nRgnSize := N * SizeOf(TRect);
-    Data.rdh.rcBound := Rect(L, T, R, B);
-    Move(Rects[0], Data.Buffer, N * SizeOf(TRect));
-    Result := ExtCreateRegion(nil, BufSize, Data^);
-  finally
-    FreeMem(Data);
-  end;
-end;
-
-procedure TSelection.DrawRegionOutline(Canvas: TCanvas; Zoom: Double; OffsetX, OffsetY: Integer);
-var
-  Rgn: HRGN;
 begin
-  if FRegion = nil then Exit;
-  Rgn := RegionFromMask(FRegion, Zoom, OffsetX, OffsetY);
-  if Rgn = 0 then Exit;
-  // Kontrastowa kreska widoczna na każdym tle: gruby biały rąbek pod spodem,
-  // na nim czarna linia (wzorowane na white-base marching ants prostokąta).
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := clWhite;
-  FrameRgn(Canvas.Handle, Rgn, Canvas.Brush.Handle, 2, 2);
-  Canvas.Brush.Color := clBlack;
-  FrameRgn(Canvas.Handle, Rgn, Canvas.Brush.Handle, 1, 1);
-  Canvas.Brush.Style := bsClear;
-  DeleteObject(Rgn);
+  if (FRegion = nil) or (Target = nil) or (Zoom <= 0) then Exit;
+  if Target.PixelFormat <> pf24bit then Exit;
+  W := FRegion.Width;
+  H := FRegion.Height;
+  VW := Target.Width;
+  VH := Target.Height;
+  if (W <= 0) or (H <= 0) or (VW <= 0) or (VH <= 0) then Exit;
+
+  SetLength(ColOf, VW + 2);
+  for K := 0 to VW + 1 do
+  begin
+    IX := Floor((K - 1 + 0.5 - OffsetX) / Zoom);
+    if (IX >= 0) and (IX < W) then
+      ColOf[K] := IX
+    else
+      ColOf[K] := -1;
+  end;
+
+  SetLength(Prev, VW + 2);
+  SetLength(Cur, VW + 2);
+  SetLength(Next, VW + 2);
+  SampleRow(ImgRowOf(-1), Prev);
+  CurImgY := ImgRowOf(0);
+  SampleRow(CurImgY, Cur);
+
+  for SY := 0 to VH - 1 do
+  begin
+    // przy powiekszeniu kolejne wiersze ekranu to czesto ten sam wiersz obrazu
+    NextImgY := ImgRowOf(SY + 1);
+    if NextImgY = CurImgY then
+      Move(Cur[0], Next[0], VW + 2)
+    else
+      SampleRow(NextImgY, Next);
+
+    Line := Target.ScanLine[SY];
+    for SX := 0 to VW - 1 do
+    begin
+      C := Cur[SX + 1];
+      if (Prev[SX + 1] <> C) or (Next[SX + 1] <> C) or
+         (Cur[SX] <> C) or (Cur[SX + 2] <> C) then
+        if C <> 0 then
+        begin
+          Line[SX].rgbtBlue := 0;
+          Line[SX].rgbtGreen := 0;
+          Line[SX].rgbtRed := 0;
+        end
+        else
+        begin
+          Line[SX].rgbtBlue := 255;
+          Line[SX].rgbtGreen := 255;
+          Line[SX].rgbtRed := 255;
+        end;
+    end;
+
+    Tmp := Prev;
+    Prev := Cur;
+    Cur := Next;
+    Next := Tmp;
+    CurImgY := NextImgY;
+  end;
 end;
 
 // Widok Maska (quick mask): niebieskie polprzezroczyste krycie, przy wtapianiu
@@ -1682,11 +1778,11 @@ const
 var
   R: TRect;
   K, L, T, Rt, B, CX, CY: Double;
-  RW, RH, OW, OH, X, Y, SY, A, DX, DY: Integer;
+  RW, RH, OW, OH, X, Y, SY, A, DX, DY, RX, RY: Integer;
   Key: string;
-  Map, Row: TBytes;
+  Map: TBytes;
   Cols: TArray<Integer>;
-  P: PByte;
+  P, RP: PByte;
   WasActive: Boolean;
   BF: TBlendFunction;
 begin
@@ -1705,7 +1801,6 @@ begin
   begin
     FOverlayKey := Key;
     SetLength(Map, OW * OH);
-    SetLength(Row, RW);
     SetLength(Cols, OW);
     for X := 0 to OW - 1 do
       Cols[X] := Min(RW - 1, Trunc((X + 0.5) * RW / OW));
@@ -1714,24 +1809,44 @@ begin
     WasActive := FActive;
     FActive := True;
     try
+      // Tylko kolumny podgladu (Cols), nie cala szerokosc zaznaczenia
+      // (2026-12-15): przy przeciaganiu na zdjeciu 100 Mpx kazdy ruch myszy
+      // liczyl do 12 000 pikseli na wiersz, z ktorych brany byl co kilkunasty.
+      // Przynaleznosc piksela jak w RowMask (region z przesunieciem) i Contains.
       for Y := 0 to OH - 1 do
       begin
         SY := R.Top + Min(RH - 1, Trunc((Y + 0.5) * RH / OH));
-        if (FRegion <> nil) or (FShape = hsEllipse) then
-          RowMask(SY, R.Left, R.Right, @Row[0])
+        if FRegion <> nil then
+        begin
+          RY := SY;
+          if FMoveActive then RY := SY - FMoveDy;
+          if (RY < 0) or (RY >= FRegion.Height) then Continue;
+          RP := FRegion.ScanLine[RY];
+          for X := 0 to OW - 1 do
+          begin
+            RX := R.Left + Cols[X];
+            if FMoveActive then RX := RX - FMoveDx;
+            if (RX >= 0) and (RX < FRegion.Width) and (RP[RX] <> 0) then
+              Map[Y * OW + X] := 255;
+          end;
+        end
+        else if FShape = hsEllipse then
+        begin
+          for X := 0 to OW - 1 do
+            if Contains(R.Left + Cols[X] + 0.5, SY + 0.5) then
+              Map[Y * OW + X] := 255;
+        end
         else
         begin
           // prostokat: jak Contains, bez wywolania na kazdy piksel
           CY := SY + 0.5;
-          for X := 0 to RW - 1 do
+          for X := 0 to OW - 1 do
           begin
-            CX := R.Left + X + 0.5;
-            Row[X] := Ord((CX >= L) and (CX <= Rt) and (CY >= T) and (CY <= B));
+            CX := R.Left + Cols[X] + 0.5;
+            if (CX >= L) and (CX <= Rt) and (CY >= T) and (CY <= B) then
+              Map[Y * OW + X] := 255;
           end;
         end;
-        for X := 0 to OW - 1 do
-          if Row[Cols[X]] <> 0 then
-            Map[Y * OW + X] := 255;
       end;
     finally
       FActive := WasActive;
@@ -1772,7 +1887,7 @@ end;
 
 procedure TSelection.Draw(Canvas: TCanvas; Zoom: Double;
   OffsetX, OffsetY: Integer; ShowHandles: Boolean;
-  ImgW, ImgH: Integer);
+  ImgW, ImgH: Integer; Target: TBitmap);
 var
   L, T, R, B: Integer;
   vx, vy, vw, vh: Integer;
@@ -1843,10 +1958,10 @@ begin
       // Region bez sciezki w trakcie przesuwania (z maski ochronnej): sam
       // obrys przesuniety o delte - FRegion przesuwa sie dopiero przy puszczeniu.
       if FMoveActive then
-        DrawRegionOutline(Canvas, Zoom, OffsetX + Round(FMoveDx * Zoom),
+        DrawRegionOutline(Target, Zoom, OffsetX + Round(FMoveDx * Zoom),
           OffsetY + Round(FMoveDy * Zoom))
       else
-        DrawRegionOutline(Canvas, Zoom, OffsetX, OffsetY);
+        DrawRegionOutline(Target, Zoom, OffsetX, OffsetY);
     end;
     if ShowHandles and not FMoveActive then
       DrawHandles;

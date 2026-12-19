@@ -1,64 +1,119 @@
 ﻿unit uColorICM;
 
-// Zarzadzanie kolorem Windows (mscms.dll, ICM) dla profili, ktorych GDI+ nie
-// stosuje: CMYK i GRAY -> sRGB (2026-12-05). Profile RGB przelicza nadal GDI+.
-// Pomiar wzgledem Little CMS (tools\tmp\icm_win\WYNIKI.md): CMYK FOGRA39 i
-// GRAY gamma 2.2 roznia sie najwyzej o 4 na 255.
-// Zrodla (Microsoft Learn): CreateMultiProfileTransform (nIntents = 1 albo
-// nProfiles), TranslateBitmapBits, BMFORMAT (tabela Remarks: BM_RGBTRIPLETS =
-// bajty B,G,R jak pf24bit, BM_CMYKQUADS = bajty K,Y,M,C). Delphi 13 nie ma
-// deklaracji mscms - sa ponizej.
+// Zarzadzanie kolorem w jednym silniku: lcms2.dll / LittleCMS 2.x (BR-15,
+// 2026-12-18). Ten sam silnik obsluguje wczytywanie CMYK/GRAY/RGB, podglad
+// wydruku i eksport CMYK - dzieki temu podglad i plik wyjsciowy sa spojne.
+// Profile RGB sa przeliczane sami (raw decode w uImageIO), zeby nie bylo
+// podwojnej konwersji GDI+ + ICM.
+// Kolejnosc kanalow: pf24bit = B,G,R (TYPE_BGR_8), WIC 32bppCMYK = C,M,Y,K
+// (TYPE_CMYK_8). lcms zapisuje je bezposrednio - bez recznego odwracania bajtow.
+// BPC (cmsFLAGS_BLACKPOINTCOMPENSATION) dziala we wszystkich trzech klasach;
+// nie jest ustawiany dla intencji 3 (absolutna kolorymetryczna).
+// Wymagany plik lcms2.dll w katalogu programu (wersja zgodna z EXE).
+// Brak biblioteki = czytelny blad (uLcms2.Lcms2LastError), bez awaryjnego mscms.
+// Zrodla: mm2/Little-CMS utils/delphi/lcms2dll.pas, include/lcms2.h,
+// src/cmsxform.c (kody alarmowe sa podstawiane w buforze wyjsciowym).
 
 interface
 
 uses
-  Winapi.Windows, System.SysUtils;
+  Winapi.Windows, System.SysUtils, uLcms2;
 
 type
-  TICMSourceKind = (iskCMYK, iskGray);
+  TICMSourceKind = (iskCMYK, iskGray, iskRGB);
 
-  // Przelicza wiersze CMYK albo szarosci do wiersza pf24bit (B,G,R) w sRGB.
+  // Metoda przeliczania kolorow ICC (BR-15). Wartosci zgodne ze stalymi
+  // lcms2.h / ICM: 0=percepcyjna, 1=wzgledna kolorymetryczna, 2=nasycenie,
+  // 3=absolutna kolorymetryczna.
+  TICMRenderingIntent = 0..3;
+
+  // Przelicza wiersze CMYK/GRAY/RGB do wiersza pf24bit (B,G,R) w sRGB.
   TICMConverter = class
   private
-    FSrcProfile, FDstProfile, FTransform: THandle;
+    FSrcProfile, FDstProfile: cmsHPROFILE;
+    FTransform: cmsHTRANSFORM;
     FKind: TICMSourceKind;
-    FTmp: TBytes;
-    // bajty profili otwartych z pamieci - musza zyc do CloseColorProfile
+    // bajty profili otwartych z pamieci - musza zyc do zamkniecia profili
     FSrcBytes, FDstBytes: TBytes;
   public
-    // nil, gdy profilu nie da sie otworzyc albo transformacja nie powstanie.
+    // nil, gdy profilu nie da sie otworzyc, biblioteki nie ma albo transformacja
+    // nie powstanie. AIntent: metoda przeliczania (domyslnie 1).
+    // ABPC: kompensacja punktu czerni (ignorowana dla intencji 3).
     class function CreateFor(const AProfile: TBytes;
-      AKind: TICMSourceKind): TICMConverter;
+      AKind: TICMSourceKind; AIntent: Integer = 1;
+      ABPC: Boolean = False): TICMConverter;
     destructor Destroy; override;
-    // ASrc: CMYK = 4 bajty na piksel w kolejnosci C,M,Y,K (jak WIC
-    // 32bppCMYK), GRAY = 1 bajt; ADst: wiersz pf24bit. False = blad mscms.
+    // ASrc: CMYK = C,M,Y,K (WIC), GRAY = 1 bajt, RGB = B,G,R (pf24bit).
+    // ADst: wiersz pf24bit. False = brak transformacji.
     function ConvertRow(ASrc, ADst: PByte; AWidth: Integer): Boolean;
   end;
 
-  // Podglad wydruku (2026-12-05): sRGB -> profil druku -> sRGB, opcjonalnie
-  // z zaznaczeniem kolorow poza gama druku. Obraz w programie jest w sRGB.
+  // Podglad wydruku: sRGB -> profil druku -> sRGB, jedna transformacja
+  // cmsCreateProofingTransform z SOFTPROOFING, opcjonalnie GAMUTCHECK.
+  // Kolory poza gama maluje lcms szarym 128 (kody alarmowe $8080).
   TICMProofer = class
   private
-    FSRGB, FPrinter, FProof, FGamutXf: THandle;
+    FSRGB, FPrinter: cmsHPROFILE;
+    FProof: cmsHTRANSFORM;
     FSRGBBytes, FPrinterBytes: TBytes;
-    FMarks: TBytes;
+    FRowBuf: TBytes;
   public
-    // nil, gdy pliku nie da sie wczytac albo transformacja nie powstanie.
-    // AGamut = False: bez kontroli gamy (ProofRow nie zaznacza niczego).
+    // nil, gdy pliku/biblioteki nie da sie wczytac albo transformacja nie powstanie.
+    // AGamut = False: bez zaznaczania kolorow poza gama.
+    // AIntent/ABPC: jw.
     class function CreateFor(const AProfilePath: string;
-      AGamut: Boolean): TICMProofer;
+      AGamut: Boolean; AIntent: Integer = 1;
+      ABPC: Boolean = False): TICMProofer;
     destructor Destroy; override;
     // Wiersz pf24bit (B,G,R) w miejscu. Kolory poza gama -> szary 128.
     function ProofRow(ARow: PByte; AWidth: Integer): Boolean;
   end;
+
+  // Eksport CMYK do druku (BR-20): sRGB -> profil druku jednym lcms2.
+  TICMSeparator = class
+  private
+    FSRGB, FPrinter: cmsHPROFILE;
+    FXf: cmsHTRANSFORM;
+    FSRGBBytes, FPrinterBytes: TBytes;
+  public
+    // nil, gdy pliku/biblioteki nie da sie wczytac albo transformacja nie powstanie.
+    // AIntent/ABPC: jw.
+    class function CreateFor(const AProfilePath: string;
+      AIntent: Integer = 1; ABPC: Boolean = False): TICMSeparator;
+    destructor Destroy; override;
+    // ASrc: wiersz pf24bit (B,G,R); ADst: 4 bajty na piksel C,M,Y,K (WIC).
+    function SeparateRow(ASrc, ADst: PByte; AWidth: Integer): Boolean;
+    // bajty profilu druku - do osadzenia w pliku
+    property ProfileBytes: TBytes read FPrinterBytes;
+  end;
+
+function NormalizeICCIntent(AIntent: Integer): DWORD;
+
+// True, gdy lcms2.dll jest obok exe i ma wszystkie funkcje. Do komunikatu
+// o braku biblioteki zamiast "nie mozna wczytac <profil>".
+function ColorEngineAvailable: Boolean;
 
 // Profile drukarek z katalogu kolorow Windows (klasa 'prtr', przestrzen CMYK),
 // pelne sciezki, posortowane po nazwie pliku.
 function SystemPrinterProfiles: TArray<string>;
 
 // Systemowy profil sRGB ("sRGB IEC61966-2.1", 3144 bajty); nil, gdy go nie ma.
-// Uzywany tez przy zapisie: osadzany w JPEG, TIFF i WebP (uImageIO).
+// Uzywany tez przy zapisie: osadzany w JPEG, TIFF i WebP (uImageIO) oraz jako
+// profil zrodlowy wszystkich transformacji lcms w tym module.
 function SRGBProfileBytes: TBytes;
+
+type
+  // BR-16 (Przypisz profil kolorow): przestrzenie budowane w kodzie.
+  TRGBSpace = (rsAdobeRGB, rsDisplayP3, rsProPhotoRGB);
+
+// Profil ICC przestrzeni ASpace zbudowany przez lcms2 z parametrow
+// specyfikacji (bez dolaczonych plikow ICC); nil = brak biblioteki.
+// Adobe RGB (1998): D65, gamma 563/256 - przeliczenie zgodne co do piksela
+// z AdobeRGB1998.icc (test tools/tmp/br16_profile_test.py, 2026-12-19).
+// Display P3: D65, krzywa sRGB. ProPhoto RGB: D50, czysta gamma 1,8 - jak
+// profile ProPhoto spotykane w plikach (odcinek liniowy ROMM ponizej 1/512
+// jest przy 8 bitach niewidoczny).
+function BuildRGBSpaceProfile(ASpace: TRGBSpace): TBytes;
 
 implementation
 
@@ -66,60 +121,11 @@ uses
   System.Classes, System.IOUtils, System.Generics.Collections,
   System.Generics.Defaults;
 
-type
-  TProfileRec = record
-    dwType: DWORD;
-    pProfileData: Pointer;
-    cbDataSize: DWORD;
-  end;
-  PProfileRec = ^TProfileRec;
-
 const
-  mscmsDll = 'mscms.dll';
-  PROFILE_MEMBUFFER = 2;
-  PROFILE_READ = 1;
-  BEST_MODE = 3;
+  INTENT_PERCEPTUAL = 0;
   INTENT_RELATIVE_COLORIMETRIC = 1;
-  BM_RGBTRIPLETS = $0002;   // bajty B,G,R
-  BM_CMYKQUADS = $0020;     // bajty K,Y,M,C
-  // Strona BMFORMAT nie podaje wartosci BM_GRAY; $0209 z icm.h, potwierdzone
-  // testem (tools\tmp\icm_win\test_icm.py, gray.jpg).
-  BM_GRAY = $0209;
-  // icm.h; bez tej flagi CheckBitmapBits konczy sie bledem 2020 (test
-  // tools\tmp\icm_win\test_gamut.py).
-  ENABLE_GAMUT_CHECKING = $00010000;
-
-// mscms.dll ladowany dopiero przy pierwszym pliku CMYK/GRAY (2026-12-05), nie
-// na sztywno: brak biblioteki albo ktorejs funkcji w przyszlym Windows nie
-// blokuje startu programu - CreateFor zwraca nil i plik otwiera sie zwykla
-// droga GDI+ ("profil niezastosowany"). Biblioteka z katalogu systemowego
-// (pelna sciezka), zostaje zaladowana do konca dzialania programu.
-type
-  TOpenColorProfileW = function(pProfile: PProfileRec; dwDesiredAccess,
-    dwShareMode, dwCreationMode: DWORD): THandle; stdcall;
-  TCloseColorProfile = function(hProfile: THandle): BOOL; stdcall;
-  TCreateMultiProfileTransform = function(pahProfiles: PHandle; nProfiles: DWORD;
-    padwIntent: PDWORD; nIntents, dwFlags, indexPreferredCMM: DWORD): THandle; stdcall;
-  TDeleteColorTransform = function(hxform: THandle): BOOL; stdcall;
-  TTranslateBitmapBits = function(hColorTransform: THandle; pSrcBits: Pointer;
-    bmInput: DWORD; dwWidth, dwHeight, dwInputStride: DWORD; pDestBits: Pointer;
-    bmOutput: DWORD; dwOutputStride: DWORD; pfnCallBack: Pointer;
-    ulCallbackData: LPARAM): BOOL; stdcall;
-  // paResult: 1 bajt na piksel, 0 = w gamie.
-  TCheckBitmapBits = function(hColorTransform: THandle; pSrcBits: Pointer;
-    bmInput: DWORD; dwWidth, dwHeight, dwStride: DWORD; paResult: PByte;
-    pfnCallBack: Pointer; lpCallbackData: LPARAM): BOOL; stdcall;
-
-var
-  MscmsTried: Boolean = False;
-  MscmsOK: Boolean = False;
-  OpenColorProfileW: TOpenColorProfileW;
-  CloseColorProfile: TCloseColorProfile;
-  CreateMultiProfileTransform: TCreateMultiProfileTransform;
-  DeleteColorTransform: TDeleteColorTransform;
-  TranslateBitmapBits: TTranslateBitmapBits;
-  // opcjonalna: bez niej podglad wydruku dziala, tylko bez kontroli gamy
-  CheckBitmapBits: TCheckBitmapBits;
+  INTENT_SATURATION = 2;
+  INTENT_ABSOLUTE_COLORIMETRIC = 3;
 
 function SystemDir: string;
 var
@@ -131,46 +137,25 @@ begin
     Result := IncludeTrailingPathDelimiter(Dir);
 end;
 
-// True, gdy biblioteka i wszystkie piec funkcji sa dostepne. Proba tylko raz.
-function MscmsAvailable: Boolean;
-var
-  Lib: HMODULE;
+function ColorEngineAvailable: Boolean;
 begin
-  if not MscmsTried then
-  begin
-    MscmsTried := True;
-    Lib := 0;
-    if SystemDir <> '' then
-      Lib := LoadLibrary(PChar(SystemDir + mscmsDll));
-    if Lib <> 0 then
-    begin
-      @OpenColorProfileW := GetProcAddress(Lib, 'OpenColorProfileW');
-      @CloseColorProfile := GetProcAddress(Lib, 'CloseColorProfile');
-      @CreateMultiProfileTransform := GetProcAddress(Lib, 'CreateMultiProfileTransform');
-      @DeleteColorTransform := GetProcAddress(Lib, 'DeleteColorTransform');
-      @TranslateBitmapBits := GetProcAddress(Lib, 'TranslateBitmapBits');
-      @CheckBitmapBits := GetProcAddress(Lib, 'CheckBitmapBits');
-      MscmsOK := Assigned(OpenColorProfileW) and Assigned(CloseColorProfile) and
-        Assigned(CreateMultiProfileTransform) and Assigned(DeleteColorTransform) and
-        Assigned(TranslateBitmapBits);
-      if not MscmsOK then
-        FreeLibrary(Lib);
-    end;
-  end;
-  Result := MscmsOK;
+  Result := Lcms2Available;
 end;
 
-// Profil z pamieci. Bufor musi zyc do CloseColorProfile.
-function OpenProfileMem(const ABytes: TBytes): THandle;
-var
-  P: TProfileRec;
+function NormalizeICCIntent(AIntent: Integer): DWORD;
+begin
+  if (AIntent < INTENT_PERCEPTUAL) or (AIntent > INTENT_ABSOLUTE_COLORIMETRIC) then
+    Result := INTENT_RELATIVE_COLORIMETRIC
+  else
+    Result := DWORD(AIntent);
+end;
+
+// BPC nie ma sensu przy intencji absolutnej (ICC pomija kompensacje).
+function LcmsFlags(AIntent: Integer; ABPC: Boolean): cmsUInt32Number;
 begin
   Result := 0;
-  if Length(ABytes) = 0 then Exit;
-  P.dwType := PROFILE_MEMBUFFER;
-  P.pProfileData := @ABytes[0];
-  P.cbDataSize := Length(ABytes);
-  Result := OpenColorProfileW(@P, PROFILE_READ, FILE_SHARE_READ, OPEN_EXISTING);
+  if ABPC and (NormalizeICCIntent(AIntent) <> INTENT_ABSOLUTE_COLORIMETRIC) then
+    Result := LCMS_FLAGS_BLACKPOINTCOMPENSATION;
 end;
 
 // Systemowy profil sRGB (jest w kazdym Windows z ICM).
@@ -185,34 +170,83 @@ begin
     Result := TFile.ReadAllBytes(Path);
 end;
 
-class function TICMConverter.CreateFor(const AProfile: TBytes;
-  AKind: TICMSourceKind): TICMConverter;
+function BuildRGBSpaceProfile(ASpace: TRGBSpace): TBytes;
+
+  function XY(AX, AY: Double): TCmsCIExyY;
+  begin
+    Result.X := AX;
+    Result.Y := AY;
+    Result.YLum := 1.0;
+  end;
+
 var
-  Src, Dst, Xf: THandle;
+  White: TCmsCIExyY;
+  Prim: TCmsCIExyYTriple;
+begin
+  case ASpace of
+    rsAdobeRGB:
+      begin
+        White := XY(0.3127, 0.3290);
+        Prim.Red := XY(0.6400, 0.3300);
+        Prim.Green := XY(0.2100, 0.7100);
+        Prim.Blue := XY(0.1500, 0.0600);
+        Result := LcmsBuildRGBProfile(White, Prim, 1, [563.0 / 256.0]);
+      end;
+    rsDisplayP3:
+      begin
+        White := XY(0.3127, 0.3290);
+        Prim.Red := XY(0.6800, 0.3200);
+        Prim.Green := XY(0.2650, 0.6900);
+        Prim.Blue := XY(0.1500, 0.0600);
+        Result := LcmsBuildRGBProfile(White, Prim, 4,
+          [2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045]);
+      end;
+  else  // rsProPhotoRGB
+    begin
+      White := XY(0.3457, 0.3585);
+      Prim.Red := XY(0.7347, 0.2653);
+      Prim.Green := XY(0.1596, 0.8404);
+      Prim.Blue := XY(0.0366, 0.0001);
+      Result := LcmsBuildRGBProfile(White, Prim, 1, [1.8]);
+    end;
+  end;
+end;
+
+{ TICMConverter }
+
+class function TICMConverter.CreateFor(const AProfile: TBytes;
+  AKind: TICMSourceKind; AIntent: Integer; ABPC: Boolean): TICMConverter;
+var
+  Src, Dst: cmsHPROFILE;
+  Xf: cmsHTRANSFORM;
   SRGB: TBytes;
-  Profiles: array[0..1] of THandle;
-  Intent: DWORD;
+  InFmt: cmsUInt32Number;
 begin
   Result := nil;
-  if not MscmsAvailable then Exit;
+  if not Lcms2Available then Exit;
   SRGB := SRGBProfileBytes;
   if Length(SRGB) = 0 then Exit;
-  Src := OpenProfileMem(AProfile);
-  if Src = 0 then Exit;
-  Dst := OpenProfileMem(SRGB);
-  if Dst = 0 then
+  Src := LcmsOpenProfile(AProfile);
+  if Src = nil then Exit;
+  Dst := LcmsOpenProfile(SRGB);
+  if Dst = nil then
   begin
-    CloseColorProfile(Src);
+    LcmsCloseProfile(Src);
     Exit;
   end;
-  Profiles[0] := Src;
-  Profiles[1] := Dst;
-  Intent := INTENT_RELATIVE_COLORIMETRIC;
-  Xf := CreateMultiProfileTransform(@Profiles[0], 2, @Intent, 1, BEST_MODE, 0);
-  if Xf = 0 then
+  case AKind of
+    iskCMYK: InFmt := LCMS_TYPE_CMYK_8;
+    iskGray: InFmt := LCMS_TYPE_GRAY_8;
+    iskRGB:  InFmt := LCMS_TYPE_BGR_8;
+  else
+    InFmt := LCMS_TYPE_BGR_8;
+  end;
+  Xf := LcmsCreateTransform(Src, Dst, InFmt, LCMS_TYPE_BGR_8,
+    NormalizeICCIntent(AIntent), LcmsFlags(AIntent, ABPC));
+  if Xf = nil then
   begin
-    CloseColorProfile(Dst);
-    CloseColorProfile(Src);
+    LcmsCloseProfile(Dst);
+    LcmsCloseProfile(Src);
     Exit;
   end;
   Result := TICMConverter.Create;
@@ -226,52 +260,32 @@ end;
 
 destructor TICMConverter.Destroy;
 begin
-  if FTransform <> 0 then DeleteColorTransform(FTransform);
-  if FDstProfile <> 0 then CloseColorProfile(FDstProfile);
-  if FSrcProfile <> 0 then CloseColorProfile(FSrcProfile);
+  LcmsDeleteTransform(FTransform);
+  LcmsCloseProfile(FDstProfile);
+  LcmsCloseProfile(FSrcProfile);
   inherited;
 end;
 
 function TICMConverter.ConvertRow(ASrc, ADst: PByte; AWidth: Integer): Boolean;
-var
-  X: Integer;
-  S, D: PByte;
 begin
-  if FKind = iskGray then
-    Exit(TranslateBitmapBits(FTransform, ASrc, BM_GRAY, AWidth, 1, AWidth,
-      ADst, BM_RGBTRIPLETS, AWidth * 3, nil, 0));
-
-  // WIC oddaje C,M,Y,K, mscms chce K,Y,M,C - odwrocenie bajtow piksela
-  if Length(FTmp) < AWidth * 4 then
-    SetLength(FTmp, AWidth * 4);
-  S := ASrc;
-  D := @FTmp[0];
-  for X := 0 to AWidth - 1 do
-  begin
-    D[0] := S[3];
-    D[1] := S[2];
-    D[2] := S[1];
-    D[3] := S[0];
-    Inc(S, 4);
-    Inc(D, 4);
-  end;
-  Result := TranslateBitmapBits(FTransform, @FTmp[0], BM_CMYKQUADS, AWidth, 1,
-    AWidth * 4, ADst, BM_RGBTRIPLETS, AWidth * 3, nil, 0);
+  Result := False;
+  if (FTransform = nil) or (AWidth <= 0) then Exit;
+  // cmsDoTransform przyjmuje liczbe pikseli; formaty okreslaja liczbe bajtow.
+  LcmsDoTransform(FTransform, ASrc, ADst, AWidth);
+  Result := True;
 end;
 
 { TICMProofer }
 
-// Transformacja [sRGB, druk, sRGB] z tym samym uchwytem sRGB dwa razy -
-// sprawdzone testem (tools\tmp\icm_win\test_icm.py, roznica do lcms ~6/255).
 class function TICMProofer.CreateFor(const AProfilePath: string;
-  AGamut: Boolean): TICMProofer;
+  AGamut: Boolean; AIntent: Integer; ABPC: Boolean): TICMProofer;
 var
   P: TICMProofer;
-  Profiles: array[0..2] of THandle;
-  Intents: array[0..2] of DWORD;
+  Flags: cmsUInt32Number;
+  Intent: DWORD;
 begin
   Result := nil;
-  if not MscmsAvailable then Exit;
+  if not Lcms2Available then Exit;
   P := TICMProofer.Create;
   try
     P.FSRGBBytes := SRGBProfileBytes;
@@ -281,23 +295,18 @@ begin
     except
       Exit;
     end;
-    P.FSRGB := OpenProfileMem(P.FSRGBBytes);
-    if P.FSRGB = 0 then Exit;
-    P.FPrinter := OpenProfileMem(P.FPrinterBytes);
-    if P.FPrinter = 0 then Exit;
-    Profiles[0] := P.FSRGB;
-    Profiles[1] := P.FPrinter;
-    Profiles[2] := P.FSRGB;
-    Intents[0] := INTENT_RELATIVE_COLORIMETRIC;
-    Intents[1] := INTENT_RELATIVE_COLORIMETRIC;
-    Intents[2] := INTENT_RELATIVE_COLORIMETRIC;
-    P.FProof := CreateMultiProfileTransform(@Profiles[0], 3, @Intents[0], 3,
-      BEST_MODE, 0);
-    if P.FProof = 0 then Exit;
-    // Kontrola gamy na [sRGB, druk]. Gdy sie nie uda - podglad bez niej.
-    if AGamut and Assigned(CheckBitmapBits) then
-      P.FGamutXf := CreateMultiProfileTransform(@Profiles[0], 2, @Intents[0], 1,
-        ENABLE_GAMUT_CHECKING or BEST_MODE, 0);
+    P.FSRGB := LcmsOpenProfile(P.FSRGBBytes);
+    if P.FSRGB = nil then Exit;
+    P.FPrinter := LcmsOpenProfile(P.FPrinterBytes);
+    if P.FPrinter = nil then Exit;
+    Flags := LCMS_FLAGS_SOFTPROOFING;
+    if AGamut then
+      Flags := Flags or LCMS_FLAGS_GAMUTCHECK;
+    Flags := Flags or LcmsFlags(AIntent, ABPC);
+    Intent := NormalizeICCIntent(AIntent);
+    P.FProof := LcmsCreateProofingTransform(P.FSRGB, P.FSRGB, P.FPrinter,
+      LCMS_TYPE_BGR_8, LCMS_TYPE_BGR_8, Intent, Intent, Flags);
+    if P.FProof = nil then Exit;
     Result := P;
   finally
     if Result = nil then
@@ -307,44 +316,76 @@ end;
 
 destructor TICMProofer.Destroy;
 begin
-  if FGamutXf <> 0 then DeleteColorTransform(FGamutXf);
-  if FProof <> 0 then DeleteColorTransform(FProof);
-  if FPrinter <> 0 then CloseColorProfile(FPrinter);
-  if FSRGB <> 0 then CloseColorProfile(FSRGB);
+  LcmsDeleteTransform(FProof);
+  LcmsCloseProfile(FPrinter);
+  LcmsCloseProfile(FSRGB);
   inherited;
 end;
 
 function TICMProofer.ProofRow(ARow: PByte; AWidth: Integer): Boolean;
-var
-  X: Integer;
-  Gamut: Boolean;
-  D: PByte;
 begin
-  // Wynik kontroli gamy liczony na oryginale, zanim wiersz zostanie przeliczony.
-  Gamut := False;
-  if FGamutXf <> 0 then
-  begin
-    if Length(FMarks) < AWidth then
-      SetLength(FMarks, AWidth);
-    Gamut := CheckBitmapBits(FGamutXf, ARow, BM_RGBTRIPLETS, AWidth, 1,
-      AWidth * 3, @FMarks[0], nil, 0);
-  end;
-  Result := TranslateBitmapBits(FProof, ARow, BM_RGBTRIPLETS, AWidth, 1,
-    AWidth * 3, ARow, BM_RGBTRIPLETS, AWidth * 3, nil, 0);
-  if Result and Gamut then
-  begin
-    D := ARow;
-    for X := 0 to AWidth - 1 do
-    begin
-      if FMarks[X] <> 0 then
-      begin
-        D[0] := 128;
-        D[1] := 128;
-        D[2] := 128;
-      end;
-      Inc(D, 3);
+  Result := False;
+  if (FProof = nil) or (AWidth <= 0) then Exit;
+  if Length(FRowBuf) < AWidth * 3 then
+    SetLength(FRowBuf, AWidth * 3);
+  // Transformacja przez bufor: poza gama lcms wpisuje szary 128 ($8080).
+  LcmsDoTransform(FProof, ARow, @FRowBuf[0], AWidth);
+  Move(FRowBuf[0], ARow^, AWidth * 3);
+  Result := True;
+end;
+
+{ TICMSeparator }
+
+class function TICMSeparator.CreateFor(const AProfilePath: string;
+  AIntent: Integer; ABPC: Boolean): TICMSeparator;
+var
+  S: TICMSeparator;
+begin
+  Result := nil;
+  if not Lcms2Available then Exit;
+  S := TICMSeparator.Create;
+  try
+    S.FSRGBBytes := SRGBProfileBytes;
+    if Length(S.FSRGBBytes) = 0 then Exit;
+    try
+      S.FPrinterBytes := TFile.ReadAllBytes(AProfilePath);
+    except
+      Exit;
     end;
+    // tylko profil CMYK - inny dalby wynik w innej przestrzeni niz 4 kanaly
+    if (Length(S.FPrinterBytes) < 20) or (S.FPrinterBytes[16] <> Ord('C')) or
+       (S.FPrinterBytes[17] <> Ord('M')) or (S.FPrinterBytes[18] <> Ord('Y')) or
+       (S.FPrinterBytes[19] <> Ord('K')) then Exit;
+    S.FSRGB := LcmsOpenProfile(S.FSRGBBytes);
+    if S.FSRGB = nil then Exit;
+    S.FPrinter := LcmsOpenProfile(S.FPrinterBytes);
+    if S.FPrinter = nil then Exit;
+    S.FXf := LcmsCreateTransform(S.FSRGB, S.FPrinter,
+      LCMS_TYPE_BGR_8, LCMS_TYPE_CMYK_8, NormalizeICCIntent(AIntent),
+      LcmsFlags(AIntent, ABPC));
+    if S.FXf = nil then Exit;
+    Result := S;
+  finally
+    if Result = nil then
+      S.Free;
   end;
+end;
+
+destructor TICMSeparator.Destroy;
+begin
+  LcmsDeleteTransform(FXf);
+  LcmsCloseProfile(FPrinter);
+  LcmsCloseProfile(FSRGB);
+  inherited;
+end;
+
+function TICMSeparator.SeparateRow(ASrc, ADst: PByte; AWidth: Integer): Boolean;
+begin
+  Result := False;
+  if (FXf = nil) or (AWidth <= 0) then Exit;
+  // TYPE_CMYK_8 zapisuje C,M,Y,K - dokladnie jak oczekuje WIC 32bppCMYK.
+  LcmsDoTransform(FXf, ASrc, ADst, AWidth);
+  Result := True;
 end;
 
 // Naglowek ICC: bajty 12-15 klasa urzadzenia, 16-19 przestrzen kolorow.

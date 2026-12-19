@@ -107,7 +107,7 @@
 109	Znovu vrácenou operaci
 110	Kopírovat obrázek do schránky
 111	Vložit obrázek ze schránky
-112	Obnovit původní stav obrázku
+112	Obnoví obrázek ze souboru nebo ze schránky; lze to vrátit zpět
 113	Vymazat historii operací - nevratné
 114	Míchání dvou efektů posuvníkem
 115	Čeština
@@ -326,7 +326,7 @@
 378	MagicWB
 379	Převrátit vodorovně
 380	Převrátit svisle
-383	Otočit 180
+383	Otočit 180°
 384	Narovnat
 390	Falešné barvy IR
 392	Termální
@@ -418,10 +418,10 @@
 492	Pokračovat
 493	Záře...
 494	Poloměr záře:
-495	Amiga přechod...
-496	Překrytí přechodem ve stylu Amiga copper
-497	Amiga přechod (Agony)...
-498	Přechod ve stylu Agony copper
+495	Copper...
+496	Barevné vodorovné pruhy prolínající se s obrazem
+497	Agony (přechod)...
+498	Přechod podle pozadí ze hry Agony
 499	Uložit jako ikonu Windows...
 501	Kvalita JPEG 2000 (0-100, 100=bezeztrátové):
 502	Nesprávné vyvolání...
@@ -841,14 +841,14 @@
 955	Paleta AGA 256
 956	Paleta Workbench 256
 957	Paleta MagicWB
-958	Dlaždění
+958	Dlaždice
 959	Paleta tiskových barev
 960	Pozadí Amiga
 961	Pozadí Amiga (roztažené, MagicWB)
 962	Záře
-963	Glitch
-964	Přechod Amiga
-965	Přechod Amiga (Agony)
+963	Závada
+964	Copper
+965	Agony (přechod)
 966	NES - Nestopia
 967	Nepodporovaný krok: 
 968	Nelze porovnat - obrázek nebyl otevřen ze souboru.
@@ -1323,3 +1323,148 @@
 1437	Chcete-li kopírovat do stejné složky, zadejte text na začátek nebo na konec názvu.
 1438	Nový název se shoduje s existující fotografií. Zadejte jiný text.
 1439	Soubor se nepodařilo uložit. Předchozí verze zůstala beze změny.
+1440	Křivky...
+1441	Křivky
+1442	Upravit tónovou křivku - volná kontrola jasu a barev
+1443	Vstup
+1444	Výstup
+1445	Odstíny šedi s filtry...
+1446	Odstíny šedi s filtry
+1447	Odstíny šedi s nastavitelným jasem barev - jako barevné filtry na objektivu
+1448	Filtr
+1449	Bez filtru
+1450	Červený filtr
+1451	Oranžový filtr
+1452	Žlutý filtr
+1453	Zelený filtr
+1454	Modrý filtr
+1455	Mřížka
+1456	Bez mřížky
+1457	Pravidlo třetin
+1458	Zlatý řez
+1459	Úhlopříčky
+1460	Automatické tóny
+1461	Automatický kontrast
+1462	Automatické barvy
+1463	Roztáhne každý barevný kanál od černé po bílou - více kontrastu, méně barevného nádechu
+1464	Roztáhne jas od černé po bílou, barvy beze změny
+1465	Jako automatické tóny a navíc odstraní barevný nádech ve středních tónech
+1466	Otočení a zrcadlení
+1467	Automatická korekce
+1468	Automatická korekce...
+1469	Automatická korekce tónů, kontrastu nebo barev s náhledem
+1470	Velikost plátna...
+1471	Velikost plátna
+1472	Přidat okraj kolem fotografie - rámeček a pasparta
+1473	Okraj
+1474	Navíc dole
+1475	Nová velikost
+1476	Vyvážení barev...
+1477	Vyvážení barev
+1478	Posunout barvu stínů, středních tónů a světel zvlášť
+1479	Stíny
+1480	Střední tóny
+1481	Světla
+1482	Zachovat jas
+1483	Popis fotografie
+1484	Název
+1485	Popis
+1486	Klíčová slova
+1487	Autor
+1488	Autorská práva
+1489	Hodnocení
+1490	Místo
+1491	Export CMYK pro tisk...
+1492	Export CMYK pro tisk
+1493	Obrázek bude převeden do CMYK vybraným tiskovým profilem (ICC) a uložen jako TIFF nebo JPEG s vloženým profilem. Obrázek v programu se nezmění.
+1494	Velikost na disku
+1495	Komprese
+1496	ztrátová
+1497	bezeztrátová
+1498	progresivní
+1499	Rozměry
+1500	Rozlišení
+1501	Tisková velikost
+1502	Velikost v paměti
+1503	Barevný režim
+1504	Bitová hloubka
+1505	Barevný profil (ICC)
+1506	SVG (černobílý)
+1507	Ukládání SVG funguje jen pro černobílé obrázky. Nejprve použijte Linoryt nebo Práh.
+1508	Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro plotr a vektorové programy příliš velký. Nejprve použijte Linoryt.
+1509	Editor rastrové grafiky pro Windows
+1510	Napsán v Delphi (Object Pascal/VCL) jako nativní kód.
+1511	Nevyžaduje .NET, Javu ani žádné další instalace.
+1512	Práce bez vrstev — posuvníky a živý náhled efektů.
+1513	Podpora souborů SVG: knihovna Skia
+1514	Stíny a světla...
+1515	Stíny a světla
+1516	Odděleně zesvětlit nebo ztmavit světla, střední tóny a stíny
+1517	Měřítko histogramu
+1518	Korekce chromatické aberace...
+1519	Korekce chromatické aberace
+1520	Odstraní barevné lemy na okrajích předmětů
+1521	Barva ze vzorků
+1522	Barva odebraná z náhledu
+1523	Úroveň
+1524	Zobrazit v měřítku 5%
+1525	Zobrazit v měřítku 10%
+1526	Zobrazit v měřítku 800%
+1527	Zobrazit v měřítku 1600%
+1528	Zobrazit výběr
+1529	Program na celé obrazovce, bez záhlaví okna
+1530	Zobrazí nebo skryje obrys výběru
+1531	Zobrazí nebo skryje šrafování ochranné masky
+1532	Změnit DPI...
+1533	Změnit DPI
+1534	Změna DPI nepřepočítává pixely, mění jen tiskovou velikost.
+1535	Vzorkování:
+1536	Bez vyhlazení (nejbližší soused)
+1537	Bilineární
+1538	Bikubické
+1539	Metoda převodu barev:
+1540	Perceptuální
+1541	Relativní kolorimetrická (výchozí)
+1543	Absolutní kolorimetrická
+1544	Kompenzace černého bodu
+1545	Správa barev: knihovna LittleCMS (licence MIT)
+1546	Ve složce programu chybí soubor lcms2.dll.
+1547	Sytost
+1548	Podrobnosti formátu
+1549	Program
+1550	Komentář
+1551	Datum uložení
+1552	Datum vytvoření
+1553	Prokládání
+1554	Zdroj
+1555	Snímky
+1556	Opakování
+1557	Nekonečně
+1558	Doba trvání
+1559	Verze
+1560	Průhlednost
+1561	Stránky
+1562	Název dokumentu
+1563	Název stránky
+1564	Počítač
+1565	Identifikátor obrázku
+1566	Úloha
+1567	Režim obrazovky
+1568	Bitové roviny
+1569	Poměr stran pixelu
+1570	Cyklování barev
+1571	Barevný prostor
+1572	Kalibrované RGB
+1573	Profil v samostatném souboru
+1574	Rozměry v souboru
+1575	Přiřadit barevný profil...
+1576	Přiřadit barevný profil
+1577	Obrázek byl uložen v prostoru
+1578	Ze souboru ICC...
+1579	Tento obrázek již byl převeden do sRGB z profilu vloženého v souboru. Přiřazení dalšího profilu by zkreslilo barvy.
+1580	Vybraný soubor není barevný profil RGB.
+1581	Mřížka pixelů
+1582	Čáry mezi pixely při zvětšení od 800%
+1583	Informace o fotografii
+1584	Dithering (plynulejší tónové přechody)
+1585	Platí pro: JPEG, TIFF, WebP, PNG

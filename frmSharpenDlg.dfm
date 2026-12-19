@@ -23,15 +23,15 @@
     Height = 300
     OnPaint = pboxPreviewPaint
   end
-  object lblIntensity: TLabel
+  object lblRadius: TLabel
     Left = 15
     Top = 331
     Width = 147
     Height = 15
-    Caption = 'Intensity (1-100):'
+    Caption = 'Radius'
     StyleElements = [seClient, seBorder]
   end
-  object tbAmount: TTrackBar
+  object tbRadius: TTrackBar
     Left = 15
     Top = 348
     Width = 340
@@ -40,16 +40,74 @@
     Max = 100
     Position = 20
     TabOrder = 0
-    OnChange = tbAmountChange
+    OnChange = tbSliderChange
   end
-  object lblValue: TLabel
+  object lblRadiusVal: TLabel
     Left = 361
     Top = 352
     Width = 40
     Height = 18
-    Alignment = taCenter
+    Alignment = taRightJustify
     AutoSize = False
     Caption = '20'
+    StyleElements = [seClient, seBorder]
+  end
+  object lblStrength: TLabel
+    Left = 15
+    Top = 380
+    Width = 147
+    Height = 15
+    Caption = 'Strength'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbStrength: TTrackBar
+    Left = 15
+    Top = 397
+    Width = 340
+    Height = 25
+    Min = 0
+    Max = 300
+    Position = 100
+    TabOrder = 1
+    OnChange = tbSliderChange
+  end
+  object lblStrengthVal: TLabel
+    Left = 361
+    Top = 401
+    Width = 40
+    Height = 18
+    Alignment = taRightJustify
+    AutoSize = False
+    Caption = '100%'
+    StyleElements = [seClient, seBorder]
+  end
+  object lblThreshold: TLabel
+    Left = 15
+    Top = 429
+    Width = 147
+    Height = 15
+    Caption = 'Threshold'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbThreshold: TTrackBar
+    Left = 15
+    Top = 446
+    Width = 340
+    Height = 25
+    Min = 0
+    Max = 100
+    Position = 0
+    TabOrder = 2
+    OnChange = tbSliderChange
+  end
+  object lblThresholdVal: TLabel
+    Left = 361
+    Top = 450
+    Width = 40
+    Height = 18
+    Alignment = taRightJustify
+    AutoSize = False
+    Caption = '0'
     StyleElements = [seClient, seBorder]
   end
   object btnOK: TButton
@@ -60,7 +118,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 326
@@ -70,6 +128,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

@@ -299,16 +299,24 @@ end;
 
 procedure DoRisoV2Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
   Cell, GOX, GOY: Integer);
+// 2026-12-14 przyspieszenie przy wyniku identycznym co do bajtu: farby w petli
+// wewnetrznej (kolejnosc nakladania na piksel ta sama, rosnace B), prog rastra
+// liczony raz na piksel, HSV liczone raz na piksel zrodla w buforze kilku
+// wierszy (farby przesuniete o Dy wierszy czytaja te same wiersze).
 const
   cRisoV2LowChroma = 20.0 / 255.0;
 var
   W, H, N, B, X, Y, Sx, Sy, DarkInk: Integer;
-  T: Integer;
-  HueDist, HueWeight, Falloff, Coverage, HsvH, HsvS, HsvV: Double;
+  T, Slot, BufRows, MinDy, MaxDy, Idx: Integer;
+  HueDist, HueWeight, Falloff, Coverage, HsvH, HsvS, HsvV, Thresh: Double;
+  HaveThresh: Boolean;
   Tile: TScreenTile;
   BandHues: array of Double;
   Src: TBitmap;
   SrcLines, DstLines: array of PRGBTripleArray;
+  BufH, BufS, BufV: array of Double;  // BufRows wierszy po W pikseli
+  BufRow: array of Integer;           // ktory wiersz zrodla lezy w slocie
+  RowBase: array of Integer;          // na farbe: poczatek wiersza w buforze, -1 = poza obrazem
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -344,17 +352,55 @@ begin
 
     ClearWhite(DstLines, W, H);
 
-    for B := 0 to N - 1 do
-      for Y := 0 to H - 1 do
+    // bufor HSV: wiersze zrodla Y - MaxDy .. Y - MinDy, slot = Sy mod BufRows
+    MinDy := Pal[0].Dy; MaxDy := Pal[0].Dy;
+    for B := 1 to N - 1 do
+    begin
+      if Pal[B].Dy < MinDy then MinDy := Pal[B].Dy;
+      if Pal[B].Dy > MaxDy then MaxDy := Pal[B].Dy;
+    end;
+    BufRows := MaxDy - MinDy + 1;
+    SetLength(BufH, BufRows * W);
+    SetLength(BufS, BufRows * W);
+    SetLength(BufV, BufRows * W);
+    SetLength(BufRow, BufRows);
+    for Slot := 0 to BufRows - 1 do
+      BufRow[Slot] := -1;
+    SetLength(RowBase, N);
+    Falloff := 360.0 / N;
+    Thresh := 0;
+
+    for Y := 0 to H - 1 do
+    begin
+      for B := 0 to N - 1 do
       begin
-        for X := 0 to W - 1 do
+        Sy := Y - Pal[B].Dy;
+        if (Sy < 0) or (Sy >= H) then
+        begin
+          RowBase[B] := -1;
+          Continue;
+        end;
+        Slot := Sy mod BufRows;
+        RowBase[B] := Slot * W;
+        if BufRow[Slot] <> Sy then
+        begin
+          for Sx := 0 to W - 1 do
+            RGBToHSV(SrcLines[Sy][Sx].R, SrcLines[Sy][Sx].G, SrcLines[Sy][Sx].B,
+              BufH[Slot * W + Sx], BufS[Slot * W + Sx], BufV[Slot * W + Sx]);
+          BufRow[Slot] := Sy;
+        end;
+      end;
+
+      for X := 0 to W - 1 do
+      begin
+        HaveThresh := False;
+        for B := 0 to N - 1 do
         begin
           Sx := X - Pal[B].Dx;
-          Sy := Y - Pal[B].Dy;
-          if (Sx >= 0) and (Sx < W) and (Sy >= 0) and (Sy < H) then
+          if (RowBase[B] >= 0) and (Sx >= 0) and (Sx < W) then
           begin
-            RGBToHSV(SrcLines[Sy][Sx].R, SrcLines[Sy][Sx].G,
-              SrcLines[Sy][Sx].B, HsvH, HsvS, HsvV);
+            Idx := RowBase[B] + Sx;
+            HsvH := BufH[Idx]; HsvS := BufS[Idx]; HsvV := BufV[Idx];
             HueDist := Abs(HsvH - BandHues[B]);
             if HueDist > 180 then HueDist := 360.0 - HueDist;
             if (HsvS >= 0.05) and (HsvS * HsvV < cRisoV2LowChroma) then
@@ -366,7 +412,6 @@ begin
             end
             else if HsvS >= 0.05 then
             begin
-              Falloff := 360.0 / N;
               HueWeight := (Falloff - HueDist) / Falloff;
               if HueWeight < 0 then HueWeight := 0;
             end
@@ -388,7 +433,13 @@ begin
             if HueWeight > 0 then
             begin
               Coverage := HueWeight * (1.0 - HsvV);
-              if Coverage > ScreenThresh(Tile, X + GOX, Y + GOY) then
+              // prog zalezy tylko od (X, Y): liczony raz, przy pierwszej potrzebie
+              if not HaveThresh then
+              begin
+                Thresh := ScreenThresh(Tile, X + GOX, Y + GOY);
+                HaveThresh := True;
+              end;
+              if Coverage > Thresh then
               begin
                 DstLines[Y][X].R := Pal[B].R;
                 DstLines[Y][X].G := Pal[B].G;
@@ -398,6 +449,7 @@ begin
           end;
         end;
       end;
+    end;
   finally
     Src.Free;
   end;

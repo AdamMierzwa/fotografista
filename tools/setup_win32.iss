@@ -1,12 +1,12 @@
 ﻿; ============================================================
 ;   Fotografista - instalator EXE (Inno Setup 6), wersja 32-bit
-;   Zrodlo: Win32\Release (Fotografista.exe + sk4d.dll)
+;   Zrodlo: Win32\Release (Fotografista.exe + sk4d.dll + lcms2.dll 32-bit)
 ;   Wynik:  dist\Fotografista_<VER>_Win32_Setup.exe
 ;   UWAGA: kompilowac TYLKO po przebudowie Release Win32 w IDE.
 ; ============================================================
 
 #define AppName    "Fotografista"
-#define AppVersion "1.8.1"
+#define AppVersion "1.9.0"
 #define Root       AddBackslash(SourcePath) + ".."
 #define Release    Root + "\Win32\Release"
 
@@ -52,6 +52,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#Release}\Fotografista.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Release}\sk4d.dll";         DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Release}\lcms2.dll";        DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\Fotografista.exe"

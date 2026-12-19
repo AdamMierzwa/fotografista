@@ -207,8 +207,8 @@ procedure TDuotoneDlg.UpdateColorButtons;
 begin
   btnColor1.Caption := T('Color 1 (shadows)');
   btnColor2.Caption := T('Color 2 (highlights)');
-  btnSavePreset.Caption := T('Save Duotone preset');
-  btnLoadPreset.Caption := T('Load Duotone preset');
+  btnSavePreset.Caption := T('Save preset');
+  btnLoadPreset.Caption := T('Load preset');
 
   case FMode of
     dmDuotone:
@@ -420,7 +420,7 @@ var
   N: Integer;
 begin
   Name := T('Setting') + ' ' + IntToStr(Length(Prefs.DuotonePresets) + 1);
-  if not InputQuery(T('Save Duotone preset'), T('Preset name:'), Name) then
+  if not InputQuery(T('Save preset'), T('Preset name:'), Name) then
     Exit;
   if Trim(Name) = '' then
     Exit;
@@ -455,7 +455,7 @@ begin
     F.ParentFont := True;
     F.BorderStyle := bsDialog;
     F.Position := poOwnerFormCenter;
-    F.Caption := T('Load Duotone preset');
+    F.Caption := T('Load preset');
     F.Canvas.Font.Assign(F.Font);
     TH := F.Canvas.TextHeight('Wg');
     Margin := TH * 2 div 3;

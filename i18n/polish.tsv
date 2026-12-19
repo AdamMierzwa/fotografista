@@ -107,7 +107,7 @@
 109	Ponów cofniętą operację
 110	Kopiuj obraz do schowka
 111	Wklej obraz ze schowka
-112	Przywróć obraz do stanu pierwotnego
+112	Wraca do obrazu z pliku albo ze schowka; można to cofnąć
 113	Usuń historię operacji — nieodwracalne
 114	Połącz dwa efekty za pomocą suwaka
 115	Čeština (czeski)
@@ -326,7 +326,7 @@
 378	MagicWB
 379	Lustro poziome
 380	Lustro pionowe
-383	Obrót 180
+383	Obrót 180°
 384	Prostowanie
 390	Podczerwień
 392	Termiczny
@@ -418,10 +418,10 @@
 492	Kontynuuj
 493	Blask...
 494	Promień poświaty:
-495	Gradient Amiga...
-496	Nakładka gradientu copper w stylu Amiga
-497	Amiga gradient (Agony)...
-498	Gradient copper w stylu Agony
+495	Copper...
+496	Kolorowe poziome pasy przenikające się z obrazem
+497	Agony (gradient)...
+498	Gradient na wzór tła z gry Agony
 499	Zapisz jako ikonę Windows...
 501	Jakość zapisu JPEG 2000 (0–100, 100=bezstratny):
 502	Błędne wywołanie...
@@ -847,8 +847,8 @@
 961	Tło Amiga (rozciągnięte, MagicWB)
 962	Blask
 963	Glitch
-964	Gradient Amiga
-965	Gradient Amiga (Agony)
+964	Copper
+965	Agony (gradient)
 966	NES — Nestopia
 967	Nieobsługiwany krok: 
 968	Nie można porównać — obraz nie został otwarty z pliku.
@@ -1323,3 +1323,148 @@
 1437	Aby kopiować w tym samym folderze, wpisz dopisek na początku lub na końcu nazwy.
 1438	Nowa nazwa pokrywa się z istniejącym zdjęciem. Wpisz inny dopisek.
 1439	Nie udało się zapisać pliku. Poprzednia wersja pozostała bez zmian.
+1440	Krzywe...
+1441	Krzywe
+1442	Krzywa tonalna — dowolna korekta jasności i kolorów
+1443	Wejście
+1444	Wyjście
+1445	Szarość z filtrami...
+1446	Szarość z filtrami
+1447	Szarość z regulacją jasności barw — jak filtry barwne na obiektywie
+1448	Filtr
+1449	Bez filtra
+1450	Filtr czerwony
+1451	Filtr pomarańczowy
+1452	Filtr żółty
+1453	Filtr zielony
+1454	Filtr niebieski
+1455	Siatka
+1456	Bez siatki
+1457	Trójpodział
+1458	Złoty podział
+1459	Przekątne
+1460	Automatyczne tony
+1461	Automatyczny kontrast
+1462	Automatyczne kolory
+1463	Rozciąga każdy kanał barwy od czerni do bieli — więcej kontrastu, mniej zafarbu
+1464	Rozciąga jasność od czerni do bieli, kolory bez zmian
+1465	Jak automatyczne tony, a do tego usuwa zafarb w półtonach
+1466	Obrót i lustro
+1467	Automatyczna korekta
+1468	Automatyczna korekta...
+1469	Automatyczna korekta tonów, kontrastu albo kolorów z podglądem
+1470	Rozmiar płótna...
+1471	Rozmiar płótna
+1472	Dodaj margines wokół zdjęcia — ramka i passe-partout
+1473	Margines
+1474	Dodatkowo u dołu
+1475	Nowy rozmiar
+1476	Balans kolorów...
+1477	Balans kolorów
+1478	Przesuń barwę cieni, półtonów i świateł osobno
+1479	Cienie
+1480	Półtony
+1481	Światła
+1482	Zachowaj jasność
+1483	Opis zdjęcia
+1484	Tytuł
+1485	Opis
+1486	Słowa kluczowe
+1487	Autor
+1488	Prawa autorskie
+1489	Ocena
+1490	Miejsce
+1491	Eksport CMYK do druku...
+1492	Eksport CMYK do druku
+1493	Obraz zostanie przeliczony do CMYK wybranym profilem druku (ICC) i zapisany jako TIFF albo JPEG z osadzonym profilem. Obraz w programie się nie zmienia.
+1494	Rozmiar na dysku
+1495	Kompresja
+1496	stratna
+1497	bezstratna
+1498	progresywna
+1499	Wymiary
+1500	Rozdzielczość
+1501	Wymiary w druku
+1502	Rozmiar w pamięci
+1503	Tryb kolorów
+1504	Głębia bitowa
+1505	Profil kolorów (ICC)
+1506	SVG (czarno-biały)
+1507	Zapis SVG działa tylko dla obrazów czarno-białych. Najpierw użyj Linorytu albo Progu.
+1508	Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla plotera i programów wektorowych. Najpierw użyj Linorytu.
+1509	Edytor grafik rastrowych dla Windows
+1510	Napisany w Delphi (Object Pascal/VCL) jako kod natywny.
+1511	Nie wymaga .NET, Javy ani żadnych dodatkowych instalacji.
+1512	Praca bez warstw — suwaki i podgląd efektów na żywo.
+1513	Obsługa plików SVG: biblioteka Skia
+1514	Cienie i światła...
+1515	Cienie i światła
+1516	Osobne rozjaśnianie lub przyciemnianie świateł, półtonów i cieni
+1517	Skala histogramu
+1518	Korekta aberracji chromatycznej...
+1519	Korekta aberracji chromatycznej
+1520	Usuwa kolorowe obwódki na krawędziach przedmiotów
+1521	Kolor z gotowych próbek
+1522	Kolor pobrany z podglądu
+1523	Poziom
+1524	Podgląd w skali 5%
+1525	Podgląd w skali 10%
+1526	Podgląd w skali 800%
+1527	Podgląd w skali 1600%
+1528	Pokaż zaznaczenie
+1529	Program na całym ekranie, bez paska tytułu
+1530	Pokazuje lub chowa kontur zaznaczenia
+1531	Pokazuje lub chowa kreskowanie maski ochronnej
+1532	Zmień DPI...
+1533	Zmień DPI
+1534	Zmiana DPI nie przelicza pikseli, zmienia tylko wymiary w druku.
+1535	Próbkowanie:
+1536	Bez wygładzania (najbliższy sąsiad)
+1537	Dwuliniowe (Bilinear)
+1538	Dwusześcienne (Bicubic)
+1539	Metoda przeliczania kolorów:
+1540	Percepcyjna
+1541	Względna kolorymetryczna (domyślna)
+1543	Absolutna kolorymetryczna
+1544	Kompensacja punktu czerni
+1545	Zarządzanie kolorem: biblioteka LittleCMS (licencja MIT)
+1546	Brak pliku lcms2.dll w katalogu programu.
+1547	Nasycenie
+1548	Szczegóły formatu
+1549	Program
+1550	Komentarz
+1551	Data zapisu
+1552	Data utworzenia
+1553	Przeplot
+1554	Źródło
+1555	Klatki
+1556	Powtórzenia
+1557	Bez końca
+1558	Czas trwania
+1559	Wersja
+1560	Przezroczystość
+1561	Strony
+1562	Nazwa dokumentu
+1563	Nazwa strony
+1564	Komputer
+1565	Identyfikator obrazu
+1566	Zadanie
+1567	Tryb ekranu
+1568	Płaszczyzny bitowe
+1569	Proporcje piksela
+1570	Cykle kolorów
+1571	Przestrzeń kolorów
+1572	Kalibrowane RGB
+1573	Profil w osobnym pliku
+1574	Wymiary w pliku
+1575	Przypisz profil kolorów...
+1576	Przypisz profil kolorów
+1577	Obraz zapisano w przestrzeni
+1578	Z pliku ICC...
+1579	Ten obraz został już przeliczony do sRGB z profilu osadzonego w pliku. Ponowne przypisanie profilu zniekształciłoby kolory.
+1580	Wybrany plik nie jest profilem kolorów RGB.
+1581	Siatka pikseli
+1582	Linie między pikselami przy powiększeniu od 800%
+1583	Informacje o zdjęciu
+1584	Roztrząsanie (lepsze przejścia tonalne)
+1585	Dotyczy: JPEG, TIFF, WebP, PNG

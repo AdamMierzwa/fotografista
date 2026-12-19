@@ -1,5 +1,594 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [1.9.0]
+
+### Added
+
+**Siatka pikseli** (`fMain.pas`, `fMain.dfm`, `uPrefs.pas`, `i18n/*.tsv`):
+- Widok → Siatka pikseli (pod Płynnym skalowaniem podglądu): przy
+  powiększeniu od 800% cienkie linie między pikselami obrazu;
+- linia przyciemnia jasne piksele i rozjaśnia ciemne, więc jest widoczna
+  na każdym tle; kontur zaznaczenia i maska ochronna leżą nad siatką;
+- tylko na ekranie, nie zmienia obrazu ani zapisu;
+- domyślnie wyłączona, wybór zapamiętany w ustawieniach.
+
+**Odczyt PCX i Kodak Photo CD** (`uPcdPcx.pas`, `uImageIO.pas`, `fMain.pas`,
+`uOpenImageDlg.pas`):
+- Plik → Otwórz czyta PCX (`.pcx`, `.pcc`): czarno-białe, 16 kolorów EGA,
+  256 kolorów z paletą, w szarości i 24-bitowe RGB;
+- Kodak Photo CD (`.pcd`): zdjęcie 768 × 512 z płyty Photo CD, kolory
+  przeliczone z zapisu Kodaka, zdjęcia pionowe obrócone według pliku;
+- własne czytniki, bez dodatkowych bibliotek;
+- okno Otwórz: podgląd oraz wymiary, głębia kolorów i nazwa formatu
+  w ramce Informacje o pliku;
+- Informacja o obrazie: kompresja (PCX bezstratna RLE, Photo CD bez
+  kompresji), tryb kolorów (RGB, paleta z liczbą kolorów, szarość, Photo YCC
+  przekonwertowany do sRGB), głębia bitowa; PCX także rozdzielczość
+  z nagłówka (gdy równa w obu osiach, 50–2400 dpi) i wymiary w druku;
+- oba formaty także w przeglądaniu folderu i przetwarzaniu wsadowym.
+
+**Okno Otwórz — grupy formatów** (`uImageIO.pas`, `fMain.pas`):
+- lista typów plików: JPEG, PNG, WebP; HEIC, HEIF, AVIF; Kodak Photo CD;
+  TIFF, TGA, GIF; BMP, PCX; SVG; Retro (IFF, ILBM, LBM, SCR, KOA, PI1, NEO);
+- otwiera także pliki `.jpe`, `.jfif` (JPEG) i `.dib` (BMP).
+
+**Informacja o obrazie — szczegóły formatu PNG, GIF i TIFF**
+(`uFormatDetails.pas`, `frmFileInfoDlg.pas`, `Fotografista.dpr`,
+`Fotografista.dproj`, `i18n/*.tsv`):
+- nowa sekcja Szczegóły formatu: dane zapisane przez programy graficzne
+  i skanery, nie przez aparat; tylko wiersze, które plik ma;
+- PNG: przeplot (Adam7), program, komentarz, źródło, data utworzenia,
+  data zapisu i pozostałe teksty z nazwą jak w pliku; teksty w UTF-8
+  z polskimi znakami;
+- GIF: wersja (87a, 89a), przezroczystość, przeplot, komentarz;
+- animowany GIF i PNG: klatki, powtórzenia (liczba albo bez końca), czas
+  trwania;
+- TIFF: liczba stron, nazwa dokumentu, nazwa strony, program, komputer,
+  data zapisu;
+- tytuł, opis, autor i prawa autorskie z PNG i TIFF w sekcji Opis zdjęcia
+  ze źródłem (PNG) albo (TIFF), gdy plik nie ma ich w XMP ani IPTC;
+  te same dane znikają z listy EXIF, bez powtórzeń.
+
+**Informacja o obrazie — szczegóły formatu BMP, TGA, IFF, retro i SVG**
+(`uFormatDetails.pas`, `uImageIO.pas`, `frmFileInfoDlg.pas`, `i18n/*.tsv`):
+- BMP: wersja nagłówka (OS/2 1.x i 2.x, Windows 3, 4, 5), przezroczystość,
+  przestrzeń kolorów (sRGB, Windows, ICC, kalibrowane RGB albo profil
+  w osobnym pliku ze ścieżką);
+- TGA: identyfikator obrazu, program z wersją, data zapisu, zadanie,
+  komentarz, proporcje piksela, przezroczystość; tryb kolorów, głębia
+  i kompresja (RLE albo brak);
+- IFF ILBM: tryb ekranu Amigi (HAM6, HAM8, EHB, Lores, Hires, SuperHires,
+  Lace), płaszczyzny bitowe, maska albo kolor przezroczysty, proporcje
+  piksela, liczba aktywnych cykli kolorów, komentarz; tryb kolorów, głębia
+  i kompresja ByteRun1;
+- ZX Spectrum, Commodore 64 (Koala Painter) i Atari ST (DEGAS,
+  NEOchrome): komputer, tryb ekranu, program, płaszczyzny bitowe, paleta
+  z liczbą kolorów;
+- SVG: wersja, program (Inkscape, Adobe Illustrator z wersją), nazwa
+  dokumentu, wymiary w pliku z jednostkami;
+- tytuł, opis, autor i prawa autorskie z TGA, IFF i SVG w sekcji Opis
+  zdjęcia ze źródłem w nawiasie, gdy plik nie ma ich w XMP ani IPTC.
+
+**Okno Otwórz — podgląd IFF** (`uOpenImageDlg.pas`):
+- podgląd plików `.iff`, `.ilbm` i `.lbm` tym samym czytnikiem, który
+  otwiera je w programie.
+
+**Metoda przeliczania kolorów i kompensacja czerni** (BR-15;
+`frmPrintPreviewDlg.pas`, `frmPrintPreviewDlg.dfm`, `uPrefs.pas`, `fMain.pas`,
+`uImageIO.pas`, `i18n/*.tsv`):
+- Podgląd wydruku… i Eksport CMYK do druku…: lista Metoda przeliczania
+  kolorów — Percepcyjna, Względna kolorymetryczna (domyślna), Nasycenie,
+  Absolutna kolorymetryczna;
+- pole Kompensacja punktu czerni, domyślnie zaznaczone (jak w programach
+  do przygotowania druku: metoda względna z kompensacją); przy metodzie
+  absolutnej wyszarzone, a po powrocie do innej metody wraca poprzedni
+  wybór;
+- wybór wspólny dla obu okien, zapamiętany w ustawieniach; tą samą metodą
+  program przelicza zdjęcia z profilem przy otwieraniu;
+- O programie: wzmianka o bibliotece LittleCMS (licencja MIT) pod Skią;
+- komunikat „Brak pliku lcms2.dll w katalogu programu.” zamiast błędu
+  wczytania profilu, gdy biblioteki nie ma obok exe.
+
+**Menu Widok** (`fMain.pas`, `fMain.dfm`,
+`instrukcja\skrocona-instrukcja.html`, `i18n/*.tsv`):
+- skale w podmenu Powiększenie: 5, 10, 25, 50, 100, 200, 400, 800
+  i 1600%; Dopasuj do okna zostaje na wierzchu;
+- kółko myszy i Powiększ / Pomniejsz chodzą od 5 do 1600% (15 kroków,
+  powyżej 100% tylko całkowite krotności) zamiast 25–400% — małe obrazy
+  z komputerów retro i bardzo duże zdjęcia;
+- Pełny ekran: cały program na całym
+  ekranie, bez ramki i paska tytułu, także nad paskiem zadań; menu i pasek
+  stanu zostają, wszystko działa jak zwykle; to samo polecenie wraca
+  do poprzedniego okna;
+- Pokaż zaznaczenie (jak Show Marquee): chowa kontur i siatkę, zaznaczenie
+  działa dalej; nowe zaznaczenie znów widoczne;
+- Pokaż maskę ochronną: przełącznik kreskowania także w menu, z ptaszkiem;
+- bez nowych skrótów klawiszowych;
+- portugalski: „Full screen” po europejsku („Ecrã inteiro” zamiast
+  brazylijskiego „Tela cheia”).
+
+**Zapis SVG czarno-biały** (`uLinocut.pas`, `uImageIO.pas`, `fMain.pas`,
+`i18n/*.tsv`):
+- Plik → Zapisz jako… → „SVG (czarno-biały)”: gotowa grafika po Linorycie
+  albo Progu i poprawkach pędzlem jako kształty wektorowe dla plotera,
+  lasera i programów wektorowych;
+- obrys czarnych plam jak w Linorycie (gładkie krawędzie, ostre narożniki),
+  każda plama z dziurkami jako osobna ścieżka, wymiary w mm z DPI;
+- obraz kolorowy albo w szarościach odrzucany z komunikatem; raster,
+  roztrząsanie i szum po Progu także (miara długości krawędzi niezależna
+  od rozdzielczości, najwyżej 12 000 kształtów);
+- pliki z linorytu 15–210 KB, zapis 0,2–1,2 s także przy 8000 px.
+
+**Eksport CMYK do druku** (`uColorICM.pas`, `uImageIO.pas`,
+`frmPrintPreviewDlg.pas`, `fMain.pas`, `fMain.dfm`, `Fotografista.dpr`,
+`i18n/*.tsv`):
+- Plik → Eksport CMYK do druku… (pod Eksportem PDF): wybór profilu druku
+  (ICC) z Windows (FOGRA, SWOP, Japan Color i inne) albo z dysku, wspólny
+  z Podglądem wydruku; zapis TIFF (LZW) albo JPEG w CMYK;
+- przeliczenie tym samym silnikiem (LittleCMS) i tą samą metodą co Podgląd
+  wydruku, plik ma kolory z podglądu;
+- profil druku osadzony w pliku; EXIF, XMP, IPTC i DPI jak przy zwykłym
+  zapisie; JPEG bez nagłówka JFIF, DPI w EXIF; wymazane miejsca białe;
+- tryb testowy `/zapisz <wejście> <wyjście> <profil.icc>`.
+
+
+**Krzywe** (`frmCurvesDlg.pas`, `frmCurvesDlg.dfm`, `fMain.pas`, `fMain.dfm`,
+`uMacros.pas`, `i18n/*.tsv`):
+- Korektor → Krzywe… (pod Poziomami): krzywa tonalna RGB i osobno dla
+  kanałów czerwonego, zielonego i niebieskiego;
+- kliknięcie dodaje punkt (do 16 na kanał), przeciąganie przesuwa, przeciągnięcie
+  poza pole albo dwuklik usuwa; punkty końcowe można przesuwać, nie usuwać;
+- krzywa gładka i bez przestrzeleń między punktami (interpolacja
+  monotoniczna); w tle blady histogram kanału, pod polem odczyt wejście /
+  wyjście; „Resetuj” zeruje wybrany kanał, z Shift wszystkie kanały;
+  „Pokaż czystą biel i czerń”;
+- okno otwiera się z krzywymi z ostatniego OK (do zamknięcia programu;
+  Anuluj ich nie zmienia);
+- najpierw krzywa RGB, potem krzywa kanału, jedna tablica 256 wartości na
+  kanał; działa w zaznaczeniu i w makrach (krok CURVES).
+
+**Cienie i światła** (`frmShadowHighDlg.pas`, `frmShadowHighDlg.dfm`,
+`fMain.pas`, `fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`,
+`instrukcja\skrocona-instrukcja.html`, `i18n/*.tsv`):
+- Korektor → Cienie i światła… (pod Krzywymi): odtworzenie okna
+  „Highlight Midtone Shadow” z PhotoImpacta 12 (podręcznik, s. 82–83);
+- suwaki Światła, Półtony, Cienie od −100 do +100: w lewo ciemniej,
+  w prawo jaśniej, skrajne wartości dają czerń albo biel; każdy piksel
+  według własnej jasności, krzywa jak w Poziomach (Cienie podnoszą albo
+  przycinają czerń, Światła przycinają albo obniżają biel, Półtony to
+  gamma);
+- kanał RGB albo czerwony, zielony, niebieski, każdy z własnymi
+  ustawieniami; najpierw RGB, potem kanał barwy (jak w Krzywych);
+- histogram wybranego kanału z linią krzywej (bez chwytania), skala
+  histogramu 1, 2, 4, 8, 16; „Automatycznie” ustawia czerń i biel
+  wybranego kanału z histogramu (bez 0,1% skrajnych pikseli);
+  „Resetuj” zeruje kanał, z Shift wszystkie;
+- ustawienia z ostatniego OK pamiętane do zamknięcia programu; działa
+  w zaznaczeniu i w makrach (krok SHADHIGH, 12 liczb).
+
+**Korekta aberracji chromatycznej** (`frmChromaAberDlg.pas`,
+`frmChromaAberDlg.dfm`, `fMain.pas`, `fMain.dfm`, `uMacros.pas`,
+`Fotografista.dpr`, `instrukcja\skrocona-instrukcja.html`, `i18n/*.tsv`):
+- Korektor → Korekta aberracji chromatycznej… (pod Balansem kolorów):
+  odtworzenie okna „Correct Chromatic Aberration” z PhotoImpacta 12
+  (podręcznik, s. 88);
+- kolor obwódki z gotowych próbek (turkusowa, fioletowa, żółta) albo
+  pobrany kliknięciem w podgląd 100% (najbardziej barwny piksel 3 × 3
+  oryginału); każde kliknięcie dodaje kolejny kolor do usuwanych;
+- Poziom 1–30 (domyślnie 20) — tolerancja odcienia ±2° na jednostkę;
+- piksel w kolorze obwódki traci barwę, jasność zostaje, tylko w pasie
+  2 px (przy szerokości 1280 px, skalowanym z rozmiarem) przy krawędzi
+  o skoku jasności ponad 20 — płaskie plamy tego koloru bez zmian;
+  krawędzie liczone wierszami, bez buforów wielkości zdjęcia;
+- cały obraz i podgląd 100% (tu z 400% zamiast 200%, do trafiania
+  w obwódkę); fragment przesuwa się kliknięciem lub przeciąganiem
+  w całym obrazie, nie samym ruchem myszy; ustawienia
+  pamiętane do zamknięcia programu; w zaznaczeniu i w makrach (krok
+  CHROMAB: poziom i kolory RRGGBB).
+
+**Szarość z filtrami** (`frmGrayMixDlg.pas`, `frmGrayMixDlg.dfm`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `frmSelectiveColourDlg.pas`, `i18n/*.tsv`):
+- Procesy fotograficzne → Szarość z filtrami… (pod Szarością): jasność
+  8 zakresów barw w szarości, od −100 do +100, z płynnymi przejściami jak
+  w Korekcji wybranych barw (wspólne procedury zakresów);
+- lista Filtr: bez filtra, czerwony, pomarańczowy, żółty, zielony, niebieski
+  — ustawia suwaki jak szkło przed obiektywem (np. czerwony ściemnia niebo);
+- kliknięcie w podgląd wybiera suwak barwy pod kursorem; „Resetuj” zeruje
+  suwaki; wszystkie suwaki na 0 dają wynik jak Szarość; w makrach (krok
+  GRAYMIX).
+
+**Siatka kompozycyjna w panelu Zaznaczenie** (`frmSelDlg.pas`,
+`frmSelDlg.dfm`, `fMain.pas`, `uSelection.pas`, `i18n/*.tsv`):
+- pod Proporcjami lista Siatka: bez siatki, trójpodział, złoty podział,
+  przekątne; linie wewnątrz ramki prostokąta albo elipsy (czarna i biała
+  kropkowana, jak kontur — widoczne na każdym tle);
+- tylko na ekranie, nie trafia do obrazu; wyszarzona przy lassie, różdżce
+  i regionie; wybór pamiętany do zamknięcia programu.
+
+**Automatyczna korekta** (`uAutoCorrect.pas`, `fMain.pas`, `fMain.dfm`,
+`uMacros.pas`, `i18n/*.tsv`):
+- Korektor → Automatyczna korekta… (pod Histogramem, `frmAutoCorrectDlg`):
+  okno z trzema przełącznikami — Automatyczne tony, Automatyczny kontrast,
+  Automatyczne kolory — i podglądem, który zmienia się od razu (pomniejszona
+  kopia); wybór pamiętany do zamknięcia programu;
+- tony: każdy kanał osobno od czerni do bieli (więcej kontrastu, mniej
+  zafarbu); kontrast: sama jasność, kolory bez zmian; kolory: jak tony
+  i dodatkowo zafarb półtonów sprowadzony do szarości;
+- wersja ostrożna: skrajne 0,1% pikseli pomijane, zdjęcie z pełnym zakresem
+  prawie bez zmian; w zaznaczeniu liczone z całego zdjęcia; w makrach
+  i przetwarzaniu wsadowym (kroki AUTOTONE, AUTOCONTRAST, AUTOCOLOR).
+
+**Balans kolorów** (`frmColorBalanceDlg.pas`, `frmColorBalanceDlg.dfm`,
+`fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- Korektor → Balans kolorów… (za Korekcją wybranych barw): barwa osobno
+  w cieniach, półtonach i światłach — trzy suwaki cyjan–czerwony,
+  magenta–zielony, żółty–niebieski, płynne przejścia między zakresami;
+- Zachowaj jasność (domyślnie), Resetuj, podgląd; zaznaczenie i makra
+  (krok COLORBAL).
+
+**Rozmiar płótna** (`frmCanvasSizeDlg.pas`, `frmCanvasSizeDlg.dfm`,
+`fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- Korektor → Rozmiar płótna… (na końcu, w grupie rozmiaru): pas wokół
+  zdjęcia bez skalowania — Margines z każdej strony i Dodatkowo u dołu
+  (passe-partout), oba 0–50% krótszego boku, kolor pasa z wyboru koloru;
+  odczyt nowego rozmiaru w pikselach, podgląd;
+- procenty, żeby makro i wsad dawały tę samą ramkę na różnych rozmiarach
+  (krok CANVAS: margines|dół|kolor); przezroczystość i maska ochronna
+  poszerzane razem z obrazem (nowy pas kryjący i niechroniony), zaznaczenie
+  usuwane; ustawienia pamiętane do zamknięcia programu.
+
+**Zmień DPI** (`frmDpiDlg.pas`, `frmDpiDlg.dfm`, `fMain.pas`, `fMain.dfm`,
+`uMacros.pas`, `i18n/*.tsv`):
+- Korektor → Zmień DPI… (pod Rozmiarem płótna): rozdzielczość obrazu
+  do zapisu i druku, 1–2400 dpi, pole z liczbą i przyciski szybkiego
+  wyboru od 72 do 600; odczyt wymiarów w pikselach i wymiarów w druku;
+- piksele bez zmian, zmienia się tylko rozmiar w druku; krok w historii
+  Cofnij, obraz oznaczony jako zmieniony;
+- krok makra SETDPI; w przetwarzaniu wsadowym ustala DPI pliku
+  wynikowego, bez niego zostaje DPI pliku źródłowego.
+
+**Przypisz profil kolorów** (BR-16; `frmAssignProfileDlg.pas`,
+`frmAssignProfileDlg.dfm`, `uLcms2.pas`, `uColorICM.pas`, `uImageIO.pas`,
+`uUndo.pas`, `fMain.pas`, `fMain.dfm`, `Fotografista.dpr`,
+`Fotografista.dproj`, `i18n/*.tsv`):
+- Korektor → Przypisz profil kolorów… (pod Balansem kolorów): zdjęcie
+  zapisane w Adobe RGB (1998), Display P3 albo ProPhoto RGB bez osadzonego
+  profilu przeliczane do sRGB tak, jakby profil był w pliku; także własny
+  profil RGB z pliku ICC; podgląd; zawsze cały obraz;
+- profile budowane przez LittleCMS z parametrów przestrzeni, bez dołączonych
+  plików ICC; Adobe RGB daje ten sam wynik co profil firmy Adobe;
+- plik bez profilu z EXIF wskazującym Adobe RGB (R03): Adobe RGB zaznaczone
+  na starcie; ostatni wybór pamiętany do zamknięcia programu;
+- obraz już przeliczony z profilu osadzonego albo przypisanego: komunikat
+  zamiast drugiego przeliczenia, także po zapisie; Cofnij przywraca obraz
+  razem z tym stanem. Nie jest krokiem makra.
+
+**Nowy układ menu Korektor** (`fMain.dfm`, `fMain.pas`, `i18n/*.tsv`):
+- odbicia i obroty w podmenu „Obrót i lustro”, trzy polecenia automatyczne
+  w oknie „Automatyczna korekta…” pod Histogramem;
+- grupy w kolejności pracy: geometria, ocena (Histogram), jasność i tony
+  (Jasność, Kontrast, Gamma, Poziomy, Krzywe, Emergo, Usuń mgłę,
+  Wzmocnienie zdjęcia, Filtr połówkowy), kolor (Balans bieli, Balans HSB,
+  Soczystość, Korekcja wybranych barw), szum i ostrość, rozmiar;
+- polskie i czeskie „Obrót 180” dostały znak stopnia, jak w pozostałych
+  językach. Działanie poleceń i makr bez zmian.
+
+### Changed
+
+**Układ okien z suwakami** (`uPreviewFit.pas`, 25 okien `frm*Dlg.pas`):
+- kolumna suwaków o szerokości liczonej z czcionki (30 cyfr, 270 px przy
+  12 pt), niezależnej od podglądu; etykieta nad suwakiem, dłuższa łamie
+  się na kolejne wiersze; odczyt w wierszu suwaka, wyrównany do prawej;
+- 23 okna z dwoma podglądami (cały obraz i fragment w 100%): podglądy
+  obok siebie, pole 200% pod podglądem 100%; gdy zdjęcie jest poziome,
+  a podgląd szerszy niż kolumna suwaków, suwaki przechodzą pod podglądy
+  w dwóch kolumnach, każda wyśrodkowana pod swoim podglądem; w pozostałych
+  przypadkach kolumna z lewej, podglądy z prawej;
+- przyciski OK i Anuluj pod spodem, rozmiar okna z zawartości. Wyniki
+  efektów bez zmian.
+
+**Copper i Agony (gradient)** (`fMain.dfm`, `fMain.pas`, `uMacros.pas`,
+`frmAmigaGradientDlg.dfm`, `frmAgonyDlg.dfm`, `i18n/*.tsv`):
+- dawny „Gradient Amiga… (copper)” nazywa się „Copper…”, dymek: kolorowe
+  poziome pasy przenikające się z obrazem;
+- dawny „Amiga gradient (Agony)…” nazywa się „Agony (gradient)…”, dymek:
+  gradient na wzór tła z gry Agony;
+- nowe nazwy także w tytułach okien, historii Cofnij i makrach, we wszystkich
+  9 językach. Działanie efektów i zapisane makra bez zmian.
+
+**Okno Dwukolor, Trójkolor i Czterokolor — przyciski ustawień**
+(`frmDuotoneDlg.pas`):
+- „Zapisz ustawienie” i „Wczytaj ustawienie” we wszystkich językach bez
+  nazwy Duotone — okno jest wspólne dla trzech efektów; po polsku bez zmian.
+
+**Pasek stanu po zmianie języka** (`fMain.pas`):
+- nazwa i czas ostatniej operacji znikają po zmianie języka, a pozostałe
+  pola pokazują się w nowym języku (wcześniej zostawał napis w poprzednim).
+
+**Tłumaczenia** (`i18n/*.tsv`):
+- ta sama nazwa efektu w menu i w historii Cofnij: Glitch (czeski,
+  francuski, hiszpański, portugalski, afrykanerski), Kafelkowanie
+  (czeski, francuski, portugalski), Blask (portugalski, afrykanerski),
+  Przycięcie (afrykanerski), Sztuczne bokeh i Wytłaczanie (niemiecki);
+- niemieckie Wytłaczanie i Płaskorzeźba mają już różne nazwy;
+- przetłumaczone teksty, które zostały po angielsku: Sprytne krzywe
+  (niemiecki, francuski), Min. obszar i wymiary w pikselach (afrykanerski).
+
+**Menu Edycja — stan pozycji** (`fMain.pas`, `fMain.dfm`, `i18n/*.tsv`):
+- Przywróć oryginał wyszarzone, gdy obraz nie różni się od oryginału: po
+  otwarciu pliku, wklejeniu, otwarciu fragmentu, zapisie i po samym
+  przywróceniu; aktywne po każdej zmianie, po Cofnij i Ponów;
+- Wyczyść historię wyszarzone, gdy nie ma nic do cofnięcia ani ponowienia;
+- dymek Przywróć oryginał: wraca do obrazu z pliku albo ze schowka i można
+  to cofnąć.
+
+**Okno Jakość zapisu** (`frmQualityDlg.pas`, `frmQualityDlg.dfm`,
+`uImageIO.pas`, `uPrefs.pas`, `i18n/*.tsv`):
+- dwie kolumny: JPEG, WebP i GIF z lewej, TIFF i Informacje o zdjęciu
+  z prawej; suwaki na całą szerokość ramek;
+- nowa ramka GIF: Roztrząsanie (lepsze przejścia tonalne), domyślnie
+  włączone jak dotąd; wyłączone — najbliższy kolor palety, czyste plamy
+  koloru na grafice z wygładzonymi krawędziami; zapamiętane w ustawieniach;
+- Zachowaj informacje o zdjęciu i Usuń lokalizację (GPS) w osobnej ramce
+  z listą formatów (JPEG, TIFF, WebP, PNG), a nie w ramce JPEG.
+
+**Cofnij i Ponów po zapisie** (`fMain.pas`):
+- cofnięty albo ponowiony krok oznacza obraz jako niezapisany: gwiazdka
+  w tytule i pytanie o zapis przy zamknięciu lub otwarciu innego pliku
+  (wcześniej zmiana po zapisie przepadała bez pytania).
+
+**Podpowiedzi menu w dymku** (`fMain.pas`, `fMain.dfm`):
+- opis polecenia pokazuje się w dymku obok podświetlonej pozycji menu,
+  po 1 sekundzie, czcionką programu (także 12 pt), zamiast na pasku stanu;
+- przy pozycji z podmenu dymek po drugiej stronie, żeby nie zasłaniał
+  podmenu; bez miejsca z boku — pod pozycją; znika przy zamknięciu menu;
+- pasek stanu bez pola podpowiedzi, tylko informacje o obrazie.
+
+**Zarządzanie kolorem na LittleCMS** (`uLcms2.pas`, `uColorICM.pas`,
+`uImageIO.pas`, `AboutBoxUnit.pas`, `tools\setup_win32.iss`,
+`tools\setup_win64.iss`, `tools\build_msix.cmd`, `tools\build_dist.cmd`):
+- profile ICC przelicza biblioteka LittleCMS 2 (`lcms2.dll`, własna
+  kompilacja z najnowszych źródeł, 32- i 64-bitowa) zamiast modułu kolorów
+  Windows (`mscms.dll`); zdjęcia RGB z profilem (Adobe RGB, Display P3)
+  także nią, nie przez GDI+ — jedno przeliczenie zamiast dwóch;
+- Podgląd wydruku: jedna transformacja z kontrolą gamy, kolory poza gamą
+  szare jak dotąd;
+- `lcms2.dll` leży obok exe jak `sk4d.dll` i trafia do obu instalatorów,
+  paczki MSIX i ZIP; biblioteka potrzebuje tylko `KERNEL32.dll`, działa
+  od Windows 7.
+
+**Zmiana rozmiaru — próbkowanie** (`frmResizeDlg.pas`, `frmResizeDlg.dfm`,
+`uTransform.pas`, `fMain.pas`, `instrukcja\skrocona-instrukcja.html`,
+`i18n/*.tsv`):
+- okno w dwóch kolumnach, bez zmiany wysokości: z lewej Tryb (Ręcznie /
+  Automatycznie), wymiary w pikselach, Zachowaj proporcje i Skala (%);
+  z prawej Próbkowanie;
+- cztery metody: Bez wygładzania (najbliższy sąsiad), Dwuliniowe,
+  Dwusześcienne (domyślne) i Lanczos;
+- bez wygładzania grafika pikselowa powiększona 2, 3 albo 4 razy zostaje
+  ostra, bez rozmytych krawędzi;
+- wynik okna przy ustawieniu domyślnym różni się od dotychczasowego
+  (wcześniej uśrednianie pikseli przez Windows); Zmiana rozmiaru nie jest
+  krokiem makra, skalowanie w przetwarzaniu wsadowym bez zmian;
+- DPI obrazu bez zmian; Cofnij jak dotąd.
+
+**Plik → Zakończ bez otwartego obrazu** (`fMain.pas`):
+- pozycja jest aktywna także po starcie i po zamknięciu obrazu
+  (wcześniej była wyłączona, dopóki nie otwarto zdjęcia).
+
+**Pełny ekran zapamiętany** (`fMain.pas`, `uPrefs.pas`):
+- program zamknięty w pełnym ekranie uruchamia się znowu w pełnym ekranie,
+  gdy włączone jest zapamiętywanie położenia okna;
+- położenie okna sprzed pełnego ekranu zapisuje się też przy wyjściu
+  w pełnym ekranie (wcześniej zostawało położenie z poprzedniej sesji).
+
+**Usuń tło na bardzo dużych zdjęciach** (`frmUsunTloDlg.pas`):
+- znacznik odwiedzonych pikseli zajmuje bit, nie bajt (przy 100 Mpx
+  12,5 MB zamiast 100 MB w jednym kawałku), a rozlewanie idzie całymi
+  odcinkami wiersza jak różdżka — w wersji 32-bitowej nie brakuje już
+  pamięci; usuwany obszar bez zmian.
+
+**Zaznaczenie przy dużym zdjęciu i powiększeniu** (`uSelection.pas`):
+- Widok Maska liczy przy przeciąganiu tylko kolumny potrzebne do podglądu,
+  a nie całą szerokość zaznaczenia;
+- maszerujące mrówki rysowane tylko w oknie: przy dużym powiększeniu część
+  obwodu poza widokiem nie jest już liczona co 150 ms; wygląd bez zmian.
+
+**Okno O programie — nowy tekst, wersja 1.9.0** (`AboutBoxUnit.pas`,
+`Fotografista.dproj`, `tools/build_msix.cmd`, `i18n/*.tsv`):
+- podtytuł „Edytor grafik rastrowych dla Windows”; trzy zdania o programie
+  (Delphi i kod natywny, bez .NET i Javy, jeden obraz bez warstw) zamiast
+  punktów technicznych; biblioteka Skia do SVG i strona programu.
+
+**Otwieranie SVG z wymiarami w mm, cm, calach albo punktach** (`uSVG.pas`):
+- rysunek wypełnia teraz cały obraz; wcześniej był o 6% mniejszy, z białym
+  pasem po prawej i na dole (Skia liczyła te jednostki przy 90 dpi, rozmiar
+  obrazu przy 96 dpi); pliki w pikselach bez zmian.
+
+**Informacja o obrazie — nowy układ i dane z pliku** (`frmFileInfoDlg.pas`,
+`uImageIO.pas`, `i18n/*.tsv`):
+- sekcje Plik, Obraz, Kolor; format pełną nazwą (JPEG, TIFF) zamiast
+  rozszerzenia; nowe wiersze: Kompresja (stratna / bezstratna i metoda,
+  JPEG progresywny), Rozmiar na dysku (KB / MB), Wymiary w jednym wierszu,
+  Rozdzielczość w jednym wierszu, Wymiary w druku (mm), Rozmiar w pamięci;
+- sekcja Kolor: tryb kolorów pliku (RGB, RGBA, CMYK, szarość, paleta),
+  głębia bitowa, profil kolorów (ICC) z nazwą zapisaną w profilu; plik bez
+  profilu — przestrzeń ze znacznika EXIF (sRGB, Adobe RGB) z dopiskiem
+  „(EXIF)”;
+- lista EXIF bez znaczników pokazanych wyżej (wymiary, rozdzielczość,
+  kompresja, tryb kolorów, gęstość JFIF, przestrzeń kolorów); bez osobnej
+  sekcji „ICC profile” z surowymi bajtami.
+
+**Okno Otwórz — pliki CMYK** (`uOpenImageDlg.pas`):
+- plik CMYK opisany jako „CMYK” z nazwą profilu druku z pliku (np. „CMYK,
+  Coated FOGRA39 (ISO 12647-2:2004)”), a nie jako „Kolor 32-bitowy”;
+- ramka „Informacje o pliku” sięga zawsze do prawej krawędzi przycisku
+  Otwórz, także po powiększeniu okna (wcześniej zostawała szeroka jak okno
+  w rozmiarze domyślnym i ucinała dłuższe opisy).
+
+**XMP i IPTC przy zapisie** (`uImageIO.pas`):
+- przy włączonym zachowywaniu informacji o zdjęciu „Zapisz jako” przenosi
+  z pliku źródłowego także XMP (tytuł, opis, słowa kluczowe, prawa autorskie,
+  ocena) — z JPEG, PNG, TIFF, WebP, HEIC i AVIF do JPEG, PNG, TIFF i WebP;
+- IPTC (podpis, słowa kluczowe, prawa autorskie) przechodzi z JPEG i TIFF
+  do JPEG i TIFF;
+- z XMP usuwany jest zapis obrotu i wymiarów obrazu, a przy „Usuń
+  lokalizację (GPS)” także współrzędne;
+- XMP ponad 64 KB nie trafia do JPEG (jeden segment pliku).
+
+**Opis zdjęcia w Informacji o obrazie** (`frmFileInfoDlg.pas`, `uImageIO.pas`,
+`i18n/*.tsv`):
+- nowa sekcja pod EXIF ze źródłem w nagłówku, np. „Opis zdjęcia (XMP,
+  IPTC)”: tytuł, opis, słowa kluczowe, autor, prawa autorskie,
+  ocena (np. 4/5) i miejsce — z XMP, a gdy go brak, z IPTC; słowa kluczowe
+  z obu bez powtórzeń; tylko wiersze, które plik ma;
+- czyta JPEG, PNG, TIFF, WebP, HEIC i AVIF.
+
+**Wyostrzenie z siłą i progiem** (`frmSharpenDlg.pas`, `frmSharpenDlg.dfm`,
+`fMain.pas`, `uMacros.pas`):
+- trzy suwaki jak w masce wyostrzającej innych programów: Promień (dawna
+  Intensywność, ten sam zakres), Siła 0–300% i Próg 0–100;
+- Próg zostawia bez zmian piksele o małej różnicy względem otoczenia, więc
+  szum i gładka skóra nie są uwypuklane;
+- przy Sile 100% i Progu 0 wynik jak dotąd; okno w układzie zwartym
+  (suwaki z lewej, podgląd z prawej); krok makra promień|siła|próg.
+
+**Błąd: program przestawał odpowiadać po kliknięciu różdżką** (`uSelection.pas`,
+`DrawRegionOutline`)
+- Obrys zaznaczenia różdżki rysowała funkcja Windows z regionu złożonego
+  z prostokąta na każdy ciąg pikseli całego obrazu. Na zdjęciu (wiele
+  drobnych plamek) rysowanie trwało bez końca, także przy każdym ruchu
+  suwaka tolerancji. Teraz obrys jest wpisywany wprost w piksele widoku
+  (czarny po wewnętrznej, biały po zewnętrznej stronie granicy), więc czas
+  zależy tylko od wielkości okna, nie od kształtu zaznaczenia.
+- Zalewanie różdżki (`BuildFillRegion`) wpisuje wynik wprost w bitmapę
+  zaznaczenia (bez pośredniej tablicy i kopii), a przy ruchu suwaka
+  tolerancji ta bitmapa jest używana ponownie zamiast tworzenia nowej.
+
+**Szachownica przezroczystości i kreskowanie maski ochronnej bez zacięć**
+(`fMain.pas`, `DrawCheckerRect`, `DrawProtMaskOverlay`)
+- Obie warstwy są wpisywane wprost w piksele widoku. Wcześniej szachownica
+  liczyła się po pikselach obrazu (przy pomniejszonym dużym zdjęciu
+  z przezroczystością miliony wywołań GDI na odświeżenie), a kreskowanie
+  maski rysowało osobno każdy kawałek maski (maska z różdżki na
+  zaszumionym zdjęciu). Wygląd bez zmian.
+
+**Błąd: nie dało się cofnąć usunięcia klawiszem Del** (`fMain.pas`,
+`EraseSelectionPixels`)
+- Pierwsze usunięcie zawartości zaznaczenia na obrazie bez przezroczystości
+  zapisywało w historii stan bez maski przezroczystości, więc Cofnij
+  przywracało obraz, ale wymazany obszar zostawał przezroczysty (od 1.8.0,
+  przy każdym rodzaju zaznaczenia). Teraz maska powstaje przed zapisem
+  do historii, jak w Gumce.
+
+**Błąd: brak czasu nałożenia na pasku stanu** (`fMain.pas`)
+- Cyjanotypia, Fotografia solna, Rentgen, Podczerwień fałszywobarwna,
+  Noktowizor, Termowizja, Orton, Skala szarości i Negatyw pokazywały na
+  pasku stanu samą nazwę operacji (czas 0 od pierwszej wersji). Teraz
+  pokazują czas nałożenia jak pozostałe efekty.
+
+**Szybszy podgląd Komiksu** (`uComicTools.pas`, `ComicBilateral`,
+`ComicGauss`) — wynik co do bajtu ten sam (sprawdzone porównaniem starego
+i nowego algorytmu na obrazie testowym przy kilku wartościach Sigma):
+- filtr bilateralny: wybór przebiegu (poziomy lub pionowy) raz na piksel,
+  nie przy każdym sąsiedzie;
+- filtr bilateralny i rozmycie Gaussa: dla pikseli dalej od krawędzi niż
+  promień filtra indeks sąsiada bez obcinania do brzegu obrazu.
+
+**Natychmiastowa zmiana koloru tuszu w Komiksie Ben-Day – kolor**
+(`uComicGazeta.pas`, `frmComicDlg.pas`) — wynik co do bajtu ten sam:
+- pełny wynik w oknie zapamiętuje rodzaj każdego piksela (czerń, farba,
+  papier) i maskę kreski;
+- zmiana samego koloru tuszu składa wynik z tych danych w jednym przejściu,
+  bez liczenia efektu od nowa w tle (ok. 2 bajty pamięci na piksel, tylko
+  przy otwartym oknie).
+
+**Powrót do stylu Komiksu bez czekania** (`frmComicDlg.pas`):
+- okno pamięta ostatni pełny wynik każdego stylu z jego ustawieniami;
+  powrót do stylu przy tych samych ustawieniach pokazuje wynik od razu,
+  w Ben-Day – kolor także przy innym kolorze tuszu;
+- przy szybkim przełączaniu wynik dokończony w tle dla innego stylu też
+  trafia do pamięci; napis „Przetwarzanie…” tylko wtedy, gdy pokazany wynik
+  nie pasuje do ustawień;
+- pamięć stylu porównuje tylko ustawienia, których styl używa (np. zmiana
+  koloru tuszu w Ben-Day – kolor nie unieważnia pamiętanego wyniku PRL);
+- pierwszy wynik nowego stylu liczy się jak dotąd (do 4 obrazów w pamięci,
+  tylko przy otwartym oknie).
+
+**Szybsza Soczystość i szybszy Orton** (`frmHDR1Dlg.pas`, `uDuotone.pas`)
+— wynik co do bajtu ten sam (na 31 Mpx Soczystość ok. 3 razy, Orton ok.
+1,5 raza szybciej; resztę czasu Ortona zajmuje rozmycie Gaussa z Graphics32):
+- Soczystość: podbicie kontrastu (przy domyślnych ustawieniach 10 przejść po
+  obrazie) złożone w jedną tablicę 256 wartości i jedno przejście;
+  zaokrąglenie wagi krzywej liczone raz na wartość, nie na piksel.
+- Orton: mieszanie z rozmyciem z tablicy 256 × 256 liczonej raz na czas
+  działania programu, zamiast działań zmiennoprzecinkowych na każdym kanale.
+
+**Szybsze HAM6 i HAM8** (`uAmiga.pas`) — wynik co do bajtu ten sam
+(sprawdzone porównaniem starego i nowego algorytmu na obrazie testowym):
+- paleta bazowa z histogramu w jednym przejściu zamiast 16 lub 64;
+- tryby ze zmianą jednej składowej liczone przed paletą, paleta przeszukiwana
+  tylko wśród kolorów nie gorszych od nich, z przerwaniem po pierwszym
+  kanale;
+- pamięć ostatnio szukanych kolorów, odległości na liczbach 32-bitowych.
+
+**Szybszy Sitodruk wielobarwny** (`uRiso.pas`, `DoRisoV2Cell`) — wynik co do
+bajtu ten sam: jedno przejście po obrazie zamiast osobnego dla każdej farby
+(kolejność nakładania farb bez zmian), próg rastra liczony raz na piksel,
+barwa, nasycenie i jasność liczone raz na piksel źródła (bufor kilku wierszy).
+
+**Znak wodny w wersji Debug** (`uWatermark.pas`) — Range check error przy
+każdym nałożeniu znaku (indeks `PColor32Array` z Graphics32, zadeklarowanej
+jako `array[0..0]`); teraz przesuwany wskaźnik. Wersja Release działała
+poprawnie, bo nie ma kontroli zakresu.
+
+**Szybszy Raster liniowy** (`frmLineRasterDlg.pas`, `BoxBlurSingle`) — wynik
+co do bajtu ten sam: pionowy przebieg rozmycia wiersz po wierszu z sumą
+bieżącą dla każdej kolumny, zamiast kolumna po kolumnie (odczyty po kolei
+w pamięci zamiast skoków o szerokość obrazu).
+
+**Szybsza Posteryzacja i Tworzenie nadruku** (`uQuantize.pas`, `DoQuantize`;
+`uTshirt.pas`, `TshirtMapToInks`) — wynik co do bajtu ten sam:
+- histogram kolorów aktualizowany raz na ciąg pikseli tego samego koloru
+  (kolejność kolorów w słowniku, od której zależy median cut, bez zmian);
+- najbliższy kolor palety z tablicy wszystkich kolorów (obraz od 256 tys.
+  pikseli) i z przerywanym przeszukiwaniem;
+- nadruk: kolor farby jak u poprzedniego piksela bez zapytania słownika.
+  Dobór farb (`TshirtExtractPalette`) bez zmian.
+- nadruk, czyszczenie małych plam (`TshirtClean`): tablice plam rosną
+  dwukrotnie zamiast o jedną pozycję na plamę (dawniej kopia całej tablicy
+  przy każdej plamie), wspólny stos, sąsiad piksela bez dzielenia indeksu.
+
+**Szybsze palety Amigi** (`uAmiga.pas`, `RemapToPalette`: AGA 256, Workbench
+256, EHB 64, OCS 32, MagicWB) — wynik co do bajtu ten sam: najbliższy kolor
+palety liczony raz na kolor (tablica wszystkich kolorów przy obrazie od
+256 tys. pikseli), przeszukiwanie palety przerywane po pierwszym kanale,
+który już przekracza najlepszą odległość.
+
+**Szybsza Płaskorzeźba** (`frmReliefDlg.pas`, `ReliefCore`) — wynik co do
+bajtu ten sam: średnia 3 × 3 liczona osobno w wierszach i kolumnach,
+oświetlenie z tablicy 511 × 511 wypełnianej przy pierwszej potrzebie
+(zależy tylko od dwóch całkowitych różnic wysokości), składnik płaszczyzny
+z tablicy 256 wartości.
+
+**Mieszanie efektów liczy efekty tak jak menu** (`frmBlendDlg.pas`,
+`uDuotone.pas`, `fMain.pas`)
+- Mieszanie miało własne kopie efektów z wersji Hollywood (blend.hws), które
+  liczyły inaczej niż menu: Termowizja z inną paletą, Cyjanotypia i Fotografia
+  solna jako szarość z tonowaniem zamiast Dwukoloru, Rentgen jako szary
+  negatyw z gammą; Noktowizor i Orton różniły się zaokrągleniem o 1.
+  Teraz Mieszanie woła te same procedury co menu i makra — każdy efekt jest
+  w programie raz. Wynik z menu i testu wydajności bez zmian (makro Skali
+  szarości — zob. niżej).
+- Rentgen, Noktowizor, Termowizja, Podczerwień fałszywobarwna i Orton
+  przeniesione z głównego okna do `uDuotone.pas`; menu Negatyw i Skala
+  szarości wołają tę samą procedurę co makro i Mieszanie.
+- Błąd: Skala szarości z makra i z Mieszania obcinała jasność, a z menu
+  zaokrąglała — piksel mógł się różnić o 1. Teraz wszędzie wzór z menu.
+- Błąd: Orton z menu na zaznaczeniu liczył promień rozmycia z samego wycinka
+  (słabsza poświata na małym zaznaczeniu); teraz z krótszego boku całego
+  zdjęcia, jak pozostałe efekty na zaznaczeniu. Na całym obrazie bez zmian.
+
 ## [13-12.2026] — wersja 1.8.1
 
 ### Changed

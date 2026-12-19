@@ -50,6 +50,8 @@ type
     procedure ZoomTimerTick(Sender: TObject);
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowScreenPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -153,7 +155,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, Delta: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -200,48 +201,14 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok.
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
-      + Dlg.RowGap * 2;
-    Delta := Bottom - Dlg.swInk.Top;
-    if Delta > 0 then
-    begin
-      Dlg.swInk.Top := Dlg.swInk.Top + Delta;
-      Dlg.btnInk.Top := Dlg.btnInk.Top + Delta;
-      Dlg.swPaper.Top := Dlg.swPaper.Top + Delta;
-      Dlg.btnPaper.Top := Dlg.btnPaper.Top + Delta;
-      Dlg.lblThresh.Top := Dlg.lblThresh.Top + Delta;
-      Dlg.tbThresh.Top := Dlg.tbThresh.Top + Delta;
-      Dlg.lblThreshVal.Top := Dlg.lblThreshVal.Top + Delta;
-      Dlg.btnOK.Top := Dlg.btnOK.Top + Delta;
-      Dlg.btnCancel.Top := Dlg.btnCancel.Top + Delta;
-    end;
-
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -258,6 +225,23 @@ begin
 end;
 
 { TScreenPrintDlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): przy zdjeciu
+// poziomym suwaki i kontrolki dodatkowe pod podgladami, inaczej kolumna
+// z lewej i podglady z prawej. Przed pokazaniem okna podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj (inherited).
+// Kolory nad suwakiem (uwaga uzytkownika 2026-12-19): przy panoramie oba
+// w jednym wierszu, samotny w drugim zostaje suwak, nie kolor.
+procedure TScreenPrintDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblThresh],
+    [tbThresh],
+    [lblThreshVal],
+    btnOK, btnCancel, [DualCell(swInk, btnInk), DualCell(swPaper, btnPaper)], 2);
+end;
 
 procedure TScreenPrintDlg.FormCreate(Sender: TObject);
 begin

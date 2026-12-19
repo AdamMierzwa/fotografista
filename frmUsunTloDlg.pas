@@ -274,6 +274,7 @@ const
   cOutside = 0; cBandOut = 1; cBandIn = 2; cCore = 3;
 var
   W, H, PW, PH, X, Y, I, SP, Cur, Tol, SR, SG, SB, C: Integer;
+  L, Rt, XX, NY, Pass: Integer;
   MinX, MinY, MaxX, MaxY: Integer;
   Scale: Double;
   Pv, PvMask: TBitmap;
@@ -281,15 +282,37 @@ var
   Rows: TRowPtrs;
   MaskRows: array of PByte;
   PvRows: array of PByte;
-  Cls, Visited: array of Byte;
+  Cls: array of Byte;
+  // odwiedzone: bit na piksel (2026-12-15) - wczesniej bajt na piksel, przy
+  // 100 Mpx 100 MB w jednym kawalku, w wersji 32-bitowej moglo zabraknac
+  // pamieci; teraz 12,5 MB
+  Vis: TBytes;
   XMap, YMap, Stack: array of Integer;
-  Changed, Rem, AllRem, AnyRem: Boolean;
+  Changed, Rem, AllRem, AnyRem, InRun: Boolean;
 
   function Fits(AX, AY: Integer): Boolean;
   begin
     Result := (Abs(Rows[AY][AX].R - SR) <= Tol) and
       (Abs(Rows[AY][AX].G - SG) <= Tol) and
       (Abs(Rows[AY][AX].B - SB) <= Tol);
+  end;
+
+  function IsVis(K: Integer): Boolean;
+  begin
+    Result := (Vis[K shr 3] and (1 shl (K and 7))) <> 0;
+  end;
+
+  procedure SetVis(K: Integer);
+  begin
+    Vis[K shr 3] := Vis[K shr 3] or (1 shl (K and 7));
+  end;
+
+  // piksel moze dolaczyc: nieodwiedzony, komorka podgladu nie na zewnatrz,
+  // kolor w tolerancji
+  function Admits(AX, AY: Integer): Boolean;
+  begin
+    Result := (not IsVis(AY * W + AX)) and
+      (Cls[YMap[AY] * PW + XMap[AX]] <> cOutside) and Fits(AX, AY);
   end;
 
   // stos rosnie w miare potrzeb zamiast od razu W*H Integer (przeglad Neona,
@@ -303,16 +326,9 @@ var
   end;
 
   procedure TryPush(NX, NY: Integer);
-  var
-    K: Integer;
   begin
-    K := NY * W + NX;
-    if Visited[K] <> 0 then Exit;
-    if (Cls[YMap[NY] * PW + XMap[NX]] <> cOutside) and Fits(NX, NY) then
-    begin
-      Visited[K] := 1;
-      PushIdx(K);
-    end;
+    if Admits(NX, NY) then
+      PushIdx(NY * W + NX);
   end;
 
   procedure ClearMask(AX, AY: Integer);
@@ -410,8 +426,9 @@ begin
     Rows[Y] := Bitmap.ScanLine[Y];
     MaskRows[Y] := Mask.ScanLine[Y];
   end;
-  SetLength(Visited, W * H);
-  FillChar(Visited[0], W * H, 0);
+  SetLength(Vis, (Int64(W) * H + 7) div 8);
+  if Length(Vis) > 0 then
+    FillChar(Vis[0], Length(Vis), 0);
 
   MinX := MaxInt;
   MinY := MaxInt;
@@ -422,9 +439,7 @@ begin
   // start: cale wnetrze i piksele komorek usunietych w podgladzie, ktore mieszcza
   // sie w tolerancji; pas na zewnatrz obszaru tylko przez sasiedztwo z nimi.
   // Przebieg 1: punkty startu od razu usuwane i oznaczone. Przebieg 2: na stos
-  // tylko te z nieoznaczonym sasiadem - sasiedzi pozostalych to tez punkty
-  // startu, wiec usuniety obszar ten sam, a stos nie ma rozmiaru calego tla
-  // (przeglad Neona, porcja 12).
+  // pasujacy sasiedzi punktow startu z brzegu (przeglad Neona, porcja 12).
   SP := 0;
   for Y := 0 to H - 1 do
     for X := 0 to W - 1 do
@@ -432,7 +447,7 @@ begin
       C := Cls[YMap[Y] * PW + XMap[X]];
       if (C = cCore) or ((C = cBandIn) and Fits(X, Y)) then
       begin
-        Visited[Y * W + X] := 1;
+        SetVis(Y * W + X);
         ClearMask(X, Y);
       end;
     end;
@@ -440,25 +455,54 @@ begin
     for X := 0 to W - 1 do
     begin
       I := Y * W + X;
-      if (Visited[I] <> 0) and
-         (((X > 0) and (Visited[I - 1] = 0)) or
-          ((X + 1 < W) and (Visited[I + 1] = 0)) or
-          ((Y > 0) and (Visited[I - W] = 0)) or
-          ((Y + 1 < H) and (Visited[I + W] = 0))) then
-        PushIdx(I);
+      if IsVis(I) then
+      begin
+        if X > 0 then TryPush(X - 1, Y);
+        if X + 1 < W then TryPush(X + 1, Y);
+        if Y > 0 then TryPush(X, Y - 1);
+        if Y + 1 < H then TryPush(X, Y + 1);
+      end;
     end;
 
+  // Rozlewanie odcinkami poziomymi, jak rozdzka (BuildFillRegion, uSelection):
+  // na stosie jeden punkt na ciagly odcinek, nie wpis na piksel (2026-12-15).
+  // Usuniety obszar ten sam co przy rozlewaniu po pikselu - spojny obszar nie
+  // zalezy od kolejnosci odwiedzania.
   while SP > 0 do
   begin
     Dec(SP);
     Cur := Stack[SP];
-    X := Cur mod W;
     Y := Cur div W;
-    ClearMask(X, Y);
-    if X > 0 then TryPush(X - 1, Y);
-    if X + 1 < W then TryPush(X + 1, Y);
-    if Y > 0 then TryPush(X, Y - 1);
-    if Y + 1 < H then TryPush(X, Y + 1);
+    X := Cur - Y * W;
+    // punkt mogl zostac zalany od czasu wlozenia na stos (kolor i komorka sie
+    // nie zmieniaja, wiec poza tym nadal pasuje)
+    if IsVis(Cur) then Continue;
+    L := X;
+    while (L > 0) and Admits(L - 1, Y) do
+      Dec(L);
+    Rt := X;
+    while (Rt < W - 1) and Admits(Rt + 1, Y) do
+      Inc(Rt);
+    for XX := L to Rt do
+    begin
+      SetVis(Y * W + XX);
+      ClearMask(XX, Y);
+    end;
+    for Pass := 0 to 1 do
+    begin
+      NY := Y - 1 + Pass * 2;
+      if (NY < 0) or (NY >= H) then Continue;
+      InRun := False;
+      for XX := L to Rt do
+        if Admits(XX, NY) then
+        begin
+          if not InRun then
+            PushIdx(NY * W + XX);
+          InRun := True;
+        end
+        else
+          InRun := False;
+    end;
   end;
 
   if Changed then

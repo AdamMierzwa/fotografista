@@ -6,7 +6,7 @@ uses
   Winapi.Windows,
   System.SysUtils, System.Classes, System.Math,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uI18n;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uI18n, uTransform;
 
 type
   TResizeDlg = class(TFotoForm)
@@ -26,6 +26,12 @@ type
     lblPctValue: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
+    pnlSampling: TPanel;
+    lblSampling: TLabel;
+    rbNearest: TRadioButton;
+    rbBilinear: TRadioButton;
+    rbBicubic: TRadioButton;
+    rbLanczos: TRadioButton;
     procedure rbManualClick(Sender: TObject);
     procedure rbAutoPctClick(Sender: TObject);
     procedure edWidthChange(Sender: TObject);
@@ -40,6 +46,7 @@ type
     procedure SyncFromPercent;
     procedure SyncAspectFromWidth;
     procedure SyncAspectFromHeight;
+    function GetSampling: TResampleMethod;
   public
     procedure LayoutDialog;
     property OrigWidth: Integer read FOrigW write FOrigW;
@@ -49,7 +56,8 @@ type
 var
   ResizeSourceBmp: TBitmap = nil;
 
-function ShowResizeDlg(out NewW, NewH: Integer): Boolean;
+function ShowResizeDlg(out NewW, NewH: Integer;
+  out Sampling: TResampleMethod): Boolean;
 
 implementation
 
@@ -62,12 +70,22 @@ begin
   TranslateForm(Self);
 end;
 
+function TResizeDlg.GetSampling: TResampleMethod;
+begin
+  if rbNearest.Checked then Result := rsmNearest
+  else if rbBilinear.Checked then Result := rsmBilinear
+  else if rbLanczos.Checked then Result := rsmLanczos
+  else Result := rsmBicubic;
+end;
+
 { Jawny layout liczony z fontu, wzorzec frmStereogramDlg.LayoutDialog.
   Panele nie maja Align - inaczej FitToContent mierzylby panel rozciagniety
   do ClientWidth i okno roslo by o margines przy kazdym wywolaniu. }
 procedure TResizeDlg.LayoutDialog;
 var
   Margin, ColLeft, ColW, LblColW, PadT, W: Integer;
+  SmpLeft, SmpW, I: Integer;
+  SmpRadios: array[0..3] of TRadioButton;
 begin
   Margin := CtrlGap * 3;
   ColLeft := Margin;
@@ -133,9 +151,41 @@ begin
   lblPctValue.Left := ColLeft + (ColW - lblPctValue.Width) div 2;
   lblPctValue.Top := StackBelow(tbPercent, RowGap);
 
+  { Prawa kolumna - Probkowanie. Panel bez Align, za lewa kolumna z odstepem
+    SectionGap * 2; szerokosc z najdluzszego radia lub naglowka, wiec przy
+    12 pt i dlugich jezykach kolumny nie zachodza na siebie. Radia w panelu
+    tworza osobna grupe (Recznie/Automatycznie sa w pnlRadio). }
+  SmpRadios[0] := rbNearest;
+  SmpRadios[1] := rbBilinear;
+  SmpRadios[2] := rbBicubic;
+  SmpRadios[3] := rbLanczos;
+  SmpW := lblSampling.Width;
+  for I := 0 to High(SmpRadios) do
+  begin
+    Self.Canvas.Font.Assign(SmpRadios[I].Font);
+    SmpRadios[I].Width := Self.Canvas.TextWidth(SmpRadios[I].Caption) + ButtonPad;
+    SmpRadios[I].Height := chkAspect.Height;
+    if SmpRadios[I].Width > SmpW then SmpW := SmpRadios[I].Width;
+  end;
+  SmpLeft := ColLeft + ColW + SectionGap * 2;
+  pnlSampling.Left := SmpLeft;
+  pnlSampling.Top := 0;
+  pnlSampling.Width := SmpW;
+  lblSampling.Left := 0;
+  lblSampling.Top := PadT;
+  rbNearest.Left := 0;
+  rbNearest.Top := StackBelow(lblSampling, RowGap);
+  for I := 1 to High(SmpRadios) do
+  begin
+    SmpRadios[I].Left := 0;
+    SmpRadios[I].Top := StackBelow(SmpRadios[I - 1], RowGap);
+  end;
+  pnlSampling.Height := StackBelow(rbLanczos, PadT);
+
   pnlBottom.Left := 0;
-  pnlBottom.Top := StackBelow(lblPctValue, SectionGap);
-  pnlBottom.Width := ColLeft + ColW;
+  pnlBottom.Top := Max(StackBelow(lblPctValue, SectionGap),
+    StackBelow(pnlSampling, SectionGap));
+  pnlBottom.Width := SmpLeft + SmpW;
   btnCancel.Top := PadT;
   btnOK.Top := PadT;
   pnlBottom.Height := StackBelow(btnOK, PadT);
@@ -145,11 +195,13 @@ begin
   FitHeight(CtrlGap * 3);
 end;
 
-function ShowResizeDlg(out NewW, NewH: Integer): Boolean;
+function ShowResizeDlg(out NewW, NewH: Integer;
+  out Sampling: TResampleMethod): Boolean;
 var
   Dlg: TResizeDlg;
 begin
   Result := False;
+  Sampling := rsmBicubic;
   if ResizeSourceBmp = nil then Exit;
   Dlg := TResizeDlg.Create(Application);
   try
@@ -161,6 +213,7 @@ begin
     Dlg.tbPercent.Position := 100;
     Dlg.lblPctValue.Caption := '100%';
     Dlg.rbManual.Checked := True;
+    Dlg.rbBicubic.Checked := True;
     Dlg.SetMode(False);
     Dlg.LayoutDialog;
     Result := Dlg.ShowModal = mrOk;
@@ -170,6 +223,7 @@ begin
       NewH := StrToIntDef(Dlg.edHeight.Text, Dlg.FOrigH);
       if NewW < 1 then NewW := 1;
       if NewH < 1 then NewH := 1;
+      Sampling := Dlg.GetSampling;
     end;
   finally
     Dlg.Free;

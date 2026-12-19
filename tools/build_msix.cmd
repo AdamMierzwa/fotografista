@@ -10,7 +10,7 @@ rem   4) weryfikuje podpis przez makeappx unpack (tools\tmp)
 rem   UWAGA: uruchamiac TYLKO po przebudowie Release w IDE.
 rem ============================================================
 
-set VER=1.8.1.0
+set VER=1.9.0.0
 
 for %%i in ("%~dp0..") do set "ROOT=%%~fi"
 set RELEASE=%ROOT%\Win64\Release
@@ -59,6 +59,11 @@ if not exist "%RELEASE%\sk4d.dll" (
     pause
     exit /b 1
 )
+if not exist "%RELEASE%\lcms2.dll" (
+    echo [BLAD] Brak %RELEASE%\lcms2.dll ^(LittleCMS 64-bit^).
+    pause
+    exit /b 1
+)
 if not exist "%STAGE%\AppxManifest.xml" (
     echo [BLAD] Brak %STAGE%\AppxManifest.xml.
     pause
@@ -84,6 +89,7 @@ if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 echo === KOPIOWANIE SWIEZEGO BUILD-U (%RELEASE%) ===
 copy /y "%RELEASE%\Fotografista.exe" "%STAGE%\Fotografista.exe" >nul || goto :fail
 copy /y "%RELEASE%\sk4d.dll" "%STAGE%\sk4d.dll" >nul || goto :fail
+copy /y "%RELEASE%\lcms2.dll" "%STAGE%\lcms2.dll" >nul || goto :fail
 
 echo === PAKOWANIE MSIX ===
 if exist "%MSIX%" del /q "%MSIX%"

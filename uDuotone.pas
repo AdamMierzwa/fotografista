@@ -21,7 +21,19 @@ procedure DoTritone(Bitmap: TBitmap; Color1, Color2, Color3: TColor);
 procedure DoQuadTone(Bitmap: TBitmap; Color1, Color2, Color3, Color4: TColor);
 function PhotoDefaultColors(Bitmap: TBitmap; ColorCount: Integer): TArray<TColor>;
 
+// Efekty bez suwakow wspolne dla menu, makr, testu wydajnosci i Mieszania
+// efektow (2026-12-14; wczesniej metody TfrmMain, a Mieszanie mialo wlasne,
+// inaczej liczace kopie z blend.hws). Jeden egzemplarz kazdego efektu.
+procedure DoFalseIR(Bitmap: TBitmap);
+procedure DoNightVision(Bitmap: TBitmap);
+procedure DoThermal(Bitmap: TBitmap);
+procedure DoOrton(Bitmap: TBitmap);
+procedure DoXray(Bitmap: TBitmap);
+
 implementation
+
+uses
+  uConvolution, uEffectScale;
 
 function ColorR(C: TColor): Byte; inline;
 begin Result := C and $FF; end;
@@ -270,6 +282,189 @@ begin
     Result[J + 1] := TmpC;
     Luma[J + 1] := Tmp;
   end;
+end;
+
+procedure DoFalseIR(Bitmap: TBitmap);
+var
+  W, H, X, Y: Integer;
+  Row: PRGBTripleArray;
+  t: Byte;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      t := Row[X].R;
+      Row[X].R := Row[X].G;
+      Row[X].G := t;
+    end;
+  end;
+end;
+
+procedure DoNightVision(Bitmap: TBitmap);
+var
+  W, H, X, Y: Integer;
+  Row: PRGBTripleArray;
+  gray, ph: Integer;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      gray := Trunc((Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) / 1000);
+      ph := Trunc(gray * 0.15);
+      Row[X].R := Byte(ph);
+      Row[X].G := Byte(gray);
+      Row[X].B := Byte(ph);
+    end;
+  end;
+end;
+
+procedure DoThermal(Bitmap: TBitmap);
+var
+  W, H, X, Y, V: Integer;
+  Row: PRGBTripleArray;
+  g: Byte;
+  LutR, LutG, LutB: array[0..255] of Byte;
+begin
+  for V := 0 to 255 do
+  begin
+    if V < 64 then
+    begin
+      LutR[V] := 0;
+      LutG[V] := 0;
+      LutB[V] := V * 4;
+    end
+    else if V < 128 then
+    begin
+      LutR[V] := (V - 64) * 4;
+      LutG[V] := 0;
+      LutB[V] := 255 - (V - 64) * 4;
+    end
+    else if V < 192 then
+    begin
+      LutR[V] := 255;
+      LutG[V] := (V - 128) * 4;
+      LutB[V] := 0;
+    end
+    else
+    begin
+      LutR[V] := 255;
+      LutG[V] := 255;
+      LutB[V] := (V - 192) * 4;
+    end;
+  end;
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      g := Round(Row[X].R * 0.299 + Row[X].G * 0.587 + Row[X].B * 0.114);
+      Row[X].R := LutR[g];
+      Row[X].G := LutG[g];
+      Row[X].B := LutB[g];
+    end;
+  end;
+end;
+
+// Mieszanie Ortona: wynik zalezy tylko od bajtu oryginalu (d) i bajtu
+// rozmycia (s), wiec tablica 256 x 256 liczona raz na czas dzialania programu
+// tym samym wzorem i na tych samych typach co dawniej w petli po pikselach
+// (wynik co do bajtu ten sam; obciecie przez Trunc jak Int() w Hollywood).
+// Indeks: d shl 8 or s - wzor nie jest symetryczny. Nie upraszczac wzoru
+// algebraicznie (inna kolejnosc dzialan moze zmienic wynik o 1).
+var
+  gOrtonMix: array[0..65535] of Byte;
+  gOrtonMixReady: Boolean = False;
+
+procedure BuildOrtonMix;
+var
+  D, S: Integer;
+  rd, rs, rout: Double;
+begin
+  for D := 0 to 255 do
+    for S := 0 to 255 do
+    begin
+      rd := D / 255.0;
+      rs := S / 255.0;
+      rout := (rd + rs - rd * rs) * 0.5 + rd * 0.5;
+      gOrtonMix[(D shl 8) or S] := Byte(Min(255, Max(0, Trunc(rout * 255))));
+    end;
+  gOrtonMixReady := True;
+end;
+
+procedure DoOrton(Bitmap: TBitmap);
+var
+  W, H, X, Y, Radius: Integer;
+  Row, BlurRow: PRGBTripleArray;
+  Blurred: TBitmap;
+  BlurLines: array of PRGBTripleArray;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  // krotszy bok calego zdjecia - przy wycinku zaznaczenia (uEffectScale);
+  // na calym obrazie Min(W, H) jak dotad. Do 2026-12-14 Orton z menu liczyl
+  // promien z samego wycinka (slabsza poswiata na malym zaznaczeniu).
+  Radius := Max(1, Round(EffectMinSide(W, H)) div 20);
+  Blurred := TBitmap.Create;
+  try
+    BoxBlur(Bitmap, Blurred, Radius);
+
+    SetLength(BlurLines, H);
+    for Y := 0 to H - 1 do
+      BlurLines[Y] := Blurred.ScanLine[Y];
+
+    if not gOrtonMixReady then
+      BuildOrtonMix;
+    for Y := 0 to H - 1 do
+    begin
+      Row := Bitmap.ScanLine[Y];
+      BlurRow := BlurLines[Y];
+      for X := 0 to W - 1 do
+      begin
+        Row[X].R := gOrtonMix[(Integer(Row[X].R) shl 8) or BlurRow[X].R];
+        Row[X].G := gOrtonMix[(Integer(Row[X].G) shl 8) or BlurRow[X].G];
+        Row[X].B := gOrtonMix[(Integer(Row[X].B) shl 8) or BlurRow[X].B];
+      end;
+    end;
+  finally
+    Blurred.Free;
+  end;
+end;
+
+procedure DoXray(Bitmap: TBitmap);
+var
+  W, H, X, Y: Integer;
+  Row: PRGBTripleArray;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      Row[X].R := 255 - Row[X].R;
+      Row[X].G := 255 - Row[X].G;
+      Row[X].B := 255 - Row[X].B;
+    end;
+  end;
+  // RGB(0, 5, 20) -> RGB(180, 215, 255); TColor = $00BBGGRR (bez Winapi.Windows,
+  // ktore w uses implementacji przesloniloby TBitmap)
+  DoDuotone(Bitmap, TColor($00140500), TColor($00FFD7B4));
 end;
 
 end.

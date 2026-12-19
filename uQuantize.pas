@@ -262,8 +262,62 @@ var
   Ch: Integer;
   ErrLineR, ErrNextR, ErrLineG, ErrNextG, ErrLineB, ErrNextB: array of Integer;
   R, G, B, QErrR, QErrG, QErrB, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
-  BestDist, Dist, dR, dG, dB, Bi, NewR, NewG, NewB: Integer;
+  Bi, NewR, NewG, NewB: Integer;
   SumR, SumG, SumB: Int64;
+  // 2026-12-15 przyspieszenie przy wyniku identycznym co do bajtu:
+  // histogram aktualizowany raz na ciag pikseli tego samego koloru (Add przy
+  // pierwszym wystapieniu, wiec kolejnosc kluczy w slowniku - a od niej
+  // zalezy median cut - bez zmian); najblizszy kolor palety z tablicy 2^24
+  // (przy wiekszym obrazie) i z przerywanym przeszukiwaniem.
+  PrevKey: Cardinal;
+  RunCnt, OldCnt: Integer;
+  NearCache: array of Byte;  // $FF = jeszcze nie liczone (paleta <= 64)
+
+  function NearestRaw(RR, GG, BB: Integer): Integer;
+  var
+    K, DD, DS, BD: Integer;
+  begin
+    Result := 0;
+    BD := MaxInt;
+    for K := 0 to Length(Pal) - 1 do
+    begin
+      DD := RR - Pal[K].R;
+      DS := DD * DD;
+      if DS >= BD then Continue;
+      DD := GG - Pal[K].G;
+      Inc(DS, DD * DD);
+      if DS >= BD then Continue;
+      DD := BB - Pal[K].B;
+      Inc(DS, DD * DD);
+      if DS < BD then
+      begin
+        BD := DS;
+        Result := K;
+      end;
+    end;
+  end;
+
+  function Nearest(RR, GG, BB: Integer): Integer;
+  var
+    K: Integer;
+  begin
+    if NearCache = nil then Exit(NearestRaw(RR, GG, BB));
+    K := (RR shl 16) or (GG shl 8) or BB;
+    if NearCache[K] = $FF then
+      NearCache[K] := NearestRaw(RR, GG, BB);
+    Result := NearCache[K];
+  end;
+
+  procedure FlushRun;
+  begin
+    if RunCnt = 0 then Exit;
+    if Hist.TryGetValue(PrevKey, OldCnt) then
+      Hist[PrevKey] := OldCnt + RunCnt
+    else
+      Hist.Add(PrevKey, RunCnt);
+    RunCnt := 0;
+  end;
+
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -277,18 +331,25 @@ begin
   // 1. Histogram unikalnych kolorów
   Hist := TDictionary<Cardinal, Integer>.Create;
   try
+    PrevKey := 0;
+    RunCnt := 0;
     for Y := 0 to H - 1 do
     begin
       Row := Bitmap.ScanLine[Y];
       for X := 0 to W - 1 do
       begin
         Key := (Cardinal(Row[X].R) shl 16) or (Cardinal(Row[X].G) shl 8) or Cardinal(Row[X].B);
-        if Hist.ContainsKey(Key) then
-          Hist[Key] := Hist[Key] + 1
+        if (RunCnt > 0) and (Key = PrevKey) then
+          Inc(RunCnt)
         else
-          Hist.Add(Key, 1);
+        begin
+          FlushRun;
+          PrevKey := Key;
+          RunCnt := 1;
+        end;
       end;
     end;
+    FlushRun;
 
     N := Hist.Count;
     if N = 0 then Exit;
@@ -401,6 +462,12 @@ begin
     end;
 
     // 4. Mapowanie pikseli do najbliższego koloru palety
+    // (tablica 16 MB tylko przy wiekszym obrazie - przy podgladzie sie nie oplaca)
+    if W * H >= 256 * 1024 then
+    begin
+      SetLength(NearCache, 1 shl 24);
+      FillChar(NearCache[0], Length(NearCache), $FF);
+    end;
     if Dither then
     begin
       SetLength(ErrLineR, W + 2); SetLength(ErrNextR, W + 2);
@@ -426,17 +493,7 @@ begin
           if B < 0 then B := 0 else if B > 255 then B := 255;
 
           // najbliższy kolor palety
-          BestDist := MaxInt; Bi := 0;
-          for I := 0 to Length(Pal) - 1 do
-          begin
-            dR := R - Pal[I].R; dG := G - Pal[I].G; dB := B - Pal[I].B;
-            Dist := dR * dR + dG * dG + dB * dB;
-            if Dist < BestDist then
-            begin
-              BestDist := Dist;
-              Bi := I;
-            end;
-          end;
+          Bi := Nearest(R, G, B);
           NewR := Pal[Bi].R; NewG := Pal[Bi].G; NewB := Pal[Bi].B;
           QErrR := R - NewR; QErrG := G - NewG; QErrB := B - NewB;
 
@@ -474,19 +531,7 @@ begin
         Row := Bitmap.ScanLine[Y];
         for X := 0 to W - 1 do
         begin
-          BestDist := MaxInt; Bi := 0;
-          for I := 0 to Length(Pal) - 1 do
-          begin
-            dR := Row[X].R - Pal[I].R;
-            dG := Row[X].G - Pal[I].G;
-            dB := Row[X].B - Pal[I].B;
-            Dist := dR * dR + dG * dG + dB * dB;
-            if Dist < BestDist then
-            begin
-              BestDist := Dist;
-              Bi := I;
-            end;
-          end;
+          Bi := Nearest(Row[X].R, Row[X].G, Row[X].B);
           Row[X].R := ClampByte(Pal[Bi].R);
           Row[X].G := ClampByte(Pal[Bi].G);
           Row[X].B := ClampByte(Pal[Bi].B);

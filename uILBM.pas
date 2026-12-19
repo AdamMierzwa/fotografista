@@ -186,11 +186,11 @@ begin
   if (Compression <> 0) and (Compression <> 1) then
     raise Exception.Create(T('Unsupported ILBM compression.'));
 
-  // EHB / HAM detection: CAMG mode bits (0x40 = EHB, 0x800 = HAM) win;
+  // EHB / HAM detection: CAMG mode bits (0x80 = EHB, 0x800 = HAM) win;
   // otherwise guess from plane count + palette size. SHAM always means HAM8.
   if HasCamg then
   begin
-    IsEHB := (CamgMode and $40) <> 0;
+    IsEHB := (CamgMode and $80) <> 0;   // EXTRA_HALFBRITE (graphics/view.h)
     IsHAM := (CamgMode and $800) <> 0;
   end
   else

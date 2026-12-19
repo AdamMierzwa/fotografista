@@ -8,9 +8,13 @@ uses
 
 type
   TQuad = array[0..3] of TPointF;
+  // Metoda probkowania w oknie Zmiana rozmiaru (tylko ImageResizeSampled)
+  TResampleMethod = (rsmNearest, rsmBilinear, rsmBicubic, rsmLanczos);
 
 procedure RotateAndCrop(Bmp: TBitmap; AngleDeg: Double);
 procedure ImageResize(Bmp: TBitmap; NewW, NewH: Integer; Smooth: Boolean = False);
+procedure ImageResizeSampled(Bmp: TBitmap; NewW, NewH: Integer;
+  Method: TResampleMethod);
 procedure ImageResizeCrop(Bmp: TBitmap; TargetW, TargetH, Corner: Integer);
 procedure ImageTile(Bmp: TBitmap; TargetW, TargetH: Integer;
   TileW: Integer = 0; TileH: Integer = 0);
@@ -19,6 +23,9 @@ function QuadIsConvex(const Q: TQuad): Boolean;
 function PerspectiveWarp(Src: TBitmap; const Quad: TQuad; OutW, OutH: Integer): TBitmap;
 
 implementation
+
+uses
+  GR32, GR32_Resamplers;
 
 procedure RotateAndCrop(Bmp: TBitmap; AngleDeg: Double);
 var
@@ -160,6 +167,54 @@ begin
     Bmp.Assign(Tmp);
   finally
     Tmp.Free;
+  end;
+end;
+
+// Zmiana rozmiaru z wybrana metoda probkowania (Graphics32). Uzywa jej tylko
+// okno Zmiana rozmiaru; makra i wsad zostaja na ImageResize (wynik bez zmian).
+// Konwersja TBitmap<->TBitmap32 jak w uConvolution.BoxBlur. Resampler nalezy
+// do Src32 (TCustomResampler.Create(ABitmap)), kernel do resamplera - zwalnia
+// je Src32.Free.
+procedure ImageResizeSampled(Bmp: TBitmap; NewW, NewH: Integer;
+  Method: TResampleMethod);
+var
+  Src32, Dst32: TBitmap32;
+  Sampler: TCustomResampler;
+begin
+  if (Bmp = nil) or (Bmp.Width = 0) or (Bmp.Height = 0) then Exit;
+  if (NewW < 1) or (NewH < 1) then Exit;
+  if (NewW = Bmp.Width) and (NewH = Bmp.Height) then Exit;
+
+  Src32 := TBitmap32.Create;
+  try
+    Dst32 := TBitmap32.Create;
+    try
+      Src32.Assign(Bmp);
+      case Method of
+        rsmNearest:  Sampler := TNearestResampler.Create(Src32);
+        rsmBilinear: Sampler := TLinearResampler.Create(Src32);
+        rsmLanczos:
+          begin
+            Sampler := TKernelResampler.Create(Src32);
+            TKernelResampler(Sampler).Kernel := TLanczosKernel.Create;
+          end;
+      else
+        begin
+          Sampler := TKernelResampler.Create(Src32);
+          TKernelResampler(Sampler).Kernel := TCubicKernel.Create;
+        end;
+      end;
+      Dst32.SetSize(NewW, NewH);
+      StretchTransfer(Dst32, Dst32.BoundsRect, Dst32.BoundsRect,
+        Src32, Src32.BoundsRect, Sampler, dmOpaque);
+      Bmp.Assign(Dst32);
+      // Adapter stawia pf32bit; reszta programu czyta 3 bajty/piksel
+      Bmp.PixelFormat := pf24bit;
+    finally
+      Dst32.Free;
+    end;
+  finally
+    Src32.Free;
   end;
 end;
 

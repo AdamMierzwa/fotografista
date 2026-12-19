@@ -10,7 +10,7 @@
 interface
 
 uses
-  Winapi.Windows, System.SysUtils, System.Classes, System.Types,
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes, System.Types,
   Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Dialogs;
 
 type
@@ -26,10 +26,12 @@ type
     FShownFile: string;
     procedure ThumbPaint(Sender: TObject);
     procedure LayoutPanel;
+    procedure PlacePanel;
     procedure ClearInfo;
     procedure ShowInfo(const AFile: string);
     function DlgItemRect(AItem: Integer): TRect;
   protected
+    procedure WndProc(var Message: TMessage); override;
     procedure DoShow; override;
     function DoCanClose: Boolean; override;
     procedure DoSelectionChange; override;
@@ -46,8 +48,8 @@ implementation
 {$R openimage.res}
 
 uses
-  System.Math, Winapi.Messages, Winapi.ActiveX, Winapi.ShlObj, Winapi.Wincodec, Winapi.Dlgs,
-  Vcl.Forms, Vcl.Themes, uI18n, uRetro, uTGA, uSVG, uImageIO;
+  System.Math, Winapi.ActiveX, Winapi.ShlObj, Winapi.Wincodec, Winapi.Dlgs,
+  Vcl.Forms, Vcl.Themes, uI18n, uRetro, uTGA, uSVG, uImageIO, uPcdPcx, uILBM;
 
 const
   cInfoLines = 5;
@@ -84,6 +86,14 @@ begin
     IsEqualGUID(F, GUID_WICPixelFormat8bppIndexed);
 end;
 
+function IsCMYKFormat(const F: TGUID): Boolean;
+begin
+  Result := IsEqualGUID(F, GUID_WICPixelFormat32bppCMYK) or
+    IsEqualGUID(F, GUID_WICPixelFormat64bppCMYK) or
+    IsEqualGUID(F, GUID_WICPixelFormat40bppCMYKAlpha) or
+    IsEqualGUID(F, GUID_WICPixelFormat80bppCMYKAlpha);
+end;
+
 function SizeText(W, H: Integer; ABytes: Int64): string;
 begin
   Result := Format(T('%d × %d pixels, %s KB'),
@@ -105,6 +115,7 @@ var
   Fmt: WICPixelFormatGUID;
   W, H, Bpp: UINT;
   DpiX, DpiY: Double;
+  FileInfo: TFileImageInfo;
 begin
   Result := False;
   SetLength(ALines, cInfoLines);
@@ -123,7 +134,15 @@ begin
     if Succeeded(Factory.CreateComponentInfo(Fmt, CompInfo)) and
        Supports(CompInfo, IWICPixelFormatInfo, PixInfo) then
       PixInfo.GetBitsPerPixel(Bpp);
-    if IsGrayFormat(Fmt) then
+    if IsCMYKFormat(Fmt) then
+    begin
+      // CMYK nie jest "kolorem 32-bitowym" RGB (2026-12-15): nazwa trybu
+      // i profilu druku z pliku, jak w oknie informacji o obrazie
+      ALines[0] := 'CMYK';
+      if ReadFileImageInfo(APath, FileInfo) and (FileInfo.ProfileName <> '') then
+        ALines[0] := 'CMYK, ' + FileInfo.ProfileName;
+    end
+    else if IsGrayFormat(Fmt) then
       ALines[0] := T('Grayscale')
     else if IsIndexedFormat(Fmt) and (Bpp > 0) then
       ALines[0] := Format(T('Palette (%d colours)'), [1 shl Bpp])
@@ -281,8 +300,64 @@ begin
   ALines[2] := 'SVG';
 end;
 
-// Formaty retro (ZX, Koala, Degas, NEOchrome), TGA i SVG nie maja miniatury
-// powloki Windows - dekodujemy je tym samym czytnikiem co przy otwieraniu.
+// PCX i Kodak Photo CD - Windows ich nie zna; wymiary i glebia z naglowka
+// (PCX: 128 bajtow; PCD: obraz BASE 768x512, obrot w bajcie $0E02).
+// Przed ReadTGAInfo: bajt 2 PCX (kompresja = 1) wyglada jak typ TGA.
+function ReadPcdPcxInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  Ext: string;
+  FS: TFileStream;
+  H: array[0..$0E02] of Byte;
+  N, W, Ht, Bpp, Planes, Rot: Integer;
+begin
+  Result := False;
+  SetLength(ALines, cInfoLines);
+  Ext := LowerCase(ExtractFileExt(APath));
+  if (Ext <> '.pcd') and (Ext <> '.pcx') and (Ext <> '.pcc') then Exit;
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+    try
+      N := FS.Read(H, SizeOf(H));
+    finally
+      FS.Free;
+    end;
+  except
+    Exit;
+  end;
+  if Ext = '.pcd' then
+  begin
+    if (N < SizeOf(H)) or (H[$800] <> Ord('P')) or (H[$801] <> Ord('C')) or
+       (H[$802] <> Ord('D')) then Exit;
+    Rot := H[$0E02] and 3;
+    if (Rot = 1) or (Rot = 3) then
+      ALines[1] := SizeText(512, 768, AFileSize)
+    else
+      ALines[1] := SizeText(768, 512, AFileSize);
+    ALines[0] := Format(T('%d-bit colour'), [24]);
+    ALines[2] := 'Kodak Photo CD';
+  end
+  else
+  begin
+    if (N < 128) or (H[0] <> $0A) then Exit;
+    W := (H[8] or (H[9] shl 8)) - (H[4] or (H[5] shl 8)) + 1;
+    Ht := (H[10] or (H[11] shl 8)) - (H[6] or (H[7] shl 8)) + 1;
+    if (W <= 0) or (Ht <= 0) then Exit;
+    Bpp := H[3];
+    Planes := H[65];
+    if (Bpp = 8) and (Planes >= 3) then
+      ALines[0] := Format(T('%d-bit colour'), [24])
+    else if (Bpp * Planes >= 1) and (Bpp * Planes <= 8) then
+      ALines[0] := Format(T('Palette (%d colours)'), [1 shl (Bpp * Planes)]);
+    ALines[1] := SizeText(W, Ht, AFileSize);
+    ALines[2] := 'PCX';
+  end;
+  Result := True;
+end;
+
+// Formaty retro (ZX, Koala, Degas, NEOchrome), TGA, SVG, PCX, Photo CD i IFF
+// ILBM nie maja miniatury powloki Windows - dekodujemy je tym samym czytnikiem
+// co przy otwieraniu.
 function DecodedThumbnail(const APath: string; ASize: Integer): TBitmap;
 var
   Ext: string;
@@ -291,10 +366,16 @@ begin
   Result := nil;
   Ext := LowerCase(ExtractFileExt(APath));
   if (Ext <> '.scr') and (Ext <> '.koa') and (Ext <> '.pi1') and
-     (Ext <> '.neo') and (Ext <> '.tga') and (Ext <> '.svg') then Exit;
+     (Ext <> '.neo') and (Ext <> '.tga') and (Ext <> '.svg') and
+     (Ext <> '.pcd') and (Ext <> '.pcx') and (Ext <> '.pcc') and
+     (Ext <> '.iff') and (Ext <> '.ilbm') and (Ext <> '.lbm') then Exit;
   try
     if Ext = '.svg' then
       Result := LoadSvgThumbnail(APath, ASize)
+    else if (Ext = '.iff') or (Ext = '.ilbm') or (Ext = '.lbm') then
+      Result := LoadILBM(APath)
+    else if (Ext = '.pcd') or (Ext = '.pcx') or (Ext = '.pcc') then
+      Result := LoadPcdPcx(APath)
     else if Ext = '.tga' then
       Result := LoadTGAImage(APath, False, Dummy)
     else
@@ -443,26 +524,45 @@ begin
     ChkW + GetSystemMetrics(SM_CXMENUCHECK) + Gap * 3, TH + Gap);
 end;
 
-procedure TOpenImageDialog.DoShow;
+// Panel od lewej jak etykieta "Nazwa pliku", do prawej krawedzi przycisku
+// Otworz. Wolane w DoShow i przy kazdej zmianie rozmiaru okna (WM_SIZE):
+// w DoShow Windows nie ulozyl jeszcze przyciskow, a okno pamieta rozmiar
+// i daje sie rozciagac - ramka zostawala waska (2026-12-15).
+procedure TOpenImageDialog.PlacePanel;
 var
   R, StaticRect, LabelRect, OKRect: TRect;
-  I: Integer;
 begin
   GetClientRect(Handle, R);
   StaticRect := GetStaticRect;
-  // od lewej jak etykieta "Nazwa pliku", do prawej krawedzi przycisku Otworz
   LabelRect := DlgItemRect(stc3);
   OKRect := DlgItemRect(IDOK);
   if LabelRect.Right > LabelRect.Left then R.Left := LabelRect.Left;
   if OKRect.Right > OKRect.Left then R.Right := OKRect.Right;
   R.Top := StaticRect.Bottom + 4;
   Dec(R.Bottom, 4);
+  if (R.Right <= R.Left) or (R.Bottom <= R.Top) then Exit;
+  FPanel.BoundsRect := R;
+  LayoutPanel;
+end;
 
+procedure TOpenImageDialog.WndProc(var Message: TMessage);
+begin
+  inherited WndProc(Message);
+  if (Message.Msg = WM_SIZE) and (FPanel <> nil) and (FPanel.ParentWindow <> 0) then
+  begin
+    PlacePanel;
+    FPanel.Invalidate;
+  end;
+end;
+
+procedure TOpenImageDialog.DoShow;
+var
+  I: Integer;
+begin
   FPanel.Font.Assign(Application.DefaultFont);
   FGroup.Caption := T('File information');
   FChkPartial.Caption := T('Partial load');
   FChkPartial.Checked := FPartialLoad;
-  FPanel.BoundsRect := R;
   FPanel.ParentWindow := Handle;
   if TStyleManager.IsCustomStyleActive and (shDialogs in TStyleManager.SystemHooks) then
     FPanel.Color := StyleServices.GetStyleColor(scWindow)
@@ -474,7 +574,7 @@ begin
   if StyleServices.Enabled then
     for I := 0 to cInfoLines - 1 do
       FInfo[I].Font.Color := StyleServices.GetStyleFontColor(sfTextLabelNormal);
-  LayoutPanel;
+  PlacePanel;
   FShownFile := '';
   ClearInfo;
   inherited DoShow;
@@ -517,12 +617,13 @@ begin
 
   if not ReadWICInfo(AFile, Size, Lines) then
     if not ReadILBMInfo(AFile, Size, Lines) then
-      if not ReadTGAInfo(AFile, Size, Lines) then
-        if not ReadSvgInfo(AFile, Size, Lines) then
-        begin
-          SetLength(Lines, cInfoLines);
-          Lines[1] := FormatFloat('#,##0', Round(Size / 1024)) + ' KB';
-        end;
+      if not ReadPcdPcxInfo(AFile, Size, Lines) then
+        if not ReadTGAInfo(AFile, Size, Lines) then
+          if not ReadSvgInfo(AFile, Size, Lines) then
+          begin
+            SetLength(Lines, cInfoLines);
+            Lines[1] := FormatFloat('#,##0', Round(Size / 1024)) + ' KB';
+          end;
   if FileAge(AFile, Age) then
     Lines[4] := FormatDateTime('ddddd hh:nn:ss', Age);
   for I := 0 to cInfoLines - 1 do

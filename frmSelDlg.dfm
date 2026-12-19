@@ -184,6 +184,23 @@
     TabOrder = 11
     OnChange = cmbRatioChange
   end
+  object lblGrid: TLabel
+    Left = 14
+    Top = 70
+    Width = 26
+    Height = 15
+    Caption = 'Grid'
+    StyleElements = [seClient, seBorder]
+  end
+  object cmbGrid: TComboBox
+    Left = 86
+    Top = 66
+    Width = 120
+    Height = 23
+    Style = csDropDownList
+    TabOrder = 12
+    OnChange = cmbGridChange
+  end
   object lblSelTol: TLabel
     Left = 14
     Top = 80

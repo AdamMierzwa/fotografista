@@ -47,9 +47,14 @@ function ClipMarkedPreview(Work: TBitmap): TBitmap;
 // Wolac po FitPreviewToDialog.
 procedure PlaceCheckRow(Dlg: TFotoForm; Chk: TCheckBox;
   BtnOK, BtnCancel: TButton; Extra: TButton = nil);
-// Kolumna suwakow od (X, Y), szerokosc ColW: etykieta nad suwakiem, odczyt
-// w tym samym wierszu co suwak, wyrownany do prawej (wzorzec
-// TWatermarkDlg.RefitButtons). Zwraca Y pod ostatnim suwakiem.
+// Szerokosc kolumny suwakow z czcionki: 30 cyfr (270 px przy 12 pt),
+// niezalezna od podgladu i okna (przeglad ukladu 2026-12-19). Dluzsza
+// etykieta lamie sie w PlaceSliderColumn.
+function SliderColumnW(Dlg: TFotoForm): Integer;
+// Kolumna suwakow od (X, Y), szerokosc ColW: etykieta nad suwakiem (szersza
+// niz ColW lamie sie na kolejne wiersze), odczyt w tym samym wierszu co
+// suwak, wyrownany do prawej (wzorzec TWatermarkDlg.RefitButtons); szerokosc
+// odczytu z zakresu suwaka. Zwraca Y pod ostatnim suwakiem.
 function PlaceSliderColumn(Dlg: TFotoForm; X, Y, ColW: Integer;
   const Lbls: array of TLabel; const Bars: array of TTrackBar;
   const Vals: array of TLabel): Integer;
@@ -62,6 +67,40 @@ procedure LayoutSlidersPreviewRight(Dlg: TFotoForm; PB: TPaintBox;
   const Lbls: array of TLabel; const Bars: array of TTrackBar;
   const Vals: array of TLabel; BtnOK, BtnCancel: TButton;
   Chk: TCheckBox = nil; Extra: TButton = nil);
+// Okna z dwoma podgladami (caly obraz + 100%), regula z 2026-12-19:
+// podglady obok siebie, pole 200% (ChkZoom2) pod podgladem 100%. Zdjecie
+// poziome z podgladem szerszym niz kolumna suwakow - suwaki pod podgladami
+// w dwoch kolumnach SliderColumnW, kazda wysrodkowana pod swoim podgladem
+// (wierszami: 1 | 2, 3 | 4 ...); inaczej jedna kolumna z lewej,
+// podglady z prawej. OK/Anuluj pod spodem, okno z zawartosci (rosnie
+// w dol). Wolac z RefitButtons po inherited, gdy podglady maja juz wymiary.
+procedure LayoutDualPreview(Dlg: TFotoForm; PBNav, PBZoom: TPaintBox;
+  ChkZoom2: TCheckBox; const Lbls: array of TLabel;
+  const Bars: array of TTrackBar; const Vals: array of TLabel;
+  BtnOK, BtnCancel: TButton); overload;
+
+type
+  // Komorka dodatkowa w ukladzie dwoch podgladow: Main (ramka wyboru, lista,
+  // przycisk, napis informacyjny), z lewej opcjonalnie Lead (napis, probka
+  // koloru) albo nil.
+  TDualCell = record
+    Lead, Main: TControl;
+  end;
+
+function DualCell(Lead, Main: TControl): TDualCell;
+// Jak wyzej, z kontrolkami dodatkowymi (zgoda uzytkownika 2026-12-19):
+// pierwsze NBefore komorek nad suwakami, reszta pod nimi (lista nigdy nie
+// jest pusta - bez pustego konstruktora []); kazda komorka zajmuje miejsce jak
+// suwak - przy zdjeciu poziomym wiersze 1 | 2 pod podgladami, inaczej
+// w kolumnie z lewej. Ramka wyboru ma szerokosc kolumny i wysokosc
+// z czcionki (dwie ramki w jednym wierszu - wspolna wysokosc); napis bez
+// AutoSize - reszta kolumny; inne kontrolki zachowuja szerokosc. Kolumna
+// poszerza sie, gdy komorka sie w niej nie miesci.
+procedure LayoutDualPreview(Dlg: TFotoForm; PBNav, PBZoom: TPaintBox;
+  ChkZoom2: TCheckBox; const Lbls: array of TLabel;
+  const Bars: array of TTrackBar; const Vals: array of TLabel;
+  BtnOK, BtnCancel: TButton; const Cells: array of TDualCell;
+  NBefore: Integer); overload;
 // Pole 200% pod podgladem 100% (2026-12-07): z lewej krawedzi podgladu PB,
 // RowGap pod nim; wysokosc z czcionki, szerokosc z napisu + pole zaznaczenia.
 // Wolac po ustawieniu PB i ponownie (sam Left) po wysrodkowaniu podgladow.
@@ -148,27 +187,129 @@ begin
   Dlg.FitHeight(Dlg.CtrlGap * 3);
 end;
 
+function SliderColumnW(Dlg: TFotoForm): Integer;
+begin
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+  Result := Dlg.Canvas.TextWidth('0') * 30;
+end;
+
+// Najszerszy mozliwy odczyt: biezacy napis z cyframi zamienionymi na '0';
+// gdy napis ma jedna liczbe, dopelniona do liczby cyfr skrajnej wartosci
+// suwaka, przy ujemnym Min z minusem. Wczesniej mierzony byl sam biezacy
+// napis (wartosc domyslna) - przy dluzszej wartosci odczyt sie nie miescil.
+function WidestReadout(const S: string; Bar: TTrackBar): string;
+var
+  I, Runs, Digits, Need: Integer;
+  InRun: Boolean;
+begin
+  Result := S;
+  Runs := 0;
+  Digits := 0;
+  InRun := False;
+  for I := 1 to Length(Result) do
+    if CharInSet(Result[I], ['0'..'9']) then
+    begin
+      Result[I] := '0';
+      Inc(Digits);
+      if not InRun then
+        Inc(Runs);
+      InRun := True;
+    end
+    else
+      InRun := False;
+  Need := Max(Length(IntToStr(Abs(Bar.Min))), Length(IntToStr(Abs(Bar.Max))));
+  if (Runs = 1) and (Digits < Need) then
+  begin
+    I := Pos('0', Result);
+    Insert(StringOfChar('0', Need - Digits), Result, I);
+  end;
+  if (Bar.Min < 0) and (Pos('-', Result) = 0) and (Pos(#$2212, Result) = 0) then
+    Result := '-' + Result;
+end;
+
+// Szerokosc odczytu wspolna dla calej grupy suwakow (rowne suwaki).
+function SliderValW(Dlg: TFotoForm; const Bars: array of TTrackBar;
+  const Vals: array of TLabel): Integer;
+var
+  I: Integer;
+begin
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+  Result := Dlg.Canvas.TextWidth('359' + #176) + Dlg.CtrlGap * 2;  // plik bez BOM: stopien jako #176
+  for I := 0 to High(Vals) do
+    Result := Max(Result, Dlg.Canvas.TextWidth(WidestReadout(Vals[I].Caption, Bars[I]))
+      + Dlg.CtrlGap * 2);
+end;
+
+// Etykieta w szerokosci kolumny, dluzsza lamie sie: WordWrap + ponowne
+// AutoSize (TCustomLabel.AdjustBounds liczy wysokosc przy biezacej
+// szerokosci; wolana z SetAutoSize, nie z SetBounds).
+// Lamanie przed nawiasem (2026-12-19): DT_WORDBREAK lamal tez po
+// polpauzie i po '=' - "(10-" / "100%):". Gdy etykieta sie nie miesci,
+// a nawias z koncowka miesci sie w jednym wierszu, nawias idzie w calosci
+// do nowego wiersza. Lamanie siedzi w samym napisie; TranslateControlTree
+// (uI18n) przy zmianie jezyka przywraca czysty napis, a kolejne wywolanie
+// najpierw usuwa poprzednie wlasne lamanie.
+procedure WrapSliderLabel(Dlg: TFotoForm; Lbl: TLabel; ColW: Integer);
+var
+  S: string;
+  I, P: Integer;
+begin
+  S := StringReplace(Lbl.Caption, sLineBreak + '(', ' (', [rfReplaceAll]);
+  Dlg.Canvas.Font.Assign(Lbl.Font);
+  if Dlg.Canvas.TextWidth(S) > ColW then
+  begin
+    P := 0;
+    for I := Length(S) - 1 downto 1 do
+      if (S[I] = ' ') and (S[I + 1] = '(') then
+      begin
+        P := I;
+        Break;
+      end;
+    if (P > 1) and (Dlg.Canvas.TextWidth(Copy(S, P + 1, MaxInt)) <= ColW) then
+      S := Copy(S, 1, P - 1) + sLineBreak + Copy(S, P + 1, MaxInt);
+  end;
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+  if S <> Lbl.Caption then
+    Lbl.Caption := S;
+  Lbl.WordWrap := True;
+  Lbl.AutoSize := False;
+  Lbl.Width := ColW;
+  Lbl.AutoSize := True;
+end;
+
+// Jeden wiersz: etykieta w (X, Y), suwak LblH + CtrlGap nizej, odczyt
+// w wierszu suwaka z prawej. LblH podawane z zewnatrz, zeby w dwoch
+// kolumnach suwaki jednego wiersza staly na tej samej wysokosci. Zwraca Y
+// pod wierszem.
+function PlaceSliderRow(Dlg: TFotoForm; X, Y, ColW, ValW, LblH: Integer;
+  Lbl: TLabel; Bar: TTrackBar; Val: TLabel): Integer;
+var
+  TH: Integer;
+begin
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+  TH := Dlg.Canvas.TextHeight('Wg');
+  Lbl.Left := X;
+  Lbl.Top := Y;
+  Y := Dlg.StackBelow(Y + LblH, Dlg.CtrlGap);
+  Bar.SetBounds(X, Y, ColW - ValW - Dlg.CtrlGap, TH + Dlg.CtrlGap * 2);
+  Val.AutoSize := False;
+  Val.Alignment := taRightJustify;
+  Val.SetBounds(X + ColW - ValW, Y + (Bar.Height - TH) div 2, ValW, TH + 2);
+  Result := Dlg.StackBelow(Bar, Dlg.RowGap * 2);
+end;
+
 function PlaceSliderColumn(Dlg: TFotoForm; X, Y, ColW: Integer;
   const Lbls: array of TLabel; const Bars: array of TTrackBar;
   const Vals: array of TLabel): Integer;
 var
-  I, TH, ValW: Integer;
+  I, ValW: Integer;
 begin
-  Dlg.Canvas.Font.Assign(Dlg.Font);
-  TH := Dlg.Canvas.TextHeight('Wg');
-  ValW := Dlg.Canvas.TextWidth('359' + #176) + Dlg.CtrlGap * 2;  // plik bez BOM: stopien jako #176
-  for I := 0 to High(Vals) do
-    ValW := Max(ValW, Dlg.Canvas.TextWidth(Vals[I].Caption) + Dlg.CtrlGap * 2);
+  ValW := SliderValW(Dlg, Bars, Vals);
   for I := 0 to High(Bars) do
   begin
-    Lbls[I].Left := X;
-    Lbls[I].Top := Y;
-    Y := Dlg.StackBelow(Lbls[I], Dlg.CtrlGap);
-    Bars[I].SetBounds(X, Y, ColW - ValW - Dlg.CtrlGap, TH + Dlg.CtrlGap * 2);
-    Vals[I].AutoSize := False;
-    Vals[I].Alignment := taRightJustify;
-    Vals[I].SetBounds(X + ColW - ValW, Y + (Bars[I].Height - TH) div 2, ValW, TH + 2);
-    Y := Dlg.StackBelow(Bars[I], Dlg.RowGap * 2);
+    WrapSliderLabel(Dlg, Lbls[I], ColW);
+    Y := PlaceSliderRow(Dlg, X, Y, ColW, ValW, Lbls[I].Height,
+      Lbls[I], Bars[I], Vals[I]);
   end;
   Result := Y;
 end;
@@ -178,17 +319,16 @@ procedure LayoutSlidersPreviewRight(Dlg: TFotoForm; PB: TPaintBox;
   const Vals: array of TLabel; BtnOK, BtnCancel: TButton;
   Chk: TCheckBox; Extra: TButton);
 var
-  M, ColW, Y, I, ChkW: Integer;
+  M, ColW, Y, ChkW: Integer;
 begin
   M := Dlg.CtrlGap * 3;
   Dlg.Canvas.Font.Assign(Dlg.Font);
   ChkW := 0;
   if Chk <> nil then
     ChkW := Dlg.Canvas.TextWidth(Chk.Caption) + GetSystemMetrics(SM_CXMENUCHECK) + Dlg.CtrlGap * 3;
-  // kolumna: co najmniej 18 liter W, inaczej najdluzsza etykieta / pole wyboru
-  ColW := Max(Dlg.Canvas.TextWidth('W') * 18, ChkW);
-  for I := 0 to High(Lbls) do
-    ColW := Max(ColW, Dlg.Canvas.TextWidth(Lbls[I].Caption));
+  // kolumna z czcionki; etykiety sie w niej lamia (PlaceSliderColumn), pole
+  // wyboru jeszcze nie - ono moze kolumne poszerzyc
+  ColW := Max(SliderColumnW(Dlg), ChkW);
   Y := PlaceSliderColumn(Dlg, M, M, ColW, Lbls, Bars, Vals);
   if Chk <> nil then
   begin
@@ -213,6 +353,284 @@ begin
   end;
   Dlg.FitToContent(Dlg.SectionGap, M);
   Dlg.AlignButtonsRight([BtnOK, BtnCancel], M);
+end;
+
+type
+  // Pozycja ukladu dwoch podgladow: suwak (Bar <> nil) albo komorka.
+  TDualItem = record
+    Lbl, Val: TLabel;
+    Bar: TTrackBar;
+    Lead, Main: TControl;
+  end;
+
+function DualCell(Lead, Main: TControl): TDualCell;
+begin
+  Result.Lead := Lead;
+  Result.Main := Main;
+end;
+
+// Szerokosc ramki, przy ktorej najdluzszy napis przelacznika miesci sie
+// w swojej kolumnie (przeniesione z frmComicDlg.GroupNeedW): TRadioGroup
+// daje przelacznikowi (Width - 10) div Columns (Vcl.ExtCtrls.pas,
+// TCustomRadioGroup.ArrangeButtons); przelacznik = kolko + odstep + napis;
+// ramka co najmniej na swoj tytul.
+function RadioGroupNeedW(Dlg: TFotoForm; G: TRadioGroup): Integer;
+var
+  J, Tw, Cols: Integer;
+begin
+  Dlg.Canvas.Font.Assign(G.Font);
+  Tw := 0;
+  for J := 0 to G.Items.Count - 1 do
+    Tw := Max(Tw, Dlg.Canvas.TextWidth(G.Items[J]));
+  Cols := Max(1, G.Columns);
+  Result := Cols * (GetSystemMetrics(SM_CXMENUCHECK) + Dlg.CtrlGap + Tw) +
+    (Cols - 1) * Dlg.CtrlGap * 3 + Dlg.CtrlGap * 2 + 10;
+  Result := Max(Result, Dlg.Canvas.TextWidth(G.Caption) + Dlg.CtrlGap * 4);
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+end;
+
+// Szerokosc, jakiej komorka potrzebuje w kolumnie.
+function DualCellNeedW(Dlg: TFotoForm; const C: TDualItem): Integer;
+begin
+  if C.Main is TRadioGroup then
+    Exit(RadioGroupNeedW(Dlg, TRadioGroup(C.Main)));
+  if (C.Main is TLabel) and not TLabel(C.Main).AutoSize then
+    Result := 0
+  else
+    Result := C.Main.Width;
+  if C.Lead <> nil then
+    Inc(Result, C.Lead.Width + Dlg.CtrlGap * 2);
+end;
+
+// Komorka w (X, Y): ramka wyboru na szerokosc kolumny, wysokosc nie mniejsza
+// niz RowH; inaczej Lead z lewej, Main za nim, oba wysrodkowane w pionie.
+// Zwraca Y pod komorka (z odstepem jak pod suwakiem).
+function PlaceDualCell(Dlg: TFotoForm; X, Y, ColW, RowH: Integer;
+  const C: TDualItem): Integer;
+var
+  H, MX: Integer;
+begin
+  if C.Main is TRadioGroup then
+  begin
+    C.Main.SetBounds(X, Y, ColW, Max(RowH, C.Main.Height));
+    Exit(Dlg.StackBelow(C.Main, Dlg.RowGap * 2));
+  end;
+  // napis bez AutoSize: wysokosc z czcionki (z .dfm jest pod 9 pt), jak
+  // odczyt suwaka w PlaceSliderRow
+  if (C.Main is TLabel) and not TLabel(C.Main).AutoSize then
+  begin
+    Dlg.Canvas.Font.Assign(TLabel(C.Main).Font);
+    C.Main.Height := Dlg.Canvas.TextHeight('Wg') + 2;
+    Dlg.Canvas.Font.Assign(Dlg.Font);
+  end;
+  H := C.Main.Height;
+  MX := X;
+  if C.Lead <> nil then
+  begin
+    H := Max(H, C.Lead.Height);
+    C.Lead.SetBounds(X, Y + (H - C.Lead.Height) div 2, C.Lead.Width, C.Lead.Height);
+    MX := X + C.Lead.Width + Dlg.CtrlGap * 2;
+  end;
+  if (C.Main is TLabel) and not TLabel(C.Main).AutoSize then
+    C.Main.SetBounds(MX, Y + (H - C.Main.Height) div 2, X + ColW - MX, C.Main.Height)
+  else
+    C.Main.SetBounds(MX, Y + (H - C.Main.Height) div 2, C.Main.Width, C.Main.Height);
+  Result := Y + H + Dlg.RowGap * 2;
+end;
+
+function PlaceDualItem(Dlg: TFotoForm; X, Y, ColW, ValW, LblH, RowH: Integer;
+  const It: TDualItem): Integer;
+begin
+  if It.Bar <> nil then
+    Result := PlaceSliderRow(Dlg, X, Y, ColW, ValW, LblH, It.Lbl, It.Bar, It.Val)
+  else
+    Result := PlaceDualCell(Dlg, X, Y, ColW, RowH, It);
+end;
+
+procedure LayoutDualItems(Dlg: TFotoForm; PBNav, PBZoom: TPaintBox;
+  ChkZoom2: TCheckBox; const Items: TArray<TDualItem>;
+  const Bars: array of TTrackBar; const Vals: array of TLabel;
+  BtnOK, BtnCancel: TButton; ByColumns: Boolean);
+var
+  M, G, PairGap, ColW, ValW, X, X2, Y, Y2, I, Half, LblH, RowH: Integer;
+begin
+  M := Dlg.CtrlGap * 3;
+  G := M * 4;                 // odstep kolumn jak w LayoutSlidersPreviewRight
+  PairGap := Dlg.CtrlGap * 2; // miedzy podgladami, jak dotad w tych oknach
+  // kolumna z czcionki; poszerza ja tylko komorka, ktora sie nie miesci
+  // (np. ramka Styl w Komiksie po niemiecku)
+  ColW := SliderColumnW(Dlg);
+  for I := 0 to High(Items) do
+    if Items[I].Bar = nil then
+    begin
+      if Items[I].Main is TRadioGroup then
+        Dlg.FitRadioGroupHeight(TRadioGroup(Items[I].Main));
+      ColW := Max(ColW, DualCellNeedW(Dlg, Items[I]));
+    end;
+  ValW := SliderValW(Dlg, Bars, Vals);
+
+  // pole 200%: wymiary z czcionki (jak PlaceZoom2Check)
+  Dlg.Canvas.Font.Assign(ChkZoom2.Font);
+  ChkZoom2.Height := Dlg.Canvas.TextHeight('Wg') + Dlg.CtrlGap;
+  ChkZoom2.Width := Dlg.Canvas.TextWidth(ChkZoom2.Caption)
+    + GetSystemMetrics(SM_CXMENUCHECK) + Dlg.CtrlGap * 2;
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+
+  for I := 0 to High(Items) do
+    if Items[I].Bar <> nil then
+      WrapSliderLabel(Dlg, Items[I].Lbl, ColW);
+
+  // Pole 200% to opcja podgladu 100% - zawsze pod nim, od jego lewej
+  // krawedzi (uwaga uzytkownika 2026-12-19: w kolumnie kontrolek wisialo
+  // w rogu okna, bez zwiazku z podgladem).
+  // Zdjecie poziome: lewa kolumna wysrodkowana pod calym obrazem, prawa pod
+  // podgladem 100%, obie szerokosci ColW (bez rozciagania); etykieta,
+  // suwak i odczyt przesuwaja sie razem.
+  // Warunek: lewa kolumna z odstepem G konczy sie przed prawa.
+  if (PBNav.Width > PBNav.Height) and (ColW + G <= PBNav.Width + PairGap) then
+  begin
+    // zdjecie poziome: podglady u gory, pozycje pod nimi w dwoch kolumnach
+    PBNav.SetBounds(M, M, PBNav.Width, PBNav.Height);
+    PBZoom.SetBounds(M + PBNav.Width + PairGap, M, PBZoom.Width, PBZoom.Height);
+    ChkZoom2.Left := PBZoom.Left;
+    ChkZoom2.Top := PBZoom.Top + PBZoom.Height + Dlg.RowGap;
+    Y := Max(Dlg.StackBelow(PBNav, Dlg.SectionGap),
+      Dlg.StackBelow(ChkZoom2, Dlg.SectionGap));
+    X := PBNav.Left + (PBNav.Width - ColW) div 2;
+    X2 := PBZoom.Left + (PBZoom.Width - ColW) div 2;
+    I := 0;
+    if ByColumns then
+    begin
+      // Kolejnosc kolumnami (uwaga uzytkownika 2026-12-19, Sitodruk): okno
+      // podzielone na kolumny - pierwsza polowa pozycji w lewej kolumnie,
+      // reszta w prawej; przy nieparzystej liczbie lewa ma o jedna wiecej.
+      // Tylko okna z komorkami - okna z samymi suwakami zostaja wierszami.
+      Half := (Length(Items) + 1) div 2;
+      Y2 := Y;
+      for I := 0 to Half - 1 do
+      begin
+        LblH := 0;
+        if Items[I].Bar <> nil then
+          LblH := Items[I].Lbl.Height;
+        Y2 := PlaceDualItem(Dlg, X, Y2, ColW, ValW, LblH, 0, Items[I]);
+      end;
+      for I := Half to High(Items) do
+      begin
+        LblH := 0;
+        if Items[I].Bar <> nil then
+          LblH := Items[I].Lbl.Height;
+        Y := PlaceDualItem(Dlg, X2, Y, ColW, ValW, LblH, 0, Items[I]);
+      end;
+      Y := Max(Y, Y2);
+      I := Length(Items);  // petla wierszami ponizej sie nie wykona
+    end;
+    while I <= High(Items) do
+    begin
+      // dwa suwaki jednego wiersza na tej samej wysokosci, dwie ramki
+      // wyboru tej samej wysokosci
+      LblH := 0;
+      RowH := 0;
+      if Items[I].Bar <> nil then
+        LblH := Items[I].Lbl.Height;
+      if I < High(Items) then
+      begin
+        if Items[I + 1].Bar <> nil then
+          LblH := Max(LblH, Items[I + 1].Lbl.Height);
+        if (Items[I].Main is TRadioGroup) and (Items[I + 1].Main is TRadioGroup) then
+          RowH := Max(Items[I].Main.Height, Items[I + 1].Main.Height);
+      end;
+      Y2 := PlaceDualItem(Dlg, X, Y, ColW, ValW, LblH, RowH, Items[I]);
+      if I < High(Items) then
+        Y2 := Max(Y2, PlaceDualItem(Dlg, X2, Y, ColW, ValW, LblH, RowH, Items[I + 1]));
+      Y := Y2;
+      Inc(I, 2);
+    end;
+    Y := Y - Dlg.RowGap * 2 + Dlg.SectionGap;
+  end
+  else
+  begin
+    // zdjecie pionowe, kwadratowe albo maly wycinek: kolumna z lewej,
+    // podglady z prawej
+    Y := M;
+    for I := 0 to High(Items) do
+    begin
+      LblH := 0;
+      if Items[I].Bar <> nil then
+        LblH := Items[I].Lbl.Height;
+      Y := PlaceDualItem(Dlg, M, Y, ColW, ValW, LblH, 0, Items[I]);
+    end;
+    Y := Y - Dlg.RowGap * 2 + Dlg.SectionGap;
+    X := M + ColW + G;
+    PBNav.SetBounds(X, M, PBNav.Width, PBNav.Height);
+    PBZoom.SetBounds(X + PBNav.Width + PairGap, M, PBZoom.Width, PBZoom.Height);
+    ChkZoom2.Left := PBZoom.Left;
+    ChkZoom2.Top := PBZoom.Top + PBZoom.Height + Dlg.RowGap;
+    Y := Max(Y, Max(Dlg.StackBelow(PBNav, Dlg.SectionGap),
+      Dlg.StackBelow(ChkZoom2, Dlg.SectionGap)));
+  end;
+
+  BtnOK.Top := Y;
+  BtnCancel.Top := Y;
+  BtnOK.Left := M;
+  BtnCancel.Left := BtnOK.Left + BtnOK.Width + Dlg.CtrlGap * 2;
+  Dlg.FitToContent(Dlg.SectionGap, M);
+  Dlg.AlignButtonsRight([BtnOK, BtnCancel], M);
+end;
+
+procedure LayoutDualPreview(Dlg: TFotoForm; PBNav, PBZoom: TPaintBox;
+  ChkZoom2: TCheckBox; const Lbls: array of TLabel;
+  const Bars: array of TTrackBar; const Vals: array of TLabel;
+  BtnOK, BtnCancel: TButton);
+var
+  Items: TArray<TDualItem>;
+  I: Integer;
+begin
+  SetLength(Items, Length(Bars));
+  for I := 0 to High(Bars) do
+  begin
+    Items[I] := Default(TDualItem);
+    Items[I].Lbl := Lbls[I];
+    Items[I].Bar := Bars[I];
+    Items[I].Val := Vals[I];
+  end;
+  LayoutDualItems(Dlg, PBNav, PBZoom, ChkZoom2, Items, Bars, Vals, BtnOK, BtnCancel, False);
+end;
+
+procedure LayoutDualPreview(Dlg: TFotoForm; PBNav, PBZoom: TPaintBox;
+  ChkZoom2: TCheckBox; const Lbls: array of TLabel;
+  const Bars: array of TTrackBar; const Vals: array of TLabel;
+  BtnOK, BtnCancel: TButton; const Cells: array of TDualCell;
+  NBefore: Integer);
+var
+  Items: TArray<TDualItem>;
+  I, N: Integer;
+begin
+  NBefore := EnsureRange(NBefore, 0, Length(Cells));
+  SetLength(Items, Length(Cells) + Length(Bars));
+  N := 0;
+  for I := 0 to NBefore - 1 do
+  begin
+    Items[N] := Default(TDualItem);
+    Items[N].Lead := Cells[I].Lead;
+    Items[N].Main := Cells[I].Main;
+    Inc(N);
+  end;
+  for I := 0 to High(Bars) do
+  begin
+    Items[N] := Default(TDualItem);
+    Items[N].Lbl := Lbls[I];
+    Items[N].Bar := Bars[I];
+    Items[N].Val := Vals[I];
+    Inc(N);
+  end;
+  for I := NBefore to High(Cells) do
+  begin
+    Items[N] := Default(TDualItem);
+    Items[N].Lead := Cells[I].Lead;
+    Items[N].Main := Cells[I].Main;
+    Inc(N);
+  end;
+  LayoutDualItems(Dlg, PBNav, PBZoom, ChkZoom2, Items, Bars, Vals, BtnOK, BtnCancel, True);
 end;
 
 { TPreviewThrottle }
@@ -444,8 +862,8 @@ function MinControlColumnW(Dlg: TFotoForm; const Lbls: array of TLabel): Integer
 var
   I: Integer;
 begin
-  Dlg.Canvas.Font.Assign(Dlg.Font);
-  Result := Dlg.Canvas.TextWidth('0') * 25;
+  Result := SliderColumnW(Dlg);
+  // etykiety pod para podgladow sie nie lamia (jeszcze nie PlaceSliderColumn)
   for I := Low(Lbls) to High(Lbls) do
     Result := Max(Result, Lbls[I].Width);
 end;

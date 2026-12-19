@@ -223,7 +223,9 @@ var
   Short, HeightPx, MarginPx, X, Y, Col, Row, StepX, StepY, Gap, Shift: Integer;
   W, H, Top, SH, SX, SY: Integer;
   Src: PByte;
-  Pix: PColor32Array;
+  // wskaznik przesuwany, nie PColor32Array[SX]: TColor32Array to w Graphics32
+  // array[0..0], wiec indeks > 0 przy kontroli zakresu (Debug) = Range check error
+  Pix: PColor32;
 begin
   Result := False;
   if (Bitmap.Width < 1) or (Bitmap.Height < 1) then Exit;
@@ -290,12 +292,13 @@ begin
       for SY := 0 to SH - 1 do
       begin
         Src := Bitmap.ScanLine[Top + SY];
-        Pix := Dst.ScanLine[SY];
+        Pix := PColor32(Dst.ScanLine[SY]);
         for SX := 0 to W - 1 do
         begin
-          Pix[SX] := $FF000000 or (TColor32(Src[2]) shl 16) or
+          Pix^ := $FF000000 or (TColor32(Src[2]) shl 16) or
             (TColor32(Src[1]) shl 8) or TColor32(Src[0]);
           Inc(Src, 3);
+          Inc(Pix);
         end;
       end;
 
@@ -332,13 +335,14 @@ begin
       for SY := 0 to SH - 1 do
       begin
         Src := Bitmap.ScanLine[Top + SY];
-        Pix := Dst.ScanLine[SY];
+        Pix := PColor32(Dst.ScanLine[SY]);
         for SX := 0 to W - 1 do
         begin
-          Src[0] := Byte(Pix[SX]);
-          Src[1] := Byte(Pix[SX] shr 8);
-          Src[2] := Byte(Pix[SX] shr 16);
+          Src[0] := Byte(Pix^);
+          Src[1] := Byte(Pix^ shr 8);
+          Src[2] := Byte(Pix^ shr 16);
           Inc(Src, 3);
+          Inc(Pix);
         end;
       end;
       Inc(Top, SH);

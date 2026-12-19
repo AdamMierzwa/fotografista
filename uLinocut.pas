@@ -50,11 +50,31 @@ procedure RenderLinocutShapes(const Shapes: TLinocutShapes; Dst: TBitmap;
   FullW, FullH, OffX, OffY: Integer);
 procedure DoLinocut2(Bitmap: TBitmap; Threshold, Simplify, MinArea: Integer);
 
+// Zapis SVG obrazu czarno-bialego (2026-12-15): gotowa praca po Linorycie
+// albo Progu i poprawkach pedzlem. Zwykle zdjecia nie sa wektoryzowane.
+type
+  TSVGCheck = (svgOK, svgNotBlackWhite, svgTooDetailed);
+
+// Jeden przebieg po pikselach, bez dodatkowej pamieci:
+//  - svgNotBlackWhite: kolor ponad 0,5% pikseli albo szarosci ponad 3%
+//    (wygladzone krawedzie pedzla dopuszczalne);
+//  - svgTooDetailed: raster / roztrzasanie / szum - dlugosc krawedzi
+//    plam wzgledem obrazu (kappa = krawedzie / sqrt(W*H)) ponad
+//    cSVGMaxKappa albo krawedzi ponad cSVGMaxEdges (pamiec w 32 bitach).
+function CheckSVGImage(Bmp: TBitmap): TSVGCheck;
+// Komunikat dla wyniku CheckSVGImage (pusty dla svgOK).
+function SVGCheckMessage(ACheck: TSVGCheck): string;
+// Czarne plamy jako sciezki SVG: jedna <path> na plame z jej dziurkami
+// (parzysto-nieparzyste), bez tla - ploter tnie tylko ksztalty; rozmiar w mm
+// z ADpi. Wyjatek z SVGCheckMessage, gdy obraz sie nie nadaje albo ksztaltow
+// jest ponad cSVGMaxShapes.
+procedure SaveBlackWhiteSVG(Bmp: TBitmap; const APath: string; ADpi: Integer);
+
 implementation
 
 uses
-  System.SysUtils, System.Types, System.Math, GR32_Polygons,
-  uConvolution, frmLinocutDlg, uEffectScale;
+  System.SysUtils, System.Classes, System.Types, System.Math, GR32_Polygons,
+  uConvolution, frmLinocutDlg, uEffectScale, uI18n;
 
 type
   PRGBTripleArray = ^TRGBTripleArray;
@@ -71,6 +91,11 @@ const
   cCornerSpan = 3;       // okno (punkty) do pomiaru kata
   cSmoothIters = 6;      // przejscia wygladzania miedzy naroznikami
   cBandRows = 512;       // rysowanie pelnego obrazu pasami
+  // zapis SVG (2026-12-15): kappa = krawedzie plam / sqrt(W*H) - nie zalezy
+  // od rozdzielczosci; krawedzie i petle - pamiec i rozmiar pliku
+  cSVGMaxKappa = 250;
+  cSVGMaxEdges = 3000000;
+  cSVGMaxShapes = 12000;
 
 function LinocutWorkSize(Simplify: Integer): Integer;
 begin
@@ -337,6 +362,452 @@ begin
     Q := Copy(Qs, 0, N);
   end;
   Result := Q;
+end;
+
+// Czern w zapisie SVG: jasnosc ponizej polowy.
+function IsBlackPixel(const P: TRGBTriple): Boolean; inline;
+begin
+  Result := (P.rgbtRed * 299 + P.rgbtGreen * 587 + P.rgbtBlue * 114) div 1000 < 128;
+end;
+
+function CheckSVGImage(Bmp: TBitmap): TSVGCheck;
+var
+  W, H, X, Y, Lo, Hi: Integer;
+  Mid, Colour, Edges, Total: Int64;
+  Row: PRGBTripleArray;
+  Prev, Cur, Tmp: TArray<Boolean>;
+  Copy24: TBitmap;
+begin
+  Result := svgNotBlackWhite;
+  if (Bmp = nil) or (Bmp.Width = 0) or (Bmp.Height = 0) then Exit;
+  if Bmp.PixelFormat <> pf24bit then
+  begin
+    // obraz glowny bez zmian - sprawdzana kopia 24-bitowa
+    Copy24 := TBitmap.Create;
+    try
+      Copy24.Assign(Bmp);
+      Copy24.PixelFormat := pf24bit;
+      Exit(CheckSVGImage(Copy24));
+    finally
+      Copy24.Free;
+    end;
+  end;
+  W := Bmp.Width;
+  H := Bmp.Height;
+  SetLength(Prev, W);
+  SetLength(Cur, W);
+  Mid := 0;
+  Colour := 0;
+  Edges := 0;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bmp.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      Lo := Min(Row[X].rgbtRed, Min(Row[X].rgbtGreen, Row[X].rgbtBlue));
+      Hi := Max(Row[X].rgbtRed, Max(Row[X].rgbtGreen, Row[X].rgbtBlue));
+      if Hi - Lo > 24 then Inc(Colour)
+      else if (Hi > 32) and (Lo < 223) then Inc(Mid);
+      Cur[X] := IsBlackPixel(Row[X]);
+      // krawedzie plam: zmiana czern/biel z sasiadem z lewej i z gory
+      if (X > 0) and (Cur[X] <> Cur[X - 1]) then Inc(Edges);
+      if (Y > 0) and (Cur[X] <> Prev[X]) then Inc(Edges);
+    end;
+    Tmp := Prev; Prev := Cur; Cur := Tmp;
+  end;
+  // kolor: do 0,5% pikseli; posrednie szarosci (krawedzie pedzla): do 3%
+  Total := Int64(W) * H;
+  if (Colour * 200 > Total) or (Mid * 100 > Total * 3) then Exit;
+  // pomiary 2026-12-15 (tools\tmp\svg_bw\miary.py, 4 zdjecia, 2 rozmiary):
+  // linoryt kappa 6-35, prog na zdjeciu 15-118, raster 16 px 216-278,
+  // raster 6 px 545-712, roztrzasanie 1190-3126
+  if (Edges > cSVGMaxEdges) or (Edges > cSVGMaxKappa * Sqrt(Total)) then
+    Exit(svgTooDetailed);
+  Result := svgOK;
+end;
+
+function SVGCheckMessage(ACheck: TSVGCheck): string;
+begin
+  case ACheck of
+    svgNotBlackWhite:
+      Result := T('SVG saving works only for black-and-white images. Use Linocut or Threshold first.');
+    svgTooDetailed:
+      Result := T('The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for a plotter and vector programs. Use Linocut first.');
+  else
+    Result := '';
+  end;
+  // kazde zdanie w osobnym wierszu - okno komunikatu wezsze (2026-12-15);
+  // w 9 jezykach obu komunikatow brak skrotow z kropka w srodku zdania
+  Result := StringReplace(Result, '. ', '.' + sLineBreak, [rfReplaceAll]);
+end;
+
+type
+  TIntLoop = TArray<TPoint>;
+
+// Obrys czarnych plam po krawedziach pikseli dla zapisu SVG (2026-12-15).
+// Ten sam kierunek i wybor przy styku po przekatnej co TraceLoops, ale bez
+// tablic wierzcholkow (W+1)*(H+1): odwiedzone krawedzie jako bity, pamiec
+// ok. W*H/4 bajtow zamiast 8*W*H. ASeeds[i] - czarny piksel przy petli i.
+// False, gdy petli jest ponad cSVGMaxShapes (przerwane w trakcie).
+function TraceBlackLoops(const M: TArray<Boolean>; W, H: Integer;
+  out ALoops: TArray<TIntLoop>; out ASeeds: TArray<TPoint>): Boolean;
+var
+  HVis, VVis: TArray<Byte>;
+  Loop: TIntLoop;
+  N, X, Y, SX, SY, CX, CY, PDX, PDY, Cnt, NC, I, Pick: Integer;
+  CandX, CandY: array[0..3] of Integer;
+  Above, Below: Boolean;
+
+  function Blk(AX, AY: Integer): Boolean;
+  begin
+    Result := (AX >= 0) and (AY >= 0) and (AX < W) and (AY < H) and M[AY * W + AX];
+  end;
+
+  function Seen(const V: TArray<Byte>; Idx: Integer): Boolean;
+  begin
+    Result := (V[Idx shr 3] and (1 shl (Idx and 7))) <> 0;
+  end;
+
+  procedure Mark(var V: TArray<Byte>; Idx: Integer);
+  begin
+    V[Idx shr 3] := V[Idx shr 3] or (1 shl (Idx and 7));
+  end;
+
+  // krawedz z (CX,CY) w kierunku (DX,DY): indeks i tablica bitow
+  procedure MarkEdge(DX, DY: Integer);
+  begin
+    if DX < 0 then Mark(HVis, CY * W + CX - 1)
+    else if DX > 0 then Mark(HVis, CY * W + CX)
+    else if DY > 0 then Mark(VVis, CY * (W + 1) + CX)
+    else Mark(VVis, (CY - 1) * (W + 1) + CX);
+  end;
+
+  procedure AddPoint(AX, AY: Integer);
+  begin
+    if Cnt = Length(Loop) then SetLength(Loop, Cnt * 2);
+    Loop[Cnt] := Point(AX, AY);
+    Inc(Cnt);
+  end;
+
+begin
+  Result := True;
+  ALoops := nil;
+  ASeeds := nil;
+  SetLength(HVis, (W * (H + 1) + 7) div 8);
+  SetLength(VVis, ((W + 1) * H + 7) div 8);
+  N := 0;
+  for Y := 0 to H do
+    for X := 0 to W - 1 do
+    begin
+      Above := Blk(X, Y - 1);
+      Below := Blk(X, Y);
+      if (Above = Below) or Seen(HVis, Y * W + X) then Continue;
+      // poczatek petli: pozioma krawedz (gora piksela w lewo / dol w prawo)
+      Mark(HVis, Y * W + X);
+      SetLength(Loop, 64);
+      Cnt := 0;
+      if Below then
+      begin
+        SX := X + 1; SY := Y; PDX := -1;
+        SetLength(ASeeds, N + 1); ASeeds[N] := Point(X, Y);
+      end
+      else
+      begin
+        SX := X; SY := Y; PDX := 1;
+        SetLength(ASeeds, N + 1); ASeeds[N] := Point(X, Y - 1);
+      end;
+      PDY := 0;
+      AddPoint(SX, SY);
+      CX := SX + PDX; CY := SY;
+      while (CX <> SX) or (CY <> SY) do
+      begin
+        NC := 0;
+        if Blk(CX - 1, CY) and not Blk(CX - 1, CY - 1) and not Seen(HVis, CY * W + CX - 1) then
+        begin CandX[NC] := -1; CandY[NC] := 0; Inc(NC); end;
+        if Blk(CX, CY - 1) and not Blk(CX, CY) and not Seen(HVis, CY * W + CX) then
+        begin CandX[NC] := 1; CandY[NC] := 0; Inc(NC); end;
+        if Blk(CX, CY) and not Blk(CX - 1, CY) and not Seen(VVis, CY * (W + 1) + CX) then
+        begin CandX[NC] := 0; CandY[NC] := 1; Inc(NC); end;
+        if Blk(CX - 1, CY - 1) and not Blk(CX, CY - 1) and not Seen(VVis, (CY - 1) * (W + 1) + CX) then
+        begin CandX[NC] := 0; CandY[NC] := -1; Inc(NC); end;
+        if NC = 0 then Break;
+        // styk po przekatnej: najmniejszy iloczyn wektorowy (jak TraceLoops)
+        Pick := 0;
+        for I := 1 to NC - 1 do
+          if PDX * CandY[I] - PDY * CandX[I] < PDX * CandY[Pick] - PDY * CandX[Pick] then
+            Pick := I;
+        MarkEdge(CandX[Pick], CandY[Pick]);
+        AddPoint(CX, CY);
+        PDX := CandX[Pick]; PDY := CandY[Pick];
+        Inc(CX, PDX); Inc(CY, PDY);
+      end;
+      if Cnt < 4 then
+      begin
+        SetLength(ASeeds, N);
+        Continue;
+      end;
+      if N >= cSVGMaxShapes then Exit(False);
+      SetLength(ALoops, N + 1);
+      ALoops[N] := Copy(Loop, 0, Cnt);
+      Inc(N);
+    end;
+end;
+
+// Pole ze znakiem (x2): plama czarna < 0, dziurka > 0 (osie ekranu).
+function LoopArea2(const L: TIntLoop): Int64;
+var
+  I, J: Integer;
+begin
+  Result := 0;
+  for I := 0 to High(L) do
+  begin
+    J := (I + 1) mod Length(L);
+    Inc(Result, Int64(L[I].X) * L[J].Y - Int64(L[J].X) * L[I].Y);
+  end;
+end;
+
+// Srodek piksela (PX, PY) wewnatrz petli: przeciecia pionowych krawedzi na
+// prawo (srodek piksela nigdy nie lezy na krawedzi).
+function PixelInLoop(const L: TIntLoop; PX, PY: Integer): Boolean;
+var
+  I, J: Integer;
+begin
+  Result := False;
+  for I := 0 to High(L) do
+  begin
+    J := (I + 1) mod Length(L);
+    if (L[I].X = L[J].X) and (L[I].X > PX) and ((L[I].Y > PY) <> (L[J].Y > PY)) then
+      Result := not Result;
+  end;
+end;
+
+// Uproszczenie lamanej (Ramer-Douglas-Peucker) z tolerancja ATol: zostaja
+// punkty odlegle od cieciwy o wiecej niz ATol - narozniki i krzywizny.
+function SimplifyLoop(const P: TArrayOfFloatPoint; ATol: Double): TArrayOfFloatPoint;
+var
+  N, I, Far, Top, A, B, Cnt: Integer;
+  Keep: array of Boolean;
+  Stack: array of Integer;
+  DX, DY, L, D, DMax: Double;
+begin
+  N := Length(P);
+  if N < 8 then Exit(Copy(P, 0, N));
+  SetLength(Keep, N);
+  // petla zamknieta: punkt 0 i najdalszy od niego dziela ja na dwie lamane
+  Far := 0;
+  DMax := -1;
+  for I := 1 to N - 1 do
+  begin
+    D := Sqr(P[I].X - P[0].X) + Sqr(P[I].Y - P[0].Y);
+    if D > DMax then begin DMax := D; Far := I; end;
+  end;
+  Keep[0] := True;
+  Keep[Far] := True;
+  SetLength(Stack, 4 * N + 4);
+  Top := 0;
+  Stack[Top] := 0; Stack[Top + 1] := Far; Inc(Top, 2);
+  Stack[Top] := Far; Stack[Top + 1] := N; Inc(Top, 2);   // N = punkt 0 od konca
+  while Top > 0 do
+  begin
+    Dec(Top, 2);
+    A := Stack[Top];
+    B := Stack[Top + 1];
+    if B - A < 2 then Continue;
+    DX := P[B mod N].X - P[A].X;
+    DY := P[B mod N].Y - P[A].Y;
+    L := Sqrt(DX * DX + DY * DY);
+    DMax := -1;
+    Far := A;
+    for I := A + 1 to B - 1 do
+    begin
+      if L < 1e-9 then
+        D := Sqrt(Sqr(P[I].X - P[A].X) + Sqr(P[I].Y - P[A].Y))
+      else
+        D := Abs(DX * (P[A].Y - P[I].Y) - DY * (P[A].X - P[I].X)) / L;
+      if D > DMax then begin DMax := D; Far := I; end;
+    end;
+    if DMax > ATol then
+    begin
+      Keep[Far] := True;
+      Stack[Top] := A; Stack[Top + 1] := Far; Inc(Top, 2);
+      Stack[Top] := Far; Stack[Top + 1] := B; Inc(Top, 2);
+    end;
+  end;
+  SetLength(Result, N);
+  Cnt := 0;
+  for I := 0 to N - 1 do
+    if Keep[I] then
+    begin
+      Result[Cnt] := P[I];
+      Inc(Cnt);
+    end;
+  SetLength(Result, Cnt);
+end;
+
+procedure SaveBlackWhiteSVG(Bmp: TBitmap; const APath: string; ADpi: Integer);
+const
+  // px: krawedz SVG najwyzej tyle od wygladzonego obrysu. Pomiar 2026-12-15
+  // (tools\tmp\svg_bw\tolerancja.py, FullHD): linoryt 55-70 KB, prog na
+  // zdjeciu 0,4-0,6 MB; 0,85 i 1,5 px daja 2-3x wiecej roznych pikseli
+  // przy zysku 40-50% rozmiaru - zostaje 0,35.
+  cTol = 0.35;
+var
+  W, H, X, Y, I, J, K, N: Integer;
+  Row: PRGBTripleArray;
+  M: TArray<Boolean>;
+  Raw: TArray<TIntLoop>;
+  Seeds: TArray<TPoint>;
+  Area: TArray<Int64>;
+  Box: TArray<TRect>;
+  Outers, FirstHole, NextHole: TArray<Integer>;
+  Check: TSVGCheck;
+  Copy24: TBitmap;
+  FS: TFormatSettings;
+  SB: TStringBuilder;
+  Txt: TStringList;
+
+  procedure AppendLoop(const L: TIntLoop);
+  var
+    F, P: TArrayOfFloatPoint;
+    Q: Integer;
+  begin
+    SetLength(F, Length(L));
+    for Q := 0 to High(L) do
+      F[Q] := FloatPoint(L[Q].X, L[Q].Y);
+    P := SimplifyLoop(SmoothLoop(F), cTol);
+    if Length(P) < 3 then Exit;
+    for Q := 0 to High(P) do
+    begin
+      if Q = 0 then SB.Append('M') else SB.Append('L');
+      SB.Append(FormatFloat('0.##', P[Q].X, FS)).Append(' ')
+        .Append(FormatFloat('0.##', P[Q].Y, FS));
+    end;
+    SB.Append('Z');
+  end;
+
+begin
+  Check := CheckSVGImage(Bmp);
+  if Check <> svgOK then
+    raise Exception.Create(SVGCheckMessage(Check));
+  if Bmp.PixelFormat <> pf24bit then
+  begin
+    Copy24 := TBitmap.Create;
+    try
+      Copy24.Assign(Bmp);
+      Copy24.PixelFormat := pf24bit;
+      SaveBlackWhiteSVG(Copy24, APath, ADpi);
+    finally
+      Copy24.Free;
+    end;
+    Exit;
+  end;
+  W := Bmp.Width;
+  H := Bmp.Height;
+  SetLength(M, W * H);
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bmp.ScanLine[Y];
+    for X := 0 to W - 1 do
+      M[Y * W + X] := IsBlackPixel(Row[X]);
+  end;
+  if not TraceBlackLoops(M, W, H, Raw, Seeds) then
+    raise Exception.Create(SVGCheckMessage(svgTooDetailed));
+  M := nil;
+  N := Length(Raw);
+
+  // plama (pole < 0) dostaje swoje dziurki: najmniejsza plama, ktora
+  // zawiera czarny piksel przy dziurce - jedna <path> na plame, zeby w
+  // programie wektorowym dalo sie ja chwycic osobno
+  SetLength(Area, N);
+  SetLength(Box, N);
+  for I := 0 to N - 1 do
+  begin
+    Area[I] := LoopArea2(Raw[I]);
+    Box[I] := Rect(MaxInt, MaxInt, -MaxInt, -MaxInt);
+    for J := 0 to High(Raw[I]) do
+    begin
+      Box[I].Left := Min(Box[I].Left, Raw[I][J].X);
+      Box[I].Top := Min(Box[I].Top, Raw[I][J].Y);
+      Box[I].Right := Max(Box[I].Right, Raw[I][J].X);
+      Box[I].Bottom := Max(Box[I].Bottom, Raw[I][J].Y);
+    end;
+  end;
+  Outers := nil;
+  for I := 0 to N - 1 do
+    if Area[I] < 0 then
+    begin
+      SetLength(Outers, Length(Outers) + 1);
+      Outers[High(Outers)] := I;
+    end;
+  // od najmniejszej: pierwsza zawierajaca jest rodzicem
+  for I := 1 to High(Outers) do
+  begin
+    K := Outers[I];
+    J := I - 1;
+    while (J >= 0) and (Area[Outers[J]] < Area[K]) do
+    begin
+      Outers[J + 1] := Outers[J];
+      Dec(J);
+    end;
+    Outers[J + 1] := K;
+  end;
+  SetLength(FirstHole, N);
+  SetLength(NextHole, N);
+  for I := 0 to N - 1 do
+  begin
+    FirstHole[I] := -1;
+    NextHole[I] := -1;
+  end;
+  for I := 0 to N - 1 do
+    if Area[I] > 0 then
+      for J := 0 to High(Outers) do
+      begin
+        K := Outers[J];
+        if (Seeds[I].X >= Box[K].Left) and (Seeds[I].X < Box[K].Right) and
+           (Seeds[I].Y >= Box[K].Top) and (Seeds[I].Y < Box[K].Bottom) and
+           PixelInLoop(Raw[K], Seeds[I].X, Seeds[I].Y) then
+        begin
+          NextHole[I] := FirstHole[K];
+          FirstHole[K] := I;
+          Break;
+        end;
+      end;
+
+  if ADpi < 1 then ADpi := 96;
+  FS := TFormatSettings.Invariant;
+  SB := TStringBuilder.Create;
+  try
+    SB.Append('<?xml version="1.0" encoding="UTF-8"?>'#13#10);
+    SB.Append('<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="')
+      .Append(FormatFloat('0.###', W * 25.4 / ADpi, FS)).Append('mm" height="')
+      .Append(FormatFloat('0.###', H * 25.4 / ADpi, FS)).Append('mm" viewBox="0 0 ')
+      .Append(W).Append(' ').Append(H).Append('">'#13#10);
+    SB.Append('<g fill="#000000" fill-rule="evenodd">'#13#10);
+    for I := 0 to N - 1 do
+      if Area[I] < 0 then
+      begin
+        SB.Append('<path d="');
+        AppendLoop(Raw[I]);
+        K := FirstHole[I];
+        while K >= 0 do
+        begin
+          AppendLoop(Raw[K]);
+          K := NextHole[K];
+        end;
+        SB.Append('"/>'#13#10);
+      end;
+    SB.Append('</g>'#13#10'</svg>'#13#10);
+    Txt := TStringList.Create;
+    try
+      Txt.Text := SB.ToString;
+      Txt.WriteBOM := False;
+      Txt.SaveToFile(APath, TEncoding.UTF8);
+    finally
+      Txt.Free;
+    end;
+  finally
+    SB.Free;
+  end;
 end;
 
 procedure BuildLinocutShapes(Src: TBitmap; Threshold, Simplify, MinArea: Integer;

@@ -4,7 +4,7 @@
   BorderStyle = bsDialog
   Caption = 'Export quality'
   ClientHeight = 437
-  ClientWidth = 380
+  ClientWidth = 748
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -50,25 +50,6 @@
       Caption = '90'
       StyleElements = [seClient, seBorder]
     end
-    object chkKeepMetadata: TCheckBox
-      Left = 12
-      Top = 84
-      Width = 332
-      Height = 17
-      Caption = 'Keep photo information (date, camera, location)'
-      Checked = True
-      State = cbChecked
-      TabOrder = 1
-      OnClick = chkKeepMetadataClick
-    end
-    object chkStripGPS: TCheckBox
-      Left = 32
-      Top = 104
-      Width = 312
-      Height = 17
-      Caption = 'Remove location (GPS)'
-      TabOrder = 2
-    end
   end
   object gbWebP: TGroupBox
     Left = 12
@@ -106,13 +87,32 @@
       StyleElements = [seClient, seBorder]
     end
   end
-  object gbTIFF: TGroupBox
+  object gbGIF: TGroupBox
     Left = 12
     Top = 198
     Width = 356
+    Height = 50
+    Caption = 'GIF'
+    TabOrder = 2
+    object chkGIFDither: TCheckBox
+      Left = 12
+      Top = 20
+      Width = 332
+      Height = 17
+      Caption = 'Dithering (smoother tonal transitions)'
+      Checked = True
+      State = cbChecked
+      TabOrder = 0
+      WordWrap = True
+    end
+  end
+  object gbTIFF: TGroupBox
+    Left = 380
+    Top = 12
+    Width = 356
     Height = 195
     Caption = 'TIFF'
-    TabOrder = 2
+    TabOrder = 3
     object lblTIFFCompression: TLabel
       Left = 12
       Top = 16
@@ -182,24 +182,62 @@
       Enabled = False
     end
   end
+  object gbMeta: TGroupBox
+    Left = 380
+    Top = 215
+    Width = 356
+    Height = 70
+    Caption = 'Photo information'
+    TabOrder = 4
+    object lblMetaFormats: TLabel
+      Left = 12
+      Top = 20
+      Width = 332
+      Height = 15
+      Caption = 'Applies to: JPEG, TIFF, WebP, PNG'
+      WordWrap = True
+      StyleElements = [seClient, seBorder]
+    end
+    object chkKeepMetadata: TCheckBox
+      Left = 12
+      Top = 42
+      Width = 332
+      Height = 17
+      Caption = 'Keep photo information (date, camera, location)'
+      Checked = True
+      State = cbChecked
+      TabOrder = 0
+      WordWrap = True
+      OnClick = chkKeepMetadataClick
+    end
+    object chkStripGPS: TCheckBox
+      Left = 32
+      Top = 64
+      Width = 312
+      Height = 17
+      Caption = 'Remove location (GPS)'
+      TabOrder = 1
+      WordWrap = True
+    end
+  end
   object btnOK: TButton
-    Left = 192
+    Left = 560
     Top = 403
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 3
+    TabOrder = 5
   end
   object btnCancel: TButton
-    Left = 284
+    Left = 652
     Top = 403
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 4
+    TabOrder = 6
   end
 end

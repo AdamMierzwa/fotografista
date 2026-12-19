@@ -22,13 +22,17 @@ type
     // AICCState: stan zapamietany przy otwarciu pliku (nie biezaca opcja)
     // AFragmentOf: plik, z ktorego wycieto fragment (AFilePath jest wtedy
     // pusta); obie puste = obraz wklejony ze schowka
+    // ADpi: DPI obrazu w programie (Korektor > Zmien DPI); 0 = z pliku
     procedure ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
-      AICCState: TICCState; const AFragmentOf: string = '');
+      AICCState: TICCState; const AFragmentOf: string = ''; ADpi: Integer = 0);
   end;
 
 implementation
 
 {$R *.dfm}
+
+uses
+  uFormatDetails;
 
 type
   TExifRational = packed record Num, Den: Cardinal; end;
@@ -944,7 +948,7 @@ begin
   E := LowerCase(ExtractFileExt(APath));
   Result := (E = '.svg') or (E = '.tga') or (E = '.scr') or (E = '.koa') or
     (E = '.pi1') or (E = '.neo') or (E = '.iff') or (E = '.ilbm') or
-    (E = '.lbm');
+    (E = '.lbm') or (E = '.pcd') or (E = '.pcx') or (E = '.pcc');
 end;
 
 procedure TfrmFileInfo.btnCloseClick(Sender: TObject);
@@ -960,7 +964,7 @@ begin
 end;
 
 procedure TfrmFileInfo.ShowFileInfo(const AFilePath: string; const ABitmap: TBitmap;
-  AICCState: TICCState; const AFragmentOf: string);
+  AICCState: TICCState; const AFragmentOf: string; ADpi: Integer);
 var
   GPImg: TGPImage;
   Count: UINT;
@@ -969,7 +973,6 @@ var
   Sz: UINT;
   Buf: PPropertyItem;
   Line: string;
-  ICCLine: string;
   ThumbLines: TStringList;
   FileSizeMB: Double;
   Colors: Int64;
@@ -978,10 +981,15 @@ var
   Ext: string;
   ExifViaJpeg: Boolean;
   MS: TMemoryStream;
-  Dpi: Integer;
+  DpiX, DpiY: Double;
   FileW, FileH: Integer;
+  Info: TFileImageInfo;
+  MemoryBytes: Double;
+  ExifCSUsed: Boolean;
   Src: string;
   IsFragment: Boolean;
+  Desc: TPhotoDescription;
+  Det: TFormatDetails;
 
   // 0x5090/0x5091 to tabele kwantyzacji JPEG (luminancja, chrominancja), które GDI+
   // zwraca jako właściwości każdego JPEG-a - to nie są metadane EXIF
@@ -1059,6 +1067,108 @@ var
     end;
   end;
 
+  // znaczniki pokazane juz wyzej (wymiary, rozdzielczosc, kompresja, tryb
+  // kolorow, profil ICC, gestosc JFIF) - bez powtorzenia na liscie EXIF.
+  // Wymiary EXIF (0xA002/0xA003) zostaja, gdy roznia sie od pliku.
+  function IsShownAbove(AImg: TGPImage; AId: PROPID): Boolean;
+  var
+    Sz: UINT;
+    B: PPropertyItem;
+    V: Cardinal;
+  begin
+    // dane programow i skanerow pokazane w sekcji Szczegoly formatu albo
+    // Opis zdjecia (PNG, GIF, TIFF) - bez powtorzenia w liscie EXIF
+    case AId of
+      $010D: if Det.DocumentName <> '' then Exit(True);
+      $010E: if Det.Description <> '' then Exit(True);
+      $011D: if Det.PageName <> '' then Exit(True);
+      $0131: if Det.Software <> '' then Exit(True);
+      $0132: if Det.DateSaved <> '' then Exit(True);
+      $013B: if Det.Author <> '' then Exit(True);
+      $013C: if Det.Computer <> '' then Exit(True);
+      $0320: if Det.Title <> '' then Exit(True);
+      $8298: if Det.Copyright <> '' then Exit(True);
+      $5100: if Det.Frames > 1 then Exit(True);
+      $5101: if Det.Frames > 1 then Exit(True);
+    end;
+    case AId of
+      $0100, $0101, $0102, $0103, $0106, $0115, $011A, $011B, $0128,
+      $8773, $5110, $5111, $5112:
+        Exit(True);
+      $A001:
+        Exit(ExifCSUsed);
+      $A002, $A003: ;
+    else
+      Exit(False);
+    end;
+    Result := False;
+    Sz := AImg.GetPropertyItemSize(AId);
+    if Sz = 0 then Exit;
+    GetMem(B, Sz);
+    try
+      if AImg.GetPropertyItem(AId, Sz, B) <> Ok then Exit;
+      if (B.type_ = 3) and (B.length >= 2) then V := PWord(B.value)^
+      else if (B.type_ = 4) and (B.length >= 4) then V := PCardinal(B.value)^
+      else Exit;
+      if AId = $A002 then
+        Result := Integer(V) = FileW
+      else
+        Result := Integer(V) = FileH;
+    finally
+      FreeMem(B);
+    end;
+  end;
+
+  // wartosc znacznika liczbowego (SHORT/LONG) albo tekstu; False - brak
+  function TagWord(AImg: TGPImage; AId: PROPID; out AValue: Cardinal): Boolean;
+  var
+    Sz: UINT;
+    B: PPropertyItem;
+  begin
+    Result := False;
+    AValue := 0;
+    if AImg = nil then Exit;
+    Sz := AImg.GetPropertyItemSize(AId);
+    if Sz = 0 then Exit;
+    GetMem(B, Sz);
+    try
+      if AImg.GetPropertyItem(AId, Sz, B) <> Ok then Exit;
+      if (B.type_ = 3) and (B.length >= 2) then AValue := PWord(B.value)^
+      else if (B.type_ = 4) and (B.length >= 4) then AValue := PCardinal(B.value)^
+      else if (B.type_ = 2) and (B.length >= 3) then
+        AValue := PByte(B.value)[0] or (PByte(B.value)[1] shl 8) or
+          (PByte(B.value)[2] shl 16)
+      else Exit;
+      Result := True;
+    finally
+      FreeMem(B);
+    end;
+  end;
+
+  // Przestrzen kolorow z EXIF (0xA001 ColorSpace; DCF: 0xFFFF i indeks
+  // interoperacyjnosci 'R03' = Adobe RGB). '' - nie wynika z EXIF.
+  function ExifColorSpaceName(AImg: TGPImage): string;
+  var
+    V, Idx: Cardinal;
+  begin
+    Result := '';
+    if not TagWord(AImg, $A001, V) then Exit;
+    if V = 1 then
+      Result := 'sRGB IEC61966-2.1'
+    else if (V = $FFFF) and TagWord(AImg, $5041, Idx) and
+       (Idx = (Ord('R') or (Ord('0') shl 8) or (Ord('3') shl 16))) then
+      Result := 'Adobe RGB (1998)';
+  end;
+
+  // rozmiar w KB do 1 MB, wyzej w MB (jak w Eksploratorze)
+  function BytesText(ABytes: Double): string;
+  begin
+    if ABytes < 1024 * 1024 then
+      Result := FormatFloat('#,##0', Round(ABytes / 1024), FS) + ' KB'
+    else
+      Result := FormatFloat('#,##0.0', ABytes / (1024 * 1024), FS) + ' MB';
+  end;
+
   procedure AddLine(const S: string);
   begin
     Memo.Lines.Add(S);
@@ -1067,6 +1177,128 @@ var
   procedure AddVal(const ALabel: string; const AValue: string);
   begin
     AddLine('  ' + ALabel + LabelColon + AValue);
+  end;
+
+  // szczegoly formatu: dane programow i skanerow z naglowka pliku
+  procedure AddFormatDetails;
+  var
+    K: Integer;
+  begin
+    if not HasFormatDetails(Det) then Exit;
+    AddLine('');
+    AddLine(T('Format details'));
+    AddLine('');
+    if Det.Version <> '' then AddVal(T('Version'), Det.Version);
+    if Det.ScreenMode <> '' then AddVal(T('Screen mode'), Det.ScreenMode);
+    if Det.Bitplanes > 0 then AddVal(T('Bitplanes'), IntToStr(Det.Bitplanes));
+    if Det.Pages > 0 then AddVal(T('Pages'), IntToStr(Det.Pages));
+    if Det.Frames > 1 then
+    begin
+      AddVal(T('Frames'), IntToStr(Det.Frames));
+      if Det.Loops = 0 then
+        AddVal(T('Loops'), T('Infinite'))
+      else if Det.Loops > 0 then
+        AddVal(T('Loops'), IntToStr(Det.Loops));
+      if Det.DurationMs > 0 then
+        AddVal(T('Duration'), FormatFloat('0.0', Det.DurationMs / 1000, FS) + ' s');
+    end;
+    if Det.Interlace = '*' then
+      AddVal(T('Interlacing'), T('Yes'))
+    else if Det.Interlace <> '' then
+      AddVal(T('Interlacing'), Det.Interlace);
+    // IFF: maska albo kolor przezroczysty (numer w palecie)
+    if Det.MaskKind = 1 then
+      AddVal(T('Transparency'), T('Mask'))
+    else if Det.MaskKind = 2 then
+      AddVal(T('Transparency'), T('Yes') + Format(' (#%d)', [Det.TransparentIndex]))
+    else if Det.Transparency then
+      AddVal(T('Transparency'), T('Yes'));
+    if Det.PixelAspect <> '' then AddVal(T('Pixel aspect ratio'), Det.PixelAspect);
+    if Det.ColourCycles > 0 then AddVal(T('Colour cycling'), IntToStr(Det.ColourCycles));
+    if Det.ColourSpace = 'calibrated' then
+      AddVal(T('Colour space'), T('Calibrated RGB'))
+    else if Det.ColourSpace = 'linked' then
+    begin
+      if Det.LinkedProfile <> '' then
+        AddVal(T('Colour space'), T('Linked profile') + ' (' + Det.LinkedProfile + ')')
+      else
+        AddVal(T('Colour space'), T('Linked profile'));
+    end
+    else if Det.ColourSpace <> '' then
+      AddVal(T('Colour space'), Det.ColourSpace);
+    if Det.SizeInFile <> '' then AddVal(T('Size in file'), Det.SizeInFile);
+    if Det.ImageId <> '' then AddVal(T('Image ID'), Det.ImageId);
+    if Det.DocumentName <> '' then AddVal(T('Document name'), Det.DocumentName);
+    if Det.PageName <> '' then AddVal(T('Page name'), Det.PageName);
+    if Det.Software <> '' then AddVal(T('Software'), Det.Software);
+    if Det.Computer <> '' then AddVal(T('Computer'), Det.Computer);
+    if Det.Job <> '' then AddVal(T('Job'), Det.Job);
+    if Det.Source <> '' then AddVal(T('Source'), Det.Source);
+    if Det.DateCreated <> '' then AddVal(T('Date created'), Det.DateCreated);
+    if Det.DateSaved <> '' then AddVal(T('Date saved'), Det.DateSaved);
+    if Det.Comment <> '' then AddVal(T('Comment'), Det.Comment);
+    // pozostale teksty PNG - nazwa taka, jak w pliku
+    for K := 0 to High(Det.Others) do
+      AddVal(Det.Others[K].Key, Det.Others[K].Value);
+  end;
+
+  // opis zdjecia z XMP i IPTC (BR-17), uzupelniony tekstami z naglowka
+  // pliku (PNG, TIFF, TGA, IFF, SVG) - tylko wiersze, ktore plik ma
+  procedure AddPhotoDescription;
+  var
+    DescSrc: string;
+    DescFromFile: Boolean;
+  begin
+    if Src = '' then Exit;
+    Desc := ReadPhotoDescription(Src);
+    DescFromFile := False;
+    if (Desc.Title = '') and (Det.Title <> '') then
+    begin
+      Desc.Title := Det.Title;
+      DescFromFile := True;
+    end;
+    if (Desc.Description = '') and (Det.Description <> '') then
+    begin
+      Desc.Description := Det.Description;
+      DescFromFile := True;
+    end;
+    if (Desc.Author = '') and (Det.Author <> '') then
+    begin
+      Desc.Author := Det.Author;
+      DescFromFile := True;
+    end;
+    if (Desc.Copyright = '') and (Det.Copyright <> '') then
+    begin
+      Desc.Copyright := Det.Copyright;
+      DescFromFile := True;
+    end;
+    if (Desc.Title = '') and (Desc.Description = '') and (Desc.Keywords = '') and
+       (Desc.Author = '') and (Desc.Copyright = '') and (Desc.Rating = 0) and
+       (Desc.Location = '') then
+      Exit;
+    AddLine('');
+    // źródło w nagłówku: nazwy standardów, w każdym języku bez tłumaczenia
+    DescSrc := '';
+    if Desc.FromXmp then
+      DescSrc := 'XMP';
+    if Desc.FromIptc then
+      if DescSrc = '' then DescSrc := 'IPTC' else DescSrc := DescSrc + ', IPTC';
+    if DescFromFile and (Det.Container <> '') then
+      if DescSrc = '' then DescSrc := Det.Container
+      else DescSrc := DescSrc + ', ' + Det.Container;
+    if DescSrc <> '' then
+      AddLine(T('Photo description') + ' (' + DescSrc + ')')
+    else
+      AddLine(T('Photo description'));
+    AddLine('');
+    if Desc.Title <> '' then AddVal(T('Title'), Desc.Title);
+    if Desc.Description <> '' then AddVal(T('Description'), Desc.Description);
+    if Desc.Keywords <> '' then AddVal(T('Keywords'), Desc.Keywords);
+    if Desc.Author <> '' then AddVal(T('Author'), Desc.Author);
+    if Desc.Copyright <> '' then AddVal(T('Copyright'), Desc.Copyright);
+    // Consolas nie ma gwiazdek (U+2605/2606) - ocena liczbą
+    if Desc.Rating > 0 then AddVal(T('Rating'), Format('%d/5', [Desc.Rating]));
+    if Desc.Location <> '' then AddVal(T('Location'), Desc.Location);
   end;
 
 begin
@@ -1086,6 +1318,11 @@ begin
   FS.ThousandSeparator := ' ';
   FS.DecimalSeparator := '.';
 
+  // obraz w programie: 24 bity na piksel
+  MemoryBytes := Double(ABitmap.Width) * ABitmap.Height * 3;
+  ExifCSUsed := False;
+  FileW := ABitmap.Width;
+  FileH := ABitmap.Height;
   FileSizeMB := 0;
   if Src <> '' then
   try
@@ -1111,14 +1348,32 @@ begin
     AddVal(T('Path'), AFragmentOf + ' ' + T('(fragment)'))
   else
     AddVal(T('Path'), T('Clipboard'));
+  // format, kompresja, tryb kolorow i profil - z pliku, nie z obrazu programu
+  // (2026-12-15, wzor: okno informacji Corel PHOTO-PAINT)
   if Src <> '' then
   begin
-    AddVal(T('Format'), LowerCase(ExtractFileExt(Src)));
-    AddVal(StripLabelColon(T('Size:')),
-      FormatFloat('0.00', FileSizeMB, FS) + ' MB');
-  end;
+    ReadFileImageInfo(Src, Info);
+    AddVal(T('Format'), Info.FormatName);
+    if Info.CompName = 'none' then
+      AddVal(T('Compression'), T('None'))
+    else if Info.CompName <> '' then
+    begin
+      Line := Info.CompName;
+      if Info.CompProgressive then
+        Line := Line + ', ' + T('progressive');
+      if Info.CompLossy then
+        AddVal(T('Compression'), T('lossy') + ' (' + Line + ')')
+      else
+        AddVal(T('Compression'), T('lossless') + ' (' + Line + ')');
+    end;
+    AddVal(T('Size on disk'), BytesText(FileSizeMB * 1024 * 1024));
+  end
+  else
+    Info := Default(TFileImageInfo);
 
   Ext := LowerCase(ExtractFileExt(Src));
+  // dane programow i skanerow z naglowka pliku (PNG, GIF, TIFF)
+  Det := ReadFormatDetails(Src);
   // PNG: GDI+ czyta pHYs, ale nie chunk eXIf
   ExifViaJpeg := (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or
     (Ext = '.avif') or (Ext = '.png');
@@ -1165,34 +1420,82 @@ begin
           FileW := ABitmap.Width;
           FileH := ABitmap.Height;
         end;
-        Dpi := ReadSourceDpi(Src);
-        AddVal(T('Width'), Format('%d px', [FileW]));
-        AddVal(T('Height'), Format('%d px', [FileH]));
-        AddVal(T('Resolution X'), Format('%d dpi', [Dpi]));
-        AddVal(T('Resolution Y'), Format('%d dpi', [Dpi]));
+        DpiX := ReadSourceDpi(Src);
+        DpiY := DpiX;
       end
       else
       begin
         if IsFragment then
         begin
-          AddVal(T('Width'), Format('%d px', [ABitmap.Width]));
-          AddVal(T('Height'), Format('%d px', [ABitmap.Height]));
+          FileW := ABitmap.Width;
+          FileH := ABitmap.Height;
         end
         else
         begin
-          AddVal(T('Width'), Format('%d px', [GPImg.GetWidth]));
-          AddVal(T('Height'), Format('%d px', [GPImg.GetHeight]));
+          FileW := GPImg.GetWidth;
+          FileH := GPImg.GetHeight;
         end;
-        AddVal(T('Resolution X'), Format('%.0f dpi', [GPImg.GetHorizontalResolution]));
-        AddVal(T('Resolution Y'), Format('%.0f dpi', [GPImg.GetVerticalResolution]));
+        DpiX := GPImg.GetHorizontalResolution;
+        DpiY := GPImg.GetVerticalResolution;
       end;
+      // DPI obrazu w programie (Zmien DPI) - widoczne od razu, przed zapisem;
+      // wymiary w druku z bitmapy, bo z nich liczy sie zapis
+      if ADpi > 0 then
+      begin
+        DpiX := ADpi;
+        DpiY := ADpi;
+      end;
+      AddVal(T('Dimensions'), Format('%d × %d px', [FileW, FileH]));
+      if Round(DpiX) = Round(DpiY) then
+        AddVal(T('Resolution'), Format('%d dpi', [Round(DpiX)]))
+      else
+        AddVal(T('Resolution'), Format('%d × %d dpi', [Round(DpiX), Round(DpiY)]));
+      if (DpiX > 0) and (DpiY > 0) then
+        if ADpi > 0 then
+          AddVal(T('Print size'), FormatFloat('0.0', ABitmap.Width * 25.4 / DpiX, FS) +
+            ' × ' + FormatFloat('0.0', ABitmap.Height * 25.4 / DpiY, FS) + ' mm')
+        else
+          AddVal(T('Print size'), FormatFloat('0.0', FileW * 25.4 / DpiX, FS) +
+            ' × ' + FormatFloat('0.0', FileH * 25.4 / DpiY, FS) + ' mm');
       AddVal(StripLabelColon(T('Number of colors:')),
         FormatFloat('#,##0', Colors, FS));
-      // stan profilu ICC z chwili otwarcia; plik bez profilu - bez wiersza
+      AddVal(T('Size in memory'), BytesText(MemoryBytes));
+
+      // kolor: tryb i glebia pliku, profil ICC (nazwa z profilu) i jego stan
+      // z chwili otwarcia
+      AddLine('');
+      AddLine(T('Colour'));
+      AddLine('');
+      case Info.Mode of
+        fcmRGB: AddVal(T('Colour mode'), 'RGB');
+        fcmRGBA: AddVal(T('Colour mode'), 'RGBA');
+        fcmCMYK: AddVal(T('Colour mode'), 'CMYK');
+        fcmGray: AddVal(T('Colour mode'), T('Grayscale'));
+        fcmPalette: AddVal(T('Colour mode'),
+          Format(T('Palette (%d colours)'), [Info.PaletteColors]));
+      end;
+      if Info.BitDepth > 0 then
+        AddVal(T('Bit depth'), IntToStr(Info.BitDepth));
+      // plik bez osadzonego profilu: przestrzen ze znacznika EXIF 0xA001
+      // (1 = sRGB; 0xFFFF z indeksem R03 = Adobe RGB) - jak Corel PHOTO-PAINT
+      ExifCSUsed := False;
+      if Info.ProfileName <> '' then
+        AddVal(T('Colour profile (ICC)'), Info.ProfileName)
+      else
+      begin
+        Line := ExifColorSpaceName(GPImg);
+        ExifCSUsed := Line <> '';
+        if ExifCSUsed then
+          AddVal(T('Colour profile (ICC)'), Line + ' (EXIF)')
+        else
+          AddVal(T('Colour profile (ICC)'), T('None'));
+      end;
       case AICCState of
         icsConverted: AddLine('  ' + T('Converted to sRGB'));
         icsNotApplied: AddLine('  ' + T('Embedded profile not applied'));
       end;
+
+      AddFormatDetails;
 
       if (GPImg <> nil) and (GPImg.GetLastStatus = Ok) then
       begin
@@ -1213,6 +1516,7 @@ begin
         if not IsJpegTable(IdList[I]) and (IdList[I] <> $8773) and
            (IdList[I] <> $0201) and (IdList[I] <> $0202) and
            not IsThumbnailTag(IdList[I]) and
+           not IsShownAbove(GPImg, IdList[I]) and
            not IsEmptyUserComment(GPImg, IdList[I]) and
            not IsEmptyValue(GPImg, IdList[I]) then
           Inc(Shown);
@@ -1228,6 +1532,7 @@ begin
           if IsJpegTable(IdList[I]) then Continue;
           // offset i długość miniatury dublują 0x501B - bez osobnych wierszy
           if (IdList[I] = $0201) or (IdList[I] = $0202) then Continue;
+          if IsShownAbove(GPImg, IdList[I]) then Continue;
           if IsEmptyUserComment(GPImg, IdList[I]) then Continue;
           if IsEmptyValue(GPImg, IdList[I]) then Continue;
           Sz := GPImg.GetPropertyItemSize(IdList[I]);
@@ -1244,9 +1549,7 @@ begin
                 Line := Format('0x%.4x (%s)', [Buf.id, Line]);
               Line := Line + ': ' + FormatTag(Buf);
 
-              if Buf.id = $8773 then
-                ICCLine := Line
-              else if IsThumbnailTag(Buf.id) then
+              if IsThumbnailTag(Buf.id) then
                 ThumbLines.Add(Line)
               else
                 AddLine(Line);
@@ -1257,6 +1560,8 @@ begin
         end;
       end;
 
+      AddPhotoDescription;
+
       // miniatura: własna sekcja, bo jej znaczniki dotyczą obrazka w środku
       if ThumbLines.Count > 0 then
       begin
@@ -1265,15 +1570,6 @@ begin
         AddLine('');
         for I := 0 to ThumbLines.Count - 1 do
           AddLine(ThumbLines[I]);
-      end;
-
-      // profil ICC leży w osobnym bloku JPEG (APP2), nie w EXIF - własna sekcja
-      if ICCLine <> '' then
-      begin
-        AddLine('');
-        AddLine('ICC profile');
-        AddLine('');
-        AddLine(ICCLine);
       end;
     end
     else if (Src = '') or IsOwnReaderFormat(Src) then
@@ -1284,10 +1580,45 @@ begin
       AddLine('');
       AddLine(T('Image'));
       AddLine('');
-      AddVal(T('Width'), Format('%d px', [ABitmap.Width]));
-      AddVal(T('Height'), Format('%d px', [ABitmap.Height]));
+      AddVal(T('Dimensions'), Format('%d × %d px', [ABitmap.Width, ABitmap.Height]));
+      // gestosc ustawiona w programie albo z naglowka pliku (PCX)
+      if ADpi > 0 then
+        DpiX := ADpi
+      else
+        DpiX := Info.Dpi;
+      if DpiX > 0 then
+      begin
+        AddVal(T('Resolution'), Format('%d dpi', [Round(DpiX)]));
+        AddVal(T('Print size'), FormatFloat('0.0', ABitmap.Width * 25.4 / DpiX, FS) +
+          ' × ' + FormatFloat('0.0', ABitmap.Height * 25.4 / DpiX, FS) + ' mm');
+      end;
       AddVal(StripLabelColon(T('Number of colors:')),
         FormatFloat('#,##0', Colors, FS));
+      AddVal(T('Size in memory'), BytesText(MemoryBytes));
+
+      // kolor z naglowka pliku (PCX, Photo CD, TGA, IFF, retro); SVG nie
+      // ma trybu kolorow
+      if Info.Mode <> fcmUnknown then
+      begin
+        AddLine('');
+        AddLine(T('Colour'));
+        AddLine('');
+        case Info.Mode of
+          fcmRGB: AddVal(T('Colour mode'), 'RGB');
+          fcmRGBA: AddVal(T('Colour mode'), 'RGBA');
+          fcmGray: AddVal(T('Colour mode'), T('Grayscale'));
+          fcmPalette: AddVal(T('Colour mode'),
+            Format(T('Palette (%d colours)'), [Info.PaletteColors]));
+          fcmPhotoYCC: AddVal(T('Colour mode'), 'Photo YCC');
+        end;
+        if Info.BitDepth > 0 then
+          AddVal(T('Bit depth'), IntToStr(Info.BitDepth));
+        AddVal(T('Colour profile (ICC)'), T('None'));
+        if Info.Mode = fcmPhotoYCC then
+          AddLine('  ' + T('Converted to sRGB'));
+      end;
+      AddFormatDetails;
+      AddPhotoDescription;
     end
     else
       AddLine(T('Could not open the file to read metadata.'));

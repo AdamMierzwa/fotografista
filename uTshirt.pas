@@ -311,6 +311,7 @@ var
   RegPix: array of array of Integer;
   Stack: array of Integer;
   Neigh: TDictionary<Cardinal, Integer>;
+  RegCap: Integer;
 begin
   Result := 0;
   W := Bitmap.Width;
@@ -327,6 +328,14 @@ begin
   for I := 0 to W * H - 1 do
     Labels[I] := -1;
 
+  // 2026-12-15: tablice plam rosna dwukrotnie (dawniej o 1 na plame = kopia
+  // calej tablicy przy kazdej plamie), stos wspolny dla wszystkich plam,
+  // sasiad z (Cx, Cy) bez dzielenia indeksu. Plamy i wynik bez zmian.
+  RegCap := 1024;
+  SetLength(RegPix, RegCap);
+  SetLength(RegSize, RegCap);
+  SetLength(RegCol, RegCap);
+  SetLength(Stack, 8);
   NextLab := 0;
   for Y := 0 to H - 1 do
     for X := 0 to W - 1 do
@@ -335,14 +344,19 @@ begin
       if Labels[Idx] >= 0 then Continue;
       Color := GetPixel(Lines[Y], X);
 
-      SetLength(Stack, 8);
       Sp := 0;
       Stack[Sp] := Idx;
       Inc(Sp);
       Labels[Idx] := NextLab;
       Sz := 1;
 
-      SetLength(RegPix, NextLab + 1);
+      if NextLab >= RegCap then
+      begin
+        RegCap := RegCap * 2;
+        SetLength(RegPix, RegCap);
+        SetLength(RegSize, RegCap);
+        SetLength(RegCol, RegCap);
+      end;
       SetLength(RegPix[NextLab], 8);
       RegPix[NextLab][0] := Idx;
       Np := 1;
@@ -358,7 +372,7 @@ begin
         if Cx > 0 then
         begin
           Nidx := Idx - 1;
-          if (Labels[Nidx] < 0) and (GetPixel(Lines[Nidx div W], Nidx mod W) = Color) then
+          if (Labels[Nidx] < 0) and (GetPixel(Lines[Cy], Cx - 1) = Color) then
           begin
             Labels[Nidx] := NextLab;
             if Sp >= Length(Stack) then SetLength(Stack, Length(Stack) * 2);
@@ -377,7 +391,7 @@ begin
         if Cx < W - 1 then
         begin
           Nidx := Idx + 1;
-          if (Labels[Nidx] < 0) and (GetPixel(Lines[Nidx div W], Nidx mod W) = Color) then
+          if (Labels[Nidx] < 0) and (GetPixel(Lines[Cy], Cx + 1) = Color) then
           begin
             Labels[Nidx] := NextLab;
             if Sp >= Length(Stack) then SetLength(Stack, Length(Stack) * 2);
@@ -396,7 +410,7 @@ begin
         if Cy > 0 then
         begin
           Nidx := Idx - W;
-          if (Labels[Nidx] < 0) and (GetPixel(Lines[Nidx div W], Nidx mod W) = Color) then
+          if (Labels[Nidx] < 0) and (GetPixel(Lines[Cy - 1], Cx) = Color) then
           begin
             Labels[Nidx] := NextLab;
             if Sp >= Length(Stack) then SetLength(Stack, Length(Stack) * 2);
@@ -415,7 +429,7 @@ begin
         if Cy < H - 1 then
         begin
           Nidx := Idx + W;
-          if (Labels[Nidx] < 0) and (GetPixel(Lines[Nidx div W], Nidx mod W) = Color) then
+          if (Labels[Nidx] < 0) and (GetPixel(Lines[Cy + 1], Cx) = Color) then
           begin
             Labels[Nidx] := NextLab;
             if Sp >= Length(Stack) then SetLength(Stack, Length(Stack) * 2);
@@ -432,8 +446,6 @@ begin
         end;
       end;
 
-      SetLength(RegSize, NextLab + 1);
-      SetLength(RegCol, NextLab + 1);
       RegSize[NextLab] := Sz;
       RegCol[NextLab] := Color;
       if Sz < MinArea then
@@ -868,7 +880,7 @@ var
   QLines, Lines: array of PRGBTripleArray;
   InkRgb: array of Cardinal;
   Lookup: TDictionary<Cardinal, Cardinal>;
-  C, BestC: Cardinal;
+  C, BestC, PrevC: Cardinal;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -894,12 +906,17 @@ begin
       Lines[Y] := Bitmap.ScanLine[Y];
     end;
 
+    // 2026-12-15: po posteryzacji sasiednie piksele zwykle maja ten sam kolor -
+    // przy kolorze jak u poprzednika bez zapytania slownika (wynik ten sam)
     Lookup := TDictionary<Cardinal, Cardinal>.Create;
     try
+      PrevC := $FFFFFFFF;  // poza zakresem koloru 24-bitowego
       for Y := 0 to H - 1 do
         for X := 0 to W - 1 do
         begin
           C := GetPixel(QLines[Y], X);
+          if C = PrevC then Continue;
+          PrevC := C;
           if Lookup.ContainsKey(C) then Continue;
           MinD2 := 195075.0;
           BestI := 0;
@@ -918,12 +935,18 @@ begin
           Lookup.Add(C, InkRgb[BestI]);
         end;
 
+      PrevC := $FFFFFFFF;
+      BestC := 0;
       for Y := 0 to H - 1 do
         for X := 0 to W - 1 do
         begin
           C := GetPixel(QLines[Y], X);
-          if Lookup.TryGetValue(C, BestC) then
-            SetPixel(Lines[Y], X, BestC);
+          if C <> PrevC then
+          begin
+            PrevC := C;
+            Lookup.TryGetValue(C, BestC);  // kazdy kolor Qb jest w slowniku
+          end;
+          SetPixel(Lines[Y], X, BestC);
         end;
     finally
       Lookup.Free;

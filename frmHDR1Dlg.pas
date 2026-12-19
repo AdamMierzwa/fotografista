@@ -147,25 +147,40 @@ end;
 
 procedure DoContrastRepeat(Bitmap: TBitmap; Reps: Integer);
 var
-  W, H, X, Y, r: Integer;
+  W, H, X, Y, I, r: Integer;
   Row: PRGBTripleArray;
   Factor: Double;
+  Step1, L: array[0..255] of Byte;
+  V: Byte;
 begin
   if (Reps < 1) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
   Factor := Power(1.1, 3);
   W := Bitmap.Width;
   H := Bitmap.Height;
-  for r := 1 to Reps do
-    for Y := 0 to H - 1 do
+  // Reps przejsc po obrazie zlozonych w jedna tablice (wynik co do bajtu ten
+  // sam): pojedyncze przejscie to ta sama funkcja bajt -> bajt, wiec kazda
+  // wartosc 0..255 przechodzi przez nia Reps razy, z zaokragleniem i obcieciem
+  // po kazdym przejsciu jak dawniej. Nie zastepowac wzorem z Power(Factor,
+  // Reps) - znikneloby posrednie zaokraglanie.
+  for I := 0 to 255 do
+    Step1[I] := ClampByte(Round((I - 128) * Factor + 128));
+  for I := 0 to 255 do
+  begin
+    V := I;
+    for r := 1 to Reps do
+      V := Step1[V];
+    L[I] := V;
+  end;
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
     begin
-      Row := Bitmap.ScanLine[Y];
-      for X := 0 to W - 1 do
-      begin
-        Row[X].R := ClampByte(Round((Row[X].R - 128) * Factor + 128));
-        Row[X].G := ClampByte(Round((Row[X].G - 128) * Factor + 128));
-        Row[X].B := ClampByte(Round((Row[X].B - 128) * Factor + 128));
-      end;
+      Row[X].R := L[Row[X].R];
+      Row[X].G := L[Row[X].G];
+      Row[X].B := L[Row[X].B];
     end;
+  end;
 end;
 
 procedure DoHDR1(Bitmap: TBitmap; Strength, SatBoost, ContrastBoost, CurveVal: Integer);
@@ -174,6 +189,7 @@ var
   OrigLines, VividLines: array of PRGBTripleArray;
   Vivid: TBitmap;
   LUT: array[0..255] of Double;
+  SwTab: array[0..255] of Integer;
   CurveNorm: Double;
   Sat: Double;
   Reps: Integer;
@@ -187,6 +203,10 @@ begin
   CurveNorm := 0.5 + CurveVal * 0.4;
   for X := 0 to 255 do
     LUT[X] := Power(1.0 - X / 255.0, CurveNorm);
+  // zaokraglenie raz na wartosc zamiast raz na piksel; LUT zostaje Double,
+  // zeby w wersji 32-bitowej wynik przechodzil przez Double jak dawniej
+  for X := 0 to 255 do
+    SwTab[X] := Round(LUT[X] * 256.0);
 
   Vivid := TBitmap.Create;
   try
@@ -234,7 +254,7 @@ begin
         bv := VividLines[Y][X].B;
 
         lum_i := (77 * ro + 150 * go + 29 * bo) shr 8;
-        sw256 := Round(LUT[lum_i] * 256.0);
+        sw256 := SwTab[lum_i];
 
         sat_o := Abs(ro - lum_i) + Abs(go - lum_i) + Abs(bo - lum_i);
         sat_v := Abs(rv - lum_i) + Abs(gv - lum_i) + Abs(bv - lum_i);

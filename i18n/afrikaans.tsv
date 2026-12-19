@@ -107,7 +107,7 @@
 109	Herdoen die ontdane bewerking
 110	Kopieer die beeld na die knipbord
 111	Plak die beeld vanaf die knipbord
-112	Herstel die beeld na sy oorspronklike toestand
+112	Keer terug na die beeld uit die lêer of die knipbord; kan ontdoen word
 113	Vee die bewerkingsgeskiedenis uit - onomkeerbaar
 114	Meng twee effekte met 'n skuifbalk
 115	Čeština (Tsjeggies)
@@ -264,7 +264,7 @@
 277	Stoor duotoon-voorinstelling
 278	Laai duotoon-voorinstelling
 279	Kontras
-280	Knip
+280	Sny uit
 281	Verander grootte
 282	Witbalans
 283	Vlakke
@@ -418,10 +418,10 @@
 492	Gaan voort
 493	Gloed...
 494	Gloedradius:
-495	Amiga-gradiënt...
-496	Amiga-styl koper gradiënt oorleg
-497	Amiga-gradiënt (Agony)...
-498	Agony-styl koper gradiënt
+495	Copper...
+496	Gekleurde horisontale bande wat met die beeld meng
+497	Agony (gradiënt)...
+498	Gradiënt na die voorbeeld van die agtergrond in die speletjie Agony
 499	Stoor as Windows-ikoon...
 501	JPEG 2000-gehalte (0-100, 100=verliesloos):
 502	Verkeerde ontwikkeling...
@@ -623,7 +623,7 @@
 719	Aantal kleure:
 720	2. Kleur-na-ink-kartering
 721	3. Detail-opruiming
-722	Min. area (px):
+722	Min. gebied (px):
 724	Kies ink
 725	Ink:
 726	Simuleer skermdrukraster
@@ -845,10 +845,10 @@
 959	Inkpalet
 960	Amiga-agtergrond
 961	Amiga-agtergrond (gerek, MagicWB)
-962	Glans
-963	Glitch
-964	Amiga-verloop
-965	Amiga-verloop (Agony)
+962	Gloed
+963	Fout
+964	Copper
+965	Agony (gradiënt)
 966	NES - Nestopia
 967	Nie-ondersteunde stap: 
 968	Kan nie vergelyk nie - die beeld is nie vanaf 'n lêer geopen nie.
@@ -1215,7 +1215,7 @@
 1328	Lêerinligting
 1329	Hele beeld:
 1330	Gekose area:
-1331	%d × %d pixels, %s KB
+1331	%d × %d piksels, %s KB
 1332	%d-bis-kleur
 1333	Palet (%d kleure)
 1334	%d × %d dpi
@@ -1305,12 +1305,12 @@
 1419	Lyne tot dikte (px):
 1420	Kleur onder die wyser (hou in)
 1421	Keer seleksie om
-1422	Pieksels
+1422	Piksels
 1423	Vergroot
 1424	Verklein
 1425	Versag rande
-1426	Vergroot die seleksie met die aangegewe aantal pieksels en rond die hoeke af
-1427	Verklein die seleksie met die aangegewe aantal pieksels
+1426	Vergroot die seleksie met die aangegewe aantal piksels en rond die hoeke af
+1427	Verklein die seleksie met die aangegewe aantal piksels
 1428	Geld vir die volgende effek en vir die Del-sleutel
 1429	Verhoudings
 1430	Enige
@@ -1323,3 +1323,148 @@
 1437	Om in dieselfde gids te kopieer, tik teks vir die begin of die einde van die naam.
 1438	'n Nuwe naam is dieselfde as 'n bestaande foto. Tik ander teks.
 1439	Die lêer kon nie gestoor word nie. Die vorige weergawe is nie verander nie.
+1440	Kurwes...
+1441	Kurwes
+1442	Pas die toonkurwe aan - vrye beheer oor helderheid en kleur
+1443	Invoer
+1444	Uitvoer
+1445	Grysskaal met filters...
+1446	Grysskaal met filters
+1447	Grysskaal met verstelbare helderheid per kleur - soos kleurfilters op die lens
+1448	Filter
+1449	Geen filter
+1450	Rooi filter
+1451	Oranje filter
+1452	Geel filter
+1453	Groen filter
+1454	Blou filter
+1455	Rooster
+1456	Geen rooster
+1457	Reël van derdes
+1458	Goue snede
+1459	Hoeklyne
+1460	Outomatiese tone
+1461	Outomatiese kontras
+1462	Outomatiese kleure
+1463	Rek elke kleurkanaal van swart tot wit - meer kontras, minder kleurtint
+1464	Rek die helderheid van swart tot wit, kleure onveranderd
+1465	Soos outomatiese tone, en verwyder ook die kleurtint in die middeltone
+1466	Draai en spieël
+1467	Outomatiese korreksie
+1468	Outomatiese korreksie...
+1469	Outomatiese korreksie van tone, kontras of kleure met voorskou
+1470	Doekgrootte...
+1471	Doekgrootte
+1472	Voeg 'n rand om die foto by - raam en passe-partout
+1473	Rand
+1474	Ekstra onder
+1475	Nuwe grootte
+1476	Kleurbalans...
+1477	Kleurbalans
+1478	Skuif die kleur van skaduwees, middeltone en hooglige afsonderlik
+1479	Skaduwees
+1480	Middeltone
+1481	Hooglige
+1482	Behou helderheid
+1483	Fotobeskrywing
+1484	Titel
+1485	Beskrywing
+1486	Sleutelwoorde
+1487	Outeur
+1488	Kopiereg
+1489	Gradering
+1490	Ligging
+1491	CMYK-uitvoer vir druk...
+1492	CMYK-uitvoer vir druk
+1493	Die beeld word met die gekose drukprofiel (ICC) na CMYK omgeskakel en as TIFF of JPEG met die ingebedde profiel gestoor. Die beeld in die program word nie verander nie.
+1494	Grootte op skyf
+1495	Kompressie
+1496	met verlies
+1497	verliesloos
+1498	progressief
+1499	Afmetings
+1500	Resolusie
+1501	Drukgrootte
+1502	Grootte in geheue
+1503	Kleurmodus
+1504	Bisdiepte
+1505	Kleurprofiel (ICC)
+1506	SVG (swart-wit)
+1507	SVG-stoor werk slegs vir swart-wit beelde. Gebruik eers Linosnee of Drempel.
+1508	Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir ’n plotter en vektorprogramme. Gebruik eers Linosnee.
+1509	Rastergrafiese redigeerder vir Windows
+1510	Geskryf in Delphi (Object Pascal/VCL) as inheemse kode.
+1511	Benodig nie .NET, Java of enige bykomende installasies nie.
+1512	Werk sonder lae — skuifbalke en lewendige voorskou van effekte.
+1513	SVG-lêerondersteuning: Skia-biblioteek
+1514	Skaduwees en hooglige...
+1515	Skaduwees en hooglige
+1516	Verhelder of verdonker hooglige, middeltone en skaduwees afsonderlik
+1517	Histogramskaal
+1518	Korreksie van chromatiese aberrasie...
+1519	Korreksie van chromatiese aberrasie
+1520	Verwyder gekleurde rande aan die kante van voorwerpe
+1521	Kleur uit monsters
+1522	Kleur uit die voorskou geneem
+1523	Vlak
+1524	Wys teen 5%-skaal
+1525	Wys teen 10%-skaal
+1526	Wys teen 800%-skaal
+1527	Wys teen 1600%-skaal
+1528	Wys keuse
+1529	Die program op die hele skerm, sonder titelbalk
+1530	Wys of versteek die omlyning van die keuse
+1531	Wys of versteek die arsering van die beskermingsmasker
+1532	Verander DPI...
+1533	Verander DPI
+1534	Om die DPI te verander, herbereken nie die piksels nie; net die drukgrootte verander.
+1535	Monsterneming:
+1536	Sonder gladmaak (naaste buurman)
+1537	Bilineêr
+1538	Bikubies
+1539	Kleuromskakelingsmetode:
+1540	Perseptueel
+1541	Relatief kolorimetries (verstek)
+1543	Absoluut kolorimetries
+1544	Swartpuntkompensasie
+1545	Kleurbestuur: LittleCMS-biblioteek (MIT-lisensie)
+1546	Die lêer lcms2.dll ontbreek in die programgids.
+1547	Versadiging
+1548	Formaatbesonderhede
+1549	Sagteware
+1550	Kommentaar
+1551	Datum gestoor
+1552	Datum geskep
+1553	Vervlegting
+1554	Bron
+1555	Rame
+1556	Herhalings
+1557	Eindeloos
+1558	Duur
+1559	Weergawe
+1560	Deursigtigheid
+1561	Bladsye
+1562	Dokumentnaam
+1563	Bladsynaam
+1564	Rekenaar
+1565	Beeld-ID
+1566	Taak
+1567	Skermmodus
+1568	Bitvlakke
+1569	Pikselaspekverhouding
+1570	Kleursiklusse
+1571	Kleurruimte
+1572	Gekalibreerde RGB
+1573	Profiel in 'n aparte lêer
+1574	Afmetings in lêer
+1575	Ken kleurprofiel toe...
+1576	Ken kleurprofiel toe
+1577	Beeld gestoor in kleurruimte
+1578	Uit ICC-lêer...
+1579	Hierdie beeld is reeds vanaf die profiel wat in die lêer ingebed is na sRGB omgeskakel. Om nog 'n profiel toe te ken, sal die kleure verwring.
+1580	Die gekose lêer is nie 'n RGB-kleurprofiel nie.
+1581	Pikselrooster
+1582	Lyne tussen piksels by 800%-vergroting en meer
+1583	Foto-inligting
+1584	Dither (gladder toonoorgange)
+1585	Geld vir: JPEG, TIFF, WebP, PNG

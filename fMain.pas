@@ -32,9 +32,9 @@ uses
   frmCompareDlg,
   uQuantize, uRiso, uRastrCMYK, frmRisoDlg, frmRisoV3Dlg, uDuplicator, frmDuplicatorDlg,
   uTshirt, frmTshirtDlg,
-  frmBrightnessDlg, frmGammaDlg, frmLevelsDlg, frmWBDlg, frmHSBDlg, frmSelectiveColourDlg, uSVG, frmSvgSizeDlg,
+  frmBrightnessDlg, frmGammaDlg, frmLevelsDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmWBDlg, frmHSBDlg, frmSelectiveColourDlg, uSVG, frmSvgSizeDlg,
    frmSharpenDlg, frmDenoiseDlg, frmHDR1Dlg, frmGradFilterDlg,frmWzmocnienieDlg, frmEmergoDlg, frmUsunMgleDlg,
-   uSelection, frmSelSizeDlg, uAmiga, frmResizeDlg, frmResizeCropDlg,
+   uSelection, frmSelSizeDlg, uAutoCorrect, frmAutoCorrectDlg, frmCanvasSizeDlg, frmDpiDlg, frmColorBalanceDlg, frmAssignProfileDlg, uAmiga, frmResizeDlg, frmResizeCropDlg,
     frmTileDlg, AboutBoxUnit, uDuotone, frmDuotoneDlg, frmSepiaDlg,
     frmSolarizeDlg, frmBWDlg, frmFilmGrainDlg, frmOleoDlg, frmCharcoalDlg, frmObrysDlg, frmBlurDlg,
      frmEmbossDlg, frmPixelateDlg, frmStereogramDlg, uStereogram, frmVignetteDlg, frmBokehDlg, frmMakietaDlg, frmEdgeDlg, frmReliefDlg, frmQuantizeDlg, frmComicDlg, frmGlowDlg, frmCrossProcessDlg, frmGlitchDlg, uConvolution, frmBlendDlg, frmPaletteDlg, GR32, uMipMap, uMacros,
@@ -68,6 +68,7 @@ type
     mnuFileSaveAs: TMenuItem;
     N1: TMenuItem;
     mnuFileExportPDF: TMenuItem;
+    mnuFileExportCMYK: TMenuItem;
     mnuFileExportComparison: TMenuItem;
     N2: TMenuItem;
     mnuFileInfo: TMenuItem;
@@ -93,13 +94,23 @@ type
     mnuViewZoomOut: TMenuItem;
     N7: TMenuItem;
     mnuViewFit: TMenuItem;
-    mnuView100: TMenuItem;
-    mnuView50: TMenuItem;
+    mnuViewZoomSub: TMenuItem;
+    mnuView5: TMenuItem;
+    mnuView10: TMenuItem;
     mnuView25: TMenuItem;
+    mnuView50: TMenuItem;
+    mnuView100: TMenuItem;
     mnuView200: TMenuItem;
     mnuView400: TMenuItem;
+    mnuView800: TMenuItem;
+    mnuView1600: TMenuItem;
+    mnuViewSepShow: TMenuItem;
+    mnuViewFullScreen: TMenuItem;
+    mnuViewShowSel: TMenuItem;
+    mnuViewProtMask: TMenuItem;
     mnuViewSepSmooth: TMenuItem;
     mnuViewSmooth: TMenuItem;
+    mnuViewPixelGrid: TMenuItem;
     mnuViewSepProof: TMenuItem;
     mnuViewPrintPreview: TMenuItem;
 
@@ -115,11 +126,21 @@ type
     mnuPerspective: TMenuItem;
     N9: TMenuItem;
     mnuHistogram: TMenuItem;
+    mnuAutoSep: TMenuItem;
+    mnuCanvasSize: TMenuItem;
+    mnuChangeDpi: TMenuItem;
+    mnuColorBalance: TMenuItem;
+    mnuAssignProfile: TMenuItem;
+    mnuChromaAber: TMenuItem;
+    mnuRotMirror: TMenuItem;
+    mnuAutoCorrect: TMenuItem;
     N10: TMenuItem;
     mnuContrast: TMenuItem;
     mnuBrightness: TMenuItem;
     mnuGamma: TMenuItem;
     mnuLevels: TMenuItem;
+    mnuCurves: TMenuItem;
+    mnuShadowHigh: TMenuItem;
     mnuWB: TMenuItem;
     mnuGradFilter: TMenuItem;
     mnuHSB: TMenuItem;
@@ -158,6 +179,7 @@ type
     mnuFilmGrain: TMenuItem;
     mnuSolarize: TMenuItem;
     mnuGray: TMenuItem;
+    mnuGrayMix: TMenuItem;
     mnuInvert: TMenuItem;
     mnuArtystyczne: TMenuItem;
     mnuBW: TMenuItem;
@@ -310,6 +332,7 @@ type
     procedure mnuFilePrevPhotoClick(Sender: TObject);
     procedure mnuFileSaveAsClick(Sender: TObject);
     procedure mnuFileExportPDFClick(Sender: TObject);
+    procedure mnuFileExportCMYKClick(Sender: TObject);
     procedure mnuFileExportComparisonClick(Sender: TObject);
     procedure mnuFileInfoClick(Sender: TObject);
     procedure mnuFileCloseClick(Sender: TObject);
@@ -320,6 +343,7 @@ type
     procedure mnuEditRedoClick(Sender: TObject);
     procedure mnuEditCopyClick(Sender: TObject);
     procedure mnuEditPasteClick(Sender: TObject);
+    procedure mnuEditClick(Sender: TObject);
     procedure mnuEditRevertClick(Sender: TObject);
     procedure mnuEditClearHistoryClick(Sender: TObject);
 
@@ -327,12 +351,12 @@ type
     procedure mnuViewZoomInClick(Sender: TObject);
     procedure mnuViewZoomOutClick(Sender: TObject);
     procedure mnuViewFitClick(Sender: TObject);
-    procedure mnuView100Click(Sender: TObject);
-    procedure mnuView50Click(Sender: TObject);
-    procedure mnuView25Click(Sender: TObject);
-    procedure mnuView200Click(Sender: TObject);
-    procedure mnuView400Click(Sender: TObject);
+    procedure mnuViewClick(Sender: TObject);
+    procedure mnuViewPctClick(Sender: TObject);
+    procedure mnuViewFullScreenClick(Sender: TObject);
+    procedure mnuViewShowSelClick(Sender: TObject);
     procedure mnuViewSmoothClick(Sender: TObject);
+    procedure mnuViewPixelGridClick(Sender: TObject);
     procedure mnuViewPrintPreviewClick(Sender: TObject);
 
     { Korektor }
@@ -344,14 +368,23 @@ type
     procedure mnuStraightenClick(Sender: TObject);
     procedure mnuPerspectiveClick(Sender: TObject);
     procedure mnuHistogramClick(Sender: TObject);
+    procedure mnuAutoCorrectClick(Sender: TObject);
+    procedure mnuCanvasSizeClick(Sender: TObject);
+    procedure mnuChangeDpiClick(Sender: TObject);
+    procedure PadMasks(L, T, R, B: Integer);
     procedure mnuContrastClick(Sender: TObject);
     procedure mnuBrightnessClick(Sender: TObject);
     procedure mnuGammaClick(Sender: TObject);
     procedure mnuLevelsClick(Sender: TObject);
+    procedure mnuCurvesClick(Sender: TObject);
+    procedure mnuShadowHighClick(Sender: TObject);
     procedure mnuWBClick(Sender: TObject);
     procedure mnuGradFilterClick(Sender: TObject);
     procedure mnuHSBClick(Sender: TObject);
     procedure mnuSelectiveColourClick(Sender: TObject);
+    procedure mnuColorBalanceClick(Sender: TObject);
+    procedure mnuAssignProfileClick(Sender: TObject);
+    procedure mnuChromaAberClick(Sender: TObject);
     procedure mnuSharpenClick(Sender: TObject);
     procedure mnuDenoiseClick(Sender: TObject);
     procedure mnuHDR1Click(Sender: TObject);
@@ -390,6 +423,7 @@ type
     procedure mnuOrtonClick(Sender: TObject);
     procedure mnuBWClick(Sender: TObject);
     procedure mnuGrayClick(Sender: TObject);
+    procedure mnuGrayMixClick(Sender: TObject);
     procedure mnuInvertClick(Sender: TObject);
     procedure mnuSolarizeClick(Sender: TObject);
     procedure mnuFilmGrainClick(Sender: TObject);
@@ -487,6 +521,11 @@ type
 
     { Do paska statusu }
     procedure SetOperationInfo(const OpName: string; Seconds: Double);
+    procedure SetImageDpi(ADpi: Integer);
+    // Stan profilu ICC obrazu - z zapisem do historii Cofnij (BR-16).
+    // AOriginal: stan obrazu wyjsciowego (otwarcie, wklejenie, nowy obraz),
+    // ktory wraca przy Przywroc oryginal obrazu bez pliku.
+    procedure SetLoadedICCState(AState: TICCState; AOriginal: Boolean = False);
     procedure UpdateUndoStatus;
     procedure FitStatusBarHeight;
     procedure EnsureMipPyramid;
@@ -519,11 +558,16 @@ type
     FWheelAnchor: TPoint;
     FWheelAnchorOn: Boolean;
     FFilePath: string;
+    // DPI obrazu w programie (Korektor > Zmien DPI): z pliku przy otwarciu,
+    // 96 dla obrazu bez pliku; przekazywane do zapisu, eksportu i Informacji.
+    // Zmieniac tylko przez SetImageDpi (historia Cofnij zapisuje je z krokiem).
+    FImageDpi: Integer;
     // Profil ICC: ustawienie zapamietane przy otwarciu pliku (Przywroc oryginal
     // i eksport porownania wczytuja plik tak samo, nawet po zmianie opcji)
     // oraz stan konwersji dla okna informacji o pliku.
     FLoadedUseICM: Boolean;
     FLoadedICCState: TICCState;
+    FOriginalICCState: TICCState;
     FFolderFiles: TArray<string>;  // zdjecia z folderu FFilePath, kolejnosc jak w Eksploratorze
     FFolderIdx: Integer;           // pozycja w FFolderFiles, -1 = brak
     FFolderKey: string;            // FFilePath, dla ktorego liczono liste
@@ -531,7 +575,11 @@ type
     // plik, z ktorego wczytano fragment (Ladowanie czesciowe); fragment ma
     // FFilePath = '' jak obraz ze schowka, wiec zapis zawsze pyta o nazwe
     FFragmentOf: string;
-    FDirty: Boolean;
+    FDirtyFlag: Boolean;           // przez property FDirty (niezapisane zmiany)
+    // obraz rozni sie od oryginalu (pliku, schowka, fragmentu) - Przywroc
+    // oryginal wyszarzony bez zmian; ustawia SetDirty, zeruje otwarcie,
+    // zapis, wklejenie i samo Przywroc oryginal
+    FModified: Boolean;
     FWandDebounceTimer: TTimer;
     FSelecting: Boolean;
     FSelMode: string;
@@ -572,7 +620,11 @@ type
     FProtMask: TBitmap;           // maska ochronna (255 = zakryte/chronione, 0 = wolne)
     FProtDirtyRect: TRect;        // unia rectów pędzla maski ochronnej (koord. obrazu)
     FProtCoverCount: Int64;       // liczba pikseli FProtMask = 255 (szybki NeedEffectBackup)
-    FShowProtMask: Boolean;       // overlay maski widoczny (menu Narzędzia)
+    FShowProtMask: Boolean;       // overlay maski widoczny (Widok, okna Zaznaczenie i Narzędzia)
+    FShowSelection: Boolean;      // kontur zaznaczenia widoczny (Widok)
+    FFullScreen: Boolean;         // Widok -> Pelny ekran: okno bez ramki na calym monitorze
+    FPreFSBounds: TRect;          // polozenie i stan okna sprzed pelnego ekranu
+    FPreFSState: TWindowState;
     FBrushCursorOn: Boolean;
     FBrushCursorX, FBrushCursorY: Integer;
     FBrushCursorRect: TRect;
@@ -586,13 +638,26 @@ type
     FPeekTimer: TTimer;
     FPeekText: string;
     FPeekAt: TPoint;
+    // podpowiedz pozycji menu w dymku obok podmenu (nie na pasku stanu)
+    FMenuTip: THintWindow;
+    FMenuTipTimer: TTimer;
+    FMenuTipText: string;
+    FMenuTipItemR: TRect;      // podswietlona pozycja (wspolrzedne ekranu)
+    FMenuTipWinR: TRect;       // okno podmenu z ta pozycja
+    FMenuTipLeft: Boolean;     // pozycja otwiera podmenu - dymek po lewej
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    procedure WMMenuSelect(var Msg: TWMMenuSelect); message WM_MENUSELECT;
+    procedure WMExitMenuLoop(var Msg: TMessage); message WM_EXITMENULOOP;
+    procedure MenuTipShow;
+    procedure MenuTipHide;
+    procedure MenuTipTick(Sender: TObject);
     procedure PeekStart;
     procedure PeekStop;
     procedure PeekTick(Sender: TObject);
     procedure FormActiveChanged(Sender: TObject);
     procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
     procedure WMOpenStartFile(var Msg: TMessage); message WM_APP + 1;
+    procedure WMStartFullScreen(var Msg: TMessage); message WM_APP + 2;
     procedure LoadImage(const APath: string; AddToRecent: Boolean = True;
       APartial: Boolean = False);
     function ConfirmUnsavedChanges: Boolean;
@@ -608,7 +673,6 @@ type
     procedure UpdateLayout;
     procedure FitStatusPanels;
     procedure UpdateStatusBar(const OpName: string = ''; ExecutionTimeSec: Double = 0);
-    procedure StatusBarHint(Sender: TObject);
     procedure UpdateCaption;
     procedure UpdateMenuState;
     procedure FinishEffect(const OpName: string; Seconds: Double);
@@ -619,11 +683,6 @@ type
     procedure BatchAbortClick(Sender: TObject);
     procedure DoEqualize(const Mode: string);
     procedure HistogramPreview(const Mode: string);
-    procedure DoFalseIR(Bitmap: TBitmap);
-    procedure DoNightVision(Bitmap: TBitmap);
-    procedure DoThermal(Bitmap: TBitmap);
-    procedure DoOrton(Bitmap: TBitmap);
-    procedure DoXray(Bitmap: TBitmap);
     procedure DoFlipH(Bitmap: TBitmap);
     procedure WandDebounceTimerProc(Sender: TObject);
     procedure DoFlipV(Bitmap: TBitmap);
@@ -676,6 +735,7 @@ type
     // ViewR: czesc PaintBoxa, ktora rysuje Canvas od swojego punktu (0, 0)
     procedure DrawTransparencyChecker(Canvas: TCanvas; const ViewR: TRect);
     procedure DrawProtMaskOverlay(Canvas: TCanvas; const ViewR: TRect);
+    procedure DrawSelectionGrid(Canvas: TCanvas; const ViewR: TRect);
     procedure DrawCheckerRect(Canvas: TCanvas; const ScreenR: TRect;
       OffsetX, OffsetY: Integer);
     procedure RedrawRingBackdrop(ARect: TRect);
@@ -696,15 +756,20 @@ type
     procedure AssignMenuMeasure(AItem: TMenuItem);
     procedure InitMenuMeasure;
     procedure ApplyCanvasGap;
+    procedure SetDirty(Value: Boolean);
+    property FDirty: Boolean read FDirtyFlag write SetDirty;
     {$IFDEF DEBUG}
   private
     // kontrola ukladu, etap 2: otwieranie po kolei wszystkich okien
     FWalkTimer: TTimer;
     FWalkClosed: Integer;
     FWalkParams: Boolean;  // przejscie z kontrola parametrow (uParamCheck.pas)
+    FWalkTime: Boolean;    // pomiar czasu: OK z domyslnymi ustawieniami, potem Cofnij
+    FTimeLog: TStringList; // czasy z FinishEffect podczas pomiaru
     procedure AddLayoutWalkItem;
     procedure LayoutWalkClick(Sender: TObject);
     procedure ParamWalkClick(Sender: TObject);
+    procedure TimeWalkClick(Sender: TObject);
     procedure LayoutWalkTimer(Sender: TObject);
     procedure LayoutWalkOne(AItem: TMenuItem);
     procedure LayoutWalkMenu(AItem: TMenuItem; Names, Done: TStringList;
@@ -2666,7 +2731,8 @@ var
 begin
   E := LowerCase(ExtractFileExt(AName));
   Result := (E = '.bmp') or (E = '.jpg') or (E = '.jpeg') or (E = '.png') or
-    (E = '.gif') or (E = '.tif') or (E = '.tiff') or (E = '.webp');
+    (E = '.gif') or (E = '.tif') or (E = '.tiff') or (E = '.webp') or
+    (E = '.jpe') or (E = '.jfif') or (E = '.dib');
 end;
 
 // Pliki wczytywane przez przetwarzanie wsadowe: formaty zapisu plus
@@ -2679,7 +2745,8 @@ begin
   Result := SaveExtSupported(AName) or (E = '.heic') or (E = '.heif') or
     (E = '.avif') or (E = '.iff') or (E = '.ilbm') or (E = '.lbm') or
     (E = '.tga') or (E = '.scr') or (E = '.koa') or (E = '.pi1') or
-    (E = '.neo') or (E = '.svg');
+    (E = '.neo') or (E = '.svg') or (E = '.pcd') or (E = '.pcx') or
+    (E = '.pcc');
 end;
 
 // Plik wynikowy wsadu: nazwa (z dopiskami) w folderze docelowym; formaty bez
@@ -2739,7 +2806,10 @@ begin
 end;
 
 const
-  ZOOM_STEPS: array[0..4] of Double = (0.25, 0.5, 1.0, 2.0, 4.0);
+  // kroki kolka i Powieksz / Pomniejsz (2026-12-16): gesciej niz podmenu,
+  // powyzej 100% tylko calkowite krotnosci (piksel = rowny kwadrat)
+  ZOOM_STEPS: array[0..14] of Double = (0.05, 0.10, 0.15, 0.25, 1 / 3, 0.5,
+    2 / 3, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0);
 
 { ========================================================================= }
 {  Theme label colors }
@@ -2810,8 +2880,9 @@ begin
       TFotoForm(Screen.ActiveForm).RefitButtons;
     {$IFDEF DEBUG}
     // kontrola ukladu okna po tlumaczeniu i przeliczeniu (uLayoutCheck.pas,
-    // wynik w kontrola_ukladu.txt obok EXE)
-    CheckFormLayout(Screen.ActiveForm);
+    // wynik w kontrola_ukladu.txt obok EXE); nie przy pomiarze czasu
+    if not FWalkTime then
+      CheckFormLayout(Screen.ActiveForm);
     {$ENDIF}
   end;
 end;
@@ -2825,6 +2896,7 @@ begin
   Randomize;
   FBitmap := TBitmap.Create;
   FBitmap.PixelFormat := pf24bit;
+  FShowSelection := True;
   FMipPyramid := nil;
   FMipLevelBmp := nil;
   FMipLevelIdx := -1;
@@ -2832,6 +2904,7 @@ begin
   FRasterPreview := False;
   FZoomFactor := 1.0;
   FFilePath := '';
+  SetImageDpi(96);
   FDirty := False;
   FSelection := TSelection.Create;
   FSelection.OnRepaintReq := SelectionRepaint;
@@ -2875,6 +2948,7 @@ begin
   MainMenu.OwnerDraw := True;
   MainMenu.AutoHotkeys := maManual;
   mnuViewSmooth.Checked := Prefs.SmoothPreview;
+  mnuViewPixelGrid.Checked := Prefs.PixelGrid;
   RestoreWindowPos(Self);
   RebuildRecentMenu(mnuFile, mnuFileSepRecent, HandleRecentFileClick);
   {$IFDEF DEBUG}
@@ -2884,7 +2958,6 @@ begin
   ApplyCanvasGap;
   UpdateStatusBar;
   UpdateMenuState;
-  Application.OnHint := StatusBarHint;
 
   FAppEvents := TApplicationEvents.Create(Self);
   FAppEvents.OnMessage := AppMessage;
@@ -2892,8 +2965,18 @@ begin
   // pomoca", przeciagniecie na ikone): wczytany dopiero po pokazaniu okna -
   // komunikat czeka w kolejce, az Application.Run pokaze okno glowne, wiec
   // dopasowanie powiekszenia liczy sie na prawdziwym rozmiarze okna.
+  // Pelny ekran z poprzedniego uruchomienia - tez po pokazaniu okna
+  // i przed plikiem startowym (dopasowanie na calym ekranie).
+  if Prefs.RememberWin and Prefs.WinFullScreen then
+    PostMessage(Handle, WM_APP + 2, 0, 0);
   if ParamCount >= 1 then
     PostMessage(Handle, WM_APP + 1, 0, 0);
+end;
+
+procedure TfrmMain.WMStartFullScreen(var Msg: TMessage);
+begin
+  if not FFullScreen then
+    mnuViewFullScreenClick(nil);
 end;
 
 procedure TfrmMain.WMOpenStartFile(var Msg: TMessage);
@@ -2949,6 +3032,48 @@ begin
   Item.Caption := 'Kontrola parametrów – zmień po kolei każdą kontrolkę';
   Item.OnClick := ParamWalkClick;
   mnuHelp.Add(Item);
+  Item := TMenuItem.Create(Self);
+  Item.Caption := 'Pomiar czasu – zastosuj po kolei każdy efekt';
+  Item.OnClick := TimeWalkClick;
+  mnuHelp.Add(Item);
+end;
+
+// to samo przejscie, ale kazde okno zamyka OK z ustawieniami domyslnymi;
+// FinishEffect zapisuje czas efektu, po kazdym efekcie Cofnij. Wynik od
+// najwolniejszego w pomiar_czasu.txt obok EXE. Pomijane okna ustawien,
+// informacyjne i takie, ktore po OK zapisuja pliki lub preferencje.
+procedure TfrmMain.TimeWalkClick(Sender: TObject);
+var
+  Path: string;
+  Sorted: TStringList;
+  I: Integer;
+begin
+  Path := ExtractFilePath(Application.ExeName) + 'pomiar_czasu.txt';
+  FTimeLog := TStringList.Create;
+  Sorted := TStringList.Create;
+  FWalkTime := True;
+  try
+    LayoutWalkClick(Sender);
+    FTimeLog.Sort;  // czasy dopelnione spacjami do stalej szerokosci
+    Sorted.Add(Format('Obraz %d x %d, %s', [FBitmap.Width, FBitmap.Height,
+      FormatDateTime('yyyy-mm-dd hh:nn', Now)]));
+    for I := FTimeLog.Count - 1 downto 0 do
+      if not FTimeLog[I].StartsWith('#') then
+        Sorted.Add(FTimeLog[I]);
+    Sorted.Add('');
+    Sorted.Add('Bez pomiaru - przy ustawieniach domyślnych efekt nic nie zmienia ' +
+      '(trzeba zmierzyć ręcznie, z przesuniętym suwakiem):');
+    for I := 0 to FTimeLog.Count - 1 do
+      if FTimeLog[I].StartsWith('#') then
+        Sorted.Add('  ' + Copy(FTimeLog[I], 2, MaxInt));
+    Sorted.SaveToFile(Path, TEncoding.UTF8);
+    MessageDlg(Format('Pomiar czasu: %d efektów.'#13#10'Wynik: %s',
+      [FTimeLog.Count, Path]), mtInformation, [mbOK], 0);
+  finally
+    FWalkTime := False;
+    Sorted.Free;
+    FreeAndNil(FTimeLog);
+  end;
 end;
 
 // to samo przejscie, ale w kazdym oknie z podgladem przed Anuluj zmieniane sa
@@ -2979,7 +3104,10 @@ begin
         FWalkTimer.Enabled := True;
       end;
     end;
-    F.ModalResult := mrCancel;
+    if FWalkTime then
+      F.ModalResult := mrOk
+    else
+      F.ModalResult := mrCancel;
     Inc(FWalkClosed);
   end;
 end;
@@ -2988,13 +3116,14 @@ procedure TfrmMain.LayoutWalkOne(AItem: TMenuItem);
 var
   Before: TList;
   F: TCustomForm;
-  J: Integer;
+  J, Depth: Integer;
 begin
   Before := TList.Create;
   try
     for J := 0 to Screen.FormCount - 1 do
       if Screen.Forms[J].Visible then
         Before.Add(Screen.Forms[J]);
+    Depth := UndoDepth;
     FWalkTimer.Enabled := True;
     try
       AItem.Click;
@@ -3002,6 +3131,9 @@ begin
       FWalkTimer.Enabled := False;
     end;
     Application.ProcessMessages;
+    // pomiar czasu: efekt zastosowany - przywrocic obraz przed nastepnym
+    if FWalkTime and (UndoDepth > Depth) then
+      mnuEditUndoClick(nil);
     // okno niemodalne otwarte przez pozycje - schowac (sprawdzone przy aktywacji)
     for J := Screen.FormCount - 1 downto 0 do
     begin
@@ -3035,6 +3167,12 @@ begin
     if not Assigned(It.OnClick) then Continue;
     N := MethodName(TMethod(It.OnClick).Code);
     if (N = '') or (Names.IndexOf(N) < 0) or (Done.IndexOf(N) >= 0) then Continue;
+    // pomiar czasu: bez okien ustawien, informacyjnych i zapisujacych pliki
+    if FWalkTime and (N.StartsWith('mnuSettings', True) or
+      (Pos(',' + LowerCase(N) + ',', ',mnubatchclick,mnufileinfoclick,' +
+       'mnuhistogramclick,mnuhelpaboutclick,mnuhelpshortcutsclick,' +
+       'mnulauncherclick,mnutoolspanelclick,mnuselpanelclick,' +
+       'mnuselsizeclick,mnutimelapseclick,mnuwatermarkclick,') > 0)) then Continue;
     Done.Add(N);
     if not It.Enabled then
     begin
@@ -3081,7 +3219,7 @@ begin
       'mnuEmbossClick,mnuEmergoClick,mnuEngravingClick,mnuFilmGrainClick,' +
       'mnuFisheyeClick,mnuGameBoyClick,mnuGammaClick,mnuGlitchClick,' +
       'mnuGlowClick,mnuHDR1Click,mnuHDR2Click,mnuHSBClick,mnuSelectiveColourClick,' +
-      'mnuHalftoneClick,mnuImageFromDiceClick,mnuLevelsClick,mnuLineRasterClick,' +
+      'mnuHalftoneClick,mnuImageFromDiceClick,mnuLevelsClick,mnuCurvesClick,mnuShadowHighClick,mnuLineRasterClick,' +
       'mnuLinocut2Click,mnuLinocutClick,mnuMagicWBClick,mnuMakietaClick,' +
       'mnuNESClick,mnuOCS32Click,mnuObrysClick,mnuOleoClick,' +
       'mnuPerspectiveClick,mnuPixelateClick,mnuPoissonClick,mnuPolarClick,' +
@@ -3092,7 +3230,7 @@ begin
       'mnuSettingsLangClick,mnuSettingsPerformanceClick,mnuSettingsQualityClick,mnuSharpenClick,' +
       'mnuSolarizeClick,mnuStencilClick,mnuStereogramClick,mnuStippleClick,' +
       'mnuStraightenClick,mnuSwirlClick,mnuTilesClick,mnuTimelapseClick,' +
-      'mnuTintClick,mnuTritoneClick,mnuTshirtClick,mnuVignetteClick,' +
+      'mnuTintClick,mnuTritoneClick,mnuTshirtClick,mnuVignetteClick,mnuGrayMixClick,mnuAutoCorrectClick,mnuCanvasSizeClick,mnuChangeDpiClick,mnuColorBalanceClick,mnuAssignProfileClick,mnuChromaAberClick,' +
       'mnuWB256Click,mnuWBClick,mnuWaterRippleClick,mnuWatermarkClick,' +
       'mnuZXSpectrumClick,mnuFileInfoClick,mnuHistogramClick,mnuHelpAboutClick,' +
       'mnuHelpShortcutsClick,mnuLauncherClick,mnuToolsPanelClick,mnuSelPanelClick';
@@ -3138,7 +3276,8 @@ begin
       Msg := Msg + #13#10'Nie znalezione w menu:' + Missing;
     if FWalkParams then
       Msg := ParamCheckSummary + #13#10#13#10 + Msg;
-    MessageDlg(Msg, mtInformation, [mbOK], 0);
+    if not FWalkTime then  // pomiar czasu ma wlasne podsumowanie
+      MessageDlg(Msg, mtInformation, [mbOK], 0);
   finally
     Log.Free;
     Done.Free;
@@ -3178,7 +3317,19 @@ end;
 
 procedure TfrmMain.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
-  SaveWindowPos(Self);
+  Prefs.WinFullScreen := FFullScreen;
+  if FFullScreen then
+  begin
+    // zapamietac okno sprzed pelnego ekranu, nie caly ekran bez ramki
+    Prefs.WinMaximized := FPreFSState = wsMaximized;
+    Prefs.WinLeft := FPreFSBounds.Left;
+    Prefs.WinTop := FPreFSBounds.Top;
+    Prefs.WinWidth := FPreFSBounds.Width;
+    Prefs.WinHeight := FPreFSBounds.Height;
+    SavePrefs;
+  end
+  else
+    SaveWindowPos(Self);
   Action := caFree;
 end;
 
@@ -3186,7 +3337,8 @@ procedure TfrmMain.FormDestroy(Sender: TObject);
 begin
   if HandleAllocated then
     DragAcceptFiles(Handle, False);
-  Application.OnHint := nil;
+  if FMenuTipTimer <> nil then
+    FMenuTipTimer.Enabled := False;
   FScaleCache.Free;
   FProofBmp.Free;
   FProofer.Free;
@@ -3283,6 +3435,137 @@ begin
   FPeek.ActivateHint(R, S);
 end;
 
+// Podpowiedz pozycji menu w dymku obok podswietlonej pozycji (2026-12-19;
+// wczesniej panel paska stanu - trzeba bylo patrzec naraz na menu i na dol
+// okna). Pierwszy dymek po 1 s postoju (0,5 s za szybko), potem przy kolejnych pozycjach od
+// razu. Polozenie z pozycji, nie z kursora - dziala tez przy strzalkach.
+procedure TfrmMain.WMMenuSelect(var Msg: TWMMenuSelect);
+var
+  Item: TMenuItem;
+  ItemPos, I, N: Integer;
+  Sub: Boolean;
+begin
+  inherited;
+  // menu zamkniete, menu systemowe albo pasek menu (Plik, Edycja...)
+  if ((Msg.MenuFlag = $FFFF) and (Msg.Menu = 0)) or
+     (Msg.MenuFlag and MF_SYSMENU <> 0) or (Menu = nil) or
+     (Msg.Menu = Menu.Handle) then
+  begin
+    MenuTipHide;
+    Exit;
+  end;
+
+  Sub := Msg.MenuFlag and MF_POPUP <> 0;
+  ItemPos := -1;
+  if Sub then
+  begin
+    ItemPos := Msg.IDItem;   // dla podmenu IDItem to numer pozycji
+    Item := Menu.FindItem(GetSubMenu(Msg.Menu, ItemPos), fkHandle);
+  end
+  else
+  begin
+    Item := Menu.FindItem(Msg.IDItem, fkCommand);
+    N := GetMenuItemCount(Msg.Menu);
+    for I := 0 to N - 1 do
+      if GetMenuItemID(Msg.Menu, I) = Msg.IDItem then
+      begin
+        ItemPos := I;
+        Break;
+      end;
+  end;
+  if (Item = nil) or (ItemPos < 0) then
+  begin
+    MenuTipHide;
+    Exit;
+  end;
+  FMenuTipText := GetLongHint(Item.Hint);
+  if (FMenuTipText = '') or
+     not GetMenuItemRect(0, Msg.Menu, ItemPos, FMenuTipItemR) then
+  begin
+    MenuTipHide;
+    Exit;
+  end;
+  // krawedzie menu z samej pozycji (ma szerokosc menu) plus ramka;
+  // WindowFromPoint przy motywie zwracal okno programu - dymek na menu
+  FMenuTipWinR := FMenuTipItemR;
+  FMenuTipWinR.Inflate(MulDiv(3, Screen.PixelsPerInch, 96), 0);
+  FMenuTipLeft := Sub;   // podmenu otwiera sie w prawo - dymek nie zaslania
+
+  if FMenuTipTimer = nil then
+  begin
+    FMenuTip := THintWindow.Create(Self);
+    FMenuTipTimer := TTimer.Create(Self);
+    FMenuTipTimer.Enabled := False;
+    FMenuTipTimer.Interval := 1000;
+    FMenuTipTimer.OnTimer := MenuTipTick;
+  end;
+  FMenuTipTimer.Enabled := False;
+  if FMenuTip.HandleAllocated and IsWindowVisible(FMenuTip.Handle) then
+    MenuTipShow
+  else
+    FMenuTipTimer.Enabled := True;
+end;
+
+procedure TfrmMain.WMExitMenuLoop(var Msg: TMessage);
+begin
+  inherited;
+  MenuTipHide;
+end;
+
+procedure TfrmMain.MenuTipTick(Sender: TObject);
+begin
+  FMenuTipTimer.Enabled := False;
+  MenuTipShow;
+end;
+
+procedure TfrmMain.MenuTipShow;
+var
+  R, WA: TRect;
+  Wd, Ht, Gap, X, Y: Integer;
+  OnLeft: Boolean;
+begin
+  if (FMenuTip = nil) or (FMenuTipText = '') then Exit;
+  WA := Screen.MonitorFromRect(FMenuTipWinR).WorkareaRect;
+  Gap := MulDiv(4, Screen.PixelsPerInch, 96);
+
+  // czcionka programu (12 pt), nie systemowa dymkow
+  FMenuTip.Canvas.Font.Assign(Application.DefaultFont);
+  FMenuTip.Color := Application.HintColor;
+  R := FMenuTip.CalcHintRect(Max(200, WA.Width div 3), FMenuTipText, nil);
+  Wd := R.Width;
+  Ht := R.Height;
+
+  // obok okna podmenu; gdy po tej stronie brak miejsca - po drugiej
+  OnLeft := FMenuTipLeft;
+  if OnLeft and (FMenuTipWinR.Left - Gap - Wd < WA.Left) then
+    OnLeft := False
+  else if not OnLeft and (FMenuTipWinR.Right + Gap + Wd > WA.Right) then
+    OnLeft := True;
+  if OnLeft then
+    X := FMenuTipWinR.Left - Gap - Wd
+  else
+    X := FMenuTipWinR.Right + Gap;
+  Y := FMenuTipItemR.Top + (FMenuTipItemR.Height - Ht) div 2;
+  // nie miesci sie z zadnej strony - wiersz nizej, pod pozycja
+  if (X < WA.Left) or (X + Wd > WA.Right) then
+  begin
+    X := FMenuTipItemR.Left;
+    Y := FMenuTipItemR.Bottom + Gap;
+  end;
+  X := Max(WA.Left, Min(X, WA.Right - Wd));
+  Y := Max(WA.Top, Min(Y, WA.Bottom - Ht));
+  FMenuTip.ActivateHint(Rect(X, Y, X + Wd, Y + Ht), FMenuTipText);
+end;
+
+procedure TfrmMain.MenuTipHide;
+begin
+  if FMenuTipTimer <> nil then
+    FMenuTipTimer.Enabled := False;
+  if (FMenuTip <> nil) and FMenuTip.HandleAllocated then
+    FMenuTip.ReleaseHandle;
+  FMenuTipText := '';
+end;
+
 procedure TfrmMain.AppMessage(var Msg: TMsg; var Handled: Boolean);
 var
   PlainKey: Boolean;
@@ -3366,11 +3649,14 @@ begin
   if not FSelection.IsValid then Exit;
   R := FSelection.EffectRect(FBitmap.Width, FBitmap.Height);
   if (R.Right < R.Left) or (R.Bottom < R.Top) then Exit;
-  UndoPushMasked(FBitmap, FAlphaMask, FProtMask, T('Eraser'));
+  // maska PRZED zapisem do historii, jak w Gumce (2026-12-15): wczesniej
+  // pierwsze Del na obrazie bez maski zapisywalo krok bez maski, a Cofnij
+  // przy braku maski w kroku zostawia biezaca - wymazanie nie dawalo sie cofnac
   if (FAlphaMask = nil) or (FAlphaMask.Width <> FBitmap.Width) or
      (FAlphaMask.Height <> FBitmap.Height) then
     EnsureAlphaMask;
   if FAlphaMask = nil then Exit;
+  UndoPushMasked(FBitmap, FAlphaMask, FProtMask, T('Eraser'));
   AW := R.Right - R.Left + 1;
   SetLength(SelRow, AW);
   Alpha := nil;
@@ -3454,6 +3740,74 @@ begin
   SetBrushOrgEx(Dst.Handle, 0, 0, nil);
   Winapi.Windows.StretchBlt(Dst.Handle, R.Left, R.Top, R.Right - R.Left,
     R.Bottom - R.Top, Src.Canvas.Handle, 0, 0, Src.Width, Src.Height, SRCCOPY);
+end;
+
+const
+  // Siatka pikseli (Widok) od tego powiekszenia: przy 800% linia zakrywa
+  // 1/8 piksela, nizej siatka zaslanialaby obraz.
+  cPixelGridMinZoom = 8.0;
+
+// Siatka pikseli w buforze widoku (pf24bit), tylko na ekranie. Linia
+// przyciemnia jasne piksele i rozjasnia ciemne - widoczna na kazdym tle.
+// VisR: widoczna czesc obrazu w skali Z (wspolrzedne PaintBoxa).
+procedure DrawPixelGrid(B: TBitmap; const VisR: TRect; Z: Double;
+  ImgW, ImgH: Integer);
+var
+  GridCols: array of Integer;
+  GridRows: array of Boolean;
+  X, Y, K, NCols, BW, BH: Integer;
+  Row: PByte;
+
+  procedure GridPx(Q: PByte);
+  begin
+    if (Q[2] * 77 + Q[1] * 150 + Q[0] * 29) shr 8 >= 128 then
+    begin
+      Q[0] := Q[0] * 5 div 8;
+      Q[1] := Q[1] * 5 div 8;
+      Q[2] := Q[2] * 5 div 8;
+    end
+    else
+    begin
+      Q[0] := Q[0] + (255 - Q[0]) * 3 div 8;
+      Q[1] := Q[1] + (255 - Q[1]) * 3 div 8;
+      Q[2] := Q[2] + (255 - Q[2]) * 3 div 8;
+    end;
+  end;
+
+begin
+  BW := B.Width;
+  BH := B.Height;
+  if (BW <= 0) or (BH <= 0) or (B.PixelFormat <> pf24bit) then Exit;
+  // granice miedzy pikselami 1..W-1 (bez krawedzi obrazu), w miejscu,
+  // w ktorym PaintBoxPaint stawia piksele (Round(K * Z))
+  SetLength(GridCols, BW);
+  NCols := 0;
+  for K := Max(1, Floor(VisR.Left / Z)) to Min(ImgW - 1, Ceil(VisR.Right / Z)) do
+  begin
+    X := Round(K * Z) - VisR.Left;
+    if (X >= 0) and (X < BW) and (NCols < BW) then
+    begin
+      GridCols[NCols] := X;
+      Inc(NCols);
+    end;
+  end;
+  SetLength(GridRows, BH);
+  for K := Max(1, Floor(VisR.Top / Z)) to Min(ImgH - 1, Ceil(VisR.Bottom / Z)) do
+  begin
+    Y := Round(K * Z) - VisR.Top;
+    if (Y >= 0) and (Y < BH) then
+      GridRows[Y] := True;
+  end;
+  for Y := 0 to BH - 1 do
+  begin
+    Row := B.ScanLine[Y];
+    if GridRows[Y] then
+      for X := 0 to BW - 1 do
+        GridPx(Row + X * 3)
+    else
+      for K := 0 to NCols - 1 do
+        GridPx(Row + GridCols[K] * 3);
+  end;
 end;
 
 procedure TfrmMain.PaintBoxPaint(Sender: TObject);
@@ -3570,10 +3924,23 @@ begin
   // Szachownica jako znak przezroczystości (maska alfa); zero kosztu bez dziur.
   DrawTransparencyChecker(FBacking.Canvas, VisR);
 
-  // Selection overlay (also drawn during drag)
-  if (FSelection.W > 0) and (FSelection.H > 0) then
+  // Siatka pikseli (Widok) - pod konturem zaznaczenia i nakladkami
+  if Prefs.PixelGrid and (FZoomFactor >= cPixelGridMinZoom - 0.001) then
+    DrawPixelGrid(FBacking, VisR, FZoomFactor, FBitmap.Width, FBitmap.Height);
+
+  // Selection overlay (also drawn during drag). Ukryty z Widoku kontur wraca
+  // przy rysowaniu nowego zaznaczenia - inaczej nowe byloby niewidoczne.
+  if FSelecting then
+    FShowSelection := True;
+  if (FSelection.W > 0) and (FSelection.H > 0) and FShowSelection then
     FSelection.Draw(FBacking.Canvas, FZoomFactor, -VisR.Left, -VisR.Top,
-      FSelection.Active, FBitmap.Width, FBitmap.Height);
+      FSelection.Active, FBitmap.Width, FBitmap.Height, FBacking);
+
+  // Siatka kompozycyjna w ramce (prostokat i elipsa, nie region): czarna
+  // linia + biala kropkowana na wierzchu, jak kontur - widoczna na kazdym tle
+  if (gSelGrid > 0) and (FSelection.W > 0) and (FSelection.H > 0) and FShowSelection and
+    (FSelection.Shape in [hsRect, hsEllipse]) and not FSelection.HasRegion then
+    DrawSelectionGrid(FBacking.Canvas, VisR);
 
   // Podgląd lassa w trakcie rysowania: czarna linia + biała kropkowana na wierzchu
   if FLassoDrawing and (Length(FLassoPts) >= 2) then
@@ -4232,10 +4599,11 @@ end;
 
 procedure TfrmMain.mnuFileSaveAsClick(Sender: TObject);
 const
-  SaveExts: array[1..6] of string = ('.png', '.jpg', '.bmp', '.gif', '.tiff', '.webp');
-  SaveNames: array[1..6] of string = ('PNG', 'JPEG', 'BMP', 'GIF', 'TIFF', 'WebP');
+  SaveExts: array[1..7] of string = ('.png', '.jpg', '.bmp', '.gif', '.tiff', '.webp', '.svg');
+  SaveNames: array[1..7] of string = ('PNG', 'JPEG', 'BMP', 'GIF', 'TIFF', 'WebP', 'SVG');
 var
   Dlg: TSaveDialog;
+  SvgCheck: TSVGCheck;
 begin
   if FBitmap.Width = 0 then
     Exit;
@@ -4253,9 +4621,20 @@ begin
     while Dlg.Execute do
     begin
       Dlg.FileName := ChangeFileExt(Dlg.FileName, SaveExts[Dlg.FilterIndex]);
+      // SVG (2026-12-15): tylko obraz czarno-bialy - komunikat od razu, bez
+      // pytan o nadpisanie; wymazane miejsca w SVG to brak ksztaltu
+      if SaveExts[Dlg.FilterIndex] = '.svg' then
+      begin
+        SvgCheck := CheckSVGImage(FBitmap);
+        if SvgCheck <> svgOK then
+        begin
+          FotoMessageDlg(SVGCheckMessage(SvgCheck), mtInformation, [mbOK], mbOK);
+          Exit;
+        end;
+      end
       // przezroczystosc z maski zapisuja PNG, WebP, TIFF bez JPEG i GIF; w innych
       // formatach wymazane miejsca wychodza biale (BuildMaskedSaveBitmap)
-      if (not SaveFormatKeepsAlpha(Dlg.FileName)) and
+      else if (not SaveFormatKeepsAlpha(Dlg.FileName)) and
          AlphaMaskHasErased(FBitmap, FAlphaMask) then
         if FotoMessageDlg(Format(T('In %s format, erased areas will be saved as white. Continue?'),
           [SaveNames[Dlg.FilterIndex]]), mtWarning, [mbOK, mbCancel], mbOK) <> mrOk then
@@ -4364,6 +4743,74 @@ begin
       else
         ExportToPdf(FBitmap, SaveDlg.FileName);
       MessageDlg(T('PDF saved successfully.'), mtInformation, [mbOK], 0);
+      Break;
+    end;
+  finally
+    SaveDlg.Free;
+  end;
+end;
+
+// Eksport CMYK do druku (BR-20, 2026-12-15): profil druku wspolny z
+// Podgladem wydruku (Prefs.ProofProfile), potem TIFF albo JPEG w CMYK.
+// Wymazania na bialym tle - CMYK nie ma kanalu alfa.
+procedure TfrmMain.mnuFileExportCMYKClick(Sender: TObject);
+const
+  CMYKExts: array[1..2] of string = ('.tif', '.jpg');
+var
+  Path: string;
+  Intent: Integer;
+  BPC: Boolean;
+  SaveDlg: TSaveDialog;
+  Masked: TBitmap;
+begin
+  if (FBitmap.Width = 0) or (FBitmap.Height = 0) then Exit;
+  Path := Prefs.ProofProfile;
+  Intent := Prefs.ICCIntent;
+  BPC := Prefs.ICCBPC;
+  if not ShowCMYKExportDlg(Path, Intent, BPC) then Exit;
+  Prefs.ProofProfile := Path;
+  Prefs.ICCIntent := Intent;
+  Prefs.ICCBPC := BPC;
+  SavePrefs;
+  SaveDlg := TSaveDialog.Create(nil);
+  try
+    SaveDlg.Title := T('CMYK export for print');
+    SaveDlg.Filter := 'TIFF (CMYK)|*.tif;*.tiff|JPEG (CMYK)|*.jpg;*.jpeg';
+    SaveDlg.FilterIndex := 1;
+    SaveDlg.Options := [ofHideReadOnly, ofPathMustExist, ofEnableSizing];
+    if FFilePath <> '' then
+      SaveDlg.FileName := ChangeFileExt(FFilePath, '') + '_CMYK'
+    else if FFragmentOf <> '' then
+      SaveDlg.InitialDir := ExtractFilePath(FFragmentOf);
+    while SaveDlg.Execute do
+    begin
+      SaveDlg.FileName := ChangeFileExt(SaveDlg.FileName, CMYKExts[SaveDlg.FilterIndex]);
+      if not ConfirmOverwrite(SaveDlg.FileName) then
+        Continue;
+      Screen.Cursor := crHourGlass;
+      try
+        try
+          if AlphaMaskHasErased(FBitmap, FAlphaMask) then
+          begin
+            Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask, False);
+            try
+              ExportCMYKFile(Masked, SaveDlg.FileName, Path, FFilePath, FImageDpi, Intent, BPC);
+            finally
+              Masked.Free;
+            end;
+          end
+          else
+            ExportCMYKFile(FBitmap, SaveDlg.FileName, Path, FFilePath, FImageDpi, Intent, BPC);
+        finally
+          Screen.Cursor := crDefault;
+        end;
+      except
+        on E: Exception do
+        begin
+          FotoMessageDlg(E.Message, mtError, [mbOK], mbOK);
+          Exit;
+        end;
+      end;
       Break;
     end;
   finally
@@ -4635,9 +5082,11 @@ begin
   end;
   ResetProtMask;
   FDirty := True;
+  FModified := False;   // wklejony obraz jest oryginalem (FPasteOriginal)
   FFilePath := '';
+  SetImageDpi(96);
   FFragmentOf := '';
-  FLoadedICCState := icsNoProfile;
+  SetLoadedICCState(icsNoProfile, True);
   FCropSelValid := False;
   FSelection.Clear;
   FSelecting := False;
@@ -4665,7 +5114,7 @@ begin
 
   Dlg := TfrmFileInfo.Create(nil);
   try
-    Dlg.ShowFileInfo(FFilePath, FBitmap, FLoadedICCState, FFragmentOf);
+    Dlg.ShowFileInfo(FFilePath, FBitmap, FLoadedICCState, FFragmentOf, FImageDpi);
     Dlg.ShowModal;
   finally
     Dlg.Free;
@@ -4749,8 +5198,10 @@ begin
   end;
   OldW := FBitmap.Width;
   OldH := FBitmap.Height;
-  if Undo(FBitmap, FAlphaMask, FProtMask) then
+  if Undo(FBitmap, FAlphaMask, FProtMask, FImageDpi) then
   begin
+    // stan profilu ICC wraca razem z pikselami (BR-16)
+    FLoadedICCState := TICCState(UndoCurrentICCState);
     if (FAlphaMask <> nil) and
        ((FAlphaMask.Width <> FBitmap.Width) or (FAlphaMask.Height <> FBitmap.Height)) then
       ResetAlphaMask;
@@ -4783,6 +5234,10 @@ begin
       PaintBox.Invalidate;
     FRasterPreview := False;
     InvalidatePreviewCache;
+    // obraz inny niz zapisany - pytanie o zapis przy zamknieciu, gwiazdka
+    // w tytule; Przywroc oryginal znow dostepne (np. cofniete przywrocenie)
+    FDirty := True;
+    UpdateCaption;
   end;
   UpdateUndoStatus;
 end;
@@ -4794,8 +5249,9 @@ begin
   if FBitmap.Width = 0 then Exit;
   OldW := FBitmap.Width;
   OldH := FBitmap.Height;
-  if Redo(FBitmap, FAlphaMask, FProtMask) then
+  if Redo(FBitmap, FAlphaMask, FProtMask, FImageDpi) then
   begin
+    FLoadedICCState := TICCState(UndoCurrentICCState);
     if (FAlphaMask <> nil) and
        ((FAlphaMask.Width <> FBitmap.Width) or (FAlphaMask.Height <> FBitmap.Height)) then
       ResetAlphaMask;
@@ -4816,6 +5272,8 @@ begin
       PaintBox.Invalidate;
     FRasterPreview := False;
     InvalidatePreviewCache;
+    FDirty := True;   // jak w mnuEditUndoClick
+    UpdateCaption;
   end;
   UpdateUndoStatus;
 end;
@@ -4884,9 +5342,11 @@ begin
   ResetAlphaMask;
   ResetProtMask;
   FDirty := True;
+  FModified := False;   // wklejony obraz jest oryginalem (FPasteOriginal)
   FFilePath := '';
+  SetImageDpi(96);
   FFragmentOf := '';
-  FLoadedICCState := icsNoProfile;
+  SetLoadedICCState(icsNoProfile, True);
   UpdateCaption;
   UpdateZoomFit;
   UpdateStatusBar;
@@ -4921,7 +5381,11 @@ begin
   OldH := FBitmap.Height;
 
   if FromPaste then
-    FBitmap.Assign(FPasteOriginal)
+  begin
+    FBitmap.Assign(FPasteOriginal);
+    // stan ICC obrazu wyjsciowego (np. sprzed Przypisz profil kolorow)
+    SetLoadedICCState(FOriginalICCState);
+  end
   else
   begin
     // ustawienie z chwili otwarcia, nie biezaca opcja (patrz FLoadedUseICM)
@@ -4931,10 +5395,17 @@ begin
     finally
       Loaded.Free;
     end;
+    // stan z pliku do historii Cofnij (BR-16)
+    SetLoadedICCState(FLoadedICCState);
     ApplyMaxResolution(FBitmap);
   end;
   ResetAlphaMask;
   ResetProtMask;
+  // DPI jak przy otwarciu: z pliku, obraz ze schowka (fragment) - 96
+  if FromPaste then
+    SetImageDpi(96)
+  else
+    SetImageDpi(ReadSourceDpi(FFilePath));
   // przezroczystosc pliku wraca razem z obrazem
   InstallLoadedAlpha(LoadedAlpha);
   // inne wymiary (przywrocenie sprzed obrotu, kadrowania, rozmiaru): zaznaczenie
@@ -4947,6 +5418,7 @@ begin
 
   // obraz ze schowka nie jest zapisany - po przywroceniu dalej niezapisany
   FDirty := FromPaste;
+  FModified := False;
   UpdateCaption;
   UpdateZoomFit;
   UpdateStatusBar;
@@ -4969,6 +5441,26 @@ begin
   // Informacja na pasek statusu (panel 7; SetOperationInfo odswieza tez
   // pole Cofnij/Ponow)
   SetOperationInfo(T('Clear history'), 0);
+end;
+
+// Kazda zmiana obrazu oznacza tez roznice od oryginalu; FDirty := False
+// (otwarcie, zapis, zamkniecie) - oryginalem jest znow plik.
+procedure TfrmMain.SetDirty(Value: Boolean);
+begin
+  FDirtyFlag := Value;
+  FModified := Value;
+end;
+
+// Menu Edycja: Przywroc oryginal i Wyczysc historie wg stanu faktycznego,
+// liczone przy otwarciu menu (UpdateMenuState wlacza wszystko przy obrazie).
+procedure TfrmMain.mnuEditClick(Sender: TObject);
+var
+  HasImage: Boolean;
+begin
+  HasImage := (FBitmap <> nil) and (FBitmap.Width > 0);
+  mnuEditRevert.Enabled := HasImage and FModified and
+    ((FFilePath <> '') or (FPasteOriginal <> nil));
+  mnuEditClearHistory.Enabled := HasImage and (UndoCanUndo or UndoCanRedo);
 end;
 
 { ========================================================================= }
@@ -4997,7 +5489,7 @@ begin
       UpdateZoom(ZOOM_STEPS[I]);
       Exit;
     end;
-  // ponizej 25%: powrot do calego obrazu w oknie (12198 x 8197 to ok. 12%).
+  // ponizej 5%: powrot do calego obrazu w oknie (bardzo duze zdjecia).
   // Dwa razy - pierwsze liczy jeszcze z miejscem zajetym przez suwaki.
   if (FBitmap.Width > 0) and (FBitmap.Height > 0) and
      (Min(ScrollBox.Width / FBitmap.Width,
@@ -5013,29 +5505,57 @@ begin
   UpdateZoomFit;
 end;
 
-procedure TfrmMain.mnuView100Click(Sender: TObject);
+// Podmenu Powiekszenie (2026-12-16): Tag = procent.
+procedure TfrmMain.mnuViewPctClick(Sender: TObject);
 begin
-  UpdateZoom(1.0);
+  UpdateZoom((Sender as TMenuItem).Tag / 100);
 end;
 
-procedure TfrmMain.mnuView50Click(Sender: TObject);
+// Otwarcie menu Widok: ptaszki i dostepnosc przelacznikow wedlug stanu.
+procedure TfrmMain.mnuViewClick(Sender: TObject);
 begin
-  UpdateZoom(0.5);
+  mnuViewFullScreen.Checked := FFullScreen;
+  mnuViewShowSel.Enabled := (FSelection.W > 0) and (FSelection.H > 0);
+  mnuViewShowSel.Checked := FShowSelection;
+  mnuViewProtMask.Enabled := (FProtMask <> nil) and (FProtCoverCount > 0);
+  mnuViewProtMask.Checked := FShowProtMask;
 end;
 
-procedure TfrmMain.mnuView25Click(Sender: TObject);
+// Pelny ekran (2026-12-16): caly program bez ramki i paska tytulu na calym
+// monitorze (zaslania pasek zadan); menu i pasek stanu zostaja, wszystko
+// dziala jak zwykle. To samo polecenie wraca do poprzedniego okna.
+procedure TfrmMain.mnuViewFullScreenClick(Sender: TObject);
+var
+  R: TRect;
 begin
-  UpdateZoom(0.25);
+  if not FFullScreen then
+  begin
+    R := Monitor.BoundsRect;
+    FPreFSState := WindowState;
+    if WindowState = wsMaximized then
+      WindowState := wsNormal;
+    FPreFSBounds := BoundsRect;
+    FFullScreen := True;
+    BorderStyle := bsNone;
+    BoundsRect := R;
+  end
+  else
+  begin
+    FFullScreen := False;
+    BorderStyle := bsSizeable;
+    BoundsRect := FPreFSBounds;
+    if FPreFSState = wsMaximized then
+      WindowState := wsMaximized;
+  end;
 end;
 
-procedure TfrmMain.mnuView200Click(Sender: TObject);
+// Pokaz zaznaczenie (Show Marquee z PhotoImpacta): chowa sam kontur,
+// zaznaczenie zostaje i efekty dalej dzialaja tylko w nim. Nowe zaznaczenie
+// znow pokazuje kontur (PaintBoxPaint).
+procedure TfrmMain.mnuViewShowSelClick(Sender: TObject);
 begin
-  UpdateZoom(2.0);
-end;
-
-procedure TfrmMain.mnuView400Click(Sender: TObject);
-begin
-  UpdateZoom(4.0);
+  FShowSelection := not FShowSelection;
+  PaintBox.Invalidate;
 end;
 
 // Wybor wygladu pomniejszonego podgladu (wczesniej Ustawienia -> Wydajnosc):
@@ -5048,26 +5568,45 @@ begin
   PaintBox.Invalidate;
 end;
 
+procedure TfrmMain.mnuViewPixelGridClick(Sender: TObject);
+begin
+  Prefs.PixelGrid := mnuViewPixelGrid.Checked;
+  SavePrefs;
+  PaintBox.Invalidate;
+end;
+
 // Podglad wydruku (2026-12-05): profil i kontrola gamy zapamietane w
 // ustawieniach, sam podglad po starcie programu zawsze wylaczony.
 procedure TfrmMain.mnuViewPrintPreviewClick(Sender: TObject);
 var
   Show, Gamut: Boolean;
   Path: string;
+  Intent: Integer;
+  BPC: Boolean;
 begin
   Show := FProofer <> nil;
   Path := Prefs.ProofProfile;
   Gamut := Prefs.ProofGamut;
-  if not ShowPrintPreviewDlg(Show, Path, Gamut) then Exit;
+  Intent := Prefs.ICCIntent;
+  BPC := Prefs.ICCBPC;
+  if not ShowPrintPreviewDlg(Show, Path, Gamut, Intent, BPC) then Exit;
   Prefs.ProofProfile := Path;
   Prefs.ProofGamut := Gamut;
+  Prefs.ICCIntent := Intent;
+  Prefs.ICCBPC := BPC;
   SavePrefs;
   FreeAndNil(FProofer);
   if Show then
   begin
-    FProofer := TICMProofer.CreateFor(Path, Gamut);
+    FProofer := TICMProofer.CreateFor(Path, Gamut, Intent, BPC);
     if FProofer = nil then
-      MessageDlg(Format(T('Cannot load: %s'), [Path]), mtError, [mbOK], 0);
+    begin
+      if not ColorEngineAvailable then
+        MessageDlg(T('The lcms2.dll file is missing from the program folder.'),
+          mtError, [mbOK], 0)
+      else
+        MessageDlg(Format(T('Cannot load: %s'), [Path]), mtError, [mbOK], 0);
+    end;
   end;
   Inc(FProofVersion);
   FProofName := ChangeFileExt(ExtractFileName(Path), '');
@@ -5715,6 +6254,44 @@ begin
   else if Backup <> nil then Backup.Free;
 end;
 
+procedure TfrmMain.mnuCurvesClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Backup: TBitmap;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowCurvesDlg(B, Elapsed); end) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Curves'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
+procedure TfrmMain.mnuShadowHighClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Backup: TBitmap;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowShadowHighDlg(B, Elapsed); end) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Shadows and highlights'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
 procedure TfrmMain.mnuWBClick(Sender: TObject);
 var
   Elapsed: Double;
@@ -5787,6 +6364,82 @@ begin
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Selective colour'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
+procedure TfrmMain.mnuColorBalanceClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Backup: TBitmap;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowColorBalanceDlg(B, Elapsed); end) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Colour balance'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
+// BR-16: obraz zapisany w innej przestrzeni barw bez osadzonego profilu -
+// przeliczenie wybranego profilu do sRGB, zawsze calego obrazu (zaznaczenie
+// i maska ochronna bez znaczenia: profil dotyczy pliku). Obraz juz przeliczony
+// z profilu osadzonego (albo po wczesniejszym przypisaniu) - blokada, bo druga
+// konwersja znieksztalcilaby kolory; inny wybor = Cofnij i ponownie.
+procedure TfrmMain.mnuAssignProfileClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Pre: Integer;
+begin
+  if FBitmap.Width = 0 then Exit;
+  if FLoadedICCState = icsConverted then
+  begin
+    MessageDlg(T('This image has already been converted to sRGB from the profile embedded in the file. Assigning another profile would distort the colours.'),
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if not ColorEngineAvailable then
+  begin
+    MessageDlg(T('The lcms2.dll file is missing from the program folder.'),
+      mtError, [mbOK], 0);
+    Exit;
+  end;
+  // plik bez profilu z EXIF Adobe RGB (R03): ta pozycja zaznaczona na starcie
+  Pre := -1;
+  if (FLoadedICCState = icsNoProfile) and (FFilePath <> '') and
+     ExifSaysAdobeRGB(FFilePath) then
+    Pre := Ord(rsAdobeRGB);
+  UndoPush(FBitmap);
+  if ShowAssignProfileDlg(FBitmap, Pre, Elapsed) then
+  begin
+    // piksele sa juz w sRGB: zapis osadzi sRGB (nie profil zrodla), a Cofnij
+    // przywroci poprzedni stan razem z pikselami (uUndo)
+    SetLoadedICCState(icsConverted);
+    FinishEffect(T('Assign colour profile'), Elapsed);
+  end;
+end;
+
+procedure TfrmMain.mnuChromaAberClick(Sender: TObject);
+var
+  Elapsed: Double;
+  Backup: TBitmap;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowChromaAberDlg(B, Elapsed); end) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Chromatic aberration correction'), Elapsed);
   end
   else if Backup <> nil then Backup.Free;
 end;
@@ -6055,13 +6708,14 @@ end;
 procedure TfrmMain.mnuResizeClick(Sender: TObject);
 var
   NewW, NewH: Integer;
+  Sampling: TResampleMethod;
 begin
   if FBitmap.Width = 0 then Exit;
   ResizeSourceBmp := FBitmap;
-  if ShowResizeDlg(NewW, NewH) then
+  if ShowResizeDlg(NewW, NewH, Sampling) then
   begin
     UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
-    ImageResize(FBitmap, NewW, NewH, True);
+    ImageResizeSampled(FBitmap, NewW, NewH, Sampling);
     ProtResize(NewW, NewH);
     AlphaResize(NewW, NewH);
     FSelection.Clear;
@@ -6088,6 +6742,103 @@ begin
     NotifyBitmapResized; FinishEffect(T('Fit to size with crop'), 0);
   end;
   ResizeCropSourceBmp := nil;
+end;
+
+// Rozmiar plotna (frmCanvasSizeDlg): pas wokol zdjecia; zawsze caly obraz,
+// zaznaczenie usuwane jak przy innych zmianach wymiarow.
+procedure TfrmMain.mnuCanvasSizeClick(Sender: TObject);
+var
+  MarginPct, BottomPct, L, T, R, B: Integer;
+  Color: TColor;
+  SW: TStopwatch;
+begin
+  if FBitmap.Width = 0 then Exit;
+  if ShowCanvasSizeDlg(FBitmap, MarginPct, BottomPct, Color) then
+  begin
+    gMacroPending.Code := 'CANVAS';
+    gMacroPending.Params := CanvasParams(MarginPct, BottomPct, Color);
+    UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
+    SW := TStopwatch.StartNew;
+    CanvasMargins(FBitmap.Width, FBitmap.Height, MarginPct, BottomPct,
+      L, T, R, B);
+    DoCanvasSize(FBitmap, MarginPct, BottomPct, Color);
+    PadMasks(L, T, R, B);
+    FSelection.Clear;
+    NotifyBitmapResized;
+    FinishEffect(uI18n.T('Canvas size'), SW.Elapsed.TotalSeconds);
+  end;
+end;
+
+// Zmien DPI (frmDpiDlg): gestosc do zapisu i druku, piksele bez zmian.
+// Krok Cofnij (DPI wraca z historii), obraz oznaczony jako zmieniony.
+procedure TfrmMain.mnuChangeDpiClick(Sender: TObject);
+var
+  NewDpi: Integer;
+begin
+  if FBitmap.Width = 0 then Exit;
+  NewDpi := FImageDpi;
+  if not ShowDpiDlg(FBitmap.Width, FBitmap.Height, NewDpi) then Exit;
+  if NewDpi = FImageDpi then Exit;
+  gMacroPending.Code := 'SETDPI';
+  gMacroPending.Params := IntToStr(NewDpi);
+  UndoPushMasked(FBitmap, FAlphaMask, FProtMask);
+  SetImageDpi(NewDpi);
+  FinishEffect(uI18n.T('Change DPI'), 0);
+  SetOperationInfo(uI18n.T('Change DPI') + LabelColon + IntToStr(NewDpi) + ' dpi', 0);
+end;
+
+procedure TfrmMain.SetImageDpi(ADpi: Integer);
+begin
+  if ADpi <= 0 then
+    ADpi := 96;
+  FImageDpi := ADpi;
+  UndoSetCurrentDpi(ADpi);
+end;
+
+procedure TfrmMain.SetLoadedICCState(AState: TICCState; AOriginal: Boolean);
+begin
+  FLoadedICCState := AState;
+  if AOriginal then
+    FOriginalICCState := AState;
+  UndoSetCurrentICCState(Ord(AState));
+end;
+
+// Maski po dodaniu pasa wokol obrazu: przezroczystosc - nowy pas kryjacy
+// (255), maska ochronna - nowy pas wolny (0).
+procedure TfrmMain.PadMasks(L, T, R, B: Integer);
+
+  function Pad(Src: TBitmap; Fill: Byte): TBitmap;
+  var
+    Y: Integer;
+  begin
+    Result := TBitmap.Create;
+    Result.PixelFormat := pf8bit;
+    Result.SetSize(Src.Width + L + R, Src.Height + T + B);
+    for Y := 0 to Result.Height - 1 do
+      FillChar(Result.ScanLine[Y]^, Result.Width, Fill);
+    for Y := 0 to Src.Height - 1 do
+      Move(Src.ScanLine[Y]^, (PByte(Result.ScanLine[Y + T]) + L)^, Src.Width);
+  end;
+
+var
+  N: TBitmap;
+begin
+  if L + T + R + B = 0 then Exit;
+  if FAlphaMask <> nil then
+  begin
+    N := Pad(FAlphaMask, 255);
+    FAlphaMask.Free;
+    FAlphaMask := N;
+    RecalcAlphaDirtyRect;
+  end;
+  if FProtMask <> nil then
+  begin
+    N := Pad(FProtMask, 0);
+    FProtMask.Free;
+    FProtMask := N;
+    if not FProtDirtyRect.IsEmpty then
+      FProtDirtyRect.Offset(L, T);
+  end;
 end;
 
 procedure TfrmMain.mnuTilesClick(Sender: TObject);
@@ -6207,266 +6958,125 @@ begin
   else if Backup <> nil then Backup.Free;
 end;
 
-procedure TfrmMain.DoFalseIR(Bitmap: TBitmap);
-var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-  t: Byte;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      t := Row[X].R;
-      Row[X].R := Row[X].G;
-      Row[X].G := t;
-    end;
-  end;
-end;
-
-procedure TfrmMain.DoNightVision(Bitmap: TBitmap);
-var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-  gray, ph: Integer;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      gray := Trunc((Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) / 1000);
-      ph := Trunc(gray * 0.15);
-      Row[X].R := Byte(ph);
-      Row[X].G := Byte(gray);
-      Row[X].B := Byte(ph);
-    end;
-  end;
-end;
-
-procedure TfrmMain.DoThermal(Bitmap: TBitmap);
-var
-  W, H, X, Y, V: Integer;
-  Row: PRGBTripleArray;
-  g: Byte;
-  LutR, LutG, LutB: array[0..255] of Byte;
-begin
-  for V := 0 to 255 do
-  begin
-    if V < 64 then
-    begin
-      LutR[V] := 0;
-      LutG[V] := 0;
-      LutB[V] := V * 4;
-    end
-    else if V < 128 then
-    begin
-      LutR[V] := (V - 64) * 4;
-      LutG[V] := 0;
-      LutB[V] := 255 - (V - 64) * 4;
-    end
-    else if V < 192 then
-    begin
-      LutR[V] := 255;
-      LutG[V] := (V - 128) * 4;
-      LutB[V] := 0;
-    end
-    else
-    begin
-      LutR[V] := 255;
-      LutG[V] := 255;
-      LutB[V] := (V - 192) * 4;
-    end;
-  end;
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      g := Round(Row[X].R * 0.299 + Row[X].G * 0.587 + Row[X].B * 0.114);
-      Row[X].R := LutR[g];
-      Row[X].G := LutG[g];
-      Row[X].B := LutB[g];
-    end;
-  end;
-end;
-
-procedure TfrmMain.DoOrton(Bitmap: TBitmap);
-var
-  W, H, X, Y, Radius: Integer;
-  Row, BlurRow: PRGBTripleArray;
-  Blurred: TBitmap;
-  BlurLines: array of PRGBTripleArray;
-  rd, rs, rout: Double;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  Radius := Max(1, Min(W, H) div 20);
-  Blurred := TBitmap.Create;
-  try
-    BoxBlur(Bitmap, Blurred, Radius);
-
-    SetLength(BlurLines, H);
-    for Y := 0 to H - 1 do
-      BlurLines[Y] := Blurred.ScanLine[Y];
-
-    for Y := 0 to H - 1 do
-    begin
-      Row := Bitmap.ScanLine[Y];
-      BlurRow := BlurLines[Y];
-      for X := 0 to W - 1 do
-      begin
-        rd := Row[X].R / 255.0;
-        rs := BlurRow[X].R / 255.0;
-        rout := (rd + rs - rd * rs) * 0.5 + rd * 0.5;
-        Row[X].R := Byte(Min(255, Max(0, Trunc(rout * 255))));
-
-        rd := Row[X].G / 255.0;
-        rs := BlurRow[X].G / 255.0;
-        rout := (rd + rs - rd * rs) * 0.5 + rd * 0.5;
-        Row[X].G := Byte(Min(255, Max(0, Trunc(rout * 255))));
-
-        rd := Row[X].B / 255.0;
-        rs := BlurRow[X].B / 255.0;
-        rout := (rd + rs - rd * rs) * 0.5 + rd * 0.5;
-        Row[X].B := Byte(Min(255, Max(0, Trunc(rout * 255))));
-      end;
-    end;
-  finally
-    Blurred.Free;
-  end;
-end;
-
-procedure TfrmMain.DoXray(Bitmap: TBitmap);
-var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Row[X].R := 255 - Row[X].R;
-      Row[X].G := 255 - Row[X].G;
-      Row[X].B := 255 - Row[X].B;
-    end;
-  end;
-  DoDuotone(Bitmap, RGB(0, 5, 20), RGB(180, 215, 255));
-end;
-
 procedure TfrmMain.mnuCyanotypeClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoDuotone(FBitmap, RGB(0, 20, 60), RGB(200, 225, 255));
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('Cyanotype'), 0);
+  FinishEffect(T('Cyanotype'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuSaltprintClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoDuotone(FBitmap, RGB(61, 26, 0), RGB(255, 245, 224));
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('Salt print'), 0);
+  FinishEffect(T('Salt print'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuXrayClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoXray(FBitmap);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('X-Ray'), 0);
+  FinishEffect(T('X-Ray'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuFalseIRClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoFalseIR(FBitmap);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('False-color infrared'), 0);
+  FinishEffect(T('False-color infrared'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuNightVisionClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoNightVision(FBitmap);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('Night vision'), 0);
+  FinishEffect(T('Night vision'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuThermalClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   DoThermal(FBitmap);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('Thermal'), 0);
+  FinishEffect(T('Thermal'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuOrtonClick(Sender: TObject);
 var
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
   RunOnSelectionCrop(function(B: TBitmap): Boolean
     begin DoOrton(B); Result := True; end, False,
     Min(FBitmap.Width, FBitmap.Height) div 20 + 2);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  FinishEffect(T('Orton'), 0);
+  FinishEffect(T('Orton'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuBWClick(Sender: TObject);
@@ -6490,9 +7100,51 @@ end;
 
 procedure TfrmMain.mnuGrayClick(Sender: TObject);
 var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-  g: Byte;
+  Backup: TBitmap;
+  SW: TStopwatch;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  SW := TStopwatch.StartNew;
+  // ta sama procedura co w makrze i w Mieszaniu efektow (frmBlendDlg)
+  DoGray(FBitmap);
+  SW.Stop;
+  if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+  gMacroPending.Code := 'GRAY';
+  gMacroPending.Params := '';
+  FinishEffect(T('Grayscale'), SW.Elapsed.TotalSeconds);
+end;
+
+// Automatyczna korekta (frmAutoCorrectDlg): okno z podgladem, wybor tonow,
+// kontrastu albo kolorow. Liczone z calego zdjecia, poza zaznaczeniem
+// przywrocony oryginal (zasada "przez okienko"), jak Szarosc.
+procedure TfrmMain.mnuAutoCorrectClick(Sender: TObject);
+const
+  cNames: array[0..2] of string = ('Auto tone', 'Auto contrast', 'Auto colour');
+var
+  Backup: TBitmap;
+  Elapsed: Double;
+  Kind: Integer;
+begin
+  Backup := nil;
+  if FBitmap.Width = 0 then Exit;
+  if NeedEffectBackup then
+  begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
+  UndoPush(FBitmap);
+  if ShowAutoCorrectDlg(FBitmap, Elapsed, Kind) then
+  begin
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T(cNames[Kind]), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
+end;
+
+procedure TfrmMain.mnuGrayMixClick(Sender: TObject);
+var
+  Elapsed: Double;
   Backup: TBitmap;
 begin
   Backup := nil;
@@ -6500,52 +7152,33 @@ begin
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  W := FBitmap.Width;
-  H := FBitmap.Height;
-  for Y := 0 to H - 1 do
+  if RunOnSelectionCrop(function(B: TBitmap): Boolean
+    begin Result := ShowGrayMixDlg(B, Elapsed); end) then
   begin
-    Row := FBitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      g := Round(Row[X].R * 0.299 + Row[X].G * 0.587 + Row[X].B * 0.114);
-      Row[X].R := g;
-      Row[X].G := g;
-      Row[X].B := g;
-    end;
-  end;
-  if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-  gMacroPending.Code := 'GRAY';
-  gMacroPending.Params := '';
-  FinishEffect(T('Grayscale'), 0);
+    if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
+    FinishEffect(T('Grayscale with filters'), Elapsed);
+  end
+  else if Backup <> nil then Backup.Free;
 end;
 
 procedure TfrmMain.mnuInvertClick(Sender: TObject);
 var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
   Backup: TBitmap;
+  SW: TStopwatch;
 begin
   Backup := nil;
   if FBitmap.Width = 0 then Exit;
   if NeedEffectBackup then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
-  W := FBitmap.Width;
-  H := FBitmap.Height;
-  for Y := 0 to H - 1 do
-  begin
-    Row := FBitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Row[X].R := 255 - Row[X].R;
-      Row[X].G := 255 - Row[X].G;
-      Row[X].B := 255 - Row[X].B;
-    end;
-  end;
+  SW := TStopwatch.StartNew;
+  // ta sama procedura co w makrze i w Mieszaniu efektow (frmBlendDlg)
+  DoInvert(FBitmap);
+  SW.Stop;
   if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
   gMacroPending.Code := 'INVERT';
   gMacroPending.Params := '';
-  FinishEffect(T('Negative'), 0);
+  FinishEffect(T('Negative'), SW.Elapsed.TotalSeconds);
 end;
 
 procedure TfrmMain.mnuSolarizeClick(Sender: TObject);
@@ -7362,9 +7995,11 @@ begin
     ResetAlphaMask;
     ResetProtMask;
     FDirty := True;
+    FModified := False;   // odbitka jest oryginalem (FPasteOriginal)
     FFilePath := '';
+    SetImageDpi(96);
     FFragmentOf := '';
-    FLoadedICCState := icsNoProfile;
+    SetLoadedICCState(icsNoProfile, True);
     UpdateCaption;
     UpdateZoomFit;
     InvalidatePreviewCache;
@@ -7393,7 +8028,7 @@ begin
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
   UndoPush(FBitmap);
   if RunOnSelectionCrop(function(B: TBitmap): Boolean
-    begin Result := ShowDuplicatorDlg(B, FFilePath, Elapsed); end) then
+    begin Result := ShowDuplicatorDlg(B, FFilePath, Elapsed, '', FImageDpi); end) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
     FinishEffect(T('Risograph'), Elapsed);
@@ -7538,6 +8173,9 @@ var
   Conflicts: Integer;
   ICCState: TICCState;
   Alpha, AlphaBmp, Masked: TBitmap;
+  CanvM, CanvB: Integer;
+  CanvC: TColor;
+  BatchDpi, N: Integer;
 
   // maska pf8bit -> szara bitmapa pf24bit (R = G = B = alfa), bo procedury
   // geometrii (DoFlipH, DoRotateLeft, RotateAndCrop, ImageResize...) dzialaja
@@ -7740,9 +8378,19 @@ begin
             AlphaBmp := MaskToGray(Alpha);
           FreeAndNil(Alpha);
 
+          // DPI pliku wynikowego: z pliku zrodlowego (0), krok SETDPI makra
+          // nadpisuje; obraz otwarty w edytorze bez zmian
+          BatchDpi := 0;
           if not Opts.NoMacro then
             for j := 0 to High(M.Steps) do
             begin
+              if SameText(M.Steps[j].Code, 'SETDPI') then
+              begin
+                N := StrToIntDef(M.Steps[j].Params, 0);
+                if (N >= cDpiMin) and (N <= cDpiMax) then
+                  BatchDpi := N;
+                Continue;
+              end;
               if Opts.Scale and
                 (SameText(M.Steps[j].Code, 'RESIZE') or SameText(M.Steps[j].Code, 'RESIZECROP')) then
                 Continue;
@@ -7754,6 +8402,12 @@ begin
                    SameText(M.Steps[j].Code, 'ROT180') or SameText(M.Steps[j].Code, 'STRAIGHTEN') or
                    SameText(M.Steps[j].Code, 'RESIZECROP') then
                   ApplyMacroStep(M.Steps[j], AlphaBmp)
+                else if SameText(M.Steps[j].Code, 'CANVAS') then
+                begin
+                  // nowy pas kryjacy: ten sam margines, kolor bialy (alfa 255)
+                  CanvasFromParams(M.Steps[j].Params, CanvM, CanvB, CanvC);
+                  DoCanvasSize(AlphaBmp, CanvM, CanvB, clWhite);
+                end
                 else if SameText(M.Steps[j].Code, 'AMIGABG') or
                    SameText(M.Steps[j].Code, 'AMIGABGS') then
                   FreeAndNil(AlphaBmp);
@@ -7780,13 +8434,13 @@ begin
           begin
             Masked := BuildMaskedSaveBitmap(Bmp, Alpha, SaveFormatKeepsAlpha(DstPath));
             try
-              SaveImageFile(Masked, DstPath, SrcPath, ICCState);
+              SaveImageFile(Masked, DstPath, SrcPath, ICCState, BatchDpi);
             finally
               Masked.Free;
             end;
           end
           else
-            SaveImageFile(Bmp, DstPath, SrcPath, ICCState);
+            SaveImageFile(Bmp, DstPath, SrcPath, ICCState, BatchDpi);
           // HEIC: data pliku jak w oryginale, zeby galerie ukladaly zdjecia
           // chronologicznie (EXIF przenosi SaveImageFile, gdy wlaczone)
           if (not SaveExtSupported(SrcPath)) and FileAge(SrcPath, SrcDate) then
@@ -8067,7 +8721,8 @@ begin
     SameText(Step.Code, 'ROTL') or SameText(Step.Code, 'ROTR') or
     SameText(Step.Code, 'ROT180') or SameText(Step.Code, 'STRAIGHTEN') or
     SameText(Step.Code, 'AMIGABG') or SameText(Step.Code, 'AMIGABGS') or
-    SameText(Step.Code, 'RESIZECROP');
+    SameText(Step.Code, 'RESIZECROP') or SameText(Step.Code, 'CANVAS') or
+    SameText(Step.Code, 'SETDPI');
   Backup := nil;
   if NeedEffectBackup and not Geom then
   begin Backup := TBitmap.Create; Backup.Assign(FBitmap); end;
@@ -8091,6 +8746,12 @@ var
   N, I, C: Integer;
   Layers: array of TRisoColor;
   DupS: TDupSettings;
+  CanvasColor: TColor;
+  CnL, CnT, CnR, CnB: Integer;
+  ColBal: TColorBalValues;
+  ColBalKeep: Boolean;
+  ChromaLevel: Integer;
+  ChromaCols: TChromaColors;
 begin
   if Bitmap.Width = 0 then Exit('');
   P := Step.Params.Split(['|']);
@@ -8117,7 +8778,14 @@ begin
   else if SameText(Step.Code, 'SEPIA') then DoSepia(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'SOLARIZE') then DoSolarize(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'CONTRAST') then DoContrast(Bitmap, StrToBoolDef(P[0], True), StrToIntDef(P[1], 0))
-  else if SameText(Step.Code, 'SHARPEN') then DoSharpen(Bitmap, StrToIntDef(P[0], 0))
+  else if SameText(Step.Code, 'SHARPEN') then
+  begin
+    // promien[|sila|prog] - stare makra: sam promien (sila 100, prog 0)
+    if Length(P) >= 3 then
+      DoSharpen(Bitmap, StrToIntDef(P[0], 0), StrToIntDef(P[1], 100), StrToIntDef(P[2], 0))
+    else
+      DoSharpen(Bitmap, StrToIntDef(P[0], 0));
+  end
   else if SameText(Step.Code, 'EMBOSS') then DoEmboss(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'PIXELATE') then DoPixelate(Bitmap, StrToIntDef(P[0], 0))
   else if SameText(Step.Code, 'VIGNETTE') then DoVignette(Bitmap, StrToIntDef(P[0], 0))
@@ -8169,6 +8837,26 @@ begin
     begin
       ProtFlipV;
       AlphaFlipV;
+      FSelection.Clear;
+    end;
+  end
+  else if SameText(Step.Code, 'SETDPI') then
+  begin
+    // DPI obrazu w edytorze (piksele bez zmian); we wsadzie (inna bitmapa)
+    // DPI pliku wynikowego ustawia BatchProcess
+    N := StrToIntDef(Step.Params, 0);
+    if (Bitmap = FBitmap) and (N >= cDpiMin) and (N <= cDpiMax) then
+      SetImageDpi(N);
+  end
+  else if SameText(Step.Code, 'CANVAS') then
+  begin
+    // margines|dol|kolor (frmCanvasSizeDlg); maski jak w mnuCanvasSizeClick
+    CanvasFromParams(Step.Params, I, N, CanvasColor);
+    CanvasMargins(Bitmap.Width, Bitmap.Height, I, N, CnL, CnT, CnR, CnB);
+    DoCanvasSize(Bitmap, I, N, CanvasColor);
+    if Bitmap = FBitmap then
+    begin
+      PadMasks(CnL, CnT, CnR, CnB);
       FSelection.Clear;
     end;
   end
@@ -8272,6 +8960,23 @@ begin
   else if SameText(Step.Code, 'WHITEBAL') then DoWhiteBalance(Bitmap, StrToIntDef(P[0], 100), StrToIntDef(P[1], 100), StrToIntDef(P[2], 100))
   else if SameText(Step.Code, 'HSB') then DoHSB(Bitmap, StrToIntDef(P[0], 100), StrToIntDef(P[1], 100), StrToIntDef(P[2], 100))
   else if SameText(Step.Code, 'SELCOLOUR') then DoSelectiveColour(Bitmap, SelColourFromParams(Step.Params))
+  else if SameText(Step.Code, 'CURVES') then DoCurves(Bitmap, CurvesFromParams(Step.Params))
+  else if SameText(Step.Code, 'GRAYMIX') then DoGrayMix(Bitmap, GrayMixFromParams(Step.Params))
+  else if SameText(Step.Code, 'SHADHIGH') then DoShadowHigh(Bitmap, ShadHighFromParams(Step.Params))
+  else if SameText(Step.Code, 'CHROMAB') then
+  begin
+    // poziom|RRGGBB,RRGGBB,... (frmChromaAberDlg)
+    ChromaFromParams(Step.Params, ChromaLevel, ChromaCols);
+    DoChromaAber(Bitmap, ChromaLevel, ChromaCols);
+  end
+  else if SameText(Step.Code, 'COLORBAL') then
+  begin
+    ColorBalFromParams(Step.Params, ColBal, ColBalKeep);
+    DoColorBalance(Bitmap, ColBal, ColBalKeep);
+  end
+  else if SameText(Step.Code, 'AUTOTONE') then DoAutoTone(Bitmap)
+  else if SameText(Step.Code, 'AUTOCONTRAST') then DoAutoContrast(Bitmap)
+  else if SameText(Step.Code, 'AUTOCOLOR') then DoAutoColor(Bitmap)
   else if SameText(Step.Code, 'VIVID') then DoHDR1(Bitmap, StrToIntDef(P[0], 60), StrToIntDef(P[1], 50), StrToIntDef(P[2], 40), StrToIntDef(P[3], 2))
   else if SameText(Step.Code, 'ENHANCE') then DoWzmocnienie(Bitmap, StrToIntDef(P[0], 60), StrToIntDef(P[1], 50))
   else if SameText(Step.Code, 'OUTLINE') then DoObrys(Bitmap, StrToIntDef(P[0], 30))
@@ -8670,7 +9375,7 @@ begin
     begin Result := ShowAmigaGradientDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-    FinishEffect(T('Amiga gradient'), Elapsed);
+    FinishEffect(T('Copper'), Elapsed);
   end
   else if Backup <> nil then Backup.Free;
 end;
@@ -8689,7 +9394,7 @@ begin
     begin Result := ShowAgonyDlg(B, Elapsed); end, True) then
   begin
     if Backup <> nil then begin RestoreOutsideSelection(Backup); Backup.Free; end;
-    FinishEffect(T('Amiga gradient (Agony)'), Elapsed);
+    FinishEffect(T('Agony (gradient)'), Elapsed);
   end
   else if Backup <> nil then Backup.Free;
 end;
@@ -8818,6 +9523,11 @@ begin
     SetLanguage(Lang);
     Prefs.Language := Ord(Lang);
     SavePrefs;
+    // Pasek stanu nie jest tlumaczony przez TranslateForm: nazwa ostatniej
+    // operacji zostawala w poprzednim jezyku (2026-12-19, „Przywroc oryginal”
+    // w interfejsie angielskim). Czyscimy ja i przepisujemy pozostale pola.
+    SetOperationInfo('', 0);
+    UpdateStatusBar;
   end;
 end;
 
@@ -9464,7 +10174,7 @@ begin
     MessageDlg(T('Load an image before running the performance test.'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  RunBenchmark(FBitmap, Self.DoOrton, Self);
+  RunBenchmark(FBitmap, DoOrton, Self);
 end;
 
 procedure TfrmMain.mnuHelpOnlineDocsClick(Sender: TObject);
@@ -9569,7 +10279,7 @@ begin
     end;
     ApplyMaxResolution(NewBitmap);
     FLoadedUseICM := UseICM;
-    FLoadedICCState := ICCState;
+    SetLoadedICCState(ICCState, True);
     FBitmap.Free;
     FBitmap := NewBitmap;
     NewBitmap := nil;
@@ -9592,7 +10302,13 @@ begin
       FPasteOriginal := TBitmap.Create;
       FPasteOriginal.Assign(FBitmap);
       FDirty := True;
+      FModified := False;   // fragment jest oryginalem (FPasteOriginal)
     end;
+    // DPI z pliku; fragment jak obraz ze schowka - 96
+    if Fragment then
+      SetImageDpi(96)
+    else
+      SetImageDpi(ReadSourceDpi(APath));
     UndoClear;
     FCropSelValid := False;
     // zaznaczenie poprzedniego obrazka nie przechodzi na nowy (jak CloseImage)
@@ -9645,19 +10361,20 @@ begin
     Masked := BuildMaskedSaveBitmap(FBitmap, FAlphaMask,
       SaveFormatKeepsAlpha(APath));
     try
-      SaveImageFile(Masked, APath, FFilePath, FLoadedICCState);
+      SaveImageFile(Masked, APath, FFilePath, FLoadedICCState, FImageDpi);
     finally
       Masked.Free;
     end;
   end
   else
-    SaveImageFile(FBitmap, APath, FFilePath, FLoadedICCState);
+    SaveImageFile(FBitmap, APath, FFilePath, FLoadedICCState, FImageDpi);
   FFilePath := APath;
   FFragmentOf := '';
-  // piksele nieprzeliczone zostaja z profilem zrodla (SaveImageFile), wiec i
-  // nastepny zapis ma go zachowac
-  if FLoadedICCState <> icsNotApplied then
-    FLoadedICCState := icsNoProfile;
+  // Stan ICC zostaje bez zmian: piksele nieprzeliczone (icsNotApplied) zostaja
+  // z profilem zrodla (SaveImageFile), wiec i nastepny zapis ma go zachowac;
+  // piksele juz przeliczone do sRGB (icsConverted) dalej blokuja Przypisz
+  // profil kolorow - jak po ponownym otwarciu zapisanego pliku z profilem sRGB
+  // (BR-16; wczesniej icsConverted zmienialo sie tu na icsNoProfile).
   FreeAndNil(FPasteOriginal);   // od zapisu oryginalem jest plik, jak po otwarciu
   FDirty := False;
   UpdateCaption;
@@ -9685,8 +10402,9 @@ begin
   FSelection.Clear;
   FSelecting := False;
   FFilePath := '';
+  SetImageDpi(96);
   FFragmentOf := '';
-  FLoadedICCState := icsNoProfile;
+  SetLoadedICCState(icsNoProfile, True);
   FZoomFactor := 1.0;
   FDirty := False;
   UpdateCaption;
@@ -10722,12 +11440,73 @@ begin
   DrawCheckerRect(Canvas, ViewR, -ViewR.Left, -ViewR.Top);
 end;
 
+procedure TfrmMain.DrawSelectionGrid(Canvas: TCanvas; const ViewR: TRect);
+const
+  cGold = 0.381966;   // 1 - 1/phi
+var
+  L, T, R, B, Pass: Integer;
+  Fx: array of Double;
+
+  procedure Seg(X1, Y1, X2, Y2: Integer);
+  begin
+    Canvas.MoveTo(X1, Y1);
+    Canvas.LineTo(X2, Y2);
+  end;
+
+  procedure Lines;
+  var
+    F: Double;
+  begin
+    if gSelGrid = 3 then
+    begin
+      Seg(L, T, R, B);
+      Seg(R, T, L, B);
+      Exit;
+    end;
+    for F in Fx do
+    begin
+      Seg(L + Round((R - L) * F), T, L + Round((R - L) * F), B);
+      Seg(L, T + Round((B - T) * F), R, T + Round((B - T) * F));
+    end;
+  end;
+
+begin
+  L := Round(Min(FSelection.X1, FSelection.X2) * FZoomFactor) - ViewR.Left;
+  R := Round(Max(FSelection.X1, FSelection.X2) * FZoomFactor) - ViewR.Left;
+  T := Round(Min(FSelection.Y1, FSelection.Y2) * FZoomFactor) - ViewR.Top;
+  B := Round(Max(FSelection.Y1, FSelection.Y2) * FZoomFactor) - ViewR.Top;
+  if (R - L < 6) or (B - T < 6) then Exit;
+  case gSelGrid of
+    1: Fx := [1 / 3, 2 / 3];
+    2: Fx := [cGold, 1 - cGold];
+  end;
+  Canvas.Brush.Style := bsClear;
+  Canvas.Pen.Width := 1;
+  for Pass := 0 to 1 do
+  begin
+    if Pass = 0 then
+    begin
+      Canvas.Pen.Color := clBlack;
+      Canvas.Pen.Style := psSolid;
+    end
+    else
+    begin
+      Canvas.Pen.Color := clWhite;
+      Canvas.Pen.Style := psDot;
+    end;
+    Lines;
+  end;
+  Canvas.Pen.Style := psSolid;
+  Canvas.Brush.Style := bsSolid;
+end;
+
 procedure TfrmMain.DrawProtMaskOverlay(Canvas: TCanvas; const ViewR: TRect);
 var
-  Y1, Y2, X1, X2, RunStart: Integer;
+  Y1, Y2, X1, X2: Integer;
   RRect: TRect;
   Y, X, SY: Integer;
   P: PByte;
+  Line: PRGBTripleArray;
 begin
   if FProtMask = nil then Exit;
   if (FProtMask.Width <> FBitmap.Width) or
@@ -10743,49 +11522,38 @@ begin
   X1 := Max(ViewR.Left, Trunc(RRect.Left * FZoomFactor));
   X2 := Min(ViewR.Right, Trunc(RRect.Right * FZoomFactor));
   if (X2 <= X1) or (Y2 <= Y1) then Exit;
-  Canvas.Brush.Style := bsBDiagonal;
-  Canvas.Brush.Color := clRed;
-  Canvas.Pen.Style := psClear;
-  // wzor kreskowania przypiety do obrazu, nie do rogu bufora - inaczej po
-  // przewinieciu bylby przeskok miedzy stara i dorysowana czescia
-  SetBrushOrgEx(Canvas.Handle, (8 - ViewR.Left mod 8) mod 8,
-    (8 - ViewR.Top mod 8) mod 8, nil);
+  // Kreski wpisywane wprost w piksele widoku (2026-12-15, przeglad Neona):
+  // wczesniej osobny FillRect pedzlem bsBDiagonal na kazdy ciagly kawalek
+  // maski - przy masce z rozdzki na zaszumionym zdjeciu setki tysiecy wywolan
+  // GDI na jedno odswiezenie. Wzor jak bsBDiagonal (co 8 px), liczony od
+  // wspolrzednych PaintBoxa, wiec przypiety do obrazu przy przewijaniu.
+  if (FBacking = nil) or (Canvas <> FBacking.Canvas) or
+     (FBacking.PixelFormat <> pf24bit) then Exit;
   for Y := Y1 to Y2 - 1 do
   begin
     SY := Trunc(Y / FZoomFactor);
     P := FProtMask.ScanLine[SY];
-    RunStart := -1;
+    Line := FBacking.ScanLine[Y - ViewR.Top];
     for X := X1 to X2 - 1 do
-    begin
-      if P[Trunc(X / FZoomFactor)] <> 0 then
+      if (((X + Y) and 7) = 7) and (P[Trunc(X / FZoomFactor)] <> 0) then
       begin
-        if RunStart = -1 then RunStart := X;
-      end
-      else
-      begin
-        if RunStart >= 0 then
-        begin
-          Canvas.FillRect(Rect(RunStart - ViewR.Left, Y - ViewR.Top,
-            X - ViewR.Left, Y + 1 - ViewR.Top));
-          RunStart := -1;
-        end;
+        Line[X - ViewR.Left].B := 0;
+        Line[X - ViewR.Left].G := 0;
+        Line[X - ViewR.Left].R := 255;
       end;
-    end;
-    if RunStart >= 0 then
-      Canvas.FillRect(Rect(RunStart - ViewR.Left, Y - ViewR.Top,
-        X2 - ViewR.Left, Y + 1 - ViewR.Top));
   end;
-  Canvas.Pen.Style := psSolid;
-  Canvas.Brush.Style := bsSolid;
 end;
 
 procedure TfrmMain.DrawCheckerRect(Canvas: TCanvas; const ScreenR: TRect;
   OffsetX, OffsetY: Integer);
 var
   ClipR, R: TRect;
-  Y, S, H2, X, XEnd, MRunStart: Integer;
   Y1, Y2, X1, X2: Integer;
+  SX, SY, SX0, SX1, SY0, SY1, IX, IY, LastIY: Integer;
+  ColOf: TArray<Integer>;
   P: PByte;
+  Line: PRGBTripleArray;
+  V: Byte;
 begin
   if FAlphaMask = nil then Exit;
   if (FAlphaMask.Width <> FBitmap.Width) or
@@ -10816,29 +11584,51 @@ begin
   if R.Bottom > Y2 then R.Bottom := Y2;
   if (R.Right <= R.Left) or (R.Bottom <= R.Top) then Exit;
 
-  Canvas.Brush.Style := bsSolid;
-  for Y := R.Top to R.Bottom - 1 do
+  // Szachownica wpisywana wprost w piksele widoku (2026-12-15, przeglad
+  // Neona): wczesniej petla po pikselach OBRAZU i FillRect na kazdy kawalek
+  // 8 px - przy pomniejszonym duzym zdjeciu z przezroczystoscia miliony
+  // wywolan GDI na jedno odswiezenie. Pola nadal 8 x 8 px obrazu (bialy
+  // i jasnoszary clSilver), tylko tam, gdzie maska alfa = 0.
+  if (FBacking = nil) or (Canvas <> FBacking.Canvas) or
+     (FBacking.PixelFormat <> pf24bit) then Exit;
+  SX0 := Max(0, Round(R.Left * FZoomFactor) + OffsetX);
+  SX1 := Min(FBacking.Width, Round(R.Right * FZoomFactor) + OffsetX);
+  SY0 := Max(0, Round(R.Top * FZoomFactor) + OffsetY);
+  SY1 := Min(FBacking.Height, Round(R.Bottom * FZoomFactor) + OffsetY);
+  if (SX1 <= SX0) or (SY1 <= SY0) then Exit;
+  SetLength(ColOf, SX1 - SX0);
+  for SX := SX0 to SX1 - 1 do
   begin
-    P := FAlphaMask.ScanLine[Y];
-    S := Round(Y * FZoomFactor);
-    H2 := Round((Y + 1) * FZoomFactor) - S;
-    if H2 < 1 then H2 := 1;
-    X := R.Left;
-    while X < R.Right do
+    IX := Floor((SX - OffsetX + 0.5) / FZoomFactor);
+    if (IX < R.Left) or (IX >= R.Right) then
+      IX := -1;
+    ColOf[SX - SX0] := IX;
+  end;
+  LastIY := -1;
+  P := nil;
+  for SY := SY0 to SY1 - 1 do
+  begin
+    IY := Floor((SY - OffsetY + 0.5) / FZoomFactor);
+    if (IY < R.Top) or (IY >= R.Bottom) then Continue;
+    if IY <> LastIY then
     begin
-      while (X < R.Right) and (P[X] <> 0) do Inc(X);
-      if X >= R.Right then Break;
-      MRunStart := X;
-      XEnd := ((X div 8) + 1) * 8;
-      if XEnd > R.Right then XEnd := R.Right;
-      while (X < XEnd) and (P[X] = 0) do Inc(X);
-      if (((MRunStart div 8) + (Y div 8)) mod 2) = 0 then
-        Canvas.Brush.Color := clWhite
-      else
-        Canvas.Brush.Color := clSilver;
-      Canvas.FillRect(Rect(
-        Round(MRunStart * FZoomFactor) + OffsetX, S + OffsetY,
-        Round(X * FZoomFactor) + OffsetX, S + H2 + OffsetY));
+      P := FAlphaMask.ScanLine[IY];
+      LastIY := IY;
+    end;
+    Line := FBacking.ScanLine[SY];
+    for SX := SX0 to SX1 - 1 do
+    begin
+      IX := ColOf[SX - SX0];
+      if (IX >= 0) and (P[IX] = 0) then
+      begin
+        if (((IX div 8) + (IY div 8)) and 1) = 0 then
+          V := 255
+        else
+          V := 192;  // clSilver
+        Line[SX].B := V;
+        Line[SX].G := V;
+        Line[SX].R := V;
+      end;
     end;
   end;
 end;
@@ -10889,7 +11679,7 @@ var
   OffX, OffY, ImgCX, ImgCY, AnchorX, AnchorY: Double;
   TargetX, TargetY: Integer;
 begin
-  if Value < 0.1 then Value := 0.1;
+  if Value < 0.05 then Value := 0.05;
   if Value > 16.0 then Value := 16.0;
   if Value = FZoomFactor then Exit;
 
@@ -11007,12 +11797,6 @@ begin
 
   PaintBox.SetBounds(Left, Top, DispW, DispH);
   PaintBox.Invalidate;
-end;
-
-procedure TfrmMain.StatusBarHint(Sender: TObject);
-begin
-  if StatusBar.Panels.Count > 6 then
-    StatusBar.Panels[6].Text := Application.Hint;
 end;
 
 // Skraca tekst wielokropkiem w srodku, az zmiesci sie w MaxW (poczatek i
@@ -11147,10 +11931,10 @@ begin
 
     mnuFileSaveAs.Enabled := False;
     mnuFileExportPDF.Enabled := False;
+    mnuFileExportCMYK.Enabled := False;
     mnuFileExportComparison.Enabled := False;
     mnuFileInfo.Enabled := False;
     mnuFileClose.Enabled := False;
-    mnuFileExit.Enabled := False;
 
     for I := 0 to mnuEdit.Count - 1 do
       mnuEdit.Items[I].Enabled := False;
@@ -11165,6 +11949,8 @@ begin
 
     mnuSettings.Enabled := True;
     mnuHelp.Enabled := True;
+    // pelny ekran dotyczy programu, nie obrazu (wlaczanie i wylaczanie)
+    mnuViewFullScreen.Enabled := True;
   end;
 
   RefreshFolderList;
@@ -11178,6 +11964,16 @@ begin
   // Stan Cofnij zapisany przed oknem efektu zostaje dopiero teraz, z nazwa
   // operacji (Anuluj = brak FinishEffect = stan znika, uUndo.pas).
   UndoCommit(OpName);
+  {$IFDEF DEBUG}
+  // pomiar czasu (Pomoc w buildzie Debug): czas dopelniony do stalej szerokosci,
+  // zeby sortowanie tekstu bylo sortowaniem liczb
+  // ('#' = ponizej 0,05 ms: ustawienia domyslne neutralne, efekt nic nie liczyl)
+  if FWalkTime and (FTimeLog <> nil) then
+    if Seconds * 1000 < 0.05 then
+      FTimeLog.Add('#' + OpName)
+    else
+      FTimeLog.Add(Format('%12.1f ms   %s', [Seconds * 1000, OpName]));
+  {$ENDIF}
   if MacroRecorder.IsActive then
   begin
     if gMacroPending.Code = '' then
@@ -11209,12 +12005,12 @@ end;
 
 procedure TfrmMain.SetOperationInfo(const OpName: string; Seconds: Double);
 begin
-  if StatusBar.Panels.Count > 7 then
+  if StatusBar.Panels.Count > 6 then
   begin
     if (OpName <> '') and (Seconds > 0) then
-      StatusBar.Panels[7].Text := OpName + LabelColon + Format('%.3f s', [Seconds])
+      StatusBar.Panels[6].Text := OpName + LabelColon + Format('%.3f s', [Seconds])
     else
-      StatusBar.Panels[7].Text := OpName;
+      StatusBar.Panels[6].Text := OpName;
   end;
   UpdateUndoStatus;
 end;

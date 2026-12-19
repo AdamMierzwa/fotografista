@@ -45,6 +45,8 @@ type
     procedure ZoomTimerTick(Sender: TObject);
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowObrysDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -230,7 +232,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, Delta: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -282,44 +283,14 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok.
+    // Tylko wymiary podglądów; położenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i języka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
-      + Dlg.RowGap * 2;
-    Delta := Bottom - Dlg.lblLabel.Top;
-    if Delta > 0 then
-    begin
-      Dlg.lblLabel.Top := Dlg.lblLabel.Top + Delta;
-      Dlg.tbAmount.Top := Dlg.tbAmount.Top + Delta;
-      Dlg.lblValue.Top := Dlg.lblValue.Top + Delta;
-      Dlg.btnOK.Top := Dlg.btnOK.Top + Delta;
-      Dlg.btnCancel.Top := Dlg.btnCancel.Top + Delta;
-    end;
-
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -336,6 +307,21 @@ begin
 end;
 
 { TObrysDlg }
+
+// Układ wg reguły okien z dwoma podglądami (2026-12-19, wzór Raster
+// punktowy): przy zdjęciu poziomym suwaki pod podglądami, inaczej kolumna
+// z lewej i podglądy z prawej. Przed Show…Dlg podglądy nie mają wymiarów
+// - wtedy tylko para OK/Anuluj (inherited).
+procedure TObrysDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblLabel],
+    [tbAmount],
+    [lblValue],
+    btnOK, btnCancel);
+end;
 
 procedure TObrysDlg.FormCreate(Sender: TObject);
 begin

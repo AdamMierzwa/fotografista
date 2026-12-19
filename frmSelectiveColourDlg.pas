@@ -68,6 +68,10 @@ procedure DoSelectiveColour(Bitmap: TBitmap; const V: TSelColourValues);
 // Parametry makra: 24 liczby (zakres po zakresie: odcien|nasycenie|jasnosc).
 function SelColourParams(const V: TSelColourValues): string;
 function SelColourFromParams(const Params: string): TSelColourValues;
+// Udzialy dwoch sasiednich zakresow cSelColourRanges dla odcienia H (0..360)
+// i barwa piksela w HSL (C = max - min, 0..1) - wspolne z frmGrayMixDlg.
+procedure RangeWeights(H: Double; out I0, I1: Integer; out W1: Double);
+procedure RgbToHsl(R, G, B: Byte; out H, S, L, C: Double);
 
 implementation
 

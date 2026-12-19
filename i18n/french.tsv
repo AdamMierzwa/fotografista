@@ -107,7 +107,7 @@
 109	Rétablir la dernière opération annulée
 110	Copier l’image dans le presse-papiers
 111	Coller l’image du presse-papiers
-112	Restaurer l’image à son état d’origine
+112	Revient à l’image du fichier ou du presse-papiers ; peut être annulé
 113	Effacer l’historique des opérations - irréversible
 114	Mélanger deux effets à l’aide d’un curseur
 115	Čeština (Tchèque)
@@ -235,7 +235,7 @@
 239	Saturation (0-100) :
 240	Contraste (0-100) :
 241	Courbe (1-5) :
-242	Smart Curves (0-100) :
+242	Courbes intelligentes (0-100) :
 243	Point noir (0-255) :
 244	Point blanc (0-255) :
 245	Angle de redressement (-10 à +10°) :
@@ -418,10 +418,10 @@
 492	Continuer
 493	Lueur…
 494	Rayon de la lueur :
-495	Dégradé Amiga…
-496	Superposition d’un dégradé copper de style Amiga
-497	Dégradé Amiga (Agony)…
-498	Dégradé copper de style Agony
+495	Copper…
+496	Bandes horizontales colorées fondues dans l’image
+497	Agony (dégradé)…
+498	Dégradé inspiré de l’arrière-plan du jeu Agony
 499	Enregistrer comme icône Windows…
 501	Qualité JPEG 2000 (0-100, 100 = sans perte) :
 502	Développement incorrect…
@@ -841,14 +841,14 @@
 955	Palette AGA 256
 956	Palette Workbench 256
 957	Palette MagicWB
-958	Carrelage
+958	Mosaïque
 959	Palette d’encres
 960	Arrière-plan Amiga
 961	Arrière-plan Amiga (étiré, MagicWB)
 962	Lueur
-963	Glitch
-964	Dégradé Amiga
-965	Dégradé Amiga (Agony)
+963	Défauts
+964	Copper
+965	Agony (dégradé)
 966	NES - Nestopia
 967	Étape non prise en charge : 
 968	Comparaison impossible - l’image n’a pas été ouverte depuis un fichier.
@@ -1323,3 +1323,148 @@
 1437	Pour copier dans le même dossier, saisissez un texte pour le début ou la fin du nom.
 1438	Un nouveau nom est identique à celui d’une photo existante. Saisissez un autre texte.
 1439	Impossible d’enregistrer le fichier. La version précédente n’a pas été modifiée.
+1440	Courbes…
+1441	Courbes
+1442	Ajuster la courbe tonale - contrôle libre de la luminosité et des couleurs
+1443	Entrée
+1444	Sortie
+1445	Niveaux de gris avec filtres…
+1446	Niveaux de gris avec filtres
+1447	Niveaux de gris avec luminosité réglable par couleur - comme des filtres colorés sur l’objectif
+1448	Filtre
+1449	Sans filtre
+1450	Filtre rouge
+1451	Filtre orange
+1452	Filtre jaune
+1453	Filtre vert
+1454	Filtre bleu
+1455	Grille
+1456	Sans grille
+1457	Règle des tiers
+1458	Nombre d’or
+1459	Diagonales
+1460	Tons automatiques
+1461	Contraste automatique
+1462	Couleurs automatiques
+1463	Étire chaque canal de couleur du noir au blanc - plus de contraste, moins de dominante
+1464	Étire la luminosité du noir au blanc, couleurs inchangées
+1465	Comme les tons automatiques, et supprime en plus la dominante dans les tons moyens
+1466	Rotation et miroir
+1467	Correction automatique
+1468	Correction automatique…
+1469	Correction automatique des tons, du contraste ou des couleurs avec aperçu
+1470	Taille de la zone de travail…
+1471	Taille de la zone de travail
+1472	Ajouter une marge autour de la photo - cadre et passe-partout
+1473	Marge
+1474	En plus en bas
+1475	Nouvelle taille
+1476	Balance des couleurs…
+1477	Balance des couleurs
+1478	Décaler séparément la couleur des ombres, des tons moyens et des hautes lumières
+1479	Ombres
+1480	Tons moyens
+1481	Hautes lumières
+1482	Préserver la luminosité
+1483	Description de la photo
+1484	Titre
+1485	Description
+1486	Mots-clés
+1487	Auteur
+1488	Droits d’auteur
+1489	Note
+1490	Lieu
+1491	Export CMJN pour l’impression…
+1492	Export CMJN pour l’impression
+1493	L’image sera convertie en CMJN avec le profil d’impression choisi (ICC) et enregistrée en TIFF ou JPEG avec le profil incorporé. L’image dans le programme n’est pas modifiée.
+1494	Taille sur le disque
+1495	Compression
+1496	avec perte
+1497	sans perte
+1498	progressive
+1499	Dimensions
+1500	Résolution
+1501	Taille d’impression
+1502	Taille en mémoire
+1503	Mode colorimétrique
+1504	Profondeur de bits
+1505	Profil colorimétrique (ICC)
+1506	SVG (noir et blanc)
+1507	L’enregistrement SVG ne fonctionne que pour les images en noir et blanc. Utilisez d’abord Linogravure ou Seuil.
+1508	L’image contient trop de petits points (trame, tramage ou bruit après Seuil). Le fichier SVG serait trop volumineux pour un traceur et les logiciels vectoriels. Utilisez d’abord Linogravure.
+1509	Éditeur d’images matricielles pour Windows
+1510	Écrit en Delphi (Object Pascal/VCL) en code natif.
+1511	Ne nécessite ni .NET, ni Java, ni aucune installation supplémentaire.
+1512	Travail sans calques — curseurs et aperçu des effets en direct.
+1513	Prise en charge des fichiers SVG : bibliothèque Skia
+1514	Ombres et hautes lumières…
+1515	Ombres et hautes lumières
+1516	Éclaircir ou assombrir séparément les hautes lumières, les tons moyens et les ombres
+1517	Échelle de l’histogramme
+1518	Correction de l’aberration chromatique…
+1519	Correction de l’aberration chromatique
+1520	Supprime les franges colorées sur les bords des objets
+1521	Couleur des échantillons
+1522	Couleur prélevée dans l’aperçu
+1523	Niveau
+1524	Afficher l’image à l’échelle 5 %
+1525	Afficher l’image à l’échelle 10 %
+1526	Afficher l’image à l’échelle 800 %
+1527	Afficher l’image à l’échelle 1600 %
+1528	Afficher la sélection
+1529	Le programme sur tout l’écran, sans barre de titre
+1530	Affiche ou masque le contour de la sélection
+1531	Affiche ou masque les hachures du masque de protection
+1532	Modifier les DPI…
+1533	Modifier les DPI
+1534	La modification des DPI ne rééchantillonne pas les pixels ; seule la taille d’impression change.
+1535	Échantillonnage :
+1536	Sans lissage (plus proche voisin)
+1537	Bilinéaire
+1538	Bicubique
+1539	Mode de rendu :
+1540	Perceptif
+1541	Colorimétrie relative (par défaut)
+1543	Colorimétrie absolue
+1544	Compensation du point noir
+1545	Gestion des couleurs : bibliothèque LittleCMS (licence MIT)
+1546	Le fichier lcms2.dll est absent du dossier du programme.
+1547	Saturation
+1548	Détails du format
+1549	Logiciel
+1550	Commentaire
+1551	Date d’enregistrement
+1552	Date de création
+1553	Entrelacement
+1554	Source
+1555	Images
+1556	Répétitions
+1557	Sans fin
+1558	Durée
+1559	Version
+1560	Transparence
+1561	Pages
+1562	Nom du document
+1563	Nom de la page
+1564	Ordinateur
+1565	Identifiant de l’image
+1566	Tâche
+1567	Mode d’écran
+1568	Plans de bits
+1569	Rapport d’aspect des pixels
+1570	Cycles de couleurs
+1571	Espace colorimétrique
+1572	RVB calibré
+1573	Profil dans un fichier séparé
+1574	Dimensions dans le fichier
+1575	Attribuer un profil colorimétrique…
+1576	Attribuer un profil colorimétrique
+1577	Image enregistrée dans l’espace colorimétrique
+1578	Depuis un fichier ICC…
+1579	Cette image a déjà été convertie en sRGB à partir du profil intégré au fichier. L’attribution d’un autre profil fausserait les couleurs.
+1580	Le fichier sélectionné n’est pas un profil colorimétrique RGB.
+1581	Grille des pixels
+1582	Lignes entre les pixels à partir d’un zoom de 800 %
+1583	Informations de la photo
+1584	Tramage (transitions tonales plus douces)
+1585	S’applique à : JPEG, TIFF, WebP, PNG

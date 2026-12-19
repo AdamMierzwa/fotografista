@@ -100,6 +100,7 @@ type
     procedure pboxSourcePaint(Sender: TObject);
   private
     FFilePath: string;            // plik obrazu: folder i poczatek nazw rozdzialu
+    FDpi: Integer;                // DPI obrazu w programie (0 = z FFilePath)
     // bez otwartego obrazu: pierwszy oryginal, od ktorego arkusz ma wymiary;
     // '' - jest obraz i przebieg moze brac "biezacy wyglad"
     FSheetFile: string;
@@ -142,8 +143,10 @@ type
 // farby); '' - bez nazwy.
 // SheetFile: uruchomienie bez obrazu - Bitmap to czysty arkusz o wymiarach tego
 // pliku, a oryginaly przebiegow sa tylko z plikow.
+// ADpi: DPI obrazu w programie (Zmien DPI) dla plikow Rozdziel na farby;
+// 0 = DPI z FilePath.
 function ShowDuplicatorDlg(Bitmap: TBitmap; const FilePath: string;
-  out ElapsedSec: Double; const SheetFile: string = ''): Boolean;
+  out ElapsedSec: Double; const SheetFile: string = ''; ADpi: Integer = 0): Boolean;
 // Nazwa farby z cDupInkColors w biezacym jezyku (tez okno Rozdziel na farby).
 function InkName(I: Integer): string;
 
@@ -191,7 +194,7 @@ begin
 end;
 
 function ShowDuplicatorDlg(Bitmap: TBitmap; const FilePath: string;
-  out ElapsedSec: Double; const SheetFile: string): Boolean;
+  out ElapsedSec: Double; const SheetFile: string; ADpi: Integer): Boolean;
 var
   Dlg: TDuplicatorDlg;
   Scale: Double;
@@ -205,6 +208,7 @@ begin
   try
     Dlg.FSourceBmp := Bitmap;
     Dlg.FFilePath := FilePath;
+    Dlg.FDpi := ADpi;
     Scale := Min(cPreviewMax / Bitmap.Width, cPreviewMax / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
     pw := Max(1, Round(Bitmap.Width * Scale));
@@ -688,9 +692,9 @@ begin
     Plates := SepSeparate(FSourceBmp, Inks);
     try
       for I := 0 to High(Plates) do
-        // FFilePath: DPI otwartego zdjecia (pliki ida do druku); przy
-        // zapisie PNG EXIF nie jest przenoszony, wiec tylko DPI
-        SaveImageFile(Plates[I], Names[I], FFilePath);
+        // DPI otwartego zdjecia (FDpi, bez niego z FFilePath; pliki ida do
+        // druku); przy zapisie PNG EXIF nie jest przenoszony, wiec tylko DPI
+        SaveImageFile(Plates[I], Names[I], FFilePath, icsNoProfile, FDpi);
     finally
       for I := 0 to High(Plates) do
         Plates[I].Free;

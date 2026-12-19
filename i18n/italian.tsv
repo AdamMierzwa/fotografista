@@ -107,7 +107,7 @@
 109	Ripristina l'operazione annullata
 110	Copia l'immagine negli appunti
 111	Incolla l'immagine dagli appunti
-112	Ripristina l'immagine allo stato originale
+112	Torna all'immagine del file o degli appunti; si può annullare
 113	Cancella la cronologia delle operazioni - irreversibile
 114	Fondi due effetti con un cursore
 115	Čeština (Ceco)
@@ -418,10 +418,10 @@
 492	Continua
 493	Bagliore...
 494	Raggio del bagliore:
-495	Gradiente Amiga...
-496	Sovrapposizione di gradiente copper in stile Amiga
-497	Gradiente Amiga (Agony)...
-498	Gradiente copper in stile Agony
+495	Copper...
+496	Bande orizzontali colorate fuse con l'immagine
+497	Agony (gradiente)...
+498	Gradiente ispirato allo sfondo del gioco Agony
 499	Salva come icona di Windows...
 501	Qualità JPEG 2000 (0-100, 100 = senza perdita):
 502	Sviluppo errato...
@@ -847,8 +847,8 @@
 961	Sfondo Amiga (allungato, MagicWB)
 962	Bagliore
 963	Glitch
-964	Gradiente Amiga
-965	Gradiente Amiga (Agony)
+964	Copper
+965	Agony (gradiente)
 966	NES - Nestopia
 967	Passaggio non supportato: 
 968	Confronto impossibile - l'immagine non è stata aperta da un file.
@@ -1323,3 +1323,148 @@
 1437	Per copiare nella stessa cartella, inserire un testo per l'inizio o la fine del nome.
 1438	Un nuovo nome coincide con una foto esistente. Inserire un testo diverso.
 1439	Impossibile salvare il file. La versione precedente non è stata modificata.
+1440	Curve...
+1441	Curve
+1442	Regola la curva tonale - controllo libero di luminosità e colore
+1443	Input
+1444	Output
+1445	Scala di grigi con filtri...
+1446	Scala di grigi con filtri
+1447	Scala di grigi con luminosità regolabile per colore - come filtri colorati sull’obiettivo
+1448	Filtro
+1449	Nessun filtro
+1450	Filtro rosso
+1451	Filtro arancione
+1452	Filtro giallo
+1453	Filtro verde
+1454	Filtro blu
+1455	Griglia
+1456	Senza griglia
+1457	Regola dei terzi
+1458	Sezione aurea
+1459	Diagonali
+1460	Tono automatico
+1461	Contrasto automatico
+1462	Colore automatico
+1463	Estende ogni canale di colore dal nero al bianco - più contrasto, meno dominante
+1464	Estende la luminosità dal nero al bianco, colori invariati
+1465	Come il tono automatico, e in più elimina la dominante nei toni medi
+1466	Rotazione e specchio
+1467	Correzione automatica
+1468	Correzione automatica...
+1469	Correzione automatica di tono, contrasto o colore con anteprima
+1470	Dimensione quadro...
+1471	Dimensione quadro
+1472	Aggiungi un margine attorno alla foto - cornice e passe-partout
+1473	Margine
+1474	In più in basso
+1475	Nuova dimensione
+1476	Bilanciamento colore...
+1477	Bilanciamento colore
+1478	Sposta separatamente il colore di ombre, toni medi e luci
+1479	Ombre
+1480	Toni medi
+1481	Luci
+1482	Mantieni luminosità
+1483	Descrizione della foto
+1484	Titolo
+1485	Descrizione
+1486	Parole chiave
+1487	Autore
+1488	Copyright
+1489	Valutazione
+1490	Luogo
+1491	Esportazione CMYK per la stampa...
+1492	Esportazione CMYK per la stampa
+1493	L’immagine verrà convertita in CMYK con il profilo di stampa scelto (ICC) e salvata come TIFF o JPEG con il profilo incorporato. L’immagine nel programma non viene modificata.
+1494	Dimensione su disco
+1495	Compressione
+1496	con perdita
+1497	senza perdita
+1498	progressiva
+1499	Dimensioni
+1500	Risoluzione
+1501	Dimensioni di stampa
+1502	Dimensione in memoria
+1503	Modalità colore
+1504	Profondità di bit
+1505	Profilo colore (ICC)
+1506	SVG (bianco e nero)
+1507	Il salvataggio SVG funziona solo per immagini in bianco e nero. Applicare prima Linoleografia o Soglia.
+1508	L'immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per un plotter e per i programmi vettoriali. Applicare prima Linoleografia.
+1509	Editor di grafica raster per Windows
+1510	Scritto in Delphi (Object Pascal/VCL) come codice nativo.
+1511	Non richiede .NET, Java né altre installazioni.
+1512	Lavoro senza livelli — cursori e anteprima degli effetti in tempo reale.
+1513	Supporto dei file SVG: libreria Skia
+1514	Ombre e luci...
+1515	Ombre e luci
+1516	Schiarisci o scurisci separatamente luci, toni medi e ombre
+1517	Scala dell'istogramma
+1518	Correzione dell'aberrazione cromatica...
+1519	Correzione dell'aberrazione cromatica
+1520	Rimuove i bordi colorati sui contorni degli oggetti
+1521	Colore dai campioni
+1522	Colore prelevato dall'anteprima
+1523	Livello
+1524	Visualizza al 5%
+1525	Visualizza al 10%
+1526	Visualizza all'800%
+1527	Visualizza al 1600%
+1528	Mostra selezione
+1529	Il programma su tutto lo schermo, senza barra del titolo
+1530	Mostra o nasconde il contorno della selezione
+1531	Mostra o nasconde il tratteggio della maschera di protezione
+1532	Cambia DPI...
+1533	Cambia DPI
+1534	La modifica dei DPI non ricampiona i pixel, cambia solo la dimensione di stampa.
+1535	Campionamento:
+1536	Senza smussatura (vicino più prossimo)
+1537	Bilineare
+1538	Bicubica
+1539	Intento di rendering:
+1540	Percettivo
+1541	Colorimetrico relativo (predefinito)
+1543	Colorimetrico assoluto
+1544	Compensazione del punto nero
+1545	Gestione del colore: libreria LittleCMS (licenza MIT)
+1546	Il file lcms2.dll manca nella cartella del programma.
+1547	Saturazione
+1548	Dettagli del formato
+1549	Software
+1550	Commento
+1551	Data di salvataggio
+1552	Data di creazione
+1553	Interlacciamento
+1554	Origine
+1555	Fotogrammi
+1556	Ripetizioni
+1557	Senza fine
+1558	Durata
+1559	Versione
+1560	Trasparenza
+1561	Pagine
+1562	Nome del documento
+1563	Nome della pagina
+1564	Computer
+1565	Identificativo immagine
+1566	Lavoro
+1567	Modalità schermo
+1568	Piani di bit
+1569	Proporzioni dei pixel
+1570	Cicli di colore
+1571	Spazio colore
+1572	RGB calibrato
+1573	Profilo in un file separato
+1574	Dimensioni nel file
+1575	Assegna profilo colore...
+1576	Assegna profilo colore
+1577	Immagine salvata nello spazio colore
+1578	Da file ICC...
+1579	Questa immagine è già stata convertita in sRGB dal profilo incorporato nel file. L'assegnazione di un altro profilo altererebbe i colori.
+1580	Il file selezionato non è un profilo colore RGB.
+1581	Griglia dei pixel
+1582	Linee tra i pixel da un ingrandimento dell'800%
+1583	Informazioni della foto
+1584	Retinatura (transizioni tonali più morbide)
+1585	Si applica a: JPEG, TIFF, WebP, PNG

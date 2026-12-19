@@ -50,6 +50,8 @@ type
     procedure ZoomTimerTick(Sender: TObject);
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowBWDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -179,7 +181,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Delta, Bottom: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -227,54 +228,14 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok.
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
-      + Dlg.RowGap * 2;
-    Delta := Bottom - Dlg.lblBrightness.Top;
-    if Delta > 0 then
-    begin
-      Dlg.lblBrightness.Top := Dlg.lblBrightness.Top + Delta;
-      Dlg.tbBrightness.Top := Dlg.tbBrightness.Top + Delta;
-      Dlg.lblBValue.Top := Dlg.lblBValue.Top + Delta;
-      Dlg.lblContrast.Top := Dlg.lblContrast.Top + Delta;
-      Dlg.tbContrast.Top := Dlg.tbContrast.Top + Delta;
-      Dlg.lblCValue.Top := Dlg.lblCValue.Top + Delta;
-      Dlg.rgDither.Top := Dlg.rgDither.Top + Delta;
-      Dlg.btnOK.Top := Dlg.btnOK.Top + Delta;
-      Dlg.btnCancel.Top := Dlg.btnCancel.Top + Delta;
-    end;
-    // ramka pod odczytem Kontrastu (w .dfm zaczynala sie na nim), wysokosc
-    // z czcionki, przyciski pod nia
-    Dlg.FitRadioGroupHeight(Dlg.rgDither);
-    Dlg.rgDither.Top := Dlg.StackBelow(Dlg.lblCValue, Dlg.RowGap * 2);
-    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.rgDither, Dlg.SectionGap);
-    Dlg.btnCancel.Top := Dlg.btnOK.Top;
-
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -293,6 +254,21 @@ begin
 end;
 
 { TBWDlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): przy zdjeciu
+// poziomym suwaki i kontrolki dodatkowe pod podgladami, inaczej kolumna
+// z lewej i podglady z prawej. Przed pokazaniem okna podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj (inherited).
+procedure TBWDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblBrightness, lblContrast],
+    [tbBrightness, tbContrast],
+    [lblBValue, lblCValue],
+    btnOK, btnCancel, [DualCell(nil, rgDither)], 0);
+end;
 
 procedure TBWDlg.FormCreate(Sender: TObject);
 begin

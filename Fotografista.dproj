@@ -109,13 +109,13 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.1.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.8.1.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.1.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.8.1.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -128,7 +128,7 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.1.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.8.1.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
         <PF_UWPPublisher>CN=B2DCFCA4-0F3B-40F7-8945-AAA4B21E80F9</PF_UWPPublisher>
         <PF_UWPPackageName>AdamBogumiMierzwa.Fotografista</PF_UWPPackageName>
         <PF_UWPPackageDisplayName>Fotografista</PF_UWPPackageDisplayName>
@@ -138,10 +138,10 @@
     <PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.8.1.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.8.1.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=</VerInfo_Keys>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_MinorVer>8</VerInfo_MinorVer>
-        <VerInfo_Release>1</VerInfo_Release>
+        <VerInfo_MinorVer>9</VerInfo_MinorVer>
+        <VerInfo_Release>0</VerInfo_Release>
     </PropertyGroup>
     <ItemGroup>
         <DelphiCompile Include="$(MainSource)">
@@ -149,6 +149,7 @@
         </DelphiCompile>
         <DCCReference Include="fMain.pas">
             <Form>frmMain</Form>
+            <FormType>dfm</FormType>
         </DCCReference>
         <DCCReference Include="uImageIO.pas"/>
         <DCCReference Include="uColorICM.pas"/>
@@ -300,6 +301,15 @@
         <DCCReference Include="frmLevelsDlg.pas">
             <Form>LevelsDlg</Form>
         </DCCReference>
+        <DCCReference Include="frmCurvesDlg.pas">
+            <Form>CurvesDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmShadowHighDlg.pas">
+            <Form>ShadowHighDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmChromaAberDlg.pas">
+            <Form>ChromaAberDlg</Form>
+        </DCCReference>
         <DCCReference Include="frmWBDlg.pas">
             <Form>WBDlg</Form>
         </DCCReference>
@@ -315,6 +325,25 @@
         </DCCReference>
         <DCCReference Include="frmSelectiveColourDlg.pas">
             <Form>SelectiveColourDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmGrayMixDlg.pas">
+            <Form>GrayMixDlg</Form>
+        </DCCReference>
+        <DCCReference Include="uAutoCorrect.pas"/>
+        <DCCReference Include="frmAutoCorrectDlg.pas">
+            <Form>AutoCorrectDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmCanvasSizeDlg.pas">
+            <Form>CanvasSizeDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmDpiDlg.pas">
+            <Form>DpiDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmColorBalanceDlg.pas">
+            <Form>ColorBalanceDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmAssignProfileDlg.pas">
+            <Form>AssignProfileDlg</Form>
         </DCCReference>
         <DCCReference Include="frmSvgSizeDlg.pas">
             <Form>SvgSizeDlg</Form>
@@ -341,6 +370,8 @@
         <DCCReference Include="frmLanguageDlg.pas">
             <Form>LanguageDlg</Form>
         </DCCReference>
+        <DCCReference Include="uFormatDetails.pas"/>
+        <DCCReference Include="uPcdPcx.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
@@ -488,6 +519,12 @@
                     </Platform>
                 </DeployFile>
                 <DeployFile LocalName="Win64\Debug\Fotografista.exe" Configuration="Debug" Class="ProjectOutput"/>
+                <DeployFile LocalName="Win64\Debug\Fotografista.exe" Configuration="Debug" Class="ProjectOutput">
+                    <Platform Name="Win64">
+                        <RemoteName>Fotografista.exe</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
                 <DeployClass Name="AdditionalDebugSymbols">
                     <Platform Name="iOSSimulator">
                         <Operation>1</Operation>

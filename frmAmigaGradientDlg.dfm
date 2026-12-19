@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Amiga gradient'
+  Caption = 'Copper'
   ClientHeight = 410
   ClientWidth = 430
   Color = clBtnFace

@@ -54,6 +54,8 @@ type
     procedure InvalidateNavRect(aRect: TRect);
     procedure RebuildZoom(X, Y: Integer);
     procedure RenderFragment;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowLineRasterDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -100,7 +102,7 @@ end;
 // 3×skrzynkowy blur przybliżający gaussiana o σ≈Rad (krawędzie replikowane).
 function BoxBlurSingle(Src: TArray<Single>; W, H, Rad: Integer): TArray<Single>;
 var
-  Cur, Tmp: TArray<Single>;
+  Cur, Tmp, ColSum: TArray<Single>;
   Pass, X, Y, I, Lo, Hi: Integer;
   Sum, Den: Single;
 begin
@@ -108,6 +110,7 @@ begin
   SetLength(Cur, W * H);
   Move(Src[0], Cur[0], W * H * SizeOf(Single));
   SetLength(Tmp, W * H);
+  SetLength(ColSum, W);
   for Pass := 1 to 3 do
   begin
     for Y := 0 to H - 1 do
@@ -130,24 +133,30 @@ begin
         Sum := Sum + Cur[Y * W + Hi];
       end;
     end;
+    // Przebieg pionowy wiersz po wierszu, suma biezaca osobno dla kazdej
+    // kolumny (ColSum): kazda kolumna dostaje te same dodawania i odejmowania
+    // w tej samej kolejnosci co dawna petla kolumna po kolumnie, wiec wynik co
+    // do bajtu ten sam, a odczyty ida po kolei w pamieci (2026-12-15).
     for X := 0 to W - 1 do
+      ColSum[X] := 0;
+    for I := -Rad to Rad do
     begin
-      Sum := 0;
-      for I := -Rad to Rad do
+      Y := I;
+      if Y < 0 then Y := 0 else if Y > H - 1 then Y := H - 1;
+      for X := 0 to W - 1 do
+        ColSum[X] := ColSum[X] + Tmp[Y * W + X];
+    end;
+    for Y := 0 to H - 1 do
+    begin
+      Lo := Y - Rad;
+      if Lo < 0 then Lo := 0;
+      Hi := Y + Rad + 1;
+      if Hi > H - 1 then Hi := H - 1;
+      for X := 0 to W - 1 do
       begin
-        Y := I;
-        if Y < 0 then Y := 0 else if Y > H - 1 then Y := H - 1;
-        Sum := Sum + Tmp[Y * W + X];
-      end;
-      for Y := 0 to H - 1 do
-      begin
-        Cur[Y * W + X] := Sum / Den;
-        Lo := Y - Rad;
-        if Lo < 0 then Lo := 0;
-        Sum := Sum - Tmp[Lo * W + X];
-        Hi := Y + Rad + 1;
-        if Hi > H - 1 then Hi := H - 1;
-        Sum := Sum + Tmp[Hi * W + X];
+        Cur[Y * W + X] := ColSum[X] / Den;
+        ColSum[X] := ColSum[X] - Tmp[Lo * W + X];
+        ColSum[X] := ColSum[X] + Tmp[Hi * W + X];
       end;
     end;
   end;
@@ -361,7 +370,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, Delta: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -415,61 +423,18 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok. Cztery wiersze kontrolek
-    // (kąt, rozmiar komórki, grubość, podążanie za kształtem) są dociskane w
-    // dół, gdy podglądy są wyższe niż w DFM.
+    // Tylko wymiary podglądów; położenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i języka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
-
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
-      + Dlg.RowGap * 2;
-    Delta := Bottom - Dlg.lblAngle.Top;
-    if Delta > 0 then
-    begin
-      Dlg.lblAngle.Top := Dlg.lblAngle.Top + Delta;
-      Dlg.tbAngle.Top := Dlg.tbAngle.Top + Delta;
-      Dlg.lblAngleVal.Top := Dlg.lblAngleVal.Top + Delta;
-      Dlg.lblCell.Top := Dlg.lblCell.Top + Delta;
-      Dlg.tbCell.Top := Dlg.tbCell.Top + Delta;
-      Dlg.lblCellVal.Top := Dlg.lblCellVal.Top + Delta;
-      Dlg.lblThick.Top := Dlg.lblThick.Top + Delta;
-      Dlg.tbThick.Top := Dlg.tbThick.Top + Delta;
-      Dlg.lblThickVal.Top := Dlg.lblThickVal.Top + Delta;
-      Dlg.lblFollow.Top := Dlg.lblFollow.Top + Delta;
-      Dlg.tbFollow.Top := Dlg.tbFollow.Top + Delta;
-      Dlg.lblFollowVal.Top := Dlg.lblFollowVal.Top + Delta;
-      Dlg.btnOK.Top := Dlg.btnOK.Top + Delta;
-      Dlg.btnCancel.Top := Dlg.btnCancel.Top + Delta;
-    end;
 
     Dlg.FAngle := Dlg.tbAngle.Position;
     Dlg.FSize := Dlg.tbCell.Position;
     Dlg.FThick := Dlg.tbThick.Position;
     Dlg.FFollow := Dlg.tbFollow.Position;
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna. Szerokość okna wyznacza
-    // najszerszy element (tbAngle/tbCell/tbThick) — bez centrowania para leży
-    // przy lewej krawędzi, a po prawej zostaje pas pustego tła.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -486,6 +451,21 @@ begin
 end;
 
 { TLineRasterDlg }
+
+// Układ wg reguły okien z dwoma podglądami (2026-12-19, wzór Raster
+// punktowy): przy zdjęciu poziomym suwaki pod podglądami w dwóch kolumnach,
+// inaczej kolumna z lewej i podglądy z prawej. Przed ShowLineRasterDlg
+// podglądy nie mają wymiarów — wtedy tylko para OK/Anuluj (inherited).
+procedure TLineRasterDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblAngle, lblCell, lblThick, lblFollow],
+    [tbAngle, tbCell, tbThick, tbFollow],
+    [lblAngleVal, lblCellVal, lblThickVal, lblFollowVal],
+    btnOK, btnCancel);
+end;
 
 procedure TLineRasterDlg.FormCreate(Sender: TObject);
 begin

@@ -40,7 +40,6 @@ type
     FNavW, FNavH: Integer;
     procedure ApplyPreview;
     procedure ApplyFull;
-    procedure LayoutPreviews;
     procedure FitMaterialList;
     function CursorRect: TRect;
     procedure RebuildZoom(X, Y: Integer);
@@ -104,6 +103,23 @@ begin
   else Result := V;
 end;
 
+// Suma poziomych trojek wiersza Y (brzegi: dwa piksele) do slotu Y mod 3.
+procedure ReliefRowSum(const Src: array of Byte; var Dst: array of Integer;
+  W, Y: Integer);
+var
+  X, S, Base, D: Integer;
+begin
+  Base := Y * W;
+  D := (Y mod 3) * W;
+  for X := 0 to W - 1 do
+  begin
+    S := Src[Base + X];
+    if X > 0 then Inc(S, Src[Base + X - 1]);
+    if X < W - 1 then Inc(S, Src[Base + X + 1]);
+    Dst[D + X] := S;
+  end;
+end;
+
 // Rdzen DoRelief. OffX/OffY = polozenie Bitmap w pelnym obrazie (podglad 100%
 // liczy wycinek): ziarno materialu zalezy od wspolrzednych piksela, wiec
 // wycinek dostaje te same wspolrzedne co w calym obrazie. Przy 0, 0 = DoRelief.
@@ -115,13 +131,18 @@ procedure ReliefCore(Bitmap: TBitmap; DepthPct, Material, OffX, OffY: Integer);
 // ziarno zależne od materiału, ton w zakresie 0.18..1.35,
 // kolor bazowy materiału * ton.
 var
-  W, H, X, Y, XX, YY, Sum, Cnt, S: Integer;
+  W, H, X, Y, Sum, Cnt, S: Integer;
   Depth, lx, ly, lz, lLen, sx, sy, nz, len, dot, light, plane, grain, tone: Double;
   Br, Bg, Bb: Integer;
   // luminancja i jej srednia 3x3 to 0..255: bajt zamiast 4 bajtow na piksel
   // (przy 12000 x 8000 192 MB zamiast 768 MB)
   HeightArr, SmoothArr: array of Byte;
   Lines: array of PRGBTripleArray;
+  HSum: array of Integer;     // sumy poziome 3 wierszy (slot = Y mod 3)
+  HCnt: array of Integer;     // liczba pikseli w poziomej trojce (brzegi: 2)
+  LightTab: array of Double;  // 511 x 511, -1 = jeszcze nie liczone
+  PlaneTab: array[0..255] of Double;
+  Dxi, Dyi, LIdx: Integer;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -159,36 +180,65 @@ begin
       HeightArr[Y * W + X] :=
         (299 * Lines[Y][X].R + 587 * Lines[Y][X].G + 114 * Lines[Y][X].B) div 1000;
 
-  // Smooth 3x3 (średnia, brzegi pomijane)
+  // Smooth 3x3 (średnia, brzegi pomijane). 2026-12-14: rozdzielnie - sumy
+  // poziome 3 pikseli na wiersz, potem suma 3 wierszy; Sum i Cnt te same
+  // liczby calkowite co w dawnej petli 3x3, wiec wynik co do bajtu ten sam.
+  SetLength(HSum, 3 * W);
+  SetLength(HCnt, W);
+  for X := 0 to W - 1 do
+  begin
+    Cnt := 1;
+    if X > 0 then Inc(Cnt);
+    if X < W - 1 then Inc(Cnt);
+    HCnt[X] := Cnt;
+  end;
+  ReliefRowSum(HeightArr, HSum, W, 0);
   for Y := 0 to H - 1 do
+  begin
+    if Y + 1 < H then
+      ReliefRowSum(HeightArr, HSum, W, Y + 1);
+    Cnt := 1;
+    if Y > 0 then Inc(Cnt);
+    if Y < H - 1 then Inc(Cnt);
     for X := 0 to W - 1 do
     begin
-      Sum := 0; Cnt := 0;
-      for YY := Y - 1 to Y + 1 do
-        if (YY >= 0) and (YY < H) then
-          for XX := X - 1 to X + 1 do
-            if (XX >= 0) and (XX < W) then
-            begin
-              Sum := Sum + HeightArr[YY * W + XX];
-              Inc(Cnt);
-            end;
-      SmoothArr[Y * W + X] := Sum div Cnt;
+      Sum := HSum[(Y mod 3) * W + X];
+      if Y > 0 then Inc(Sum, HSum[((Y - 1) mod 3) * W + X]);
+      if Y < H - 1 then Inc(Sum, HSum[((Y + 1) mod 3) * W + X]);
+      SmoothArr[Y * W + X] := Sum div (Cnt * HCnt[X]);
     end;
+  end;
+
+  SetLength(LightTab, 511 * 511);
+  for LIdx := 0 to High(LightTab) do
+    LightTab[LIdx] := -1.0;
+  for S := 0 to 255 do
+    PlaneTab[S] := (S - 128) / 255.0 * 0.18;
 
   // Normalne + oświetlenie + materiał
   for Y := 0 to H - 1 do
     for X := 0 to W - 1 do
     begin
       S := SmoothArr[Y * W + X];
-      sx := (SmoothArr[Y * W + Max(0, X - 1)] - SmoothArr[Y * W + Min(W - 1, X + 1)]) * Depth;
-      sy := (SmoothArr[Max(0, Y - 1) * W + X] - SmoothArr[Min(H - 1, Y + 1) * W + X]) * Depth;
-      nz := 96.0;
-      len := Sqrt(sx * sx + sy * sy + nz * nz);
-      dot := (sx * lx + sy * ly + nz * lz) / len;
-      if dot < -1.0 then dot := -1.0;
-      if dot > 1.0 then dot := 1.0;
-      light := 0.58 + dot * 0.52;
-      plane := (S - 128) / 255.0 * 0.18;
+      // swiatlo zalezy tylko od dwoch calkowitych roznic -255..255: tablica
+      // wypelniana przy pierwszej potrzebie tym samym wyrazeniem (-1 = pusto)
+      Dxi := SmoothArr[Y * W + Max(0, X - 1)] - SmoothArr[Y * W + Min(W - 1, X + 1)];
+      Dyi := SmoothArr[Max(0, Y - 1) * W + X] - SmoothArr[Min(H - 1, Y + 1) * W + X];
+      LIdx := (Dxi + 255) * 511 + (Dyi + 255);
+      light := LightTab[LIdx];
+      if light < 0 then
+      begin
+        sx := Dxi * Depth;
+        sy := Dyi * Depth;
+        nz := 96.0;
+        len := Sqrt(sx * sx + sy * sy + nz * nz);
+        dot := (sx * lx + sy * ly + nz * lz) / len;
+        if dot < -1.0 then dot := -1.0;
+        if dot > 1.0 then dot := 1.0;
+        light := 0.58 + dot * 0.52;
+        LightTab[LIdx] := light;
+      end;
+      plane := PlaneTab[S];
       grain := 0.0;
       if Material = 1 then
       begin
@@ -260,7 +310,12 @@ begin
     Dlg.FZoomBmp.SetSize(Dlg.FZoomW, Dlg.FZoomH);
     Dlg.FZoomX := (Bitmap.Width - Dlg.FZoomW) div 2;
     Dlg.FZoomY := (Bitmap.Height - Dlg.FZoomH) div 2;
-    Dlg.LayoutPreviews;
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
+    Dlg.pboxPreview.Width := Dlg.FNavW;
+    Dlg.pboxPreview.Height := Dlg.FNavH;
+    Dlg.pboxZoom.Width := Dlg.FZoomW;
+    Dlg.pboxZoom.Height := Dlg.FZoomH;
 
     Dlg.ApplyPreview;
 
@@ -301,60 +356,9 @@ begin
   FZoomBmp.Free;
 end;
 
-// Uklad jak w oknie Rastra punktowego: nawigator i podglad 100% obok siebie,
-// pod nimi Material i Glebokosc na szerokosc pary podgladow; rozmiar okna
-// z zawartosci (FitToContent).
-procedure TReliefDlg.LayoutPreviews;
-var
-  Bottom, PairW, ColW, ColX: Integer;
-begin
-  pboxPreview.SetBounds(CtrlGap, TitleBarGap + CtrlGap, FNavW, FNavH);
-  pboxZoom.SetBounds(pboxPreview.Left + FNavW + CtrlGap * 2, pboxPreview.Top,
-    FZoomW, FZoomH);
-  // pole 200% pod podgladem 100%
-  PlaceZoom2Check(Self, chkZoom2, pboxZoom);
-  Bottom := Max(pboxPreview.Top + FNavH, chkZoom2.Top + chkZoom2.Height);
-  cbMaterial.Top := Bottom + RowGap * 2;
-  lblMaterial.Top := cbMaterial.Top + (cbMaterial.Height - lblMaterial.Height) div 2;
-  lblDepth.Top := cbMaterial.Top + cbMaterial.Height + RowGap * 2;
-  tbDepth.Top := lblDepth.Top + lblDepth.Height + RowGap;
-  lblDepthValue.Top := tbDepth.Top + tbDepth.Height + RowGap;
-  btnOK.Top := lblDepthValue.Top + lblDepthValue.Height + RowGap * 3;
-  btnCancel.Top := btnOK.Top;
-
-  // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy,
-  // Material z lista i minimalny suwak - przy malym wycinku para ma
-  // kilkadziesiat pikseli.
-  PairW := FNavW + CtrlGap * 2 + FZoomW;
-  lblMaterial.Left := CtrlGap;
-  FitMaterialList;
-  ColW := Max(PairW, MinControlColumnW(Self, [lblMaterial, lblDepth]));
-  ColW := Max(ColW, cbMaterial.Left + cbMaterial.Width - lblMaterial.Left);
-  tbDepth.Left := CtrlGap;
-  tbDepth.Width := ColW;
-
-  ButtonsToLeft([btnOK, btnCancel], CtrlGap * 3);
-  FitToContent(CtrlGap * 2, CtrlGap * 3);
-
-  pboxPreview.Left := Max(CtrlGap, (ClientWidth - PairW) div 2);
-  pboxZoom.Left := pboxPreview.Left + FNavW + CtrlGap * 2;
-  chkZoom2.Left := Min(pboxZoom.Left, ClientWidth - chkZoom2.Width - CtrlGap);
-  ColX := Max(CtrlGap, (ClientWidth - ColW) div 2);
-
-  lblMaterial.Left := ColX;
-  FitMaterialList;
-  lblDepth.Left := ColX;
-  tbDepth.Left := ColX;
-  tbDepth.Width := ColW;
-  lblDepthValue.Left := ColX;
-  lblDepthValue.Width := ColW;
-
-  AlignButtonsRight([btnOK, btnCancel], CtrlGap * 3);
-end;
-
 // Lista Material zaraz za napisem, szerokosc z najdluzszej nazwy materialu we
 // wszystkich 9 jezykach (TAllLanguages) + strzalka - okno nie zmienia sie po
-// przelaczeniu jezyka. Wolane z ukladu i z RefitButtons (po tlumaczeniu okna
+// przelaczeniu jezyka. Wolane z RefitButtons przed ukladem (po tlumaczeniu okna
 // i zmianie czcionki - wtedy napis „Material:” ma juz docelowa szerokosc).
 procedure TReliefDlg.FitMaterialList;
 var
@@ -370,10 +374,21 @@ begin
   cbMaterial.Width := MaxW + GetSystemMetrics(SM_CXVSCROLL) + CtrlGap * 2;
 end;
 
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): Material (napis
+// i lista) jako pierwsza komorka, nad suwakiem Glebokosc; przy zdjeciu
+// poziomym obie pod podgladami, inaczej kolumna z lewej i podglady z prawej.
+// Szerokosc listy z FitMaterialList (wszystkie jezyki). Przed pokazaniem
+// okna podglady nie maja wymiarow - wtedy tylko para OK/Anuluj.
 procedure TReliefDlg.RefitButtons;
 begin
   inherited;
   FitMaterialList;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblDepth],
+    [tbDepth],
+    [lblDepthValue],
+    btnOK, btnCancel, [DualCell(lblMaterial, cbMaterial)], 1);
 end;
 
 // Pozycja ramki podgladu 100% w pikselach nawigatora.

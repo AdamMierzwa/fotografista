@@ -1,5 +1,7 @@
 # .gitattributes - Fotografista (Delphi)
 # Cel: swiezy clone == dokladnie ten working tree (bit-identycznosc).
+# 2026-12-19: wlasne pliki tekstowe jednakowo CRLF (Windows, Delphi);
+#   LF tylko skrypty .sh (bash) i cudze biblioteki w Lib/ (jak w oryginale).
 # * text=auto = parasol: pliki bez reguly -> auto-detekcja (NUL=binary),
 #   wiec nie doznaja zniszczen EOL. Reguly nizej nadpisuja parasol.
 
@@ -91,17 +93,20 @@
 *.xml   text eol=crlf
 *LICENSE*   text eol=crlf
 
-# ===== TEKST eol=lf (skrypt/dok) =====
-*.bat   text eol=lf
-*.c   text eol=lf
-*.cmd   text eol=lf
-*.h   text eol=lf
-*.iss   text eol=lf
-*.md   text eol=lf
-*.ps1   text eol=lf
+# ===== TEKST eol=crlf (skrypty Windows, dokumenty, Python) =====
+*.bat   text eol=crlf
+*.c   text eol=crlf
+*.cmd   text eol=crlf
+*.h   text eol=crlf
+*.iss   text eol=crlf
+*.md   text eol=crlf
+*.ps1   text eol=crlf
+*.py   text eol=crlf
+*.xbm   text eol=crlf
+.gitignore  text eol=crlf
+
+# ===== TEKST eol=lf (skrypty basha) =====
 *.sh   text eol=lf
-*.xbm   text eol=lf
-.gitignore  text eol=lf
 
 # ===== WYJATKI LF: pliki LF-on-disk w grupach CRLF =====
 /Lib/AllGraphicStrings.pas   text eol=lf
@@ -181,46 +186,18 @@
 "/Lib/Graphics32/Tests/PNG Test/GuiPngTest.dproj"   text eol=lf
 /Lib/JpegCompression.pas   text eol=lf
 /Lib/MZLib.pas   text eol=lf
-/fpdf.pas   text eol=lf
-/frmAmigaBGDlg.pas   text eol=lf
-/frmAmigaBGSDlg.pas   text eol=lf
-/frmDistortDlg.dfm   text eol=lf
-/frmDistortDlg.pas   text eol=lf
-/frmFilmGrainDlg.pas   text eol=lf
-/frmLanguageDlg.dfm   text eol=lf
-/frmPaletteDlg.dfm   text eol=lf
-/frmPaletteDlg.pas   text eol=lf
-/frmRastrCmykDlg.dfm   text eol=lf
-/frmSelDlg.dfm   text eol=lf
-/frmSelDlg.pas   text eol=lf
-/frmStereogramDlg.dfm   text eol=lf
-/frmStereogramDlg.pas   text eol=lf
-/frmTimelapseDlg.dfm   text eol=lf
-/frmTimelapseDlg.pas   text eol=lf
-/frmToolsDlg.dfm   text eol=lf
-/frmToolsDlg.pas   text eol=lf
-/frmUsunTloDlg.dfm   text eol=lf
-/frmUsunTloDlg.pas   text eol=lf
-/frmWaterRippleDlg.dfm   text eol=lf
-/frmWaterRippleDlg.pas   text eol=lf
-/launcher_icons.rc   text eol=lf
-/uCanvasTools.pas   text eol=lf
-/uConvolution.pas   text eol=lf
-/uDuotone.pas   text eol=lf
-/uILBM.pas   text eol=lf
-/uImageIO.pas   text eol=lf
-/uMacros.pas   text eol=lf
-/uMediaFoundation.pas   text eol=lf
-/uMipMap.pas   text eol=lf
-/uPixelEngine.pas   text eol=lf
-/uPrefs.pas   text eol=lf
-/uPreviewFit.pas   text eol=lf
-/uQuantize.pas   text eol=lf
-/uRastrCMYK.pas   text eol=lf
-/uRiso.pas   text eol=lf
-/uSelection.pas   text eol=lf
-/uStereogram.pas   text eol=lf
-/uVideoWriter.pas   text eol=lf
+
+# ===== Lib: cudze biblioteki bez zmian (LF jak w oryginale) =====
+/Lib/**/*.bat   text eol=lf
+/Lib/**/*.c   text eol=lf
+/Lib/**/*.cmd   text eol=lf
+/Lib/**/*.h   text eol=lf
+/Lib/**/*.iss   text eol=lf
+/Lib/**/*.md   text eol=lf
+/Lib/**/*.ps1   text eol=lf
+/Lib/**/*.py   text eol=lf
+/Lib/**/*.xbm   text eol=lf
+/Lib/**/.gitignore   text eol=lf
 
 # ===== WYJATKI CRLF: pliki CRLF-on-disk w grupach LF (w tym .gitignore) =====
 /.gitignore   text eol=crlf

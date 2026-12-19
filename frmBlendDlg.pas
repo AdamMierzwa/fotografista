@@ -48,7 +48,7 @@ procedure DoInvert(Bitmap: TBitmap);
 implementation
 
 uses
-  frmEdgeDlg, frmEmbossDlg, frmBlurDlg;
+  frmEdgeDlg, frmEmbossDlg, frmBlurDlg, uDuotone;
 
 {$R *.dfm}
 
@@ -105,9 +105,13 @@ begin
 end;
 
 procedure DoGray(Bitmap: TBitmap);
+// Skala szarosci dla menu, makra (GRAY) i Mieszania efektow - wzor z menu
+// (zaokraglenie). Do 2026-12-14 makro i Mieszanie obcinaly (LumOf), wiec
+// wynik roznil sie od menu o 1.
 var
-  W, H, X, Y, Lum: Integer;
+  W, H, X, Y: Integer;
   Row: PRGBTripleArray;
+  g: Byte;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -117,10 +121,10 @@ begin
     Row := Bitmap.ScanLine[Y];
     for X := 0 to W - 1 do
     begin
-      Lum := LumOf(Row[X].R, Row[X].G, Row[X].B);
-      Row[X].R := Byte(Lum);
-      Row[X].G := Byte(Lum);
-      Row[X].B := Byte(Lum);
+      g := Round(Row[X].R * 0.299 + Row[X].G * 0.587 + Row[X].B * 0.114);
+      Row[X].R := g;
+      Row[X].G := g;
+      Row[X].B := g;
     end;
   end;
 end;
@@ -145,211 +149,21 @@ begin
   end;
 end;
 
-procedure DoTint(Bitmap: TBitmap; TcR, TcG, TcB, Level: Integer);
-// TintBrush wg blend.hws: crossfade w kierunku koloru, Level 0-255.
-var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-  T: Double;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  T := Level / 255.0;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Row[X].R := Byte(Max(0, Min(255, Round(Row[X].R + (TcR - Row[X].R) * T))));
-      Row[X].G := Byte(Max(0, Min(255, Round(Row[X].G + (TcG - Row[X].G) * T))));
-      Row[X].B := Byte(Max(0, Min(255, Round(Row[X].B + (TcB - Row[X].B) * T))));
-    end;
-  end;
-end;
-
-procedure DoGamma(Bitmap: TBitmap; G: Double);
-// GammaBrush: 1.0 = brak zmian, >1 rozjasnia (LUT 255*(x/255)^(1/G)).
-var
-  W, H, X, Y, I: Integer;
-  Row: PRGBTripleArray;
-  LUT: array[0..255] of Byte;
-  Inv: Double;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  Inv := 1.0 / G;
-  for I := 0 to 255 do
-    LUT[I] := Byte(Max(0, Min(255, Round(255 * Power(I / 255.0, Inv)))));
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Row[X].R := LUT[Row[X].R];
-      Row[X].G := LUT[Row[X].G];
-      Row[X].B := LUT[Row[X].B];
-    end;
-  end;
-end;
-
-procedure DoSwapRG(Bitmap: TBitmap);
-// Podczerwien: zamiana kanalow R i G (blend.hws Case "infrared").
-var
-  W, H, X, Y: Integer;
-  Row: PRGBTripleArray;
-  Tmp: Byte;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Tmp := Row[X].R;
-      Row[X].R := Row[X].G;
-      Row[X].G := Tmp;
-    end;
-  end;
-end;
-
-procedure DoNightVision(Bitmap: TBitmap);
-var
-  W, H, X, Y, Lum: Integer;
-  Row: PRGBTripleArray;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Lum := LumOf(Row[X].R, Row[X].G, Row[X].B);
-      Row[X].R := Byte(Max(0, Min(255, Round(Lum * 0.15))));
-      Row[X].G := Byte(Lum);
-      Row[X].B := Byte(Max(0, Min(255, Round(Lum * 0.15))));
-    end;
-  end;
-end;
-
-procedure DoThermal(Bitmap: TBitmap);
-var
-  W, H, X, Y, Lum, Tr, Tg, Tb: Integer;
-  Row: PRGBTripleArray;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  for Y := 0 to H - 1 do
-  begin
-    Row := Bitmap.ScanLine[Y];
-    for X := 0 to W - 1 do
-    begin
-      Lum := LumOf(Row[X].R, Row[X].G, Row[X].B);
-      if Lum < 64 then
-      begin
-        Tr := 0;
-        Tg := 0;
-        Tb := Lum * 4;
-      end
-      else if Lum < 128 then
-      begin
-        Tr := 0;
-        Tg := (Lum - 64) * 4;
-        Tb := 255;
-      end
-      else if Lum < 192 then
-      begin
-        Tr := (Lum - 128) * 4;
-        Tg := 255;
-        Tb := 255 - (Lum - 128) * 4;
-      end
-      else
-      begin
-        Tr := 255;
-        Tg := 255 - (Lum - 192) * 4;
-        Tb := 0;
-      end;
-      Row[X].R := Byte(Max(0, Min(255, Tr)));
-      Row[X].G := Byte(Max(0, Min(255, Tg)));
-      Row[X].B := Byte(Max(0, Min(255, Tb)));
-    end;
-  end;
-end;
-
-procedure DoOrton(Bitmap: TBitmap);
-// Orton wg blend.hws: rozmycie o r = max(1, min(w,h)/20),
-// potem rout = (rd+rs-rd*rs)*0.5 + rd*0.5 na kazdym kanale.
-var
-  W, H, X, Y, Radius: Integer;
-  Row, BlurRow: PRGBTripleArray;
-  Blurred: TBitmap;
-  Rd, Gd, Bd, Rs, Gs, Bs, Ro, Go, Bo: Double;
-begin
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
-  // krotszy bok calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  Radius := Max(1, Round(EffectMinSide(W, H)) div 20);
-  Blurred := TBitmap.Create;
-  try
-    Blurred.PixelFormat := pf24bit;
-    Blurred.SetSize(W, H);
-    BoxBlur(Bitmap, Blurred, Radius);
-    for Y := 0 to H - 1 do
-    begin
-      Row := Bitmap.ScanLine[Y];
-      BlurRow := Blurred.ScanLine[Y];
-      for X := 0 to W - 1 do
-      begin
-        Rd := Row[X].R / 255.0;
-        Gd := Row[X].G / 255.0;
-        Bd := Row[X].B / 255.0;
-        Rs := BlurRow[X].R / 255.0;
-        Gs := BlurRow[X].G / 255.0;
-        Bs := BlurRow[X].B / 255.0;
-        Ro := (Rd + Rs - Rd * Rs) * 0.5 + Rd * 0.5;
-        Go := (Gd + Gs - Gd * Gs) * 0.5 + Gd * 0.5;
-        Bo := (Bd + Bs - Bd * Bs) * 0.5 + Bd * 0.5;
-        Row[X].R := Byte(Max(0, Min(255, Round(Ro * 255))));
-        Row[X].G := Byte(Max(0, Min(255, Round(Go * 255))));
-        Row[X].B := Byte(Max(0, Min(255, Round(Bo * 255))));
-      end;
-    end;
-  finally
-    Blurred.Free;
-  end;
-end;
-
 procedure ApplyBlendEffect(Bitmap: TBitmap; FxIndex: Integer);
-// Stosuje efekt bezparametrowy na bitmapie (wg blend.hws p_BlendApplyFxToId).
+// Stosuje efekt bezparametrowy na bitmapie. Te same procedury co menu i makra
+// (2026-12-14; wczesniej Mieszanie mialo wlasne, inaczej liczace kopie
+// z blend.hws: inna Termowizja, Cyjanotypia, Fotografia solna i Rentgen).
+// Kolory Cyjanotypii i Fotografii solnej jak w mnuCyanotypeClick /
+// mnuSaltprintClick (fMain).
 begin
   case FxIndex of
     FX_ORIGINAL: ;
     FX_GRAY: DoGray(Bitmap);
     FX_INVERT: DoInvert(Bitmap);
-    FX_CYANOTYPE:
-      begin
-        DoGray(Bitmap);
-        DoTint(Bitmap, 0, 48, 96, 80);
-      end;
-    FX_SALTPRINT:
-      begin
-        DoGray(Bitmap);
-        DoTint(Bitmap, 139, 90, 43, 60);
-      end;
-    FX_XRAY:
-      begin
-        DoGray(Bitmap);
-        DoInvert(Bitmap);
-        DoGamma(Bitmap, 1.5);
-      end;
-    FX_INFRARED: DoSwapRG(Bitmap);
+    FX_CYANOTYPE: DoDuotone(Bitmap, RGB(0, 20, 60), RGB(200, 225, 255));
+    FX_SALTPRINT: DoDuotone(Bitmap, RGB(61, 26, 0), RGB(255, 245, 224));
+    FX_XRAY: DoXray(Bitmap);
+    FX_INFRARED: DoFalseIR(Bitmap);
     FX_NIGHTVISION: DoNightVision(Bitmap);
     FX_THERMAL: DoThermal(Bitmap);
     FX_ORTON: DoOrton(Bitmap);

@@ -86,16 +86,24 @@ begin
     for Xx := 0 to Ww - 1 do
     begin
       S := 0;
-      for I := -Rad to Rad do
-        S := S + Kern[I + Rad] * Src[Yy * Ww + EnsureRange(Xx + I, 0, Ww - 1)];
+      if (Xx >= Rad) and (Xx < Ww - Rad) then
+        for I := -Rad to Rad do
+          S := S + Kern[I + Rad] * Src[Yy * Ww + Xx + I]
+      else
+        for I := -Rad to Rad do
+          S := S + Kern[I + Rad] * Src[Yy * Ww + EnsureRange(Xx + I, 0, Ww - 1)];
       Tmp[Yy * Ww + Xx] := S;
     end;
   for Yy := 0 to Hw - 1 do
     for Xx := 0 to Ww - 1 do
     begin
       S := 0;
-      for I := -Rad to Rad do
-        S := S + Kern[I + Rad] * Tmp[EnsureRange(Yy + I, 0, Hw - 1) * Ww + Xx];
+      if (Yy >= Rad) and (Yy < Hw - Rad) then
+        for I := -Rad to Rad do
+          S := S + Kern[I + Rad] * Tmp[(Yy + I) * Ww + Xx]
+      else
+        for I := -Rad to Rad do
+          S := S + Kern[I + Rad] * Tmp[EnsureRange(Yy + I, 0, Hw - 1) * Ww + Xx];
       Dst[Yy * Ww + Xx] := S;
     end;
 end;
@@ -109,13 +117,16 @@ var
   RangeW: array[0..511] of Single;
   Wsp: array of Single;
   NY, NCb, NCr, T: TArray<Single>;
-  Rad, I, It, Pass, Xx, Yy, C, P, Di: Integer;
+  NIdx: array of Integer;
+  Rad, I, It, Pass, Xx, Yy, C, P, Di, Stp: Integer;
+  Inner: Boolean;
   Sw, Sy, Scb, Scr, Wt, Dy, Dcb, Dcr: Double;
 begin
   for I := 0 to 511 do
     RangeW[I] := Exp(-(I * I) / (2 * SigmaR * SigmaR));
   Rad := Max(1, Ceil(2 * SigmaD));
   SetLength(Wsp, 2 * Rad + 1);
+  SetLength(NIdx, 2 * Rad + 1);
   for I := -Rad to Rad do
     Wsp[I + Rad] := Exp(-(I * I) / (2 * SigmaD * SigmaD));
   SetLength(NY, Ww * Hw);
@@ -132,12 +143,41 @@ begin
           Sy := 0;
           Scb := 0;
           Scr := 0;
+          // Sasiedzi: wnetrze bez obcinania indeksu, brzegi przez EnsureRange.
+          if Pass = 0 then
+          begin
+            Stp := 1;
+            Inner := (Xx >= Rad) and (Xx < Ww - Rad);
+            if not Inner then
+              for I := -Rad to Rad do
+                NIdx[I + Rad] := Yy * Ww + EnsureRange(Xx + I, 0, Ww - 1);
+          end
+          else
+          begin
+            Stp := Ww;
+            Inner := (Yy >= Rad) and (Yy < Hw - Rad);
+            if not Inner then
+              for I := -Rad to Rad do
+                NIdx[I + Rad] := EnsureRange(Yy + I, 0, Hw - 1) * Ww + Xx;
+          end;
+          if Inner then
+            for I := -Rad to Rad do
+            begin
+              P := C + I * Stp;
+              Dy := PY[P] - PY[C];
+              Dcb := PCb[P] - PCb[C];
+              Dcr := PCr[P] - PCr[C];
+              Di := Min(511, Round(Sqrt(Dy * Dy + Dcb * Dcb + Dcr * Dcr)));
+              Wt := Wsp[I + Rad] * RangeW[Di];
+              Sw := Sw + Wt;
+              Sy := Sy + Wt * PY[P];
+              Scb := Scb + Wt * PCb[P];
+              Scr := Scr + Wt * PCr[P];
+            end
+          else
           for I := -Rad to Rad do
           begin
-            if Pass = 0 then
-              P := Yy * Ww + EnsureRange(Xx + I, 0, Ww - 1)
-            else
-              P := EnsureRange(Yy + I, 0, Hw - 1) * Ww + Xx;
+            P := NIdx[I + Rad];
             Dy := PY[P] - PY[C];
             Dcb := PCb[P] - PCb[C];
             Dcr := PCr[P] - PCr[C];

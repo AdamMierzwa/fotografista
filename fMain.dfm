@@ -42,9 +42,6 @@
         Width = -1
       end
       item
-        Width = 450
-      end
-      item
         Width = 80
       end>
   end
@@ -109,6 +106,10 @@
         Hint = 'Export image to PDF file'
         OnClick = mnuFileExportPDFClick
       end
+      object mnuFileExportCMYK: TMenuItem
+        Caption = 'CMYK export for print...'
+        OnClick = mnuFileExportCMYKClick
+      end
       object mnuFileExportComparison: TMenuItem
         Caption = 'Export comparison...'
         Hint = 'Export image comparison '#8212' side-by-side with original'
@@ -143,6 +144,7 @@
     end
     object mnuEdit: TMenuItem
       Caption = 'Edit'
+      OnClick = mnuEditClick
       object mnuEditUndo: TMenuItem
         Caption = 'Undo'
         Hint = 'Undo last operation'
@@ -175,7 +177,7 @@
       end
       object mnuEditRevert: TMenuItem
         Caption = 'Revert to original'
-        Hint = 'Restore image to original state'
+        Hint = 'Returns to the image from the file or the clipboard; can be undone'
         OnClick = mnuEditRevertClick
       end
       object mnuEditClearHistory: TMenuItem
@@ -186,6 +188,7 @@
     end
     object mnuView: TMenuItem
       Caption = 'View'
+      OnClick = mnuViewClick
       object mnuViewZoomIn: TMenuItem
         Caption = 'Zoom in'
         Hint = 'Zoom in view'
@@ -207,31 +210,81 @@
         ShortCut = 16432
         OnClick = mnuViewFitClick
       end
-      object mnuView100: TMenuItem
-        Caption = '100%'
-        Hint = 'View at 1:1 scale'
-        ShortCut = 16433
-        OnClick = mnuView100Click
+      object mnuViewZoomSub: TMenuItem
+        Caption = 'Zoom'
+        object mnuView5: TMenuItem
+          Tag = 5
+          Caption = '5%'
+          Hint = 'View at 5% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView10: TMenuItem
+          Tag = 10
+          Caption = '10%'
+          Hint = 'View at 10% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView25: TMenuItem
+          Tag = 25
+          Caption = '25%'
+          Hint = 'View at 25% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView50: TMenuItem
+          Tag = 50
+          Caption = '50%'
+          Hint = 'View at 50% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView100: TMenuItem
+          Tag = 100
+          Caption = '100%'
+          Hint = 'View at 1:1 scale'
+          ShortCut = 16433
+          OnClick = mnuViewPctClick
+        end
+        object mnuView200: TMenuItem
+          Tag = 200
+          Caption = '200%'
+          Hint = 'View at 200% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView400: TMenuItem
+          Tag = 400
+          Caption = '400%'
+          Hint = 'View at 400% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView800: TMenuItem
+          Tag = 800
+          Caption = '800%'
+          Hint = 'View at 800% scale'
+          OnClick = mnuViewPctClick
+        end
+        object mnuView1600: TMenuItem
+          Tag = 1600
+          Caption = '1600%'
+          Hint = 'View at 1600% scale'
+          OnClick = mnuViewPctClick
+        end
       end
-      object mnuView50: TMenuItem
-        Caption = '50%'
-        Hint = 'View at 50% scale'
-        OnClick = mnuView50Click
+      object mnuViewSepShow: TMenuItem
+        Caption = '-'
       end
-      object mnuView25: TMenuItem
-        Caption = '25%'
-        Hint = 'View at 25% scale'
-        OnClick = mnuView25Click
+      object mnuViewFullScreen: TMenuItem
+        Caption = 'Full screen'
+        Hint = 'The program over the whole screen, without the title bar'
+        OnClick = mnuViewFullScreenClick
       end
-      object mnuView200: TMenuItem
-        Caption = '200%'
-        Hint = 'View at 200% scale'
-        OnClick = mnuView200Click
+      object mnuViewShowSel: TMenuItem
+        Caption = 'Show selection'
+        Hint = 'Show or hide the selection outline'
+        OnClick = mnuViewShowSelClick
       end
-      object mnuView400: TMenuItem
-        Caption = '400%'
-        Hint = 'View at 400% scale'
-        OnClick = mnuView400Click
+      object mnuViewProtMask: TMenuItem
+        Caption = 'Show protection mask'
+        Hint = 'Show or hide the protection mask hatching'
+        OnClick = mnuProtShowClick
       end
       object mnuViewSepSmooth: TMenuItem
         Caption = '-'
@@ -241,6 +294,12 @@
         Caption = 'Smooth preview scaling'
         Hint = 'Zoomed-out view smoothed or with visible raster texture'
         OnClick = mnuViewSmoothClick
+      end
+      object mnuViewPixelGrid: TMenuItem
+        AutoCheck = True
+        Caption = 'Pixel grid'
+        Hint = 'Lines between pixels at 800% zoom and above'
+        OnClick = mnuViewPixelGridClick
       end
       object mnuViewSepProof: TMenuItem
         Caption = '-'
@@ -253,33 +312,36 @@
     end
     object mnuCorrector: TMenuItem
       Caption = 'Adjust'
-      object mnuFlipH: TMenuItem
-        Caption = 'Mirror horizontally'
-        Hint = 'Flip image horizontally'
-        OnClick = mnuFlipHClick
-      end
-      object mnuFlipV: TMenuItem
-        Caption = 'Mirror vertically'
-        Hint = 'Flip image vertically'
-        OnClick = mnuFlipVClick
-      end
-      object N8: TMenuItem
-        Caption = '-'
-      end
-      object mnuRotateLeft: TMenuItem
-        Caption = 'Rotate left'
-        Hint = 'Rotate image 90 degrees left'
-        OnClick = mnuRotateLeftClick
-      end
-      object mnuRotateRight: TMenuItem
-        Caption = 'Rotate right'
-        Hint = 'Rotate image 90 degrees right'
-        OnClick = mnuRotateRightClick
-      end
-      object mnuRotate180: TMenuItem
-        Caption = 'Rotate 180'
-        Hint = 'Rotate image 180 degrees'
-        OnClick = mnuRotate180Click
+      object mnuRotMirror: TMenuItem
+        Caption = 'Rotate and mirror'
+        object mnuFlipH: TMenuItem
+          Caption = 'Mirror horizontally'
+          Hint = 'Flip image horizontally'
+          OnClick = mnuFlipHClick
+        end
+        object mnuFlipV: TMenuItem
+          Caption = 'Mirror vertically'
+          Hint = 'Flip image vertically'
+          OnClick = mnuFlipVClick
+        end
+        object N8: TMenuItem
+          Caption = '-'
+        end
+        object mnuRotateLeft: TMenuItem
+          Caption = 'Rotate left'
+          Hint = 'Rotate image 90 degrees left'
+          OnClick = mnuRotateLeftClick
+        end
+        object mnuRotateRight: TMenuItem
+          Caption = 'Rotate right'
+          Hint = 'Rotate image 90 degrees right'
+          OnClick = mnuRotateRightClick
+        end
+        object mnuRotate180: TMenuItem
+          Caption = 'Rotate 180'
+          Hint = 'Rotate image 180 degrees'
+          OnClick = mnuRotate180Click
+        end
       end
       object mnuStraighten: TMenuItem
         Caption = 'Straighten scan...'
@@ -299,18 +361,23 @@
         Hint = 'Show color histogram'
         OnClick = mnuHistogramClick
       end
+      object mnuAutoCorrect: TMenuItem
+        Caption = 'Automatic correction...'
+        Hint = 'Automatic tone, contrast or colour correction with preview'
+        OnClick = mnuAutoCorrectClick
+      end
       object N10: TMenuItem
         Caption = '-'
-      end
-      object mnuContrast: TMenuItem
-        Caption = 'Contrast...'
-        Hint = 'Adjust contrast'
-        OnClick = mnuContrastClick
       end
       object mnuBrightness: TMenuItem
         Caption = 'Brightness...'
         Hint = 'Adjust brightness'
         OnClick = mnuBrightnessClick
+      end
+      object mnuContrast: TMenuItem
+        Caption = 'Contrast...'
+        Hint = 'Adjust contrast'
+        OnClick = mnuContrastClick
       end
       object mnuGamma: TMenuItem
         Caption = 'Gamma correction...'
@@ -322,48 +389,15 @@
         Hint = 'Set black point, gamma and white point - full tonal control'
         OnClick = mnuLevelsClick
       end
-      object mnuWB: TMenuItem
-        Caption = 'White balance...'
-        Hint = 'White balance - color temperature correction'
-        OnClick = mnuWBClick
+      object mnuCurves: TMenuItem
+        Caption = 'Curves...'
+        Hint = 'Adjust the tone curve - free control of brightness and colour'
+        OnClick = mnuCurvesClick
       end
-      object mnuGradFilter: TMenuItem
-        Caption = 'Graduated filter...'
-        Hint = 'Graduated filter - darken or tint part of the photo'
-        OnClick = mnuGradFilterClick
-      end
-      object mnuHSB: TMenuItem
-        Caption = 'HSB balance...'
-        Hint = 'Adjust brightness, saturation and hue'
-        OnClick = mnuHSBClick
-      end
-      object mnuSelectiveColour: TMenuItem
-        Caption = 'Selective colour...'
-        Hint = 'Change hue, saturation and lightness of one colour range'
-        OnClick = mnuSelectiveColourClick
-      end
-      object mnuSharpen: TMenuItem
-        Caption = 'Sharpen...'
-        Hint = 'Sharpen image'
-        OnClick = mnuSharpenClick
-      end
-      object mnuDenoise: TMenuItem
-        Caption = 'Noise reduction...'
-        Hint = 'Noise reduction '#8212' night photos and old phone photos'
-        OnClick = mnuDenoiseClick
-      end
-      object N11: TMenuItem
-        Caption = '-'
-      end
-      object mnuHDR1: TMenuItem
-        Caption = 'Vivid...'
-        Hint = 'Vivid - saturated, vibrant colours'
-        OnClick = mnuHDR1Click
-      end
-      object mnuHDR2: TMenuItem
-        Caption = 'Photo enhancement...'
-        Hint = 'Photo enhancement (Multiply)'
-        OnClick = mnuHDR2Click
+      object mnuShadowHigh: TMenuItem
+        Caption = 'Shadows and highlights...'
+        Hint = 'Lighten or darken highlights, midtones and shadows separately'
+        OnClick = mnuShadowHighClick
       end
       object mnuEmergo: TMenuItem
         Caption = 'Emergo...'
@@ -374,6 +408,66 @@
         Caption = 'Remove haze...'
         Hint = 'Remove haze '#8212' restores blacks where glare has veiled the photo'
         OnClick = mnuRemoveHazeClick
+      end
+      object mnuHDR2: TMenuItem
+        Caption = 'Photo enhancement...'
+        Hint = 'Photo enhancement (Multiply)'
+        OnClick = mnuHDR2Click
+      end
+      object mnuGradFilter: TMenuItem
+        Caption = 'Graduated filter...'
+        Hint = 'Graduated filter - darken or tint part of the photo'
+        OnClick = mnuGradFilterClick
+      end
+      object N11: TMenuItem
+        Caption = '-'
+      end
+      object mnuWB: TMenuItem
+        Caption = 'White balance...'
+        Hint = 'White balance - color temperature correction'
+        OnClick = mnuWBClick
+      end
+      object mnuHSB: TMenuItem
+        Caption = 'HSB balance...'
+        Hint = 'Adjust brightness, saturation and hue'
+        OnClick = mnuHSBClick
+      end
+      object mnuHDR1: TMenuItem
+        Caption = 'Vivid...'
+        Hint = 'Vivid - saturated, vibrant colours'
+        OnClick = mnuHDR1Click
+      end
+      object mnuSelectiveColour: TMenuItem
+        Caption = 'Selective colour...'
+        Hint = 'Change hue, saturation and lightness of one colour range'
+        OnClick = mnuSelectiveColourClick
+      end
+      object mnuColorBalance: TMenuItem
+        Caption = 'Colour balance...'
+        Hint = 'Shift the colour of shadows, midtones and highlights separately'
+        OnClick = mnuColorBalanceClick
+      end
+      object mnuAssignProfile: TMenuItem
+        Caption = 'Assign colour profile...'
+        OnClick = mnuAssignProfileClick
+      end
+      object mnuChromaAber: TMenuItem
+        Caption = 'Chromatic aberration correction...'
+        Hint = 'Removes coloured fringes on the edges of objects'
+        OnClick = mnuChromaAberClick
+      end
+      object mnuAutoSep: TMenuItem
+        Caption = '-'
+      end
+      object mnuDenoise: TMenuItem
+        Caption = 'Noise reduction...'
+        Hint = 'Noise reduction '#8212' night photos and old phone photos'
+        OnClick = mnuDenoiseClick
+      end
+      object mnuSharpen: TMenuItem
+        Caption = 'Sharpen...'
+        Hint = 'Sharpen image'
+        OnClick = mnuSharpenClick
       end
       object N13: TMenuItem
         Caption = '-'
@@ -387,6 +481,16 @@
         Caption = 'Fit to size with crop...'
         Hint = 'Scale image to target size, cropping excess'
         OnClick = mnuResizeCropClick
+      end
+      object mnuCanvasSize: TMenuItem
+        Caption = 'Canvas size...'
+        Hint = 'Add a margin around the photo - frame and passe-partout'
+        OnClick = mnuCanvasSizeClick
+      end
+      object mnuChangeDpi: TMenuItem
+        Caption = 'Change DPI...'
+        Hint = 'Changing DPI does not resample pixels; it only changes the print size.'
+        OnClick = mnuChangeDpiClick
       end
     end
     object mnuEffects: TMenuItem
@@ -472,6 +576,11 @@
           Caption = 'Grayscale'
           Hint = 'Convert to grayscale'
           OnClick = mnuGrayClick
+        end
+        object mnuGrayMix: TMenuItem
+          Caption = 'Grayscale with filters...'
+          Hint = 'Grayscale with adjustable brightness of each colour, like colour filters on a lens'
+          OnClick = mnuGrayMixClick
         end
         object mnuInvert: TMenuItem
           Caption = 'Negative'
@@ -873,13 +982,13 @@
         OnClick = mnuHAM8Click
       end
       object mnuAmigaGradient: TMenuItem
-        Caption = 'Amiga gradient...'
-        Hint = 'Amiga-style copper gradient overlay'
+        Caption = 'Copper...'
+        Hint = 'Coloured horizontal bands blended into the image'
         OnClick = mnuAmigaGradientClick
       end
       object mnuAmigaGradientAgony: TMenuItem
-        Caption = 'Amiga gradient (Agony)...'
-        Hint = 'Agony-style copper gradient'
+        Caption = 'Agony (gradient)...'
+        Hint = 'Gradient modelled on the background in the game Agony'
         OnClick = mnuAmigaGradientAgonyClick
       end
       object mnuAmigaBG: TMenuItem

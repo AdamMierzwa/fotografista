@@ -35,6 +35,8 @@ type
     spnFeather: TSpinEdit;
     lblRatio: TLabel;
     cmbRatio: TComboBox;
+    lblGrid: TLabel;
+    cmbGrid: TComboBox;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormShow(Sender: TObject);
     procedure cmbSelShapeChange(Sender: TObject);
@@ -53,6 +55,7 @@ type
     procedure btnShrinkClick(Sender: TObject);
     procedure spnFeatherChange(Sender: TObject);
     procedure cmbRatioChange(Sender: TObject);
+    procedure cmbGridChange(Sender: TObject);
   protected
     // panel aktywny = narzedzie zaznaczenia (przy otwartym Retuszu zostawala
     // gumka/pedzel i nie dalo sie zaznaczac; 2026-11-24)
@@ -104,6 +107,12 @@ begin
     cmbRatio.Items.Add('16:10');
     cmbRatio.Items.Add('16:9');
     cmbRatio.Items.Add('2:1');
+    cmbGrid.Items.Clear;
+    cmbGrid.Items.Add(T('No grid'));
+    cmbGrid.Items.Add(T('Rule of thirds'));
+    cmbGrid.Items.Add(T('Golden ratio'));
+    cmbGrid.Items.Add(T('Diagonals'));
+    cmbGrid.ItemIndex := gSelGrid;
   finally
     FUpdating := False;
   end;
@@ -156,6 +165,8 @@ begin
     cmbRatio.Enabled := (frmMain.FSelection.Shape in [hsRect, hsEllipse]) and
       not frmMain.FSelection.HasRegion;
     lblRatio.Enabled := cmbRatio.Enabled;
+    cmbGrid.Enabled := cmbRatio.Enabled;
+    lblGrid.Enabled := cmbRatio.Enabled;
     // Piksele (Powieksz/Zmniejsz) i Wtapianie krawedzi: zakres wg obrazu
     // (frmMain.SelectionPxMax), za duza wartosc zmniejsza sie do nowej granicy
     PxMax := frmMain.SelectionPxMax;
@@ -218,7 +229,23 @@ begin
   cmbRatio.Top := RowTop;
   lblRatio.Left := ColLeft;
   lblRatio.Top := RowTop + (cmbRatio.Height - lblRatio.Height) div 2;
-  RowTop := StackBelow(cmbRatio, SectionGap);
+  RowTop := StackBelow(cmbRatio, RowGap);
+
+  // Siatka pod Proporcjami (blok kadrowania); listy rowno pod soba.
+  lblGrid.Caption := T('Grid') + LabelColon;
+  Self.Canvas.Font.Assign(cmbGrid.Font);
+  W1 := Max(Self.Canvas.TextWidth(lblRatio.Caption),
+    Self.Canvas.TextWidth(lblGrid.Caption)) + CtrlGap;
+  MaxW := 0;
+  for var I := 0 to cmbGrid.Items.Count - 1 do
+    MaxW := Max(MaxW, Self.Canvas.TextWidth(cmbGrid.Items[I]));
+  cmbRatio.Left := ColLeft + W1;
+  cmbGrid.Left := cmbRatio.Left;
+  cmbGrid.Width := MaxW + 32;
+  cmbGrid.Top := RowTop;
+  lblGrid.Left := ColLeft;
+  lblGrid.Top := RowTop + (cmbGrid.Height - lblGrid.Height) div 2;
+  RowTop := StackBelow(cmbGrid, SectionGap);
 
   // Wiersz radio: kontur / maska.
   Self.Canvas.Font.Assign(rbSelOutline.Font);
@@ -272,7 +299,8 @@ begin
   end;
   BtnLeft := Max(cmbSelShape.Left + cmbSelShape.Width,
     btnDeselect.Left + btnDeselect.Width);
-  BtnLeft := Max(BtnLeft, cmbRatio.Left + cmbRatio.Width) + CtrlGap * 2;
+  BtnLeft := Max(BtnLeft, Max(cmbRatio.Left + cmbRatio.Width,
+    cmbGrid.Left + cmbGrid.Width)) + CtrlGap * 2;
   btnProtect.Left := BtnLeft;
   btnProtect.Top := cmbSelShape.Top;
   btnUnprotect.Left := BtnLeft;
@@ -443,6 +471,13 @@ begin
   if FUpdating or (cmbRatio.ItemIndex < 0) then Exit;
   frmMain.SetSelectionAspect(cRatios[cmbRatio.ItemIndex]);
   UpdateProtControls;
+end;
+
+procedure TSelDlg.cmbGridChange(Sender: TObject);
+begin
+  if FUpdating or (cmbGrid.ItemIndex < 0) then Exit;
+  gSelGrid := cmbGrid.ItemIndex;
+  frmMain.PaintBox.Invalidate;
 end;
 
 procedure TSelDlg.btnInvertClick(Sender: TObject);

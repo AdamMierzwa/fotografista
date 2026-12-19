@@ -1,10 +1,14 @@
 ﻿# check_version.ps1 - krzyzowe sprawdzenie numeru wersji (ASCII only).
-# Porownuje 4 zrodla, z ktorych tylko pierwsze trafia do EXE:
+# Porownuje 7 zrodel, z ktorych tylko pierwsze trafia do EXE:
 #   1. Fotografista.dproj, PropertyGroup "Cfg_1_Win64" (Release -> Cfg_1 -> Cfg_1_Win64)
 #      -> VerInfo_Keys / FileVersion + ProductVersion  (REFERENCJA)
 #   2. AboutBoxUnit.pas            -> RealAppVersion      (3 skladowe, wyswietlane w UI)
 #   3. packaging\x64\AppxManifest.xml -> Identity/@Version (to widzi Microsoft Store)
 #   4. tools\build_msix.cmd        -> set VER=            (nazwa pliku paczki)
+#   5. instrukcja\skrocona-instrukcja.html -> <p class="ver"> (9 jezykow, kazdy musi sie zgadzac;
+#      plik jest osadzany w EXE przez instrukcja.rc)
+#   6. tools\setup_win32.iss       -> #define AppVersion  (instalator EXE 32-bit)
+#   7. tools\setup_win64.iss       -> #define AppVersion  (instalator EXE 64-bit)
 # Brak pliku oznacza "pominieto", nie blad - packaging\ jest gitignorowany,
 # wiec czysty clone nadal musi umiec zbudowac paczke ZIP.
 # Wyjscie: 0 = zgodne, 1 = rozjazd (blok) lub nieczytelna referencja.
@@ -175,6 +179,61 @@ if ($null -ne $lines) {
         Short = "set VER=$($m.Value)" }
 }
 
+# ---- 5. instrukcja\skrocona-instrukcja.html: <p class="ver"> w kazdym jezyku ----
+# Numer jest wpisany recznie w naglowku kazdej z 9 sekcji jezykowych; sprawdzamy
+# wszystkie, bo poprawienie jednego jezyka nie moze ukryc pozostalych.
+$guideRel = 'instrukcja\skrocona-instrukcja.html'
+$lines = Get-SrcLines $guideRel
+if ($null -ne $lines) {
+    $hits = @()
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        if ($lines[$i] -match '<p class="ver">[^<]*?(\d+\.\d+\.\d+(?:\.\d+)?)') {
+            $hits += [pscustomobject]@{ Index = $i; Value = $matches[1] }
+        }
+    }
+    if ($hits.Count -eq 0) {
+        Say("[BLAD] W ${guideRel} nie znaleziono <p class=`"ver`"> z numerem wersji.")
+        exit 1
+    }
+    $guideBad = @($hits | Where-Object { (Convert-ToQuad $_.Value) -ne $refQuad })
+    if ($guideBad.Count -gt 0) { $h = $guideBad[0] } else { $h = $hits[0] }
+    $q = Convert-ToQuad $h.Value
+    if (-not $q) {
+        Say("[BLAD] ${guideRel}: wersja '$($h.Value)' nie jest numerem wersji.")
+        exit 1
+    }
+    $what = "naglowek instrukcji, $($hits.Count) jezykow"
+    if ($guideBad.Count -gt 0) { $what += ", niezgodnych: $($guideBad.Count)" }
+    $sources += [pscustomobject]@{ Ord = 5; Rel = $guideRel; Line = $h.Index + 1
+        Quad = $q; Fmt = 3; What = $what
+        Short = "<p class=`"ver`"> ... $($h.Value)" }
+}
+
+# ---- 6-7. tools\setup_win32.iss i setup_win64.iss: #define AppVersion ----
+# Numer idzie do nazwy instalatora, okna instalacji i wpisu w Programach
+# i funkcjach. Inno Setup nie czyta wersji z EXE, wiec trzeba ja sprawdzic tu
+# (2026-12-19: oba skrypty mialy jeszcze 1.8.1 przy wersji 1.9.0).
+$issOrd = 6
+foreach ($issRel in @('tools\setup_win32.iss', 'tools\setup_win64.iss')) {
+    $lines = Get-SrcLines $issRel
+    if ($null -ne $lines) {
+        $m = Get-FirstMatch $lines '^\s*#define\s+AppVersion\s+"([\d.]+)"'
+        if ($null -eq $m -or $m.Value -eq '') {
+            Say("[BLAD] W ${issRel} nie znaleziono '#define AppVersion'.")
+            exit 1
+        }
+        $q = Convert-ToQuad $m.Value
+        if (-not $q) {
+            Say("[BLAD] ${issRel}: AppVersion='$($m.Value)' nie jest numerem wersji.")
+            exit 1
+        }
+        $sources += [pscustomobject]@{ Ord = $issOrd; Rel = $issRel; Line = $m.Index + 1
+            Quad = $q; Fmt = 3; What = '#define AppVersion (instalator EXE)'
+            Short = "#define AppVersion `"$($m.Value)`"" }
+    }
+    $issOrd++
+}
+
 Say("")
 $compared = 0
 $bad = @()
@@ -212,8 +271,7 @@ foreach ($s in $bad) {
     $parts = @($refQuad -split '\.')
     if ($s.Fmt -eq 3) { $want = ($parts[0..2] -join '.') } else { $want = $refQuad }
     Say(("  {0}:{1}  {2}" -f $s.Rel, $s.Line, $s.What))
-    Say(("      jest:  {0}   ->  ma byc: {1}" -f $s.Short, $want))
-}
+    Say(("      jest:  {0}   ->  ma byc: {1}" -f $s.Short, $want))}
 
 if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir | Out-Null }
 $utf8bom = New-Object System.Text.UTF8Encoding($true)

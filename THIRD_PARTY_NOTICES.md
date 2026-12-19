@@ -170,6 +170,52 @@ LGPL text.
 
 ---
 
+## Little CMS
+
+| | |
+|---|---|
+| Component | Little CMS 2 (`lcms2.dll`) |
+| Location | Not in this repository - `lcms2.dll` (win32 and win64) ships next to `Fotografista.exe`; the program loads it at run time through `uLcms2.pas` |
+| Version | **2.20** (`cmsGetEncodedCMMversion` returns 2200), built by the author from the upstream sources |
+| Upstream | <https://github.com/mm2/Little-CMS> |
+| Copyright | Copyright (c) 2023 Marti Maria Saguer |
+| License | **MIT** |
+
+The program uses Little CMS to convert colours between ICC profiles: when
+opening images with an embedded profile, in Assign colour profile, in Print
+preview and in the CMYK export. `uLcms2.pas` is the project's own thin binding,
+written from the upstream headers; it contains no code copied from Little CMS.
+The license requires the notice below to accompany binary redistribution.
+
+### Little CMS - MIT License
+
+```
+MIT License
+
+Copyright (c) 2023 Marti Maria Saguer
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject
+to the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+---
+
 ## Skia and Skia4Delphi
 
 | | |

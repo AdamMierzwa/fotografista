@@ -53,6 +53,8 @@ type
     procedure ZoomTimerTick(Sender: TObject);
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowLinocut2Dlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -99,45 +101,14 @@ begin
     Dlg.FZoomX := (Bitmap.Width - Dlg.FZoomW) div 2;
     Dlg.FZoomY := (Bitmap.Height - Dlg.FZoomH) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok, pod nimi dwa suwaki.
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Dlg.lblThreshold.Top := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height) + Dlg.RowGap * 2;
-    Dlg.tbThreshold.Top := Dlg.StackBelow(Dlg.lblThreshold, Dlg.RowGap);
-    Dlg.lblThresholdVal.Top := Dlg.StackBelow(Dlg.tbThreshold, 0);
-    Dlg.lblSimplify.Top := Dlg.StackBelow(Dlg.lblThresholdVal, Dlg.RowGap * 2);
-    Dlg.tbSimplify.Top := Dlg.StackBelow(Dlg.lblSimplify, Dlg.RowGap);
-    Dlg.lblSimplifyVal.Top := Dlg.StackBelow(Dlg.tbSimplify, 0);
-    Dlg.lblMinArea.Top := Dlg.StackBelow(Dlg.lblSimplifyVal, Dlg.RowGap * 2);
-    Dlg.tbMinArea.Top := Dlg.StackBelow(Dlg.lblMinArea, Dlg.RowGap);
-    Dlg.lblMinVal.Top := Dlg.StackBelow(Dlg.tbMinArea, 0);
-    Dlg.lblCleanCount.Top := Dlg.StackBelow(Dlg.lblMinVal, Dlg.RowGap);
-    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.lblCleanCount, Dlg.RowGap * 2);
-    Dlg.btnCancel.Top := Dlg.btnOK.Top;
-
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + Dlg.FZoomW)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -156,6 +127,21 @@ begin
 end;
 
 { TLinocut2Dlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): przy zdjeciu
+// poziomym suwaki i kontrolki dodatkowe pod podgladami, inaczej kolumna
+// z lewej i podglady z prawej. Przed pokazaniem okna podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj (inherited).
+procedure TLinocut2Dlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblThreshold, lblSimplify, lblMinArea],
+    [tbThreshold, tbSimplify, tbMinArea],
+    [lblThresholdVal, lblSimplifyVal, lblMinVal],
+    btnOK, btnCancel, [DualCell(nil, lblCleanCount)], 0);
+end;
 
 procedure TLinocut2Dlg.FormCreate(Sender: TObject);
 begin

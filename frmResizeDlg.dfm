@@ -28,7 +28,7 @@
       Top = 8
       Width = 140
       Height = 15
-      Caption = 'Scaling method:'
+      Caption = 'Mode:'
       StyleElements = [seClient, seBorder]
     end
     object rbManual: TRadioButton
@@ -134,13 +134,63 @@
     Caption = '100%'
     StyleElements = [seClient, seBorder]
   end
+  object pnlSampling: TPanel
+    Left = 290
+    Top = 0
+    Width = 200
+    Height = 160
+    BevelOuter = bvNone
+    TabOrder = 4
+    object lblSampling: TLabel
+      Left = 0
+      Top = 8
+      Width = 60
+      Height = 15
+      Caption = 'Sampling:'
+      StyleElements = [seClient, seBorder]
+    end
+    object rbNearest: TRadioButton
+      Left = 0
+      Top = 37
+      Width = 190
+      Height = 17
+      Caption = 'No smoothing (nearest neighbour)'
+      TabOrder = 0
+    end
+    object rbBilinear: TRadioButton
+      Left = 0
+      Top = 62
+      Width = 190
+      Height = 17
+      Caption = 'Bilinear'
+      TabOrder = 1
+    end
+    object rbBicubic: TRadioButton
+      Left = 0
+      Top = 87
+      Width = 190
+      Height = 17
+      Caption = 'Bicubic'
+      Checked = True
+      TabOrder = 2
+      TabStop = True
+    end
+    object rbLanczos: TRadioButton
+      Left = 0
+      Top = 112
+      Width = 190
+      Height = 17
+      Caption = 'Lanczos'
+      TabOrder = 3
+    end
+  end
   object pnlBottom: TPanel
     Left = 0
     Top = 266
     Width = 290
     Height = 41
     BevelOuter = bvNone
-    TabOrder = 4
+    TabOrder = 5
     Padding.Left = 8
     Padding.Top = 8
     Padding.Right = 8

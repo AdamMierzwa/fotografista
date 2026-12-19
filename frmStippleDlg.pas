@@ -46,6 +46,8 @@ type
     procedure RebuildZoom(X, Y: Integer);
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowStippleDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -307,7 +309,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, Delta: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -360,50 +361,15 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
-    // Layout: nawigator po lewej, podgląd 100% obok (bez centrowania).
-    // Kolumna kontrolek poniżej (lblDot/tbDot/lblDotVal) jest ułożona przez
-    // ReflowTrackBarRows (AfterConstruction) — poniżej tylko ewentualny
-    // docisk w dół, gdy któryś z podglądów jest wyższy niż w DFM.
+    // Tylko wymiary podglądów; położenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i języka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height)
-      + Dlg.RowGap * 2;
-    Delta := Bottom - Dlg.lblDot.Top;
-    if Delta > 0 then
-    begin
-      Dlg.lblDot.Top := Dlg.lblDot.Top + Delta;
-      Dlg.tbDot.Top := Dlg.tbDot.Top + Delta;
-      Dlg.lblDotVal.Top := Dlg.lblDotVal.Top + Delta;
-      Dlg.btnOK.Top := Dlg.btnOK.Top + Delta;
-      Dlg.btnCancel.Top := Dlg.btnCancel.Top + Delta;
-    end;
-
     Dlg.FSize := Dlg.tbDot.Position;
     Dlg.ApplyPreview;
-
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Wyśrodkowanie pary podglądów w szerokości okna. Szerokość
-    // okna wyznacza najszerszy element (tbDot) — bez centrowania para leży
-    // przy lewej krawędzi, a po prawej zostaje pas pustego tła.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -420,6 +386,21 @@ begin
 end;
 
 { TStippleDlg }
+
+// Układ wg reguły okien z dwoma podglądami (2026-12-19, wzór Raster
+// punktowy): przy zdjęciu poziomym suwaki pod podglądami, inaczej kolumna
+// z lewej i podglądy z prawej. Przed Show…Dlg podglądy nie mają wymiarów
+// - wtedy tylko para OK/Anuluj (inherited).
+procedure TStippleDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblDot],
+    [tbDot],
+    [lblDotVal],
+    btnOK, btnCancel);
+end;
 
 procedure TStippleDlg.FormCreate(Sender: TObject);
 begin

@@ -55,6 +55,8 @@ type
     procedure RebuildZoom(X, Y: Integer);
     procedure RebuildZoomCache;
     procedure RenderFragment;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowDiceImgDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -240,7 +242,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, ColW, ColX: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -288,64 +289,16 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
-
-    // Kolumna kontrolek pod podgladami: dociskana w dol, gdy podglady sa wyzsze niz w DFM.
-    // Pod podgladami: suwak rozmiaru, wartosc, liczba kostek, przyciski.
-    // Pozycje wzgledem rzeczywistego dolu kontrolek (bez stalych z DFM).
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height);
-    Dlg.lblCell.Top := Bottom + Dlg.RowGap * 2;
-    Dlg.tbCell.Top := Dlg.lblCell.Top + Dlg.lblCell.Height + Dlg.RowGap;
-    Dlg.lblCellVal.Top := Dlg.tbCell.Top + Dlg.tbCell.Height + Dlg.RowGap;
-    Dlg.lblCount.Top := Dlg.lblCellVal.Top + Dlg.lblCellVal.Height + Dlg.RowGap * 2;
-    // liczba kostek w wierszu etykiety „Liczba kostek:”, zaraz za nia
-    Dlg.lblCountVal.Top := Dlg.lblCount.Top;
-    Dlg.btnOK.Top := Dlg.lblCount.Top +
-      Max(Dlg.lblCount.Height, Dlg.lblCountVal.Height) + Dlg.RowGap * 3;
-    Dlg.btnCancel.Top := Dlg.btnOK.Top;
 
     Dlg.FCell := Dlg.tbCell.Position * 2;
     Dlg.UpdateCount;
     Dlg.ApplyPreview;
-
-    // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy
-    // i minimalny suwak - przy malym wycinku para ma kilkadziesiat pikseli.
-    ColW := Max(pw + Dlg.CtrlGap * 2 + pw,
-      MinControlColumnW(Dlg, [Dlg.lblCell, Dlg.lblCount]));
-    ColW := Max(ColW, Dlg.lblCount.Width + Dlg.CtrlGap
-      + Dlg.Canvas.TextWidth(Dlg.lblCountVal.Caption));
-    Dlg.tbCell.Width := ColW;
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    // Suwaki i wartosci: kolumna ColW wysrodkowana (zwykle = para podgladow).
-    ColX := Max(Dlg.CtrlGap, (Dlg.ClientWidth - ColW) div 2);
-    Dlg.lblCell.Left := ColX;
-    Dlg.tbCell.Left := ColX;
-    Dlg.tbCell.Width := ColW;
-    Dlg.lblCellVal.Left := ColX;
-    Dlg.lblCellVal.Width := Dlg.tbCell.Width;
-    Dlg.lblCount.Left := ColX;
-    Dlg.lblCountVal.Left := Dlg.lblCount.Left + Dlg.lblCount.Width + Dlg.CtrlGap;
-    Dlg.lblCountVal.Width := Dlg.tbCell.Left + Dlg.tbCell.Width - Dlg.lblCountVal.Left;
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -362,6 +315,21 @@ begin
 end;
 
 { TDiceImgDlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): przy zdjeciu
+// poziomym suwaki i kontrolki dodatkowe pod podgladami, inaczej kolumna
+// z lewej i podglady z prawej. Przed pokazaniem okna podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj (inherited).
+procedure TDiceImgDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblCell],
+    [tbCell],
+    [lblCellVal],
+    btnOK, btnCancel, [DualCell(lblCount, lblCountVal)], 0);
+end;
 
 procedure TDiceImgDlg.FormCreate(Sender: TObject);
 begin

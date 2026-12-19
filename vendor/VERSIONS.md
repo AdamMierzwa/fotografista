@@ -73,3 +73,22 @@ it. Nothing outside `Source/` is required to compile.
 Not version-pinned beyond the upstream release. The file carries no internal
 version constant, so it is identified by its copyright year and upstream
 repository.
+
+---
+
+## Little CMS
+
+| | |
+|---|---|
+| Component | Little CMS 2 (`lcms2.dll`, win32 and win64) |
+| Version | **2.20** (`cmsGetEncodedCMMversion` returns 2200) |
+| Upstream | <https://github.com/mm2/Little-CMS>, release tag `lcms2.20` |
+| Built | 2026-12-18, by the author from the upstream sources |
+| License | MIT |
+| Binding | `uLcms2.pas` (the project's own, loads the DLL at run time) |
+| SHA-256 win64 | `c039d257419f951f70d8c2f3ea442633aa59fc043b2efd490219782293e9ba96` |
+| SHA-256 win32 | `d0a059dbc985ef9f0b351fef119fb20b73a37f6829dcf8488343421769b22f12` |
+
+The DLL is not in this repository; it ships next to `Fotografista.exe` in the
+installers and the Microsoft Store package. The hashes above identify the
+exact binaries released with version 1.9.0.

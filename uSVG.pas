@@ -491,13 +491,27 @@ var
   I: Integer;
   Paint: ISkPaint;
   M: TMatrix;
+  S96, S90: TSizeF;
 begin
   for I := 0 to High(FDoms) do
   begin
     if FDoms[I] <> nil then
     begin
       FDoms[I].SetContainerSize(ASize);
-      FDoms[I].Render(ACanvas);
+      // Skia rysuje width/height w mm, cm, in, pt przy 90 dpi, a rozmiar
+      // naturalny (NaturalSize) liczony jest przy 96 dpi - plik w mm wychodzil
+      // o 6% za maly z bialym marginesem (2026-12-15, zapis SVG w mm). Dla px
+      // i procentow oba rozmiary rowne - skala 1.
+      S96 := FDoms[I].Root.GetIntrinsicSize(ASize, 96);
+      S90 := FDoms[I].Root.GetIntrinsicSize(ASize, 90);
+      ACanvas.Save;
+      try
+        if (S90.Width > 0) and (S90.Height > 0) and (S96.Width > 0) and (S96.Height > 0) then
+          ACanvas.Scale(S96.Width / S90.Width, S96.Height / S90.Height);
+        FDoms[I].Render(ACanvas);
+      finally
+        ACanvas.Restore;
+      end;
     end;
     if (I <= High(FBigs)) and (FBigs[I].Path <> nil) then
     begin

@@ -24,6 +24,11 @@ if not exist "%RELEASE%\sk4d.dll" (
     pause
     exit /b 1
 )
+if not exist "%RELEASE%\lcms2.dll" (
+    echo [BLAD] Brak %RELEASE%\lcms2.dll ^(LittleCMS 64-bit^).
+    pause
+    exit /b 1
+)
 
 if exist "%STAGE%" rmdir /s /q "%STAGE%"
 if exist "%ZIP%" del /q "%ZIP%"
@@ -32,6 +37,7 @@ mkdir "%STAGE%"
 echo === KOPIOWANIE SWIEZEGO BUILD-U ===
 copy /y "%RELEASE%\Fotografista.exe" "%STAGE%" >nul || goto :fail
 copy /y "%RELEASE%\sk4d.dll" "%STAGE%" >nul || goto :fail
+copy /y "%RELEASE%\lcms2.dll" "%STAGE%" >nul || goto :fail
 
 echo === PAKOWANIE ZIP ===
 tar -a -c -f "%ZIP%" -C "%DIST%" Fotografista_Win64

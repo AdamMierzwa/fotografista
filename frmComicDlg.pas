@@ -14,6 +14,12 @@ type
     Style, Colors, Edge, Thick, Accent: Integer;
   end;
 
+  // Warstwy stylu Ben-Day - kolor (DoComicGazetaLayers): zmiana farby bez
+  // liczenia efektu od nowa. Puste dla pozostalych stylow.
+  TComicLayers = record
+    Cls, Msk: TArray<Byte>;
+  end;
+
   // Watek roboczy: DoComic na wlasnej kopii pelnego obrazu (podglad 100%
   // i nawigator), zeby okno nie stalo w miejscu na czas liczenia. Kod stylow
   // nie uzywa Canvas ani zmiennych globalnych (gComicAccent - threadvar).
@@ -21,6 +27,7 @@ type
   public
     Bmp: TBitmap;             // kopia robocza (pf24bit); po zakonczeniu wynik
     Params: TComicParams;
+    Layers: TComicLayers;
     constructor Create(ASource: TBitmap; const AParams: TComicParams);
     destructor Destroy; override;
     procedure Execute; override;
@@ -59,7 +66,14 @@ type
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
     FZoomBmp: TBitmap;      // fragment 1:1 wyswietlany w pboxZoom
-    FFullBmp: TBitmap;      // wynik efektu na pelnym obrazie (zrodlo podgladu 100%)
+    FFullBmp: TBitmap;      // wynik efektu na pelnym obrazie (zrodlo podgladu 100%);
+                            // wskazuje obraz z FCache, nie zwalniac osobno
+    // ostatni pelny wynik kazdego stylu - powrot do stylu bez liczenia od nowa
+    FCache: array[0..3] of record
+      Bmp: TBitmap;
+      Params: TComicParams;
+      Layers: TComicLayers;   // tylko Ben-Day - kolor
+    end;
     FFullValid: Boolean;
     FZoomTimer: TTimer;     // opoznione przeliczenie FFullBmp po zmianie parametrow
     FFullParams: TComicParams;   // ustawienia, z ktorymi policzono FFullBmp
@@ -73,6 +87,8 @@ type
     function CurrentParams: TComicParams;
     procedure StartFullWork;
     procedure TakeWorkerResult;
+    procedure ShowFullResult;
+    function TryCached: Boolean;
     procedure WorkTimerTick(Sender: TObject);
     procedure ApplyPreview;
     procedure ApplyFull;
@@ -81,6 +97,8 @@ type
     procedure RebuildZoom(X, Y: Integer);
     procedure RenderFragment;
     procedure ZoomTimerTick(Sender: TObject);
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowComicDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -122,13 +140,20 @@ var
 // wlasna farbe akcentu. Domyslnie 0, jak dotad.
 threadvar
   gComicAccent: Integer;   // farba akcentu dla ComicGazetaProc (ustawia DoComic)
+  gComicLayers: Pointer;   // ^TComicLayers watku roboczego; nil = bez warstw
 
 // Posrednik stylu Gazeta: wspolna sygnatura tabeli nie ma pola farby, wiec
 // farba idzie przez gComicAccent (sygnatury pozostalych stylow bez zmian).
 // Pole Colors Gazeta pomija.
 procedure ComicGazetaProc(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
+var
+  L: ^TComicLayers;
 begin
-  DoComicGazeta(Bitmap, gComicAccent, EdgePct, ThickPct);
+  L := gComicLayers;
+  if L <> nil then
+    DoComicGazetaLayers(Bitmap, gComicAccent, EdgePct, ThickPct, L^.Cls, L^.Msk)
+  else
+    DoComicGazeta(Bitmap, gComicAccent, EdgePct, ThickPct);
 end;
 
 const
@@ -257,120 +282,22 @@ end;
 // Watek nie wywoluje metod VCL (Canvas, Invalidate) - tylko DoComic na Bmp.
 procedure TComicWorker.Execute;
 begin
-  DoComic(Bmp, Params.Style, Params.Colors, Params.Edge, Params.Thick, Params.Accent);
+  // Ben-Day - kolor oddaje tez warstwy (ComicGazetaProc); inne style je pomijaja.
+  gComicLayers := @Layers;
+  try
+    DoComic(Bmp, Params.Style, Params.Colors, Params.Edge, Params.Thick, Params.Accent);
+  finally
+    gComicLayers := nil;
+  end;
 end;
 
 function ShowComicDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 var
   Dlg: TComicDlg;
   Scale: Double;
-  pw, ph, Short: Integer;
+  pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-
-  // Szerokosc ramki, przy ktorej najdluzszy napis przelacznika miesci sie w
-  // swojej kolumnie: TRadioGroup daje przelacznikowi (Width - 10) div Columns
-  // (Vcl.ExtCtrls.pas, TCustomRadioGroup.ArrangeButtons); przelacznik = kolko
-  // (SM_CXMENUCHECK) + odstep + napis - jak regula TEKST-W kontroli ukladu.
-  function GroupNeedW(G: TRadioGroup): Integer;
-  var
-    J, Tw: Integer;
-  begin
-    Dlg.Canvas.Font.Assign(G.Font);
-    Tw := 0;
-    for J := 0 to G.Items.Count - 1 do
-      Tw := Max(Tw, Dlg.Canvas.TextWidth(G.Items[J]));
-    // + CtrlGap * 3 miedzy kolumnami (bez tego „Pop-art – dwie farby”, obecnie „Ben-Day – kolor”,
-    // dochodzilo do kolka „PRL – raster”), CtrlGap * 2 przed prawa krawedzia
-    Result := G.Columns * (GetSystemMetrics(SM_CXMENUCHECK) + Dlg.CtrlGap + Tw) +
-      (G.Columns - 1) * Dlg.CtrlGap * 3 + Dlg.CtrlGap * 2 + 10;
-    // ramka co najmniej na swoj tytul (AF „Inkkleur” przy krotkich nazwach
-    // farb wchodzil na krawedz) - zapas jak w frmPerformanceDlg
-    Result := Max(Result, Dlg.Canvas.TextWidth(G.Caption) + Dlg.CtrlGap * 4);
-    Dlg.Canvas.Font.Assign(Dlg.Font);
-  end;
-
-  // Najkrotszy suwak w prawej kolumnie (przy malym obrazie podglady sa waskie).
-  function SliderMinW: Integer;
-  begin
-    Dlg.Canvas.Font.Assign(Dlg.Font);
-    Result := Dlg.Canvas.TextWidth('0') * 25;
-  end;
-
-  // Uklad (2026-10-23, decyzja wlasciciela): para podgladow wysrodkowana w
-  // szerokosci okna (jak frmRastrCmykDlg). Pod nawigatorem ramki Styl i Kolor
-  // tuszu OBOK SIEBIE, pozycje w jednej kolumnie: Kolor tuszu tak waski, jak
-  // wymagaja jego krotkie nazwy, Styl - reszta kolumny. Pod podgladem 100% trzy
-  // suwaki. Obie kolumny maja te sama gore i dol: suwaki rozlozone na wysokosc
-  // ramek, a gdy sie nie mieszcza - ramki wydluzone do wysokosci suwakow.
-  // Przyciski pod zawartoscia.
-  // Kolumny pod podgladami: po polowie szerokosci okna miedzy marginesami
-  // (SectionGap - ten sam margines z lewej, z prawej i na dole okna), odstep
-  // CtrlGap * 2 - przy oknie z szerokosci podgladow kolumna = szerokosc
-  // podgladu; przy poszerzeniu rosna obie.
-  function ColW: Integer;
-  begin
-    Result := (Dlg.ClientWidth - Dlg.SectionGap * 2 - Dlg.CtrlGap * 2) div 2;
-  end;
-
-  procedure PlaceColumns;
-  var
-    Lbl, Val: array[0..2] of TLabel;
-    TB: array[0..2] of TTrackBar;
-    K, X, W, AccW, TH, ItemH, H, RowH, Gap, Y, Bottom: Integer;
-  begin
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-    W := ColW;
-
-    Lbl[0] := Dlg.lblColors; TB[0] := Dlg.tbColors; Val[0] := Dlg.lblCValue;
-    Lbl[1] := Dlg.lblEdge;   TB[1] := Dlg.tbEdge;   Val[1] := Dlg.lblEValue;
-    Lbl[2] := Dlg.lblThick;  TB[2] := Dlg.tbThick;  Val[2] := Dlg.lblTValue;
-
-    // Wysokosc ramek: 4 pozycje jak w TRadioGroup.ArrangeButtons (pozycja =
-    // (Height - tmHeight - 5) div liczba, wzorzec frmPerformanceDlg). Kolumna
-    // suwakow = suma wierszy (napis + suwak + odczyt) + co najmniej RowGap
-    // miedzy wierszami; wyzsza z nich wyznacza wspolna wysokosc.
-    Dlg.Canvas.Font.Assign(Dlg.Font);
-    TH := Dlg.Canvas.TextHeight('Wg');
-    ItemH := TH + Dlg.RowGap * 2;
-    H := TH + 5 + Max(Dlg.rgStyle.Items.Count, Dlg.rgAccent.Items.Count) * ItemH;
-    RowH := 0;
-    for K := 0 to 2 do
-      Inc(RowH, Lbl[K].Height + TB[K].Height + Val[K].Height);
-    H := Max(H, RowH + Dlg.RowGap * 2);
-    Gap := (H - RowH) div 2;
-
-    // lewa kolumna: Styl | Kolor tuszu, prawa krawedz = krawedz nawigatora
-    AccW := GroupNeedW(Dlg.rgAccent);
-    Dlg.rgStyle.SetBounds(Dlg.SectionGap, Dlg.rgStyle.Top,
-      W - AccW - Dlg.CtrlGap * 2, H);
-    Dlg.rgAccent.SetBounds(Dlg.rgStyle.Left + Dlg.rgStyle.Width + Dlg.CtrlGap * 2,
-      Dlg.rgStyle.Top, AccW, H);
-
-    // prawa kolumna: suwaki od gory ramek (napis na wysokosci tytulu ramki)
-    // do ich dolu (ostatni odczyt na dolnej krawedzi)
-    X := Dlg.rgStyle.Left + W + Dlg.CtrlGap * 2;
-    Y := Dlg.rgStyle.Top;
-    for K := 0 to 2 do
-    begin
-      Lbl[K].SetBounds(X, Y, Lbl[K].Width, Lbl[K].Height);
-      TB[K].SetBounds(X, Y + Lbl[K].Height, W, TB[K].Height);
-      Val[K].SetBounds(X, TB[K].Top + TB[K].Height, W, Val[K].Height);
-      Y := Val[K].Top + Val[K].Height + Gap;
-    end;
-
-    // przyciski pod kolumnami; pod Kolorem tuszu miejsce na Przetwarzanie...
-    Bottom := Max(Dlg.rgStyle.Top + H,
-      Dlg.rgAccent.Top + H + Dlg.RowGap + Dlg.FStatus.Height);
-    Dlg.btnOK.Top := Bottom + Dlg.SectionGap;
-    Dlg.btnCancel.Top := Dlg.btnOK.Top;
-  end;
-
 begin
   ElapsedSec := 0;
   Result := False;
@@ -419,34 +346,11 @@ begin
     Dlg.FZoomBmp.Canvas.FillRect(Rect(0, 0, pw, ph));
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.SetBounds(Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2,
-      Dlg.pboxPreview.Top, pw, ph);
-    // pole 200% pod podgladem 100%, kolumny ramek i suwakow pod nim
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Dlg.rgStyle.Top := Max(Dlg.rgStyle.Top,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height + Dlg.RowGap * 2);
+    // Tylko wymiary podgladu 100%; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
+    Dlg.pboxZoom.Width := pw;
+    Dlg.pboxZoom.Height := ph;
     Dlg.ApplyPreview;
-
-    // szerokosc z pary podgladow (suwaki z .dfm stoja jeszcze po lewej, wezsze)
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.SectionGap);
-    Dlg.FitToContent(Dlg.SectionGap, Dlg.SectionGap);
-    Dlg.ClientWidth := pw + Dlg.CtrlGap * 2 + pw + Dlg.SectionGap * 2;
-    PlaceColumns;
-    // Gdy kolumna jest za waska na napisy przelacznikow (np. DE „Pop-Art – zwei
-    // Farben” przy zdjeciu pionowym) albo na suwak, okno jest szersze - nie
-    // wyzsze, bo wysokosc ogranicza ekran. Poszerzenie o W daje kazdej kolumnie
-    // W/2 (podglady sa wysrodkowane), stad 2 x wiekszy niedobor.
-    Short := Max(GroupNeedW(Dlg.rgStyle) - Dlg.rgStyle.Width,
-      SliderMinW - Dlg.tbColors.Width);
-    if Short > 0 then
-    begin
-      Dlg.ClientWidth := Dlg.ClientWidth + Short * 2 + 1;
-      PlaceColumns;
-    end;
-    // wysokosc z zawartosci, margines dolny jak w innych oknach
-    Dlg.FitHeight(Dlg.SectionGap);
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.SectionGap);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -468,6 +372,25 @@ begin
 end;
 
 { TComicDlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19): ramki Styl
+// i Kolor tuszu nad suwakami, napis „Przetwarzanie…” na koncu; przy zdjeciu
+// poziomym wiersze pod podgladami (Styl | Kolor tuszu, suwaki parami),
+// inaczej kolumna z lewej i podglady z prawej. Kolumna poszerza sie, gdy
+// napisy przelacznikow sie nie mieszcza (dawniej GroupNeedW tutaj, teraz
+// RadioGroupNeedW w uPreviewFit). Przed pokazaniem okna podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj.
+procedure TComicDlg.RefitButtons;
+begin
+  inherited;
+  if (FNavW = 0) or (FStatus = nil) then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblColors, lblEdge, lblThick],
+    [tbColors, tbEdge, tbThick],
+    [lblCValue, lblEValue, lblTValue],
+    btnOK, btnCancel,
+    [DualCell(nil, rgStyle), DualCell(nil, rgAccent), DualCell(nil, FStatus)], 2);
+end;
 
 procedure TComicDlg.FormCreate(Sender: TObject);
 var
@@ -506,18 +429,23 @@ begin
   FStatus.Visible := False;
 end;
 
-// Napis „Przetwarzanie…” pod ramka Kolor tuszu, gdy podglady czekaja na nowy
+function SameComicParams(const A, B: TComicParams): Boolean; forward;
+
+// Napis „Przetwarzanie…” (miejsce w ukladzie - RefitButtons), gdy podglady czekaja na nowy
 // pelny wynik (zmiana ustawien, liczenie w tle albo czekanie na start).
 procedure TComicDlg.UpdateStatus;
 begin
   if FStatus = nil then Exit;
-  FStatus.SetBounds(rgAccent.Left, rgAccent.Top + rgAccent.Height + RowGap,
-    FStatus.Width, FStatus.Height);
+  // liczenie w tle wyniku, ktory nie jest juz potrzebny (powrot do stylu
+  // z pamieci) - bez napisu
   FStatus.Visible := (FFullBmp <> nil) and
-    ((FWorker <> nil) or FPending or FZoomTimer.Enabled);
+    ((FWorker <> nil) or FPending or FZoomTimer.Enabled) and
+    not (FFullValid and SameComicParams(FFullParams, CurrentParams));
 end;
 
 procedure TComicDlg.FormDestroy(Sender: TObject);
+var
+  I: Integer;
 begin
   // DoComic nie ma punktow przerwania - zamkniecie okna w trakcie liczenia
   // czeka na koniec watku (watek pracuje na wlasnej kopii obrazu).
@@ -529,7 +457,9 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
-  FFullBmp.Free;
+  for I := Low(FCache) to High(FCache) do
+    FCache[I].Bmp.Free;
+  FFullBmp := nil;
 end;
 
 procedure TComicDlg.tbColorsChange(Sender: TObject);
@@ -560,6 +490,39 @@ begin
   ApplyPreview;
 end;
 
+// Wynik z pamieci stylu: te same ustawienia - od razu; Ben-Day - kolor
+// rozniacy sie sama farba - skladany z warstw (GazetaCompose, co do bajtu
+// jak pelne liczenie). Liczenie w tle dla innych ustawien zostanie odrzucone.
+function TComicDlg.TryCached: Boolean;
+var
+  S: Integer;
+  P, Q: TComicParams;
+begin
+  Result := False;
+  S := rgStyle.ItemIndex;
+  if (S < Low(FCache)) or (S > High(FCache)) or (FCache[S].Bmp = nil) then Exit;
+  P := CurrentParams;
+  Q := FCache[S].Params;
+  if not SameComicParams(P, Q) then
+  begin
+    if Length(FCache[S].Layers.Cls) = 0 then Exit;
+    Q.Accent := P.Accent;
+    if not SameComicParams(P, Q) then Exit;
+    GazetaCompose(FCache[S].Bmp, P.Accent, FCache[S].Layers.Cls,
+      FCache[S].Layers.Msk);
+    FCache[S].Params := P;
+  end;
+  FFullBmp := FCache[S].Bmp;
+  FFullParams := P;
+  FFullValid := True;
+  FPending := False;
+  if FZoomTimer <> nil then
+    FZoomTimer.Enabled := False;
+  ShowFullResult;
+  UpdateStatus;
+  Result := True;
+end;
+
 procedure TComicDlg.tbEdgeChange(Sender: TObject);
 begin
   lblEValue.Caption := IntToStr(tbEdge.Position);
@@ -575,6 +538,7 @@ end;
 procedure TComicDlg.ApplyPreview;
 begin
   if not Assigned(FOriginalPreview) or not Assigned(FWorkingPreview) then Exit;
+  if TryCached then Exit;
   // Szybki podglad z miniatury tylko do pierwszego pelnego wyniku: ma inna
   // skale (np. raster) niz wynik, wiec pozniej przeskakiwanie miniatura <->
   // pelny wynik migotalo. Potem nawigator i podglad 100% zostaja przy
@@ -618,10 +582,17 @@ begin
   Result.Accent := rgAccent.ItemIndex;
 end;
 
+// Porownywane tylko ustawienia, ktorych styl uzywa (tabela cComicStyles):
+// np. kolor tuszu nie zmienia wyniku PRL, wiec nie uniewaznia jego pamieci.
 function SameComicParams(const A, B: TComicParams): Boolean;
 begin
-  Result := (A.Style = B.Style) and (A.Colors = B.Colors) and (A.Edge = B.Edge) and
-    (A.Thick = B.Thick) and (A.Accent = B.Accent);
+  Result := (A.Style = B.Style) and (A.Edge = B.Edge);
+  if not Result then Exit;
+  if (A.Style < Low(cComicStyles)) or (A.Style > High(cComicStyles)) then
+    Exit((A.Colors = B.Colors) and (A.Thick = B.Thick) and (A.Accent = B.Accent));
+  if cComicStyles[A.Style].UsesColors and (A.Colors <> B.Colors) then Exit(False);
+  if cComicStyles[A.Style].UsesThick and (A.Thick <> B.Thick) then Exit(False);
+  if cComicStyles[A.Style].UsesAccent and (A.Accent <> B.Accent) then Exit(False);
 end;
 
 // Start liczenia pelnego obrazu w tle. Gdy watek juz liczy - zapamietaj, ze
@@ -629,6 +600,12 @@ end;
 procedure TComicDlg.StartFullWork;
 begin
   if FSourceBmp = nil then Exit;
+  // wynik dla biezacych ustawien juz jest (pokazany albo w pamieci stylu)
+  if (FFullValid and SameComicParams(FFullParams, CurrentParams)) or TryCached then
+  begin
+    FPending := False;
+    Exit;
+  end;
   if FWorker <> nil then
   begin
     FPending := True;
@@ -644,21 +621,44 @@ end;
 procedure TComicDlg.TakeWorkerResult;
 var
   W: TComicWorker;
+  S: Integer;
 begin
   W := FWorker;
   FWorker := nil;
   if W = nil then Exit;
   try
     W.WaitFor;
-    if not SameComicParams(W.Params, CurrentParams) then Exit;
-    FFullBmp.Free;
-    FFullBmp := W.Bmp;
+    S := EnsureRange(W.Params.Style, Low(FCache), High(FCache));
+    // wynik dla innych ustawien (szybkie przelaczanie) tez do pamieci stylu -
+    // chyba ze jej obraz jest wlasnie pokazany
+    if not SameComicParams(W.Params, CurrentParams) then
+    begin
+      if FCache[S].Bmp <> FFullBmp then
+      begin
+        FCache[S].Bmp.Free;
+        FCache[S].Bmp := W.Bmp;
+        W.Bmp := nil;
+        FCache[S].Params := W.Params;
+        FCache[S].Layers := W.Layers;
+      end;
+      Exit;
+    end;
+    FCache[S].Bmp.Free;
+    FCache[S].Bmp := W.Bmp;
     W.Bmp := nil;
+    FCache[S].Params := W.Params;
+    FCache[S].Layers := W.Layers;
+    FFullBmp := FCache[S].Bmp;
     FFullParams := W.Params;
     FFullValid := True;
   finally
     W.Free;
   end;
+  ShowFullResult;
+end;
+
+procedure TComicDlg.ShowFullResult;
+begin
   // Nawigator = pomniejszony wynik pelnego obrazu (HALFTONE usrednia kropki).
   // Efekt liczony na miniaturze ma inna skale - np. raster CMYK Komiksu 2
   // dostaje tam siatke 2 px i falszywe kolory - wiec zostaje tylko szybkim

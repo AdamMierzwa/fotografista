@@ -254,18 +254,58 @@ begin
 end;
 
 procedure ApplyHAM(Bitmap: TBitmap; Bits: Integer);
+// 2026-12-14 przyspieszenie przy wyniku identycznym co do bajtu: odleglosci
+// Integer (max 3 * 255^2), paleta z histogramu jednym przejsciem, tryby
+// z przytrzymaniem skladowych liczone przed paleta (paleta szukana tylko
+// wsrod kolorow nie gorszych od nich), pamiec ostatnich kolorow wejsciowych.
+const
+  cHamCacheSize = 1024;
 var
-  W, H, X, Y, J, NColors, PalCount: Integer;
+  W, H, X, Y, I, NColors, PalCount, TopCnt: Integer;
   Row: PRGBTripleArray;
-  PalR, PalG, PalB: array of Byte;
-  Dist, BestDist, Mind: Int64;
-  Dr1, Dg1, Db1: Int64;
-  BestJ, InitJ: Integer;
+  PalR, PalG, PalB: array[0..63] of Byte;
+  HamTab: array[0..255] of Byte;
+  BestDist, MinHold: Integer;
+  Dr1, Dg1, Db1, ErrR, ErrG, ErrB: Integer;
+  BestJ: Integer;
   Qr, Qg, Qb: Byte;
   CurR, CurG, CurB: Byte;
   Pr, Pg, Pb: Byte;
   Freq: array of Integer;
-  Key, RIdx, GIdx, BIdx, ShiftBits, BestKey, BestCount, K: Integer;
+  TopCount, TopKey: array[0..63] of Integer;
+  Key, RIdx, GIdx, BIdx, ShiftBits, K, C, Slot: Integer;
+  CacheKey: array[0..cHamCacheSize - 1] of Integer;
+  CacheJ: array[0..cHamCacheSize - 1] of Byte;
+  CacheDist: array[0..cHamCacheSize - 1] of Integer;
+
+  // Najblizszy kolor palety dla (Pr, Pg, Pb) sposrod odleglosci < Bound.
+  // Remis: nizszy indeks (jak dawne pelne przeszukiwanie z ostrym <).
+  // Bound = MaxInt daje dokladnie dawne pelne przeszukiwanie.
+  procedure SearchPal(Bound: Integer);
+  var
+    JJ, DD, Ds: Integer;
+  begin
+    BestDist := Bound;
+    BestJ := 0;
+    for JJ := 0 to NColors - 1 do
+    begin
+      DD := Pr - PalR[JJ];
+      Ds := DD * DD;
+      if Ds >= BestDist then Continue;
+      DD := Pg - PalG[JJ];
+      Inc(Ds, DD * DD);
+      if Ds >= BestDist then Continue;
+      DD := Pb - PalB[JJ];
+      Inc(Ds, DD * DD);
+      if Ds < BestDist then
+      begin
+        BestDist := Ds;
+        BestJ := JJ;
+        if Ds = 0 then Break;
+      end;
+    end;
+  end;
+
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
@@ -275,15 +315,14 @@ begin
   if Bits = 6 then NColors := 64;
   if Bits = 4 then ShiftBits := 4 else ShiftBits := 2;
 
-  SetLength(PalR, NColors);
-  SetLength(PalG, NColors);
-  SetLength(PalB, NColors);
+  for I := 0 to 255 do
+    HamTab[I] := HamLut(I, Bits);
 
   // --- Step 1: Baza palety = NColors NAJCZESTSZYCH kwantyzowanych kolorow
   // (histogram), nie pierwsze napotkane w kolejnosci skanowania - to drugie
   // marnowalo sloty na warianty tla zanim dotarlo do wazniejszych partii obrazu.
   SetLength(Freq, NColors * NColors * NColors);
-  for J := 0 to High(Freq) do Freq[J] := 0;
+  for I := 0 to High(Freq) do Freq[I] := 0;
 
   for Y := 0 to H - 1 do
   begin
@@ -298,25 +337,39 @@ begin
     end;
   end;
 
-  PalCount := 0;
-  while PalCount < NColors do
+  // NColors najczestszych w jednym przejsciu: lista malejaco wg liczby,
+  // przy rownej liczbie nizszy klucz pierwszy (jak dawne wielokrotne
+  // szukanie maksimum z ostrym >). Zera pomijane: mniej niz NColors
+  // unikalnych kolorow w obrazie = krotsza lista.
+  TopCnt := 0;
+  for K := 0 to High(Freq) do
   begin
-    BestKey := -1; BestCount := 0;
-    for K := 0 to High(Freq) do
-      if Freq[K] > BestCount then
-      begin
-        BestCount := Freq[K]; BestKey := K;
-      end;
-    if BestKey < 0 then Break; // mniej niz NColors unikalnych kolorow w obrazie
-    RIdx := BestKey div (NColors * NColors);
-    GIdx := (BestKey div NColors) mod NColors;
-    BIdx := BestKey mod NColors;
-    PalR[PalCount] := HamLut(RIdx shl ShiftBits, Bits);
-    PalG[PalCount] := HamLut(GIdx shl ShiftBits, Bits);
-    PalB[PalCount] := HamLut(BIdx shl ShiftBits, Bits);
-    Freq[BestKey] := 0;
-    Inc(PalCount);
+    C := Freq[K];
+    if C = 0 then Continue;
+    if (TopCnt = NColors) and (C <= TopCount[NColors - 1]) then Continue;
+    if TopCnt < NColors then Inc(TopCnt);
+    I := TopCnt - 1;
+    while (I > 0) and (TopCount[I - 1] < C) do
+    begin
+      TopCount[I] := TopCount[I - 1];
+      TopKey[I] := TopKey[I - 1];
+      Dec(I);
+    end;
+    TopCount[I] := C;
+    TopKey[I] := K;
   end;
+
+  for PalCount := 0 to TopCnt - 1 do
+  begin
+    K := TopKey[PalCount];
+    RIdx := K div (NColors * NColors);
+    GIdx := (K div NColors) mod NColors;
+    BIdx := K mod NColors;
+    PalR[PalCount] := HamTab[RIdx shl ShiftBits];
+    PalG[PalCount] := HamTab[GIdx shl ShiftBits];
+    PalB[PalCount] := HamTab[BIdx shl ShiftBits];
+  end;
+  PalCount := TopCnt;
 
   // Fill remaining with black
   while PalCount < NColors do
@@ -326,25 +379,27 @@ begin
   end;
 
   // --- Step 2: HAM encoding ---
+  // Pamiec kolorow: wejsciowe (Pr, Pg, Pb) -> najblizszy kolor palety
+  // (pelny wynik przeszukiwania, ten sam indeks przy remisie). Klucz -1 = pusto.
+  for I := 0 to cHamCacheSize - 1 do
+    CacheKey[I] := -1;
+
   for Y := 0 to H - 1 do
   begin
     Row := Bitmap.ScanLine[Y];
 
     // First pixel: nearest palette color
     Pr := Row[0].rgbtRed; Pg := Row[0].rgbtGreen; Pb := Row[0].rgbtBlue;
-    BestDist := MaxInt; InitJ := 0;
-    for J := 0 to NColors - 1 do
+    Key := (Pr shl 16) or (Pg shl 8) or Pb;
+    Slot := ((Pr * 31 + Pg) * 31 + Pb) and (cHamCacheSize - 1);
+    if CacheKey[Slot] = Key then
+      BestJ := CacheJ[Slot]
+    else
     begin
-      Dist := (Pr - PalR[J]) * (Pr - PalR[J]) +
-              (Pg - PalG[J]) * (Pg - PalG[J]) +
-              (Pb - PalB[J]) * (Pb - PalB[J]);
-      if Dist < BestDist then
-      begin
-        BestDist := Dist; InitJ := J;
-        if Dist = 0 then Break;
-      end;
+      SearchPal(MaxInt);
+      CacheKey[Slot] := Key; CacheJ[Slot] := BestJ; CacheDist[Slot] := BestDist;
     end;
-    CurR := PalR[InitJ]; CurG := PalG[InitJ]; CurB := PalB[InitJ];
+    CurR := PalR[BestJ]; CurG := PalG[BestJ]; CurB := PalB[BestJ];
     Row[0].rgbtRed := CurR; Row[0].rgbtGreen := CurG; Row[0].rgbtBlue := CurB;
 
     // Remaining pixels: HAM decision
@@ -352,54 +407,56 @@ begin
     begin
       Pr := Row[X].rgbtRed; Pg := Row[X].rgbtGreen; Pb := Row[X].rgbtBlue;
 
-      // Mode 0: nearest base palette color
-      BestDist := MaxInt; BestJ := 0;
-      for J := 0 to NColors - 1 do
+      // Modes 1-3: modify one component, hold the other two
+      Qr := HamTab[Pr];
+      Qg := HamTab[Pg];
+      Qb := HamTab[Pb];
+      ErrR := (CurR - Pr) * (CurR - Pr);
+      ErrG := (CurG - Pg) * (CurG - Pg);
+      ErrB := (CurB - Pb) * (CurB - Pb);
+      Dr1 := (Qr - Pr) * (Qr - Pr) + ErrG + ErrB;
+      Dg1 := ErrR + (Qg - Pg) * (Qg - Pg) + ErrB;
+      Db1 := ErrR + ErrG + (Qb - Pb) * (Qb - Pb);
+      MinHold := Dr1;
+      if Dg1 < MinHold then MinHold := Dg1;
+      if Db1 < MinHold then MinHold := Db1;
+
+      if MinHold = 0 then
       begin
-        Dist := (Pr - PalR[J]) * (Pr - PalR[J]) +
-                (Pg - PalG[J]) * (Pg - PalG[J]) +
-                (Pb - PalB[J]) * (Pb - PalB[J]);
-        if Dist < BestDist then
-        begin
-          BestDist := Dist; BestJ := J;
-          if Dist = 0 then Break;
-        end;
-      end;
-
-      // Mode 1: modify R (hold G, B)
-      Qr := HamLut(Pr, Bits);
-      Dr1 := (Qr - Pr) * (Qr - Pr) +
-             (CurG - Pg) * (CurG - Pg) +
-             (CurB - Pb) * (CurB - Pb);
-
-      // Mode 2: modify G (hold R, B)
-      Qg := HamLut(Pg, Bits);
-      Dg1 := (CurR - Pr) * (CurR - Pr) +
-             (Qg - Pg) * (Qg - Pg) +
-             (CurB - Pb) * (CurB - Pb);
-
-      // Mode 3: modify B (hold R, G)
-      Qb := HamLut(Pb, Bits);
-      Db1 := (CurR - Pr) * (CurR - Pr) +
-             (CurG - Pg) * (CurG - Pg) +
-             (Qb - Pb) * (Qb - Pb);
-
-      // Pick best mode
-      Mind := BestDist;
-      if Dr1 < Mind then Mind := Dr1;
-      if Dg1 < Mind then Mind := Dg1;
-      if Db1 < Mind then Mind := Db1;
-
-      if BestDist = Mind then
-      begin
-        CurR := PalR[BestJ]; CurG := PalG[BestJ]; CurB := PalB[BestJ];
+        // Wynik dokladny bez wzgledu na tryb (paleta z zerem tez daje ten kolor).
+        CurR := Pr; CurG := Pg; CurB := Pb;
       end
-      else if Dr1 = Mind then
-        CurR := Qr
-      else if Dg1 = Mind then
-        CurG := Qg
       else
-        CurB := Qb;
+      begin
+        // Mode 0: nearest base palette color. Przy remisie z trybem 1-3
+        // wygrywa paleta, wiec szukane sa tylko odleglosci <= MinHold.
+        Key := (Pr shl 16) or (Pg shl 8) or Pb;
+        Slot := ((Pr * 31 + Pg) * 31 + Pb) and (cHamCacheSize - 1);
+        if CacheKey[Slot] = Key then
+        begin
+          BestJ := CacheJ[Slot]; BestDist := CacheDist[Slot];
+        end
+        else
+        begin
+          SearchPal(MinHold + 1);
+          // znaleziony kolor jest prawdziwym minimum tylko, gdy miesci sie w granicy
+          if BestDist <= MinHold then
+          begin
+            CacheKey[Slot] := Key; CacheJ[Slot] := BestJ; CacheDist[Slot] := BestDist;
+          end;
+        end;
+
+        if BestDist <= MinHold then
+        begin
+          CurR := PalR[BestJ]; CurG := PalG[BestJ]; CurB := PalB[BestJ];
+        end
+        else if Dr1 = MinHold then
+          CurR := Qr
+        else if Dg1 = MinHold then
+          CurG := Qg
+        else
+          CurB := Qb;
+      end;
 
       Row[X].rgbtRed := CurR;
       Row[X].rgbtGreen := CurG;
@@ -499,22 +556,34 @@ procedure RemapToPalette(Bitmap: TBitmap; const PalR, PalG, PalB: array of Byte;
 const
   WR = 299; WG = 587; WB = 114;
   MaxErr = 32;
+// 2026-12-15 przyspieszenie przy wyniku identycznym co do bajtu: najblizszy
+// kolor zalezy tylko od (R, G, B), wiec przy wiekszym obrazie trafia do
+// tablicy 2^24 (liczony raz na kolor); przeszukiwanie palety przerywane, gdy
+// czesciowa suma juz nie jest mniejsza (remis: nizszy indeks, jak dotad).
+const
+  cCacheMinPixels = 256 * 1024;  // ponizej (podglad) tablica 32 MB sie nie oplaca
 var
   W, H, X, Y, I, N, Best, PrR, PrG, PrB, ErrR, ErrG, ErrB, Idx: Integer;
   Row: PRGBTripleArray;
   Er, Eg, Eb, ErN, EgN, EbN: array of Integer;
+  Cache: array of Word;  // $FFFF = jeszcze nie liczone
 
   function Nearest(R, G, B: Integer): Integer;
   var
-    J, DJ, BD: Integer;
+    J, DJ, D, BD: Integer;
   begin
     Result := 0;
     BD := MaxInt;
     for J := 0 to N do
     begin
-      DJ := WR * (R - PalR[J]) * (R - PalR[J]) +
-            WG * (G - PalG[J]) * (G - PalG[J]) +
-            WB * (B - PalB[J]) * (B - PalB[J]);
+      D := R - PalR[J];
+      DJ := WR * D * D;
+      if DJ >= BD then Continue;
+      D := G - PalG[J];
+      Inc(DJ, WG * D * D);
+      if DJ >= BD then Continue;
+      D := B - PalB[J];
+      Inc(DJ, WB * D * D);
       if DJ < BD then
       begin
         BD := DJ;
@@ -523,12 +592,28 @@ var
     end;
   end;
 
+  function NearestC(R, G, B: Integer): Integer;
+  var
+    K: Integer;
+  begin
+    if Cache = nil then Exit(Nearest(R, G, B));
+    K := (R shl 16) or (G shl 8) or B;
+    if Cache[K] = $FFFF then
+      Cache[K] := Nearest(R, G, B);
+    Result := Cache[K];
+  end;
+
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
   if Bitmap.PixelFormat <> pf24bit then Bitmap.PixelFormat := pf24bit;
   N := High(PalR);
+  if W * H >= cCacheMinPixels then
+  begin
+    SetLength(Cache, 1 shl 24);
+    FillChar(Cache[0], Length(Cache) * SizeOf(Word), $FF);
+  end;
 
   if not Dither then
   begin
@@ -537,7 +622,7 @@ begin
       Row := Bitmap.ScanLine[Y];
       for X := 0 to W - 1 do
       begin
-        Best := Nearest(Row[X].rgbtRed, Row[X].rgbtGreen, Row[X].rgbtBlue);
+        Best := NearestC(Row[X].rgbtRed, Row[X].rgbtGreen, Row[X].rgbtBlue);
         Row[X].rgbtRed := PalR[Best];
         Row[X].rgbtGreen := PalG[Best];
         Row[X].rgbtBlue := PalB[Best];
@@ -569,7 +654,7 @@ begin
       if PrG < 0 then PrG := 0 else if PrG > 255 then PrG := 255;
       if PrB < 0 then PrB := 0 else if PrB > 255 then PrB := 255;
 
-      Best := Nearest(PrR, PrG, PrB);
+      Best := NearestC(PrR, PrG, PrB);
       ErrR := PrR - PalR[Best];
       ErrG := PrG - PalG[Best];
       ErrB := PrB - PalB[Best];

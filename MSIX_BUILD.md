@@ -18,7 +18,7 @@ ale dopiero po przebudowaniu konfiguracji **Release | Win64** w IDE Delphi.
    najnowszej i bierze pierwszą, która ma `makeappx.exe`. Potem sprawdza, czy
    w tym samym katalogu jest `signtool.exe`.
 2. **Sprawdzenie wersji** (`tools\check_version.ps1`). Jeśli wersje się nie
-   zgadzają, skrypt kończy pracę. Porównywane są cztery miejsca:
+   zgadzają, skrypt kończy pracę. Porównywanych jest pięć miejsc:
    - `Fotografista.dproj`, sekcja `Cfg_1_Win64`, wartości `FileVersion`
      i `ProductVersion`. To jest **wzorzec**, bo tylko ta wartość trafia do
      EXE. Obie liczby muszą być takie same.
@@ -28,6 +28,9 @@ ale dopiero po przebudowaniu konfiguracji **Release | Win64** w IDE Delphi.
      Ten numer widzi Microsoft Store.
    - `tools\build_msix.cmd`, linia `set VER=1.2.0.0`, z której powstaje nazwa
      pliku paczki.
+   - `instrukcja\skrocona-instrukcja.html`, nagłówek `<p class="ver">`
+     we wszystkich 9 językach (3 składowe). Instrukcja jest osadzona w EXE,
+     więc po poprawce trzeba uruchomić `brcc32 instrukcja.rc`.
 
    Przy niezgodności skrypt wypisuje plik, linię, obecną wartość i wartość
    docelową, a raport zapisuje do `tools\tmp\check_version.txt`. Ten krok
@@ -60,13 +63,15 @@ ale dopiero po przebudowaniu konfiguracji **Release | Win64** w IDE Delphi.
 
 ## Podbijanie wersji
 
-Przed nową paczką trzeba zmienić numer we wszystkich czterech miejscach
+Przed nową paczką trzeba zmienić numer we wszystkich pięciu miejscach
 z punktu 2:
 
 - w `Fotografista.dproj` (w IDE: Version Info dla Win64 | Release),
 - w `RealAppVersion` w `AboutBoxUnit.pas`,
 - w `Identity Version` w `packaging\x64\AppxManifest.xml`,
-- w `set VER=` w `tools\build_msix.cmd`.
+- w `set VER=` w `tools\build_msix.cmd`,
+- w nagłówku wszystkich 9 języków w `instrukcja\skrocona-instrukcja.html`,
+  potem `brcc32 instrukcja.rc`.
 
 **Uwaga — komentarz w kodzie przeczy skryptowi.** Komentarz w
 `AboutBoxUnit.pas` mówi, że `RealAppVersion` nie zależy od numeru paczki

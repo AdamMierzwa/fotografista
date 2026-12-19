@@ -34,20 +34,25 @@ type
     WinWidth: Integer;
     WinHeight: Integer;
     WinMaximized: Boolean;
+    WinFullScreen: Boolean;  // Widok -> Pelny ekran przy wyjsciu
     { Quality }
     JPGQuality: Integer;
     WebPQuality: Integer;
     TIFFCompression: Integer; // 0=LZW, 1=bez kompresji, 2=JPEG
     TIFFJPEGQuality: Integer;
+    GIFDither: Boolean;       // GIF: roztrzasanie Floyda-Steinberga (domyslnie), wylaczone - najblizszy kolor palety
     KeepMetadata: Boolean;    // EXIF z otwartego pliku przy zapisie JPEG/TIFF/WebP
     StripGPS: Boolean;        // przy tym bez lokalizacji GPS
     { Performance }
     MaxResolution: string;
     SmoothPreview: Boolean;
+    PixelGrid: Boolean;     // Widok - Siatka pikseli (od 800%), domyslnie wylaczona
     UseGPU: Boolean;        // karta graficzna tam, gdzie funkcja ja obsluguje (dzis: koder wideo Timelapse)
     UndoLimit: Integer;   // kroki Cofnij: 0 = bez limitu, 20 / 50 / 100
     { Colour }
     LoadICCProfile: Boolean;  // profil ICC przy otwieraniu pliku (domyslnie wlaczone)
+    ICCIntent: Integer;       // metoda przeliczania ICC (0..3), domyslnie 1 = wzgledna kolorymetryczna
+    ICCBPC: Boolean;          // kompensacja czerni (BPC); domyslnie wlaczona (wzgledna kolorymetryczna + BPC)
     ProofProfile: string;     // Podglad wydruku: pelna sciezka profilu druku; '' = domyslny
     ProofGamut: Boolean;      // Podglad wydruku: zaznaczanie kolorow poza gama
     ShowClipping: Boolean;    // podglad korekt tonalnych: czysta biel na czerwono, czern na niebiesko
@@ -112,6 +117,7 @@ begin
   Prefs.WinWidth := 900;
   Prefs.WinHeight := 600;
   Prefs.WinMaximized := True;
+  Prefs.WinFullScreen := False;
   for I := 0 to MAX_RECENT - 1 do
     Prefs.RecentFiles[I] := '';
   Prefs.JPGQuality := 90;
@@ -120,11 +126,15 @@ begin
   Prefs.StripGPS := False;
   Prefs.TIFFCompression := 0;
   Prefs.TIFFJPEGQuality := 85;
+  Prefs.GIFDither := True;
   Prefs.MaxResolution := 'original';
   Prefs.SmoothPreview := True;
+  Prefs.PixelGrid := False;
   Prefs.UseGPU := True;
   Prefs.UndoLimit := cUndoLimitDefault;
   Prefs.LoadICCProfile := True;
+  Prefs.ICCIntent := 1;      // wzgledna kolorymetryczna (jak dotad)
+  Prefs.ICCBPC := True;      // domyslnie wlaczona (standard: wzgl. kolorymetryczna + BPC)
   Prefs.ProofProfile := '';
   Prefs.ProofGamut := False;
   Prefs.ShowClipping := False;
@@ -156,11 +166,17 @@ begin
     Prefs.StripGPS := Ini.ReadBool('Quality', 'StripGPS', Prefs.StripGPS);
     Prefs.TIFFCompression := Ini.ReadInteger('Quality', 'TIFFCompression', Prefs.TIFFCompression);
     Prefs.TIFFJPEGQuality := Ini.ReadInteger('Quality', 'TIFFJPEGQuality', Prefs.TIFFJPEGQuality);
+    Prefs.GIFDither := Ini.ReadBool('Quality', 'GIFDither', Prefs.GIFDither);
     Prefs.MaxResolution := Ini.ReadString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Prefs.SmoothPreview := Ini.ReadBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
+    Prefs.PixelGrid := Ini.ReadBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Prefs.UseGPU := Ini.ReadBool('Performance', 'UseGPU', Prefs.UseGPU);
     Prefs.UndoLimit := Ini.ReadInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
     Prefs.LoadICCProfile := Ini.ReadBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
+    Prefs.ICCIntent := Ini.ReadInteger('Colour', 'ICCIntent', Prefs.ICCIntent);
+    if (Prefs.ICCIntent < 0) or (Prefs.ICCIntent > 3) then
+      Prefs.ICCIntent := 1;
+    Prefs.ICCBPC := Ini.ReadBool('Colour', 'ICCBPC', Prefs.ICCBPC);
     Prefs.ProofProfile := Ini.ReadString('Colour', 'ProofProfile', Prefs.ProofProfile);
     Prefs.ProofGamut := Ini.ReadBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     Prefs.ShowClipping := Ini.ReadBool('Colour', 'ShowClipping', Prefs.ShowClipping);
@@ -196,6 +212,7 @@ begin
     Prefs.WinWidth := Ini.ReadInteger('Window', 'Width', Prefs.WinWidth);
     Prefs.WinHeight := Ini.ReadInteger('Window', 'Height', Prefs.WinHeight);
     Prefs.WinMaximized := Ini.ReadBool('Window', 'Maximized', Prefs.WinMaximized);
+    Prefs.WinFullScreen := Ini.ReadBool('Window', 'FullScreen', Prefs.WinFullScreen);
 
     // zakres: uszkodzona liczba w pliku nie moze zablokowac startu programu
     SetLength(Prefs.DuotonePresets,
@@ -235,11 +252,15 @@ begin
     Ini.WriteBool('Quality', 'StripGPS', Prefs.StripGPS);
     Ini.WriteInteger('Quality', 'TIFFCompression', Prefs.TIFFCompression);
     Ini.WriteInteger('Quality', 'TIFFJPEGQuality', Prefs.TIFFJPEGQuality);
+    Ini.WriteBool('Quality', 'GIFDither', Prefs.GIFDither);
     Ini.WriteString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Ini.WriteBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
+    Ini.WriteBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Ini.WriteBool('Performance', 'UseGPU', Prefs.UseGPU);
     Ini.WriteInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
     Ini.WriteBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
+    Ini.WriteInteger('Colour', 'ICCIntent', Prefs.ICCIntent);
+    Ini.WriteBool('Colour', 'ICCBPC', Prefs.ICCBPC);
     Ini.WriteString('Colour', 'ProofProfile', Prefs.ProofProfile);
     Ini.WriteBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     Ini.WriteBool('Colour', 'ShowClipping', Prefs.ShowClipping);
@@ -255,6 +276,7 @@ begin
     Ini.WriteInteger('Window', 'Width', Prefs.WinWidth);
     Ini.WriteInteger('Window', 'Height', Prefs.WinHeight);
     Ini.WriteBool('Window', 'Maximized', Prefs.WinMaximized);
+    Ini.WriteBool('Window', 'FullScreen', Prefs.WinFullScreen);
 
     Ini.WriteInteger('DuotonePresets', 'Count', Length(Prefs.DuotonePresets));
     for I := 0 to Length(Prefs.DuotonePresets) - 1 do

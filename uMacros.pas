@@ -54,7 +54,7 @@ implementation
 
 uses
   System.IOUtils, frmComicDlg, frmReliefDlg, uRiso, uWatermark,
-  frmSelectiveColourDlg, uImageIO;
+  frmSelectiveColourDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmCanvasSizeDlg, frmColorBalanceDlg, uImageIO;
 
 type
   TLabelRec = record
@@ -63,7 +63,7 @@ type
   end;
 
 const
-  cMacroLabels: array[0..101] of TLabelRec = (
+  cMacroLabels: array[0..111] of TLabelRec = (
     (Code: 'BLUR';          LabelEN: 'Blur'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness'),
     (Code: 'GAMMA';         LabelEN: 'Gamma correction'),
@@ -131,6 +131,16 @@ const
     (Code: 'GRADFILTER';    LabelEN: 'Graduated filter'),
     (Code: 'HSB';           LabelEN: 'HSB balance'),
     (Code: 'SELCOLOUR';     LabelEN: 'Selective colour'),
+    (Code: 'CURVES';        LabelEN: 'Curves'),
+    (Code: 'SHADHIGH';      LabelEN: 'Shadows and highlights'),
+    (Code: 'GRAYMIX';       LabelEN: 'Grayscale with filters'),
+    (Code: 'AUTOTONE';      LabelEN: 'Auto tone'),
+    (Code: 'AUTOCONTRAST';  LabelEN: 'Auto contrast'),
+    (Code: 'AUTOCOLOR';     LabelEN: 'Auto colour'),
+    (Code: 'CANVAS';        LabelEN: 'Canvas size'),
+    (Code: 'SETDPI';        LabelEN: 'Change DPI'),
+    (Code: 'COLORBAL';      LabelEN: 'Colour balance'),
+    (Code: 'CHROMAB';       LabelEN: 'Chromatic aberration correction'),
     (Code: 'VIVID';         LabelEN: 'Vivid'),
     (Code: 'ENHANCE';       LabelEN: 'Photo enhancement'),
     (Code: 'OUTLINE';       LabelEN: 'Outline'),
@@ -155,8 +165,8 @@ const
     (Code: 'LINOCUT';       LabelEN: 'Threshold'),
     (Code: 'LINOCUT2';      LabelEN: 'Linocut'),
     (Code: 'WATERMARK';     LabelEN: 'Watermark'),
-    (Code: 'AGONY';         LabelEN: 'Amiga gradient (Agony)'),
-    (Code: 'AMIGAGRADIENT'; LabelEN: 'Amiga gradient'),
+    (Code: 'AGONY';         LabelEN: 'Agony (gradient)'),
+    (Code: 'AMIGAGRADIENT'; LabelEN: 'Copper'),
     (Code: 'AMIGABG';       LabelEN: 'Amiga background'),
     (Code: 'AMIGABGS';      LabelEN: 'Amiga background (stretched, MagicWB)'),
     (Code: 'COMIC';         LabelEN: 'Comic'),
@@ -650,6 +660,37 @@ begin
   if Step.Params = '' then Exit;
   if SameText(Step.Code, 'WATERMARK') then
     Exit(WatermarkMacroDetails(Step.Params));
+  if SameText(Step.Code, 'CURVES') then
+    Exit(CurvesMacroDetails(Step.Params));
+  // Cienie i swiatla: swiatla|poltony|cienie dla RGB, R, G, B (frmShadowHighDlg)
+  if SameText(Step.Code, 'SHADHIGH') then
+    Exit(ShadHighMacroDetails(Step.Params));
+  // Korekta aberracji chromatycznej: poziom|kolory (frmChromaAberDlg)
+  if SameText(Step.Code, 'CHROMAB') then
+    Exit(ChromaMacroDetails(Step.Params));
+  if SameText(Step.Code, 'GRAYMIX') then
+    Exit(GrayMixMacroDetails(Step.Params));
+  if SameText(Step.Code, 'CANVAS') then
+    Exit(CanvasMacroDetails(Step.Params));
+  // Zmien DPI: sama liczba (fMain.mnuChangeDpiClick)
+  if SameText(Step.Code, 'SETDPI') then
+  begin
+    // nie Exit([...]) - kompilator bierze nawias za zbior (E2001)
+    Result := [T('Resolution') + ' (DPI)' + LabelColon + Step.Params];
+    Exit;
+  end;
+  if SameText(Step.Code, 'COLORBAL') then
+    Exit(ColorBalMacroDetails(Step.Params));
+  P := Step.Params.Split(['|']);
+  // Wyostrzenie z sila i progiem: promien|sila|prog (frmSharpenDlg); sam
+  // promien - jak dotad, z tabeli cMacroParamLabels
+  if SameText(Step.Code, 'SHARPEN') and (Length(P) >= 3) then
+  begin
+    Result := [T('Radius') + LabelColon + P[0],
+      T('Strength') + LabelColon + P[1] + '%',
+      T('Threshold') + LabelColon + P[2]];
+    Exit;
+  end;
   P := Step.Params.Split(['|']);
   if MultiParamDetails(Step.Code, P, Lines) then
   begin

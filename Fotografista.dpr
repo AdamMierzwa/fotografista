@@ -67,12 +67,22 @@ uses
   frmBrightnessDlg in 'frmBrightnessDlg.pas' {BrightnessDlg},
   frmGammaDlg in 'frmGammaDlg.pas' {GammaDlg},
   frmLevelsDlg in 'frmLevelsDlg.pas' {LevelsDlg},
+  frmCurvesDlg in 'frmCurvesDlg.pas' {CurvesDlg},
+  frmShadowHighDlg in 'frmShadowHighDlg.pas' {ShadowHighDlg},
+  frmChromaAberDlg in 'frmChromaAberDlg.pas' {ChromaAberDlg},
   frmWBDlg in 'frmWBDlg.pas' {WBDlg},
   frmGradFilterDlg in 'frmGradFilterDlg.pas' {GradFilterDlg},
   frmDenoiseDlg in 'frmDenoiseDlg.pas' {DenoiseDlg},
   uColorPicker in 'uColorPicker.pas',
   frmHSBDlg in 'frmHSBDlg.pas' {HSBDlg},
   frmSelectiveColourDlg in 'frmSelectiveColourDlg.pas' {SelectiveColourDlg},
+  frmGrayMixDlg in 'frmGrayMixDlg.pas' {GrayMixDlg},
+  uAutoCorrect in 'uAutoCorrect.pas',
+  frmAutoCorrectDlg in 'frmAutoCorrectDlg.pas' {AutoCorrectDlg},
+  frmCanvasSizeDlg in 'frmCanvasSizeDlg.pas' {CanvasSizeDlg},
+  frmDpiDlg in 'frmDpiDlg.pas' {DpiDlg},
+  frmColorBalanceDlg in 'frmColorBalanceDlg.pas' {ColorBalanceDlg},
+  frmAssignProfileDlg in 'frmAssignProfileDlg.pas' {AssignProfileDlg},
   frmSvgSizeDlg in 'frmSvgSizeDlg.pas' {SvgSizeDlg},
   frmKolorowanieDlg in 'frmKolorowanieDlg.pas' {KolorowanieDlg},
   frmSharpenDlg in 'frmSharpenDlg.pas' {SharpenDlg},
@@ -84,7 +94,9 @@ uses
   uLayoutCheck in 'uLayoutCheck.pas',
   frmLanguageDlg in 'frmLanguageDlg.pas' {LanguageDlg},
   Vcl.Themes,
-  Vcl.Styles;
+  Vcl.Styles,
+  uFormatDetails in 'uFormatDetails.pas',
+  uPcdPcx in 'uPcdPcx.pas';
 
 {$R *.res}
 
@@ -106,6 +118,9 @@ begin
   // Fotografista.exe /zapisz <wejście> <wyjście> - bez okien, kod wyjścia 0/1/2
   if (ParamCount = 3) and (ParamStr(1) = '/zapisz') then
     Halt(CmdLineSave(ParamStr(2), ParamStr(3)));
+  // eksport CMYK do druku: /zapisz <wejście> <wyjście .tif/.jpg> <profil.icc>
+  if (ParamCount = 4) and (ParamStr(1) = '/zapisz') then
+    Halt(CmdLineSave(ParamStr(2), ParamStr(3), ParamStr(4)));
   Application.DefaultFont.Size := Application.DefaultFont.Size + Prefs.UIFontSize;
   Screen.MenuFont.Size := Screen.MenuFont.Size + Prefs.UIFontSize;
   // komunikaty i pytania VCL (MessageDlg, InputQuery) biora Screen.MessageFont

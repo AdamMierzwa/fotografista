@@ -107,7 +107,7 @@
 109	Rückgängig gemachten Schritt wiederholen
 110	Bild in Zwischenablage kopieren
 111	Bild aus Zwischenablage einfügen
-112	Bild in Originalzustand zurückversetzen
+112	Kehrt zum Bild aus der Datei oder der Zwischenablage zurück; lässt sich rückgängig machen
 113	Operationsverlauf löschen - nicht umkehrbar
 114	Zwei Effekte mit Schieberegler mischen
 115	Čeština (Tschechisch)
@@ -235,7 +235,7 @@
 239	Sättigung (0-100):
 240	Kontrast (0-100):
 241	Kurve (1-5):
-242	Smart Curves (0-100):
+242	Intelligente Kurven (0-100):
 243	Schwarzpunkt (0-255):
 244	Weißpunkt (0-255):
 245	Begradigungswinkel (-10 bis +10°):
@@ -330,7 +330,7 @@
 384	Geraderichten
 390	Falschfarben-IR
 392	Thermisch
-394	Relief
+394	Prägen
 396	Duoton
 397	Kontrast (vor der Umwandlung)
 398	Rot
@@ -418,10 +418,10 @@
 492	Fortsetzen
 493	Glühen...
 494	Glühradius:
-495	Amiga-Verlauf...
-496	Amiga-Coppergradienten-Überlagerung
-497	Amiga-Verlauf (Agony)...
-498	Agony-Stil Copper-Gradient
+495	Copper...
+496	Farbige waagerechte Streifen, die mit dem Bild verschmelzen
+497	Agony (Verlauf)...
+498	Verlauf nach dem Vorbild des Hintergrunds aus dem Spiel Agony
 499	Als Windows-Symbol speichern...
 501	JPEG-2000-Qualität (0-100, 100=verlustfrei):
 502	Fehlentwicklung...
@@ -541,7 +541,7 @@
 630	Vorschau 100%
 631	HAM-Simulation
 632	Dieser Effekt ist extrem rechenintensiv.\nBei Bildern über 2 MP kann die Verarbeitung mehrere Minuten dauern.
-633	Künstlicher Bokeh...
+633	Künstliches Bokeh...
 634	Tilt-Shift (Miniatur)...
 635	Verlaufsweichzeichnung
 636	Stärke:
@@ -847,8 +847,8 @@
 961	Amiga-Hintergrund (gestreckt, MagicWB)
 962	Glühen
 963	Glitch
-964	Amiga-Verlauf
-965	Amiga-Verlauf (Agony)
+964	Copper
+965	Agony (Verlauf)
 966	NES - Nestopia
 967	Nicht unterstützter Schritt: 
 968	Vergleich nicht möglich - das Bild wurde nicht aus einer Datei geöffnet.
@@ -904,7 +904,7 @@
 1018	Fehler beim Speichern von TIFF
 1019	Nicht unterstütztes Speicherformat: %s
 933	Relief
-934	Künstlerischer Bokeh
+934	Künstliches Bokeh
 829	Tilt-Shift (Miniatur)
 830	Exportqualität
 792	Leistung
@@ -1323,3 +1323,148 @@
 1437	Um in denselben Ordner zu kopieren, geben Sie einen Text für den Anfang oder das Ende des Namens ein.
 1438	Ein neuer Name stimmt mit einem vorhandenen Foto überein. Geben Sie einen anderen Text ein.
 1439	Die Datei konnte nicht gespeichert werden. Die vorherige Version wurde nicht verändert.
+1440	Gradationskurven...
+1441	Gradationskurven
+1442	Gradationskurve anpassen - freie Kontrolle über Helligkeit und Farbe
+1443	Eingabe
+1444	Ausgabe
+1445	Graustufen mit Filtern...
+1446	Graustufen mit Filtern
+1447	Graustufen mit einstellbarer Helligkeit je Farbe - wie Farbfilter vor dem Objektiv
+1448	Filter
+1449	Kein Filter
+1450	Rotfilter
+1451	Orangefilter
+1452	Gelbfilter
+1453	Grünfilter
+1454	Blaufilter
+1455	Raster
+1456	Ohne Raster
+1457	Drittelregel
+1458	Goldener Schnitt
+1459	Diagonalen
+1460	Auto-Tonwert
+1461	Auto-Kontrast
+1462	Auto-Farbe
+1463	Streckt jeden Farbkanal von Schwarz bis Weiß - mehr Kontrast, weniger Farbstich
+1464	Streckt die Helligkeit von Schwarz bis Weiß, Farben unverändert
+1465	Wie Auto-Tonwert und entfernt zusätzlich den Farbstich in den Mitteltönen
+1466	Drehen und Spiegeln
+1467	Automatische Korrektur
+1468	Automatische Korrektur...
+1469	Automatische Korrektur von Tonwert, Kontrast oder Farbe mit Vorschau
+1470	Arbeitsfläche...
+1471	Arbeitsfläche
+1472	Rand um das Foto hinzufügen - Rahmen und Passepartout
+1473	Rand
+1474	Zusätzlich unten
+1475	Neue Größe
+1476	Farbbalance...
+1477	Farbbalance
+1478	Farbe von Tiefen, Mitteltönen und Lichtern getrennt verschieben
+1479	Tiefen
+1480	Mitteltöne
+1481	Lichter
+1482	Helligkeit erhalten
+1483	Bildbeschreibung
+1484	Titel
+1485	Beschreibung
+1486	Stichwörter
+1487	Autor
+1488	Urheberrecht
+1489	Bewertung
+1490	Ort
+1491	CMYK-Export für den Druck...
+1492	CMYK-Export für den Druck
+1493	Das Bild wird mit dem gewählten Druckprofil (ICC) in CMYK umgerechnet und als TIFF oder JPEG mit eingebettetem Profil gespeichert. Das Bild im Programm wird nicht verändert.
+1494	Größe auf dem Datenträger
+1495	Komprimierung
+1496	verlustbehaftet
+1497	verlustfrei
+1498	progressiv
+1499	Abmessungen
+1500	Auflösung
+1501	Druckgröße
+1502	Größe im Arbeitsspeicher
+1503	Farbmodus
+1504	Bittiefe
+1505	Farbprofil (ICC)
+1506	SVG (schwarz-weiß)
+1507	Das Speichern als SVG funktioniert nur bei Schwarz-Weiß-Bildern. Verwenden Sie zuerst Linolschnitt oder Schwellwert.
+1508	Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für einen Plotter und Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.
+1509	Rastergrafik-Editor für Windows
+1510	In Delphi (Object Pascal/VCL) als nativer Code geschrieben.
+1511	Benötigt weder .NET noch Java oder sonstige Installationen.
+1512	Arbeit ohne Ebenen — Schieberegler und Live-Vorschau der Effekte.
+1513	SVG-Unterstützung: Skia-Bibliothek
+1514	Tiefen und Lichter...
+1515	Tiefen und Lichter
+1516	Lichter, Mitteltöne und Tiefen getrennt aufhellen oder abdunkeln
+1517	Histogrammskalierung
+1518	Korrektur der chromatischen Aberration...
+1519	Korrektur der chromatischen Aberration
+1520	Entfernt farbige Säume an den Kanten von Objekten
+1521	Farbe aus Mustern
+1522	Farbe aus der Vorschau
+1523	Stufe
+1524	Bild im Maßstab 5% anzeigen
+1525	Bild im Maßstab 10% anzeigen
+1526	Bild im Maßstab 800% anzeigen
+1527	Bild im Maßstab 1600% anzeigen
+1528	Auswahl anzeigen
+1529	Das Programm auf dem ganzen Bildschirm, ohne Titelleiste
+1530	Blendet den Umriss der Auswahl ein oder aus
+1531	Blendet die Schraffur der Schutzmaske ein oder aus
+1532	DPI ändern...
+1533	DPI ändern
+1534	Das Ändern der DPI rechnet die Pixel nicht um, nur die Druckgröße ändert sich.
+1535	Abtastung:
+1536	Ohne Glättung (nächster Nachbar)
+1537	Bilinear
+1538	Bikubisch
+1539	Renderpriorität:
+1540	Perzeptiv
+1541	Relativ farbmetrisch (Standard)
+1543	Absolut farbmetrisch
+1544	Schwarzpunktkompensation
+1545	Farbmanagement: LittleCMS-Bibliothek (MIT-Lizenz)
+1546	Die Datei lcms2.dll fehlt im Programmordner.
+1547	Sättigung
+1548	Formatdetails
+1549	Software
+1550	Kommentar
+1551	Speicherdatum
+1552	Erstellungsdatum
+1553	Zeilensprung
+1554	Quelle
+1555	Einzelbilder
+1556	Wiederholungen
+1557	Endlos
+1558	Dauer
+1559	Version
+1560	Transparenz
+1561	Seiten
+1562	Dokumentname
+1563	Seitenname
+1564	Computer
+1565	Bildkennung
+1566	Auftrag
+1567	Bildschirmmodus
+1568	Bitebenen
+1569	Pixel-Seitenverhältnis
+1570	Farbzyklen
+1571	Farbraum
+1572	Kalibriertes RGB
+1573	Profil in separater Datei
+1574	Abmessungen in der Datei
+1575	Farbprofil zuweisen...
+1576	Farbprofil zuweisen
+1577	Bild gespeichert im Farbraum
+1578	Aus ICC-Datei...
+1579	Dieses Bild wurde bereits anhand des in der Datei eingebetteten Profils nach sRGB konvertiert. Das Zuweisen eines weiteren Profils würde die Farben verfälschen.
+1580	Die ausgewählte Datei ist kein RGB-Farbprofil.
+1581	Pixelraster
+1582	Linien zwischen den Pixeln ab 800% Vergrößerung
+1583	Fotoinformationen
+1584	Dithering (weichere Tonübergänge)
+1585	Gilt für: JPEG, TIFF, WebP, PNG

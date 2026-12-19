@@ -55,9 +55,34 @@
     Caption = 'Highlight out-of-gamut colours in grey'
     TabOrder = 3
   end
+  object lblIntent: TLabel
+    Left = 12
+    Top = 120
+    Width = 140
+    Height = 15
+    Caption = 'Rendering intent:'
+    StyleElements = [seClient, seBorder]
+  end
+  object cmbIntent: TComboBox
+    Left = 12
+    Top = 138
+    Width = 280
+    Height = 23
+    Style = csDropDownList
+    TabOrder = 4
+    OnChange = cmbIntentChange
+  end
+  object chkBPC: TCheckBox
+    Left = 12
+    Top = 170
+    Width = 376
+    Height = 17
+    Caption = 'Black point compensation'
+    TabOrder = 5
+  end
   object lblInfo: TLabel
     Left = 12
-    Top = 122
+    Top = 196
     Width = 376
     Height = 30
     Caption =
@@ -68,22 +93,22 @@
   end
   object btnOK: TButton
     Left = 212
-    Top = 195
+    Top = 260
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 6
   end
   object btnCancel: TButton
     Left = 303
-    Top = 195
+    Top = 260
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 7
   end
 end

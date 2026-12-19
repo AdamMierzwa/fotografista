@@ -62,6 +62,8 @@ type
     procedure RebuildZoom(X, Y: Integer);
     procedure RebuildZoomCache;
     procedure RenderFragment;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowRasterKrzyzowyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -226,7 +228,6 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
-  Bottom, ColW, ColX: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -271,80 +272,18 @@ begin
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
 
+    // Tylko wymiary podgladow; polozenie wszystkiego liczy RefitButtons
+    // (LayoutDualPreview) przy pokazaniu okna, zmianie czcionki i jezyka.
     Dlg.pboxPreview.Width := pw;
     Dlg.pboxPreview.Height := ph;
-    Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxPreview.Top := Dlg.TitleBarGap + Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.pboxZoom.Top := Dlg.pboxPreview.Top;
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
-
-    // Kolumna kontrolek pod podgladami, ulozona od dolu podgladow.
-    PlaceZoom2Check(Dlg, Dlg.chkZoom2, Dlg.pboxZoom);
-    Bottom := Max(Dlg.pboxPreview.Top + Dlg.pboxPreview.Height,
-      Dlg.chkZoom2.Top + Dlg.chkZoom2.Height);
-    Dlg.lblCell.Top := Bottom + Dlg.RowGap * 2;
-    Dlg.tbCell.Top := Dlg.lblCell.Top + Dlg.lblCell.Height + Dlg.RowGap;
-    Dlg.lblCellVal.Top := Dlg.tbCell.Top + Dlg.tbCell.Height + Dlg.RowGap;
-    Dlg.lblThick.Top := Dlg.lblCellVal.Top + Dlg.lblCellVal.Height + Dlg.RowGap * 2;
-    Dlg.tbThick.Top := Dlg.lblThick.Top + Dlg.lblThick.Height + Dlg.RowGap;
-    Dlg.lblThickVal.Top := Dlg.tbThick.Top + Dlg.tbThick.Height + Dlg.RowGap;
-    Dlg.lblAngle1.Top := Dlg.lblThickVal.Top + Dlg.lblThickVal.Height + Dlg.RowGap * 2;
-    Dlg.tbAngle1.Top := Dlg.lblAngle1.Top + Dlg.lblAngle1.Height + Dlg.RowGap;
-    Dlg.lblAngle1Val.Top := Dlg.tbAngle1.Top + Dlg.tbAngle1.Height + Dlg.RowGap;
-    Dlg.lblAngle2.Top := Dlg.lblAngle1Val.Top + Dlg.lblAngle1Val.Height + Dlg.RowGap * 2;
-    Dlg.tbAngle2.Top := Dlg.lblAngle2.Top + Dlg.lblAngle2.Height + Dlg.RowGap;
-    Dlg.lblAngle2Val.Top := Dlg.tbAngle2.Top + Dlg.tbAngle2.Height + Dlg.RowGap;
-    Dlg.btnOK.Top := Dlg.lblAngle2Val.Top + Dlg.lblAngle2Val.Height + Dlg.RowGap * 3;
-    Dlg.btnCancel.Top := Dlg.btnOK.Top;
 
     Dlg.FCell := Dlg.tbCell.Position;
     Dlg.FThick := Dlg.tbThick.Position;
     Dlg.FAngle1 := Dlg.tbAngle1.Position;
     Dlg.FAngle2 := Dlg.tbAngle2.Position;
     Dlg.ApplyPreview;
-
-    // Kolumna kontrolek: szerokosc pary podgladow, ale nie wezsza niz napisy
-    // i minimalny suwak - przy malym wycinku para ma kilkadziesiat pikseli.
-    ColW := Max(pw + Dlg.CtrlGap * 2 + pw,
-      MinControlColumnW(Dlg, [Dlg.lblCell, Dlg.lblThick, Dlg.lblAngle1, Dlg.lblAngle2]));
-    Dlg.tbCell.Width := ColW;
-    Dlg.ButtonsToLeft([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
-    Dlg.FitToContent(Dlg.CtrlGap * 2, Dlg.CtrlGap * 3);
-
-    // Para podgladow wycentrowana w szerokosci okna.
-    Dlg.pboxPreview.Left := (Dlg.ClientWidth - (pw + Dlg.CtrlGap * 2 + pw)) div 2;
-    if Dlg.pboxPreview.Left < Dlg.CtrlGap then
-      Dlg.pboxPreview.Left := Dlg.CtrlGap;
-    Dlg.pboxZoom.Left := Dlg.pboxPreview.Left + pw + Dlg.CtrlGap * 2;
-    Dlg.chkZoom2.Left := Min(Dlg.pboxZoom.Left,
-      Dlg.ClientWidth - Dlg.chkZoom2.Width - Dlg.CtrlGap);
-
-    // Suwaki i wartosci: kolumna ColW wysrodkowana (zwykle = para podgladow).
-    ColX := Max(Dlg.CtrlGap, (Dlg.ClientWidth - ColW) div 2);
-    Dlg.lblCell.Left := ColX;
-    Dlg.tbCell.Left := ColX;
-    Dlg.tbCell.Width := ColW;
-    Dlg.lblCellVal.Left := ColX;
-    Dlg.lblCellVal.Width := Dlg.tbCell.Width;
-    Dlg.lblThick.Left := ColX;
-    Dlg.tbThick.Left := ColX;
-    Dlg.tbThick.Width := Dlg.tbCell.Width;
-    Dlg.lblThickVal.Left := ColX;
-    Dlg.lblThickVal.Width := Dlg.tbCell.Width;
-    Dlg.lblAngle1.Left := ColX;
-    Dlg.tbAngle1.Left := ColX;
-    Dlg.tbAngle1.Width := Dlg.tbCell.Width;
-    Dlg.lblAngle1Val.Left := ColX;
-    Dlg.lblAngle1Val.Width := Dlg.tbCell.Width;
-    Dlg.lblAngle2.Left := ColX;
-    Dlg.tbAngle2.Left := ColX;
-    Dlg.tbAngle2.Width := Dlg.tbCell.Width;
-    Dlg.lblAngle2Val.Left := ColX;
-    Dlg.lblAngle2Val.Width := Dlg.tbCell.Width;
-
-    Dlg.AlignButtonsRight([Dlg.btnOK, Dlg.btnCancel], Dlg.CtrlGap * 3);
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -362,6 +301,21 @@ begin
 end;
 
 { TRasterKrzyzowyDlg }
+
+// Uklad wg reguly okien z dwoma podgladami (2026-12-19, wzor Raster
+// punktowy): przy zdjeciu poziomym suwaki pod podgladami, inaczej kolumna
+// z lewej i podglady z prawej. Przed ShowRasterKrzyzowyDlg podglady nie maja
+// wymiarow - wtedy tylko para OK/Anuluj (inherited).
+procedure TRasterKrzyzowyDlg.RefitButtons;
+begin
+  inherited;
+  if FNavW = 0 then Exit;
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+    [lblCell, lblThick, lblAngle1, lblAngle2],
+    [tbCell, tbThick, tbAngle1, tbAngle2],
+    [lblCellVal, lblThickVal, lblAngle1Val, lblAngle2Val],
+    btnOK, btnCancel);
+end;
 
 procedure TRasterKrzyzowyDlg.FormCreate(Sender: TObject);
 begin

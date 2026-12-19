@@ -10,30 +10,44 @@ uses
 type
   TSharpenDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
-    lblIntensity: TLabel;
-    tbAmount: TTrackBar;
-    lblValue: TLabel;
+    lblRadius: TLabel;
+    tbRadius: TTrackBar;
+    lblRadiusVal: TLabel;
+    lblStrength: TLabel;
+    tbStrength: TTrackBar;
+    lblStrengthVal: TLabel;
+    lblThreshold: TLabel;
+    tbThreshold: TTrackBar;
+    lblThresholdVal: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
-    procedure tbAmountChange(Sender: TObject);
+    procedure tbSliderChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
+    procedure UpdateReadouts;
     procedure ApplyPreview;
     procedure ApplyFull;
+  public
+    procedure RefitButtons; override;
   end;
 
 function ShowSharpenDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoSharpen(Bitmap: TBitmap; Level: Integer);
+// Maska wyostrzajaca: Level - promien (dawny suwak Intensywnosc, 1-100),
+// Amount - sila w % (100 = jak dotad), Threshold - roznica 0-100 ponizej
+// ktorej piksel zostaje bez zmian (0 = jak dotad). Domyslne Amount i
+// Threshold daja wynik co do bajtu jak przed dodaniem tych suwakow.
+procedure DoSharpen(Bitmap: TBitmap; Level: Integer; Amount: Integer = 100;
+  Threshold: Integer = 0);
 
 implementation
 
 uses
-  uMacros, uEffectScale;
+  uI18n, uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -188,7 +202,21 @@ begin
 end;
 
 // Unsharp mask: result = original + (original - blurred)
-procedure DoSharpen(Bitmap: TBitmap; Level: Integer);
+// Kanal po wyostrzeniu: O + D * Amount / 100, D = O - rozmyty; przy |D| <
+// Threshold bez zmian. Amount = 100: D * 100 div 100 = D (wynik jak dawniej).
+function SharpCh(O, B, Amount, Threshold: Integer): Byte; inline;
+var
+  D: Integer;
+begin
+  D := O - B;
+  if Abs(D) < Threshold then
+    Result := O
+  else
+    Result := ClampByte(O + D * Amount div 100);
+end;
+
+procedure DoSharpen(Bitmap: TBitmap; Level: Integer; Amount: Integer;
+  Threshold: Integer);
 var
   W, H, X, Y, Radius: Integer;
   Blurred: TBitmap;
@@ -217,9 +245,9 @@ begin
     for Y := 0 to H - 1 do
       for X := 0 to W - 1 do
       begin
-        OrigLines[Y][X].R := ClampByte(OrigLines[Y][X].R + (OrigLines[Y][X].R - BlurLines[Y][X].R));
-        OrigLines[Y][X].G := ClampByte(OrigLines[Y][X].G + (OrigLines[Y][X].G - BlurLines[Y][X].G));
-        OrigLines[Y][X].B := ClampByte(OrigLines[Y][X].B + (OrigLines[Y][X].B - BlurLines[Y][X].B));
+        OrigLines[Y][X].R := SharpCh(OrigLines[Y][X].R, BlurLines[Y][X].R, Amount, Threshold);
+        OrigLines[Y][X].G := SharpCh(OrigLines[Y][X].G, BlurLines[Y][X].G, Amount, Threshold);
+        OrigLines[Y][X].B := SharpCh(OrigLines[Y][X].B, BlurLines[Y][X].B, Amount, Threshold);
       end;
   finally
     Blurred.Free;
@@ -274,7 +302,9 @@ begin
       SW := TStopwatch.StartNew;
       Dlg.ApplyFull;
       gMacroPending.Code := 'SHARPEN';
-      gMacroPending.Params := IntToStr(Dlg.tbAmount.Position);
+      // promien|sila|prog
+      gMacroPending.Params := IntToStr(Dlg.tbRadius.Position) + '|' +
+        IntToStr(Dlg.tbStrength.Position) + '|' + IntToStr(Dlg.tbThreshold.Position);
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -287,10 +317,37 @@ end;
 
 procedure TSharpenDlg.FormCreate(Sender: TObject);
 begin
-  tbAmount.Min := 1;
-  tbAmount.Max := 100;
-  tbAmount.Position := 20;
-  lblValue.Caption := '20';
+  tbRadius.Min := 1;
+  tbRadius.Max := 100;
+  tbRadius.Position := 20;
+  tbStrength.Min := 0;
+  tbStrength.Max := 300;
+  tbStrength.Position := 100;
+  tbThreshold.Min := 0;
+  tbThreshold.Max := 100;
+  tbThreshold.Position := 0;
+  UpdateReadouts;
+end;
+
+procedure TSharpenDlg.UpdateReadouts;
+begin
+  lblRadiusVal.Caption := IntToStr(tbRadius.Position);
+  lblStrengthVal.Caption := IntToStr(tbStrength.Position) + '%';
+  lblThresholdVal.Caption := IntToStr(tbThreshold.Position);
+end;
+
+// Uklad zwarty: suwaki z lewej, podglad z prawej. Etykiety z dwukropkiem
+// tutaj (po tlumaczeniu okna) - klucza „Threshold:” nie ma, jest „Threshold”.
+procedure TSharpenDlg.RefitButtons;
+begin
+  inherited;
+  if pboxPreview = nil then Exit;
+  lblRadius.Caption := T('Radius') + LabelColon;
+  lblStrength.Caption := T('Strength') + LabelColon;
+  lblThreshold.Caption := T('Threshold') + LabelColon;
+  LayoutSlidersPreviewRight(Self, pboxPreview,
+    [lblRadius, lblStrength, lblThreshold], [tbRadius, tbStrength, tbThreshold],
+    [lblRadiusVal, lblStrengthVal, lblThresholdVal], btnOK, btnCancel);
 end;
 
 procedure TSharpenDlg.FormDestroy(Sender: TObject);
@@ -299,22 +356,25 @@ begin
   FWorkingPreview.Free;
 end;
 
-procedure TSharpenDlg.tbAmountChange(Sender: TObject);
+procedure TSharpenDlg.tbSliderChange(Sender: TObject);
 begin
-  lblValue.Caption := IntToStr(tbAmount.Position);
+  UpdateReadouts;
   ApplyPreview;
 end;
 
 procedure TSharpenDlg.ApplyPreview;
 begin
+  if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoSharpen(FWorkingPreview, tbAmount.Position);
+  DoSharpen(FWorkingPreview, tbRadius.Position, tbStrength.Position,
+    tbThreshold.Position);
   pboxPreview.Invalidate;
 end;
 
 procedure TSharpenDlg.ApplyFull;
 begin
-  DoSharpen(FSourceBmp, tbAmount.Position);
+  DoSharpen(FSourceBmp, tbRadius.Position, tbStrength.Position,
+    tbThreshold.Position);
 end;
 
 procedure TSharpenDlg.pboxPreviewPaint(Sender: TObject);

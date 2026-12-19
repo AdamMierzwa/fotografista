@@ -3,9 +3,9 @@
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, System.Math, Vcl.Graphics,
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, System.Math, System.UITypes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
-  uI18n, uTitleBar;
+  Winapi.ShellAPI, uI18n, uTitleBar;
 
 type
   TfrmAbout = class(TFotoForm)
@@ -16,13 +16,16 @@ type
     lblVersion: TLabel;
     lblSubtitle: TLabel;
     lblTech1: TLabel;
-    lblTech2: TLabel;
-    lblTech3: TLabel;
     lblDesc: TLabel;
+    lblSite: TLabel;
+    lblSiteUrl: TLabel;
     Bevel1: TBevel;
     btnOK: TButton;
     lblCopyright: TLabel;
     procedure btnOKClick(Sender: TObject);
+    procedure SiteUrlClick(Sender: TObject);
+    procedure SiteUrlEnter(Sender: TObject);
+    procedure SiteUrlLeave(Sender: TObject);
     procedure LayoutAbout;
   protected
     procedure DoShow; override;
@@ -43,7 +46,7 @@ const
   // Podbijać TYLKO przy realnej, funkcjonalnej zmianie (nowa funkcja / poprawka).
   // Niezależna od numeru paczki MSIX (licznik Store) - ten podbija się przy każdej
   // submisji, nawet przy odbiciu, i nie ma wpływu na tę stałą.
-  RealAppVersion = '1.8.1';
+  RealAppVersion = '1.9.0';
 
 procedure TfrmAbout.FormCreate(Sender: TObject);
 begin
@@ -95,39 +98,50 @@ begin
   lblSubtitle.Parent := Self;
   lblSubtitle.Left := 180;
   lblSubtitle.Top := lblTitle.Top + lblTitle.Height + 4;  // <<< klucz
-  lblSubtitle.Caption := T('Professional graphics editor');
+  // tekst tabliczki od 1.9.0 (2026-12-15, autor): podtytul, trzy zdania o
+  // programie, biblioteka SVG i strona programu
+  lblSubtitle.Caption := T('Raster graphics editor for Windows');
   lblSubtitle.Font.Color := clNavy;
 
-  // Specyfikacja techniczna
+  // Opis programu: trzy zdania w jednej etykiecie, ze zwykla interlinia
+  // (jak copyright pod linia), zamiast trzech etykiet z odstepami
   lblTech1 := TLabel.Create(Self);
   lblTech1.Parent := Self;
   lblTech1.Left := 180;
-  lblTech1.Top := lblSubtitle.Top + lblSubtitle.Height + RowGap;
-  lblTech1.Caption := '• ' + T('Architecture: 100% native (VCL / Object Pascal)');
-
-  lblTech2 := TLabel.Create(Self);
-  lblTech2.Parent := Self;
-  lblTech2.Left := 180;
-  lblTech2.Top := lblTech1.Top + lblTech1.Height + RowGap;
-  lblTech2.Caption := '• ' + T('Performance: direct access to the rendering pipeline');
-
-  lblTech3 := TLabel.Create(Self);
-  lblTech3.Parent := Self;
-  lblTech3.Left := 180;
-  lblTech3.Top := lblTech2.Top + lblTech2.Height + RowGap;
-  lblTech3.Caption := '• ' + T('Environment: independent of x86/x64 runtime');
+  lblTech1.Top := lblSubtitle.Top + lblSubtitle.Height + SectionGap;
+  lblTech1.Caption := T('Written in Delphi (Object Pascal/VCL) as native code.') + sLineBreak +
+    T('Requires no .NET, Java or any additional installation.') + sLineBreak +
+    T('No layers — sliders and live preview of effects.');
 
   lblDesc := TLabel.Create(Self);
   lblDesc.Parent := Self;
   lblDesc.Left := 180;
-  lblDesc.Top := lblTech3.Top + lblTech3.Height + SectionGap;
-  lblDesc.Caption := T('High-performance desktop application') + sLineBreak + T('without the overhead of web frameworks.');
+  lblDesc.Top := lblTech1.Top + lblTech1.Height + SectionGap;
+  // biblioteki zewnetrzne: Skia (SVG) i LittleCMS (profile ICC, licencja MIT
+  // wymaga wzmianki)
+  lblDesc.Caption := T('SVG file support: Skia library') + sLineBreak +
+    T('Colour management: LittleCMS library (MIT licence)');
+
+  // Strona programu: etykieta i adres osobno - klikalny tylko adres. Wyglada
+  // jak reszta tekstu (kolor z motywu), rączka i podkreslenie dopiero pod
+  // kursorem; bez TLinkLabel (rozny wyglad na motywach VCL, obwodka fokusu).
+  lblSite := TLabel.Create(Self);
+  lblSite.Parent := Self;
+  lblSite.Caption := T('Program website') + LabelColon;
+
+  lblSiteUrl := TLabel.Create(Self);
+  lblSiteUrl.Parent := Self;
+  lblSiteUrl.Caption := 'fotografista.com.pl';
+  lblSiteUrl.Cursor := crHandPoint;
+  lblSiteUrl.OnClick := SiteUrlClick;
+  lblSiteUrl.OnMouseEnter := SiteUrlEnter;
+  lblSiteUrl.OnMouseLeave := SiteUrlLeave;
 
   // Pozioma linia oddzielająca
   Bevel1 := TBevel.Create(Self);
   Bevel1.Parent := Self;
   Bevel1.Left := 14;
-  Bevel1.Top := lblDesc.Top + lblDesc.Height + SectionGap;
+  Bevel1.Top := lblDesc.Top + lblDesc.Height * 2 + SectionGap;
   Bevel1.Height := 2;
 
   // Przycisk OK
@@ -200,10 +214,17 @@ begin
   MaxRight := Max(MaxRight, lblVersion.Left + lblVersion.Width);
   Y := lblTitle.Top + lblTitle.Height;
   Row(lblSubtitle, CtrlGap);
-  Row(lblTech1, RowGap);
-  Row(lblTech2, RowGap);
-  Row(lblTech3, RowGap);
+  // trzy grupy: tytul z podtytulem, opis, SVG i strona - ciasno w grupie,
+  // SectionGap miedzy grupami
+  Row(lblTech1, SectionGap);
   Row(lblDesc, SectionGap);
+  Row(lblSite, 0);
+  // adres w tym samym wierszu, zaraz za dwukropkiem (szerokosc z tekstu,
+  // bo koncowa spacja dwukropka nie zawsze wchodzi do szerokosci etykiety)
+  Canvas.Font.Assign(lblSite.Font);
+  lblSiteUrl.Left := lblSite.Left + Canvas.TextWidth(lblSite.Caption);
+  lblSiteUrl.Top := lblSite.Top;
+  MaxRight := Max(MaxRight, lblSiteUrl.Left + lblSiteUrl.Width);
   // logo wysrodkowane w pionie wzgledem bloku tekstu
   imgRetro.Top := Margin + Max(0, (Y - Margin - imgRetro.Height) div 2);
   Y := Max(Y, imgRetro.Top + imgRetro.Height);
@@ -232,6 +253,21 @@ end;
 procedure TfrmAbout.btnOKClick(Sender: TObject);
 begin
   Close;
+end;
+
+procedure TfrmAbout.SiteUrlClick(Sender: TObject);
+begin
+  ShellExecute(0, 'open', 'https://fotografista.com.pl', nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TfrmAbout.SiteUrlEnter(Sender: TObject);
+begin
+  lblSiteUrl.Font.Style := lblSiteUrl.Font.Style + [fsUnderline];
+end;
+
+procedure TfrmAbout.SiteUrlLeave(Sender: TObject);
+begin
+  lblSiteUrl.Font.Style := lblSiteUrl.Font.Style - [fsUnderline];
 end;
 
 procedure TfrmAbout.DoShow;

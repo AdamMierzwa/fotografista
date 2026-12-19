@@ -17,11 +17,13 @@ number and the list of changes are in [`CHANGELOG.md`](CHANGELOG.md).
 | IDE | Embarcadero RAD Studio **13** (Delphi 13) |
 | Framework | VCL |
 | Platform | Win64 (Win32 also builds, for Windows 7) |
-| Runtime | `Fotografista.exe` and `sk4d.dll` (Skia, shipped with RAD Studio) in the same folder |
+| Runtime | `Fotografista.exe`, `sk4d.dll` (Skia, shipped with RAD Studio) and `lcms2.dll` (Little CMS 2.20) in the same folder |
 
 Building requires no extra downloads. Graphics32 is included in this
 repository and is already on the project's unit search path. Skia (`System.Skia`
-and `sk4d.dll`) comes with RAD Studio.
+and `sk4d.dll`) comes with RAD Studio. `lcms2.dll` is loaded at run time, so
+the program compiles without it; colour profile conversion needs it next to
+the executable.
 
 ---
 
@@ -221,6 +223,7 @@ directly.
 | fpdf | MIT |
 | Skia4Delphi 7.1.0 (shipped with RAD Studio) | MIT |
 | Skia (`sk4d.dll`, shipped with RAD Studio) | BSD 3-Clause |
+| Little CMS 2.20 (`lcms2.dll`) | MIT |
 
 Full details, including the third-party code bundled *inside* Graphics32, are
 in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Pinned dependency

@@ -107,7 +107,7 @@
 109	Rehacer la última operación deshecha
 110	Copiar la imagen al portapapeles
 111	Pegar la imagen del portapapeles
-112	Restaurar la imagen a su estado original
+112	Vuelve a la imagen del archivo o del portapapeles; se puede deshacer
 113	Borrar el historial de operaciones - irreversible
 114	Mezclar dos efectos mediante un control deslizante
 115	Čeština (Checo)
@@ -418,10 +418,10 @@
 492	Continuar
 493	Resplandor...
 494	Radio del resplandor:
-495	Degradado Amiga...
-496	Superposición de degradado copper al estilo Amiga
-497	Degradado Amiga (Agony)...
-498	Degradado copper al estilo Agony
+495	Copper...
+496	Franjas horizontales de colores fundidas con la imagen
+497	Agony (degradado)...
+498	Degradado inspirado en el fondo del juego Agony
 499	Guardar como icono de Windows...
 501	Calidad JPEG 2000 (0-100, 100 = sin pérdidas):
 502	Revelado incorrecto...
@@ -846,9 +846,9 @@
 960	Fondo Amiga
 961	Fondo Amiga (estirado, MagicWB)
 962	Resplandor
-963	Glitch
-964	Degradado Amiga
-965	Degradado Amiga (Agony)
+963	Fallo
+964	Copper
+965	Agony (degradado)
 966	NES - Nestopia
 967	Paso no admitido: 
 968	No se puede comparar - la imagen no se abrió desde un archivo.
@@ -1323,3 +1323,148 @@
 1437	Para copiar en la misma carpeta, escriba un texto para el principio o el final del nombre.
 1438	Un nombre nuevo coincide con una foto existente. Escriba otro texto.
 1439	No se ha podido guardar el archivo. La versión anterior no se ha modificado.
+1440	Curvas...
+1441	Curvas
+1442	Ajustar la curva tonal: control libre del brillo y el color
+1443	Entrada
+1444	Salida
+1445	Escala de grises con filtros...
+1446	Escala de grises con filtros
+1447	Escala de grises con brillo ajustable por color: como filtros de color en el objetivo
+1448	Filtro
+1449	Sin filtro
+1450	Filtro rojo
+1451	Filtro naranja
+1452	Filtro amarillo
+1453	Filtro verde
+1454	Filtro azul
+1455	Cuadrícula
+1456	Sin cuadrícula
+1457	Regla de los tercios
+1458	Proporción áurea
+1459	Diagonales
+1460	Tono automático
+1461	Contraste automático
+1462	Color automático
+1463	Estira cada canal de color del negro al blanco: más contraste, menos dominante
+1464	Estira el brillo del negro al blanco, colores sin cambios
+1465	Como el tono automático y además elimina la dominante en los medios tonos
+1466	Girar y reflejar
+1467	Corrección automática
+1468	Corrección automática...
+1469	Corrección automática del tono, el contraste o el color con vista previa
+1470	Tamaño del lienzo...
+1471	Tamaño del lienzo
+1472	Añadir un margen alrededor de la foto: marco y paspartú
+1473	Margen
+1474	Extra abajo
+1475	Nuevo tamaño
+1476	Equilibrio de color...
+1477	Equilibrio de color
+1478	Desplazar por separado el color de sombras, medios tonos e iluminaciones
+1479	Sombras
+1480	Medios tonos
+1481	Iluminaciones
+1482	Conservar luminosidad
+1483	Descripción de la foto
+1484	Título
+1485	Descripción
+1486	Palabras clave
+1487	Autor
+1488	Derechos de autor
+1489	Valoración
+1490	Ubicación
+1491	Exportación CMYK para impresión...
+1492	Exportación CMYK para impresión
+1493	La imagen se convertirá a CMYK con el perfil de impresión elegido (ICC) y se guardará como TIFF o JPEG con el perfil incrustado. La imagen en el programa no cambia.
+1494	Tamaño en disco
+1495	Compresión
+1496	con pérdida
+1497	sin pérdida
+1498	progresiva
+1499	Dimensiones
+1500	Resolución
+1501	Tamaño de impresión
+1502	Tamaño en memoria
+1503	Modo de color
+1504	Profundidad de bits
+1505	Perfil de color (ICC)
+1506	SVG (blanco y negro)
+1507	El guardado SVG solo funciona con imágenes en blanco y negro. Aplique primero Linograbado o Umbral.
+1508	La imagen tiene demasiados puntos pequeños (trama, tramado o ruido tras Umbral). El archivo SVG sería demasiado grande para un plóter y para los programas vectoriales. Aplique primero Linograbado.
+1509	Editor de gráficos rasterizados para Windows
+1510	Escrito en Delphi (Object Pascal/VCL) como código nativo.
+1511	No requiere .NET, Java ni ninguna instalación adicional.
+1512	Trabajo sin capas — controles deslizantes y vista previa de efectos en tiempo real.
+1513	Compatibilidad con archivos SVG: biblioteca Skia
+1514	Sombras e iluminaciones...
+1515	Sombras e iluminaciones
+1516	Aclarar u oscurecer por separado las iluminaciones, los medios tonos y las sombras
+1517	Escala del histograma
+1518	Corrección de la aberración cromática...
+1519	Corrección de la aberración cromática
+1520	Elimina los halos de color en los bordes de los objetos
+1521	Color de las muestras
+1522	Color tomado de la vista previa
+1523	Nivel
+1524	Ver al 5%
+1525	Ver al 10%
+1526	Ver al 800%
+1527	Ver al 1600%
+1528	Mostrar selección
+1529	El programa en toda la pantalla, sin barra de título
+1530	Muestra u oculta el contorno de la selección
+1531	Muestra u oculta el rayado de la máscara de protección
+1532	Cambiar DPI...
+1533	Cambiar DPI
+1534	Cambiar los DPI no remuestrea los píxeles, solo cambia el tamaño de impresión.
+1535	Muestreo:
+1536	Sin suavizado (vecino más próximo)
+1537	Bilineal
+1538	Bicúbica
+1539	Propósito de interpretación:
+1540	Perceptual
+1541	Colorimétrico relativo (predeterminado)
+1543	Colorimétrico absoluto
+1544	Compensación del punto negro
+1545	Gestión del color: biblioteca LittleCMS (licencia MIT)
+1546	Falta el archivo lcms2.dll en la carpeta del programa.
+1547	Saturación
+1548	Detalles del formato
+1549	Software
+1550	Comentario
+1551	Fecha de guardado
+1552	Fecha de creación
+1553	Entrelazado
+1554	Origen
+1555	Fotogramas
+1556	Repeticiones
+1557	Sin fin
+1558	Duración
+1559	Versión
+1560	Transparencia
+1561	Páginas
+1562	Nombre del documento
+1563	Nombre de la página
+1564	Ordenador
+1565	Identificador de imagen
+1566	Trabajo
+1567	Modo de pantalla
+1568	Planos de bits
+1569	Relación de aspecto del píxel
+1570	Ciclos de color
+1571	Espacio de color
+1572	RGB calibrado
+1573	Perfil en un archivo aparte
+1574	Dimensiones en el archivo
+1575	Asignar perfil de color...
+1576	Asignar perfil de color
+1577	Imagen guardada en el espacio de color
+1578	Desde archivo ICC...
+1579	Esta imagen ya se ha convertido a sRGB a partir del perfil incrustado en el archivo. Asignar otro perfil distorsionaría los colores.
+1580	El archivo seleccionado no es un perfil de color RGB.
+1581	Cuadrícula de píxeles
+1582	Líneas entre los píxeles con un zoom del 800% o más
+1583	Información de la foto
+1584	Difuminado (transiciones tonales más suaves)
+1585	Se aplica a: JPEG, TIFF, WebP, PNG
