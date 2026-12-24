@@ -50,16 +50,17 @@ defaults. Do not remove it.
 1. **Open an image** — `File › Open...` (`Ctrl+O`), or drop a file onto the
    window. `PgDn` and `PgUp` open the next and previous photo in the same
    folder.
-2. **Edit** — colour and geometry live under **Adjust**, effects under
-   **Effects** and **Print**. The `W` Launcher and `R` Retouch panels give
-   quick access to zoom, undo and the painting, cloning, brightness, focus and
-   masking brushes.
-3. **Select and crop** — open the **Selection** panel from **Tools**, drag a
-   rectangular, elliptical, lasso or magic-wand selection on the canvas, then
-   crop to it with `Ctrl+X`. Most effects can be applied to the selection only.
+2. **Edit** — tones, colours, sharpness and size are under **Adjust**, blemish
+   and object removal and the brushes under **Retouch**, looks and effects
+   under **Photography**, **Effects** and **Print**. The `W` Launcher and `R`
+   Retouch panels keep the most used commands and brushes at hand.
+3. **Select and crop** — open the selection panel with `Z`, draw a rectangle,
+   ellipse or lasso, or pick an area with the magic wand or the smart lasso,
+   then press `C` to crop to it. Effects work only inside the selection.
 4. **Save or export** — `File › Save as...` (`Ctrl+S`) writes PNG, JPEG, BMP,
-   GIF, TIFF or WebP; **Export PDF**, **Export comparison** and **Timelapse**
-   produce the additional outputs described under Capabilities.
+   GIF, TIFF, WebP or black-and-white SVG. **Export PDF**, **CMYK export for
+   print**, **Export comparison** and **Timelapse** produce the other outputs
+   described under Capabilities.
 
 ---
 
@@ -70,6 +71,8 @@ Fotografista.dpr / .dproj   project entry point and configuration
 *.pas, *.dfm                application units and forms (excluding Lib/)
 uI18n.pas                   generated translation unit (do not edit by hand)
 i18n/                       translation catalogues, one .tsv file per language
+instrukcja/                 user guide in 9 languages (HTML and PDF)
+wyglady/                    built-in colour looks (LUT)
 Styles/                     Embarcadero VCL theme files (.vsf), loaded at runtime
 Lib/Graphics32/             Graphics32 library
 tools/                      translation, QA and build scripts
@@ -79,133 +82,129 @@ CHANGELOG.md                change history
 
 ### Capabilities
 
-Every entry below is a menu command in the running program.
+Every command below is in the menus of the running program.
 
-Three commands open non-modal panels that stay on top of the main window:
-**Launcher** (`W`) and **Retouch** (`R`) toggle open and closed when invoked
-again, while **Selection** opens its panel (or raises it if already open). The
-Launcher holds quick toolbar, zoom and edit buttons; the Retouch panel holds
-the painting, cloning, retouching and masking brushes; the Selection panel
-holds the selection tools and the protection mask.
+Three panels stay on top of the main window: the **Launcher** (`W`) with the
+most used commands, the **Retouch** panel (`R`) with the brushes, and the
+**Selection** panel (`Z`) with the selection tools and the protection mask.
 
 **File** — open, next and previous photo in the folder, save as, export PDF
-(the image is scaled to fill an A4 page as far as it can, ignoring DPI —
-useful when the system or printer adds unwanted margins), export comparison
-(the original image next to the current one, separated by a divider line and
-saved as a PNG), image info, recent files, close, quit.
+(the photo on an A4 page with the smallest possible margins), CMYK export for
+print (TIFF or JPEG with the chosen print profile), export comparison (the
+original next to the result, as a PNG), set as wallpaper, image info.
 
-**Edit** — undo, redo, copy, paste, revert to original, clear history.
+**Edit** — undo, redo, repeat the last effect, copy, paste, revert to
+original, history list, clear history.
 
-**View** — zoom in, zoom out, fit to window, fixed steps 25%, 50%, 100%, 200%,
-400%, smooth preview scaling, and print preview: the on-screen colours are
-converted through a chosen printing profile (the CMYK profiles installed with
-Windows, such as FOGRA39 or SWOP, or an `.icc`/`.icm` file), optionally with
-out-of-gamut colours highlighted in grey. The image and the file are not
-changed.
+**View** — zoom from 5% to 1600%, fit to window, full screen, show selection,
+show protection mask, smooth preview scaling, pixel grid, and print preview:
+the colours as they come out with a chosen print profile, optionally with
+out-of-gamut colours marked.
 
-**Adjust** — mirror horizontally and vertically, rotate left, right and by
-180°, straighten scan, perspective correction, histogram, contrast,
-brightness, gamma, levels, white balance, HSB balance, sharpen, Vivid, photo
-enhancement, Emergo, resize, fit to size with crop.
+**Adjust** — rotate and mirror (also by any angle), perspective correction,
+histogram, automatic correction, brightness, contrast, gamma, levels, curves,
+shadows and highlights, Emergo, haze removal, photo enhancement, white
+balance, HSB balance, Vivid, selective colour, colour balance, assign colour
+profile, noise reduction, sharpen, clarity, chromatic aberration correction,
+resize, fit to size with crop, change DPI.
 
-**Effects › Photographic processes** — colourise, duotone, tritone, quad-tone
-(with saveable presets), sepia, cyanotype, salt print, X-Ray, false-colour
-infrared, night vision, thermal, incorrect development (C-41/E-6), Orton, film
-grain, solarize, greyscale, negative.
+**Retouch** — blemish removal (spots, scratches and cracks), object removal
+with the background filled in, red eye removal, restoring the colours of
+faded old prints, background removal, eraser; brushes for cloning, painting,
+brightness, focus, saturation and colour replacement; bucket and protection
+mask.
 
-**Effects › Artistic** — black & white, threshold, oil paint, charcoal, comic,
-outline, edge detection, blur, emboss, relief, glow, posterize, pixelate,
-vignette, fake bokeh, tilt-shift, glitch.
+**Photography** — greyscale (also with colour filters), keep one colour,
+colourise, duotone, tritone, quad-tone, sepia, cyanotype, salt print,
+Autochrome, solarise, incorrect development, negative, Orton, looks from LUT
+files (ten built in, or your own `.cube`), film grain, vignette, spotlight,
+glow, graduated filter, star filter, blur, radial blur, motion blur, fake
+bokeh, tilt-shift.
 
-**Effects › Distortions** — barrel, arc, swirl, water ripple, polar distortion
-(twelve modes including full and half angle, ring, smooth, tunnel, outer
-stretch, inverted tunnel and 30° slice), fisheye.
+**Effects** — oil paint, charcoal, comic, mosaic with grout, image from
+letters, outline, edge detection, emboss, relief, black & white, threshold,
+posterise, pixelate, false-colour infrared, night vision, thermal, X-Ray,
+wind, glitch, and Effect Blend, which mixes two chosen effects.
 
-**Effects › Effect Blend** — applies two chosen effects and mixes between the
-two results with a single 0–100 slider.
+- *Distortions* — barrel, arc, swirl, water ripple, polar distortion, fisheye.
+- *Amiga* — Workbench 1.x (OCS) and 2.x/3.x palettes, OCS 32, EHB 64, AGA 256,
+  Workbench 256 and MagicWB palettes, HAM6 and HAM8, Copper, a gradient in the
+  style of Agony, and Amiga backgrounds.
+- *Other retro computers* — C64 (Pepto / Colodore), ZX Spectrum, Game Boy
+  (DMG / Pocket), NES (Nestopia).
 
-**Print** — CMYK misregistration, linocut, mimeograph, line raster, cross
-raster, dot raster, dotted raster, pattern rasters (engraving, crosshatch,
-halftone, stipple, dice), screen print, a risograph-inspired halftone in three
-versions (v1, v2, and a multi-layer v3 where each layer gets its own ink
-colour), T-Shirt Design — which reproduces the preparation of a screen-printed
-garment image in four stages: posterization, mapping the colours onto inks,
-removing stray detail, and rendering the screenprint raster — and raster CMYK.
+**Print** — dot, line and cross rasters, raster CMYK, Poisson raster, pattern
+rasters (engraving, crosshatch, halftone, stipple, dice), linocut, mimeograph,
+screen print, multicolour screen print, ink palette, risograph (also with
+separation into inks for real printing), CMYK misregistration, T-Shirt Design.
 
-**Macro** — start recording, stop and save, cancel, batch processing over a
-source folder, manage macros.
+**Tools** — selection (rectangle, ellipse, lasso, magic wand, smart lasso),
+select by colour or tones, selection size, crop to selection, frame and
+passe-partout, EXIF data frame, watermark, timelapse, tiling, image from dice,
+stereogram, compare two images, hidden message.
 
-**Tools** — selection panel (rectangle, ellipse, lasso, magic wand, protection
-mask: protect and unprotect the selection, show, clear), retouch panel, set
-selection size numerically, crop to selection, timelapse with video export,
-tiling to fill target dimensions, image from dice, stereogram (including
-anaglyph for red-cyan glasses), remove background from a chosen corner with
-tolerance, remove red eye, watermark, compare two images (two files side by
-side as a new image).
+**Macro** — record effects and play them back, batch processing of a whole
+folder (also format conversion and renaming), eight built-in macros, and
+sharing macros as `.fmacro` files.
 
-**Retouch panel** — eraser and brushes for painting, cloning, brightness,
-focus, colour replacement, bucket fill and colour sampling (eyedropper), plus a
-protection mask brush that covers or uncovers areas so edits skip them. Each
-takes a brush size, strength and tolerance, with a fill and replacement colour.
+**Settings** — language, export quality, interface (theme, font size 8–12 pt,
+recent files, window position, brush cursor, embedded colour profiles) and
+performance (undo steps, downscaling on opening, graphics card use).
 
-**Amiga** — Workbench 1.x (OCS) and 2.x/3.x palettes, OCS 32, EHB 64, AGA 256,
-Workbench 256 and MagicWB 8 palettes, HAM6 and HAM8, Amiga gradient, Amiga
-gradient in Agony style, Amiga background, and a stretched background using
-MagicWB.
+**Help** — quick guide, keyboard shortcuts, panels, performance measurement,
+program website, about.
 
-**Other retro computers** — C64 (Pepto / Colodore), ZX Spectrum, Game Boy
-(DMG / Pocket), NES (Nestopia).
+Keyboard shortcuts:
 
-**Settings** — language; export quality (JPEG and WebP quality, TIFF
-compression, keeping photo information with an option to remove the GPS
-location); interface (canvas background colour, interface font size 8–12 pt,
-number of recent files, theme, brush crosshair, remember window size and
-position, embedded colour profiles); performance (downscaling on opening, undo
-steps, graphics card use).
-
-**Help** — launcher, about, keyboard shortcuts, performance measurement,
-program website.
-
-Keyboard shortcuts: `Ctrl+O` open, `PgDn` / `PgUp` next / previous photo,
-`Ctrl+S` save as, `Ctrl+W` close, `Ctrl+Q` quit, `Ctrl+Z` undo, `Ctrl+Y` redo,
-`Ctrl+C` copy, `Ctrl+V` paste, `Ctrl+P` zoom in, `Ctrl+M` zoom out, `Ctrl+0`
-fit to window, `Ctrl+1` 100%, `Space` + left mouse button or middle mouse
-button to move the image, `Ctrl+Shift+R` selection size, `Ctrl+X` crop to
-selection, `Del` deselect, `W` launcher, `R` retouch panel.
+| Keys | Command | Keys | Command |
+|---|---|---|---|
+| `Ctrl+O` | Open | `Ctrl+P` / `Ctrl+M` | Zoom in / out |
+| `Ctrl+S` | Save as | `Ctrl+0` | Fit to window |
+| `Ctrl+W` | Close | `Ctrl+1` | 100% |
+| `Ctrl+Q` | Quit | `PgDn` / `PgUp` | Next / previous photo |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo | `Space` + left button, or middle button | Move the image |
+| `Ctrl+F` | Repeat the last effect | `I` (hold) | Colour under the cursor |
+| `Ctrl+C` / `Ctrl+V` | Copy / paste | `P` (hold) | Previous state |
+| `W` | Launcher | `A` / `S` (hold) | Add to / subtract from selection |
+| `R` | Retouch panel | `Ctrl+Shift+I` | Invert selection |
+| `Z` | Selection panel | `Ctrl+Shift+R` | Selection size |
+| `C` | Crop to selection | `Del` | Erase selection |
 
 ### Formats
 
-On read: BMP, JPEG, PNG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and IFF ILBM
-(Amiga). On write: PNG, JPEG, BMP, GIF, TIFF and WebP. Timelapse writes an MP4
-video using H.264 (it falls back to WMV3 in a `.wmv` file only if the system
-has no H.264 encoder).
+| | |
+|---|---|
+| Read and write | PNG, JPEG, BMP, GIF, TIFF, WebP |
+| Read, with a codec from the Microsoft Store | HEIC, HEIF, AVIF, JPEG XL (Windows 11 24H2 or later), camera RAW (DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF, PEF) |
+| Read only | TGA, PCX, Kodak Photo CD, SVG, Amiga IFF ILBM, ZX Spectrum, Commodore 64 (Koala Painter), Atari ST (DEGAS, NEOchrome) |
+| Write only | SVG for black-and-white images, PDF, CMYK TIFF and JPEG |
+
+Timelapse writes an MP4 video using H.264 (it falls back to WMV3 in a `.wmv`
+file only if the system has no H.264 encoder).
 
 Colour profiles: with embedded colour profiles switched on (the default),
 files with an RGB, CMYK or greyscale ICC profile are converted to sRGB on
-opening. Files are saved in sRGB without an embedded profile.
+opening and saved as sRGB. With them switched off, the file keeps its original
+RGB profile. CMYK export embeds the chosen print profile.
 
-Photo information: saving JPEG, TIFF and WebP keeps the date, camera, lens,
-exposure settings and GPS location of the source file (switchable, with an
-option to drop the location).
+Photo information: the date, camera, lens, exposure settings, GPS location,
+title, keywords and copyright of the source file are kept on saving, as far as
+the target format allows. This can be switched off, and the location can be
+removed on its own.
 
-Limitations: images are edited and saved with 8 bits per channel, so 16-bit
-PNG and TIFF files are reduced to 8 bits when opened. 16-bit CMYK and
-greyscale files, and files with a damaged profile, open without colour
-conversion. An animated GIF opens as its first frame only, and saving writes a
-single frame. Transparency is kept: it opens into a separate mask and is saved
-in PNG, WebP and TIFF (except JPEG-compressed TIFF), while JPEG, BMP and GIF get
-a white background in erased areas, with a warning before saving. HEIC, HEIF
-and AVIF are decoded by the Windows image extensions from the Microsoft Store;
-without them these files do not open. Transparency in AVIF files is lost,
-because the Windows codec returns AVIF images without an alpha channel.
+Limitations: images are edited and saved with 8 bits per channel, so files
+with more are reduced when opened. An animated GIF opens as its first frame
+only, and saving writes a single frame. Transparency is kept in PNG, WebP and
+TIFF (except JPEG-compressed TIFF), and in GIF without partial transparency;
+JPEG and BMP get a white background in erased areas.
 
 ### Interface
 
-The interface ships with 35 Embarcadero VCL themes, loaded at startup from the
-`Styles` folder (`fMain.pas` loads every `Styles\*.vsf`; if the folder is
-missing the application still runs, but no themes are offered). It is
-available in 9 languages: Afrikaans, Czech, English, French, German, Italian,
-Polish, Portuguese and Spanish.
+There are 38 themes to choose from. Most of them are Embarcadero VCL styles
+loaded at startup from the `Styles` folder; if the folder is missing, the
+application still runs with fewer themes. The interface is available in
+9 languages: Afrikaans, Czech, English, French, German, Italian, Polish,
+Portuguese and Spanish.
 
 ### Translations
 
@@ -257,22 +256,26 @@ przy użyciu VCL.
 
 - **Obraz:** 24-bitowe bitmapy VCL, przezroczystość w osobnej masce.
 - **Biblioteki:** Graphics32 3.0 (bez zmian względem wersji źródłowej), Skia
-  z RAD Studio (WebP, HEIC/AVIF, ikony SVG), moduł kolorów Windows (profile
-  ICC), GDI+ i WIC (odczyt i zapis plików).
-- **Obsługa obrazów:** odczyt JPEG, PNG, BMP, GIF, TIFF, WebP, HEIC/HEIF, AVIF,
-  IFF ILBM (Amiga); zapis PNG, JPEG, BMP, GIF, TIFF, WebP.
+  z RAD Studio (m.in. WebP i SVG), Little CMS 2.20 i moduł kolorów Windows
+  (profile ICC), GDI+ i WIC (odczyt i zapis plików).
+- **Obsługa obrazów:** odczyt i zapis PNG, JPEG, BMP, GIF, TIFF i WebP; odczyt
+  RAW, HEIC, AVIF i JPEG XL przez kodeki systemu Windows, a także SVG, TGA,
+  PCX, Photo CD i formatów retro; zapis czarno-białego SVG.
 - **Podwójne buforowanie:** obraz rysowany najpierw w pamięci, potem na
   ekran, bez migotania.
 
 ### Cechy techniczne
 
-- Zaznaczenie: prostokąt, elipsa, lasso, różdżka; maska ochronna.
-- Korekcja kolorów: jasność, kontrast, gamma, poziomy, balans bieli, balans
-  HSB, kolorowanie.
+- Zaznaczenie: prostokąt, elipsa, lasso, różdżka, lasso magnetyczne, wybór
+  według koloru lub tonów; maska ochronna.
+- Korekcja kolorów: m.in. krzywe, poziomy, cienie i światła, balans bieli,
+  balans kolorów, pliki LUT.
 - Efekty z podglądem na żywo, w tym na samym zaznaczeniu.
-- Retusz: klonowanie, jasność, ostrość, gumka, zamiana koloru.
+- Retusz: usuwanie skaz i obiektów, odnawianie starych odbitek, klonowanie
+  i pozostałe pędzle.
+- Makra i przetwarzanie wsadowe całych folderów.
 - Timelapse: eksport do MP4 (H.264, awaryjnie WMV3).
-- Eksport do PDF, porównanie przed/po, podgląd wydruku.
+- Eksport do PDF i CMYK, porównanie przed/po, podgląd wydruku.
 
 Projekt jest w pełni natywny — nie korzysta z Electron ani WebView, dzięki
 czemu zużywa mało zasobów i szybko reaguje.
