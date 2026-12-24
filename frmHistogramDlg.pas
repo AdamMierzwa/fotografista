@@ -11,6 +11,8 @@ type
   // oryginal. Zatwierdzenie/odrzucenie robi wolajacy po ShowModal.
   TEqualizePreviewEvent = procedure(const Mode: string) of object;
 
+  THistogramData = array[0..255] of Integer;
+
   THistogramDlg = class(TFotoForm)
     pboxHistogram: TPaintBox;
     btnAll: TButton;
@@ -37,10 +39,10 @@ type
   public
     procedure RefitButtons; override;
   private
-    FDataR: array[0..255] of Integer;
-    FDataG: array[0..255] of Integer;
-    FDataB: array[0..255] of Integer;
-    FDataLum: array[0..255] of Integer;
+    FDataR: THistogramData;
+    FDataG: THistogramData;
+    FDataB: THistogramData;
+    FDataLum: THistogramData;
     FMode: string;
     FEqMode: string;   // '' = bez wyrownania, 'lum', 'rgb'
     FOnPreview: TEqualizePreviewEvent;
@@ -61,7 +63,7 @@ procedure EqualizeHistogram(Bitmap: TBitmap; const Mode: string);
 implementation
 
 uses
-  uI18n;
+  System.Generics.Collections, uI18n;
 
 {$R *.dfm}
 
@@ -96,8 +98,7 @@ procedure THistogramDlg.RefitButtons;
 const
   Gap = 6;
 var
-  X0, Indent, Y, X, Check, W: Integer;
-  S: string;
+  X0, Indent, Y, X, Check: Integer;
 
   procedure PlaceRadio(R: TRadioButton);
   begin
@@ -112,6 +113,7 @@ begin
   inherited;
   FitButton(btnAll, 75);
   FitButton(btnLum, 85);
+  FitButtonGroup([btnR, btnG, btnB], 40);
 
   // stały margines lewy (wykres jest pozniej centrowany, wiec nie z jego Left -
   // inaczej kolejne wywolania przesuwalyby uklad)
@@ -125,21 +127,20 @@ begin
   lblInfo.Left := X0;
   lblInfo.Top := Y;
   Y := lblInfo.Top + lblInfo.Height + RowGap;
-  // szerokosc = najdluzsze tlumaczenie ze wszystkich jezykow (TAllLanguages):
-  // uklad nie zalezy od jezyka ani od tego, czy liczony przed tlumaczeniem
+  // Trzy grupy w rownych odstepach (SectionGap): napis, kanaly, jasnosc;
+  // przyciski kanalow jak para OK/Anuluj (CtrlGap * 2). Szerokosc napisu z T(),
+  // nie z Caption - uklad bywa liczony przed tlumaczeniem okna. (Do 2026-12-23
+  // z najdluzszego jezyka: przed przyciskami zostawala dziura.)
   lblDist.AutoSize := False;
-  W := Canvas.TextWidth(lblDist.Caption);
-  for S in TAllLanguages('Color distribution') do
-    W := Max(W, Canvas.TextWidth(S));
-  lblDist.Width := W;
+  lblDist.Width := Canvas.TextWidth(T('Colour distribution'));
   lblDist.Height := Canvas.TextHeight('Wg');
   lblDist.Left := Indent;
   lblDist.Top := Y + (btnAll.Height - lblDist.Height) div 2;
-  btnAll.Left := lblDist.Left + lblDist.Width + Gap * 3;
-  btnR.Left := btnAll.Left + btnAll.Width + Gap;
-  btnG.Left := btnR.Left + btnR.Width + Gap;
-  btnB.Left := btnG.Left + btnG.Width + Gap;
-  btnLum.Left := btnB.Left + btnB.Width + Gap * 4;
+  btnAll.Left := lblDist.Left + lblDist.Width + SectionGap;
+  btnR.Left := btnAll.Left + btnAll.Width + CtrlGap * 2;
+  btnG.Left := btnR.Left + btnR.Width + CtrlGap * 2;
+  btnB.Left := btnG.Left + btnG.Width + CtrlGap * 2;
+  btnLum.Left := btnB.Left + btnB.Width + SectionGap;
   btnAll.Top := Y;
   btnR.Top := Y;
   btnG.Top := Y;
@@ -168,59 +169,46 @@ begin
   AlignButtonsRight([btnOK, btnCancel], X0);
 end;
 
+// Liczone z pikseli obrazu, nie z miniatury 256 px (do 2026-12-23): przy skali
+// bez logarytmu szum tak malej probki strzepil krzywe. Duze zdjecia co Step
+// pikseli w obu kierunkach - ok. 4 mln probek.
 procedure THistogramDlg.CalcHistogram;
+const
+  MaxSamples = 4000000;
 var
-  W, H: Integer;
-  Scale: Double;
-  sw, sh: Integer;
-  Temp: TBitmap;
-  X, Y: Integer;
+  W, H, X, Y, Step: Integer;
   Row: PRGBTripleArray;
   rv, gv, bv, lv: Byte;
-  i: Integer;
 begin
-  for i := 0 to 255 do
-  begin
-    FDataR[i] := 0;
-    FDataG[i] := 0;
-    FDataB[i] := 0;
-    FDataLum[i] := 0;
-  end;
+  FDataR := Default(THistogramData);
+  FDataG := Default(THistogramData);
+  FDataB := Default(THistogramData);
+  FDataLum := Default(THistogramData);
 
   if HistogramSourceBmp = nil then Exit;
   W := HistogramSourceBmp.Width;
   H := HistogramSourceBmp.Height;
   if (W = 0) or (H = 0) then Exit;
 
-  Scale := Min(256.0 / W, 256.0 / H);
-  if Scale > 1.0 then Scale := 1.0;
-  sw := Max(1, Round(W * Scale));
-  sh := Max(1, Round(H * Scale));
-
-  Temp := TBitmap.Create;
-  try
-    Temp.PixelFormat := pf24bit;
-    Temp.SetSize(sw, sh);
-    Temp.Canvas.StretchDraw(Rect(0, 0, sw, sh), HistogramSourceBmp);
-
-    for Y := 0 to sh - 1 do
+  Step := Max(1, Ceil(Sqrt(1.0 * W * H / MaxSamples)));
+  Y := 0;
+  while Y < H do
+  begin
+    Row := HistogramSourceBmp.ScanLine[Y];
+    X := 0;
+    while X < W do
     begin
-      Row := Temp.ScanLine[Y];
-      for X := 0 to sw - 1 do
-      begin
-        rv := Row[X].R;
-        gv := Row[X].G;
-        bv := Row[X].B;
-        lv := Round(rv * 0.299 + gv * 0.587 + bv * 0.114);
-
-        Inc(FDataR[rv]);
-        Inc(FDataG[gv]);
-        Inc(FDataB[bv]);
-        Inc(FDataLum[lv]);
-      end;
+      rv := Row[X].R;
+      gv := Row[X].G;
+      bv := Row[X].B;
+      lv := Round(rv * 0.299 + gv * 0.587 + bv * 0.114);
+      Inc(FDataR[rv]);
+      Inc(FDataG[gv]);
+      Inc(FDataB[bv]);
+      Inc(FDataLum[lv]);
+      Inc(X, Step);
     end;
-  finally
-    Temp.Free;
+    Inc(Y, Step);
   end;
 end;
 
@@ -270,141 +258,143 @@ begin
   pboxHistogram.Invalidate;
 end;
 
+// Wykres (2026-12-23). Kanaly jak swiatlo: slabe wypelnienie kazdego kanalu
+// dodaje sie do tla (czesc wspolna R+G+B szara, siatka przeswieca), na wierzchu
+// obrys 1 px w pelnym kolorze - ksztalt kazdego kanalu widac takze nad czescia
+// wspolna. Dodawanie i maksimum nie zaleza od kolejnosci kanalow.
+// Wczesniej: kryjaca szarosc i skala logarytmiczna, ktora splaszczala ksztalty.
+// 'all' = R, G i B; jasnosc ma wlasny przycisk.
 procedure THistogramDlg.pboxHistogramPaint(Sender: TObject);
 const
-  W = 512;
-  H = 256;
-  BW = 2;
-  PAD = 6;
-  BG = $001A1A1A;
-  GRID = $00333333;
-  COLOR_R = $003333FF;
-  COLOR_G = $0044BB33;
-  COLOR_B = $00FF5533;
-  COLOR_LUM = $00888888;
+  cBack = 26;
+  cGrid = 25;            // siatka: jasniejsza od tla o tyle
+  cFrame = $00707070;
+  cPad = 6;              // wolne miejsce nad najwyzszym slupkiem
+  cClip = 0.98;          // percentyl niepustych slupkow
+  cKnee = 0.88;          // jego wysokosc; wyzsze piki scisniete nad nia
+  // kolumny: R, G, B
+  cFill: array[0..3, 0..2] of Integer =
+    ((62, 8, 8), (8, 62, 8), (8, 8, 62), (85, 85, 85));
+  cLine: array[0..3, 0..2] of Integer =
+    ((255, 96, 96), (96, 255, 96), (110, 160, 255), (225, 225, 225));
 var
-  Canvas: TCanvas;
-  maxv: Integer;
-  i, x, barh: Integer;
-  logmax: Double;
-  Hs: array[0..3] of Integer;
-  prev, t, k: Integer;
-  cr, cg, cb: Byte;
+  Data: array[0..3] of THistogramData;
+  Hgt: array[0..3] of THistogramData;   // wysokosci slupkow w pikselach
+  Sorted: TArray<Integer>;
+  Bmp: TBitmap;
+  Row: PRGBTripleArray;
+  First, Last, Gain: Integer;
+  PW, PH, i, k, c, x, y, Lev, Bar, LowN: Integer;
+  RefV, MaxV, S: Double;
+  Add, Line: array[0..2] of Integer;
+  HasLine: Boolean;
 begin
-  Canvas := pboxHistogram.Canvas;
+  PW := pboxHistogram.Width - 2;    // ramka 1 px dookola, slupki 0 i 255 cale
+  PH := pboxHistogram.Height - 2;
+  if (PW < 1) or (PH <= cPad) then Exit;
 
-  maxv := 1;
-  if (FMode = 'all') or (FMode = 'r') then
-    for i := 0 to 255 do
-      if FDataR[i] > maxv then maxv := FDataR[i];
-  if (FMode = 'all') or (FMode = 'g') then
-    for i := 0 to 255 do
-      if FDataG[i] > maxv then maxv := FDataG[i];
-  if (FMode = 'all') or (FMode = 'b') then
-    for i := 0 to 255 do
-      if FDataB[i] > maxv then maxv := FDataB[i];
-  if (FMode = 'all') or (FMode = 'lum') then
-    for i := 0 to 255 do
-      if FDataLum[i] > maxv then maxv := FDataLum[i];
-
-  logmax := Ln(1.0 + maxv);
-
-  Canvas.Brush.Color := BG;
-  Canvas.FillRect(Rect(0, 0, W, H));
-
-  Canvas.Pen.Color := GRID;
-  for i := 1 to 3 do
+  Data[0] := FDataR;
+  Data[1] := FDataG;
+  Data[2] := FDataB;
+  Data[3] := FDataLum;
+  First := 0;
+  Last := 2;
+  Gain := 1;
+  if FMode <> 'all' then
   begin
-    x := i * 64 * BW;
-    Canvas.MoveTo(x, 0);
-    Canvas.LineTo(x, H);
+    if FMode = 'r' then First := 0
+    else if FMode = 'g' then First := 1
+    else if FMode = 'b' then First := 2
+    else First := 3;
+    Last := First;
+    if First < 3 then Gain := 2;    // jeden kanal: wyrazniejsze wypelnienie
   end;
 
-  // Wszystkie: kanaly nakladane jak swiatlo (addytywnie) - R+G zolty, R+B
-  // magenta, G+B cyjan; czesc wspolna wszystkich trzech jasnoszara (nie biala -
-  // nie przytlacza kolorowych wierzcholkow), sama jasnosc ciemnoszara.
-  // Wczesniej pelne slupki rysowane po kolei i czerwony zaslanial reszte.
-  if FMode = 'all' then
+  // skala wspolna dla pokazanych kanalow; pojedynczy pik jej nie splaszcza
+  RefV := 1;
+  MaxV := 1;
+  SetLength(Sorted, 256 * 3);
+  c := 0;
+  for k := First to Last do
+    for i := 0 to 255 do
+      if Data[k][i] > 0 then
+      begin
+        Sorted[c] := Data[k][i];
+        Inc(c);
+      end;
+  if c > 0 then
   begin
+    SetLength(Sorted, c);
+    TArray.Sort<Integer>(Sorted);
+    RefV := Sorted[Round(cClip * (c - 1))];
+    MaxV := Sorted[c - 1];
+  end;
+
+  for k := First to Last do
     for i := 0 to 255 do
     begin
-      x := i * BW;
-      Hs[0] := Round(Ln(1.0 + FDataR[i]) / logmax * (H - PAD));
-      Hs[1] := Round(Ln(1.0 + FDataG[i]) / logmax * (H - PAD));
-      Hs[2] := Round(Ln(1.0 + FDataB[i]) / logmax * (H - PAD));
-      Hs[3] := Round(Ln(1.0 + FDataLum[i]) / logmax * (H - PAD));
-      prev := 0;
-      // kolejne progi wysokosci od dolu; odcinek [prev, t) pokrywaja kanaly
-      // o wysokosci >= t
-      repeat
-        t := MaxInt;
-        for k := 0 to 3 do
-          if (Hs[k] > prev) and (Hs[k] < t) then
-            t := Hs[k];
-        if t = MaxInt then Break;
-        cr := IfThen(Hs[0] >= t, 230, 40);
-        cg := IfThen(Hs[1] >= t, 230, 40);
-        cb := IfThen(Hs[2] >= t, 230, 40);
-        if (Hs[0] >= t) and (Hs[1] >= t) and (Hs[2] >= t) then
+      Hgt[k][i] := 0;
+      if Data[k][i] = 0 then Continue;
+      if Data[k][i] <= RefV then
+        S := cKnee * Sqrt(Data[k][i] / RefV)
+      else
+        S := cKnee + (1 - cKnee) * Ln(Data[k][i] / RefV) / Ln(MaxV / RefV);
+      Hgt[k][i] := Max(1, Round(S * (PH - cPad)));
+    end;
+
+  Bmp := TBitmap.Create;
+  try
+    Bmp.PixelFormat := pf24bit;
+    Bmp.SetSize(PW, PH);
+    for y := 0 to PH - 1 do
+    begin
+      Row := Bmp.ScanLine[y];
+      Lev := PH - y;                // wysokosc nad dolem, od 1
+      for x := 0 to PW - 1 do
+      begin
+        i := x * 256 div PW;
+        HasLine := False;
+        for c := 0 to 2 do
         begin
-          cr := 150; cg := 150; cb := 150;   // wspolna czesc R+G+B
-        end
-        else if (Hs[0] < t) and (Hs[1] < t) and (Hs[2] < t) then
-        begin
-          cr := 90; cg := 90; cb := 90;      // tylko jasnosc
+          Add[c] := cBack;
+          Line[c] := 0;
         end;
-        Canvas.Brush.Color := RGB(cr, cg, cb);
-        Canvas.FillRect(Rect(x, H - t, x + BW, H - prev));
-        prev := t;
-      until False;
+        if (x > 0) and (i mod 64 = 0) and ((x - 1) * 256 div PW <> i) then
+          for c := 0 to 2 do
+            Inc(Add[c], cGrid);
+        for k := First to Last do
+        begin
+          Bar := Hgt[k][i];
+          if Lev > Bar then Continue;
+          // obrys: szczyt slupka i pion do nizszego sasiada
+          LowN := Bar;
+          if x > 0 then
+            LowN := Min(LowN, Hgt[k][(x - 1) * 256 div PW]);
+          if x < PW - 1 then
+            LowN := Min(LowN, Hgt[k][(x + 1) * 256 div PW]);
+          if (Lev = Bar) or (Lev > LowN) then
+          begin
+            HasLine := True;
+            for c := 0 to 2 do
+              Line[c] := Max(Line[c], cLine[k, c]);
+          end;
+          for c := 0 to 2 do
+            Inc(Add[c], cFill[k, c] * Gain);
+        end;
+        if HasLine then
+          Add := Line;
+        Row[x].R := Byte(Min(255, Add[0]));
+        Row[x].G := Byte(Min(255, Add[1]));
+        Row[x].B := Byte(Min(255, Add[2]));
+      end;
     end;
-    Exit;
+    pboxHistogram.Canvas.Draw(1, 1, Bmp);
+  finally
+    Bmp.Free;
   end;
 
-  for i := 0 to 255 do
-  begin
-    x := i * BW;
-
-    if (FMode = 'lum') or (FMode = 'all') then
-    begin
-      barh := Round(Ln(1.0 + FDataLum[i]) / logmax * (H - PAD));
-      if barh > 0 then
-      begin
-        Canvas.Brush.Color := COLOR_LUM;
-        Canvas.FillRect(Rect(x, H - barh, x + BW, H));
-      end;
-    end;
-
-    if (FMode = 'b') or (FMode = 'all') then
-    begin
-      barh := Round(Ln(1.0 + FDataB[i]) / logmax * (H - PAD));
-      if barh > 0 then
-      begin
-        Canvas.Brush.Color := COLOR_B;
-        Canvas.FillRect(Rect(x, H - barh, x + BW, H));
-      end;
-    end;
-
-    if (FMode = 'g') or (FMode = 'all') then
-    begin
-      barh := Round(Ln(1.0 + FDataG[i]) / logmax * (H - PAD));
-      if barh > 0 then
-      begin
-        Canvas.Brush.Color := COLOR_G;
-        Canvas.FillRect(Rect(x, H - barh, x + BW, H));
-      end;
-    end;
-
-    if (FMode = 'r') or (FMode = 'all') then
-    begin
-      barh := Round(Ln(1.0 + FDataR[i]) / logmax * (H - PAD));
-      if barh > 0 then
-      begin
-        Canvas.Brush.Color := COLOR_R;
-        Canvas.FillRect(Rect(x, H - barh, x + BW, H));
-      end;
-    end;
-  end;
+  pboxHistogram.Canvas.Brush.Color := cFrame;
+  pboxHistogram.Canvas.FrameRect(Rect(0, 0, pboxHistogram.Width, pboxHistogram.Height));
 end;
 
 { Equalize }

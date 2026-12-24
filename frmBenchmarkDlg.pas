@@ -57,10 +57,10 @@ const
   BMCount = 12;
 
   BMNames: array[0..BMCount - 1] of string = (
-    'Levels', 'Vividness', 'Colorize', 'Cross process',
+    'Levels', 'Vividness', 'Colourise', 'Cross process',
     'Bas-relief', 'Orton',
     'Halftone', 'Screen print', 'Multicolour screen print',
-    'HAM8 (64 colors)', 'HAM6 (16 colors)',
+    'HAM8 (64 colours)', 'HAM6 (16 colours)',
     'Emergo');
 
   BMRepeats: array[0..BMCount - 1] of Integer = (
@@ -69,6 +69,21 @@ const
     3, 3, 1,
     1, 1,
     3);
+
+// Nazwa jak w menu. Sitodruk wielobarwny ma trzy podzialy na farby o roznym
+// czasie liczenia - test mierzy podzial wedlug barwy (DoRisoV2), wiec dopisek
+// taki sam jak opcja w jego oknie.
+function BMName(AIndex: Integer): string;
+var
+  S: string;
+begin
+  Result := T(BMNames[AIndex]);
+  if AIndex = 8 then
+  begin
+    S := T('By hue');
+    Result := Result + ' (' + AnsiLowerCase(Copy(S, 1, 1)) + Copy(S, 2, MaxInt) + ')';
+  end;
+end;
 
 // Grupowanie (puste linie w raporcie) — dokładnie jak w przykładowym raporcie.
 function GroupStart(I: Integer): Boolean;
@@ -191,7 +206,7 @@ begin
       TotalMs := 0;
       for I := 0 to BMCount - 1 do
       begin
-        Progress.lb.Items.Add(T(BMNames[I]));
+        Progress.lb.Items.Add(BMName(I));
         Progress.lb.ItemIndex := Progress.lb.Items.Count - 1;
         Progress.lb.Update;
         Application.ProcessMessages;
@@ -216,7 +231,7 @@ begin
         else
           DisplayMs := RunMs;
 
-        Results[I].Name := T(BMNames[I]);
+        Results[I].Name := BMName(I);
         Results[I].Ms := DisplayMs;
         Results[I].Avg := BMRepeats[I] = 3;
         TotalMs := TotalMs + RunMs;
@@ -321,7 +336,7 @@ begin
   Margin := RowGap * 2;
   W := 0;
   for I := 0 to BMCount - 1 do
-    W := Max(W, Canvas.TextWidth(T(BMNames[I])));
+    W := Max(W, Canvas.TextWidth(BMName(I)));
   // rzeczywista wysokosc pozycji listy: dla lbStandard z uchwytem ItemHeight
   // zwraca wysokosc z GetItemRect (Vcl.StdCtrls.pas:7595-7604)
   if lb.HandleAllocated and (lb.Items.Count > 0) then

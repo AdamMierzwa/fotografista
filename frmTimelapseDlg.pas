@@ -202,10 +202,11 @@ end;
 function TimelapseImageFile(const AName: string): Boolean;
 const
   // HEIC/HEIF/AVIF: zdjecia prosto z iPhone'a (wczytywane przez Skia);
+  // JPEG XL: kodek ze Sklepu Microsoft;
   // IFF ILBM: obrazy Amigi (uILBM) - te same formaty co okno Otworz
-  Exts: array[0..19] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
+  Exts: array[0..20] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
     '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.iff', '.ilbm', '.lbm',
-    '.tga', '.scr', '.koa', '.pi1', '.neo', '.svg');
+    '.jxl', '.tga', '.scr', '.koa', '.pi1', '.neo', '.svg');
 var
   E: string;
   i: Integer;
@@ -473,9 +474,9 @@ end;
 procedure TTimelapseDlg.FormCreate(Sender: TObject);
 begin
   cmbRes.Items.Add(T('Original'));
-  cmbRes.Items.Add(T('3840×2160'));
-  cmbRes.Items.Add(T('1920×1080'));
-  cmbRes.Items.Add(T('1280×720'));
+  cmbRes.Items.Add(T('3840 × 2160'));
+  cmbRes.Items.Add(T('1920 × 1080'));
+  cmbRes.Items.Add(T('1280 × 720'));
   cmbRes.ItemIndex := 0;
   rbFullscreen.Checked := True;
 end;
@@ -629,8 +630,8 @@ begin
   A[1] := T('Output folder:');
   A[2] := T('File name:');
   A[3] := T('Frames per second:');
-  A[4] := T('Hold first frame [s]:');
-  A[5] := T('Hold last frame [s]:');
+  A[4] := T('Hold first frame (s):');
+  A[5] := T('Hold last frame (s):');
   A[6] := T('Target resolution:');
   Self.Canvas.Font.Assign(Self.Font);
   LabelW := 0;
@@ -841,7 +842,7 @@ var
   Files: TArray<TTimelapseFile>;
   Paths: TArray<string>;
   i, r, OkCount, ErrCount, TW, TH, Reps: Integer;
-  DstPath, Msg: string;
+  DstPath, TmpPath, Msg: string;
   Bmp, Frame: TBitmap;
   Prog: TProgressForm;
   Aborted: Boolean;
@@ -898,7 +899,10 @@ begin
   ErrCount := 0;
 
   DstPath := IncludeTrailingPathDelimiter(Opts.DstDir) + Opts.FileName;
-  if FileExists(DstPath) then DeleteFile(DstPath);
+  // film powstaje w pliku tymczasowym obok i zastepuje stary dopiero gotowy:
+  // przerwanie, blad kodera albo brak miejsca nie niszcza starego filmu
+  TmpPath := ChangeFileExt(DstPath, '') +
+    Format('.~%d', [GetCurrentProcessId]) + ExtractFileExt(DstPath);
 
   SW := TStopwatch.StartNew;
   Prog := TProgressForm.Create(nil);
@@ -940,11 +944,12 @@ begin
       Exit;
     end;
 
-    Writer := TVideoWriter.Create(DstPath, TW, TH, FPS, Prefs.UseGPU);
+    try
+    Writer := TVideoWriter.Create(TmpPath, TW, TH, FPS, Prefs.UseGPU);
     // bez kodera H.264 zapis idzie do WMV3 w pliku .wmv (TVideoWriter zmienia
-    // rozszerzenie) - komunikat koncowy i usuwanie po przerwaniu musza
-    // dotyczyc tego pliku, nie .mp4, ktorego nie ma (2026-12-02)
-    DstPath := Writer.OutputPath;
+    // rozszerzenie) - podmiana i komunikat koncowy musza dotyczyc tego pliku,
+    // nie .mp4, ktorego nie ma (2026-12-02)
+    DstPath := ChangeFileExt(DstPath, ExtractFileExt(Writer.OutputPath));
     try
       for i := 0 to High(Files) do
       begin
@@ -982,10 +987,22 @@ begin
           Inc(ErrCount);
         end;
       end;
-      Writer.Finalize;
-      EncoderInfo := Writer.EncoderInfo;
+      if not Prog.Abort then
+      begin
+        Writer.Finalize;
+        EncoderInfo := Writer.EncoderInfo;
+      end;
     finally
       Writer.Free;
+    end;
+    if (OkCount > 0) and not Prog.Abort then
+      MoveOver(ChangeFileExt(TmpPath, ExtractFileExt(DstPath)), DstPath);
+    finally
+      // niedokonczony film; .wmv - patrz wyzej
+      if FileExists(TmpPath) then
+        System.SysUtils.DeleteFile(TmpPath);
+      if FileExists(ChangeFileExt(TmpPath, '.wmv')) then
+        System.SysUtils.DeleteFile(ChangeFileExt(TmpPath, '.wmv'));
     end;
 
     Prog.Close;
@@ -994,9 +1011,7 @@ begin
     Prog.Free;
   end;
 
-  if Aborted then
-    DeleteFile(DstPath)
-  else
+  if not Aborted then
     ElapsedSec := SW.Elapsed.TotalSeconds;   // przed oknem podsumowania
 
   Msg := T('Processed') + LabelColon + IntToStr(OkCount) + '/' + IntToStr(Length(Files));
@@ -1004,7 +1019,7 @@ begin
     Msg := Msg + sLineBreak + T('errors') + LabelColon + IntToStr(ErrCount);
   if Aborted then
     Msg := T('Cancel') + sLineBreak + Msg
-  else
+  else if OkCount > 0 then
     Msg := Msg + sLineBreak + DstPath;
   MessageDlg(Msg, mtInformation, [mbOK], 0);
 end;

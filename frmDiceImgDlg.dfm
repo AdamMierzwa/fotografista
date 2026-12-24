@@ -31,46 +31,73 @@
     Height = 300
     OnPaint = pboxZoomPaint
   end
-  object lblCell: TLabel
+  object lblDie: TLabel
     Left = 15
     Top = 331
-    Caption = 'Cell size (24-64 px):'
+    Width = 47
+    Height = 15
+    Caption = 'Die size:'
     StyleElements = [seClient, seBorder]
   end
-  object tbCell: TTrackBar
+  object cbDie: TComboBox
+    Left = 90
+    Top = 327
+    Width = 80
+    Height = 23
+    Style = csDropDownList
+    TabOrder = 0
+    OnChange = SettingChange
+  end
+  object lblLong: TLabel
     Left = 15
-    Top = 350
+    Top = 356
+    Width = 214
+    Height = 15
+    Caption = 'Longer side of the picture (30-200 cm):'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbLong: TTrackBar
+    Left = 15
+    Top = 375
     Width = 400
     Height = 25
-    Min = 12
-    Max = 32
-    Position = 16
-    TabOrder = 0
-    OnChange = tbCellChange
+    Max = 40
+    Min = 6
+    PageSize = 4
+    Position = 20
+    TabOrder = 1
+    OnChange = SettingChange
   end
-  object lblCellVal: TLabel
+  object lblLongVal: TLabel
     Left = 15
-    Top = 380
+    Top = 405
     Width = 400
     Height = 18
     AutoSize = False
     Alignment = taCenter
-    Caption = '32'
+    Caption = '100'
     StyleElements = [seClient, seBorder]
   end
-  object lblCount: TLabel
+  object chkBlack: TCheckBox
+    Left = 15
+    Top = 425
+    Width = 200
+    Height = 17
+    Hint = 'Dice with the one painted over give true black in the darkest areas'
+    Caption = 'Black out the ones'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    OnClick = SettingChange
+  end
+  object lblInfo: TLabel
     Left = 15
     Top = 331
-    Caption = 'Number of dice:'
-    StyleElements = [seClient, seBorder]
-  end
-  object lblCountVal: TLabel
-    Left = 15
-    Top = 349
     Width = 400
-    Height = 18
+    Height = 90
     AutoSize = False
-    Caption = '0'
+    ShowAccelChar = False
+    WordWrap = True
     StyleElements = [seClient, seBorder]
   end
   object chkZoom2: TCheckBox
@@ -79,7 +106,7 @@
     Width = 80
     Height = 17
     Caption = '200%'
-    TabOrder = 1
+    TabOrder = 3
     OnClick = chkZoom2Click
   end
   object btnOK: TButton
@@ -90,7 +117,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 4
   end
   object btnCancel: TButton
     Left = 331
@@ -100,6 +127,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 5
   end
 end

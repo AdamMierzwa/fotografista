@@ -205,8 +205,8 @@ end;
 
 procedure TDuotoneDlg.UpdateColorButtons;
 begin
-  btnColor1.Caption := T('Color 1 (shadows)');
-  btnColor2.Caption := T('Color 2 (highlights)');
+  btnColor1.Caption := T('Colour 1 (shadows)');
+  btnColor2.Caption := T('Colour 2 (highlights)');
   btnSavePreset.Caption := T('Save preset');
   btnLoadPreset.Caption := T('Load preset');
 
@@ -225,8 +225,8 @@ begin
         btnColor2.Visible := True;  sw2.Visible := True;
         btnColor3.Visible := True;  sw3.Visible := True;
         btnColor4.Visible := False; sw4.Visible := False;
-        btnColor2.Caption := T('Color 2 (midtones)');
-        btnColor3.Caption := T('Color 3 (highlights)');
+        btnColor2.Caption := T('Colour 2 (midtones)');
+        btnColor3.Caption := T('Colour 3 (highlights)');
         Caption := T('Tritone');
       end;
     dmQuadTone:
@@ -235,9 +235,9 @@ begin
         btnColor2.Visible := True;  sw2.Visible := True;
         btnColor3.Visible := True;  sw3.Visible := True;
         btnColor4.Visible := True;  sw4.Visible := True;
-        btnColor2.Caption := T('Color 2 (midtones)');
-        btnColor3.Caption := T('Color 3 (highlights)');
-        btnColor4.Caption := T('Color 4 (extreme highlights)');
+        btnColor2.Caption := T('Colour 2 (midtones)');
+        btnColor3.Caption := T('Colour 3 (highlights)');
+        btnColor4.Caption := T('Colour 4 (extreme highlights)');
         Caption := T('Quad-tone');
       end;
   end;
@@ -557,7 +557,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -582,7 +582,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
   end;
 end;

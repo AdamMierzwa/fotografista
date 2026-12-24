@@ -17,6 +17,7 @@ type
     lblHeight: TLabel;
     edHeight: TEdit;
     btnFullHD: TButton;
+    btn4K: TButton;
     grpTile: TGroupBox;
     rbTileOrig: TRadioButton;
     rbTileScale: TRadioButton;
@@ -26,6 +27,7 @@ type
     btnOK: TButton;
     btnCancel: TButton;
     procedure btnFullHDClick(Sender: TObject);
+    procedure btn4KClick(Sender: TObject);
     procedure rbTileClick(Sender: TObject);
   public
     procedure RefitButtons; override;
@@ -93,6 +95,12 @@ begin
   edHeight.Text := '1080';
 end;
 
+procedure TTileDlg.btn4KClick(Sender: TObject);
+begin
+  edWidth.Text := '3840';
+  edHeight.Text := '2160';
+end;
+
 // Pole wartosci aktywne tylko przy wybranej opcji.
 procedure TTileDlg.rbTileClick(Sender: TObject);
 begin
@@ -105,7 +113,7 @@ end;
 // przerwa etykieta-pole przy krotkich etykietach). Pole zaraz za najdluzsza
 // etykieta, wysokosc okna = wiersze + pasek przyciskow (panele alTop/alBottom,
 // wiec liczona tu, nie przez FitToContent). Odstepy z czcionki.
-// 2026-10-24: przycisk Full HD obok pol wymiaru (na wysokosc obu wierszy) i
+// 2026-10-24: przyciski Full HD i 4K obok pol wymiaru (po jednym w wierszu) i
 // ramka Rozmiar kafelka: Oryginal / Skala (%) / Kafelkow w poziomie.
 procedure TTileDlg.RefitButtons;
 var
@@ -144,10 +152,13 @@ begin
   lblHeight.Left := Margin;
   lblHeight.Top := edHeight.Top + (edHeight.Height - lblHeight.Height) div 2;
 
-  FitButton(btnFullHD);
+  FitButtonGroup([btnFullHD, btn4K]);
   btnFullHD.Left := edWidth.Left + EdW + CtrlGap * 2;
   btnFullHD.Top := edWidth.Top;
-  btnFullHD.Height := edHeight.Top + edHeight.Height - edWidth.Top;
+  btnFullHD.Height := edWidth.Height;
+  btn4K.Left := btnFullHD.Left;
+  btn4K.Top := edHeight.Top;
+  btn4K.Height := edHeight.Height;
 
   // Ramka Rozmiar kafelka: wiersze radio + pole, pola w jednej kolumnie.
   CheckW := GetSystemMetrics(SM_CXMENUCHECK);

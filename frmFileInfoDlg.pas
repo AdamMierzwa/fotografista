@@ -4,7 +4,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages,
-  System.SysUtils, System.Classes, System.Generics.Collections, System.IOUtils,
+  System.SysUtils, System.Classes, System.Generics.Collections, System.IOUtils, System.UITypes,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
   Vcl.StdCtrls, Vcl.ExtCtrls,
   Winapi.ActiveX,
@@ -15,10 +15,23 @@ type
   TfrmFileInfo = class(TFotoForm)
     Memo: TMemo;
     pnlBottom: TPanel;
+    btnCopy: TButton;
+    btnMap: TButton;
+    btnStreet: TButton;
     btnClose: TButton;
+    procedure btnCopyClick(Sender: TObject);
+    procedure btnMapClick(Sender: TObject);
+    procedure btnStreetClick(Sender: TObject);
     procedure btnCloseClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+  private
+    // miejsce zdjecia z EXIF w stopniach (polnoc i wschod dodatnie);
+    // przyciski mapy i ulicy czynne tylko wtedy, gdy plik je ma
+    FLat, FLon: Double;
+    FDir: Double;   // kierunek aparatu w stopniach; -1 = brak w pliku
+    procedure OpenPage(const AUrl: string);
   public
+    procedure RefitButtons; override;
     // AICCState: stan zapamietany przy otwarciu pliku (nie biezaca opcja)
     // AFragmentOf: plik, z ktorego wycieto fragment (AFilePath jest wtedy
     // pusta); obie puste = obraz wklejony ze schowka
@@ -32,7 +45,7 @@ implementation
 {$R *.dfm}
 
 uses
-  uFormatDetails;
+  Winapi.ShellAPI, Vcl.Clipbrd, uFormatDetails;
 
 type
   TExifRational = packed record Num, Den: Cardinal; end;
@@ -403,6 +416,70 @@ begin
     [Deg, Mins, ExifNum(Round((Rest - Mins) * 6000) / 100), ExifNum(Round(Total * 1e6) / 1e6)]);
 end;
 
+// Współrzędna GPS w stopniach ze znakiem (S i W ujemne). False: brak znacznika
+// albo kierunku, wartość spoza zakresu AMax. Minuty i sekundy bywają puste
+// (0/0), gdy aparat zapisał ułamek stopnia.
+function ReadGpsDegrees(AImg: TGPImage; ARef, ACoord: PROPID; const ADirs: string;
+  AMax: Double; out AValue: Double): Boolean;
+var
+  Sz: UINT;
+  Buf: PPropertyItem;
+  M, S: Double;
+  Dir: Char;
+begin
+  Result := False;
+  AValue := 0;
+  Dir := #0;
+  Sz := AImg.GetPropertyItemSize(ARef);
+  if Sz = 0 then Exit;
+  GetMem(Buf, Sz);
+  try
+    if (AImg.GetPropertyItem(ARef, Sz, Buf) = Ok) and
+       (Buf.type_ = PropertyTagTypeASCII) and (Buf.length > 0) then
+      Dir := UpCase(Char(PByte(Buf.value)^));
+  finally
+    FreeMem(Buf);
+  end;
+  if (Dir = #0) or (Pos(Dir, ADirs) = 0) then Exit;
+
+  Sz := AImg.GetPropertyItemSize(ACoord);
+  if Sz = 0 then Exit;
+  GetMem(Buf, Sz);
+  try
+    if (AImg.GetPropertyItem(ACoord, Sz, Buf) <> Ok) or
+       not RationalAt(Buf, 0, AValue) then Exit;
+    if RationalAt(Buf, 1, M) then
+      AValue := AValue + M / 60;
+    if RationalAt(Buf, 2, S) then
+      AValue := AValue + S / 3600;
+  finally
+    FreeMem(Buf);
+  end;
+  Result := AValue <= AMax;
+  if Dir = ADirs[2] then
+    AValue := -AValue;
+end;
+
+// Kierunek, w który patrzył aparat (0 to północ); -1, gdy plik go nie podaje
+function ReadGpsDirection(AImg: TGPImage): Double;
+var
+  Sz: UINT;
+  Buf: PPropertyItem;
+  D: Double;
+begin
+  Result := -1;
+  Sz := AImg.GetPropertyItemSize($0011);
+  if Sz = 0 then Exit;
+  GetMem(Buf, Sz);
+  try
+    if (AImg.GetPropertyItem($0011, Sz, Buf) = Ok) and
+       RationalAt(Buf, 0, D) and (D <= 360) then
+      Result := D;
+  finally
+    FreeMem(Buf);
+  end;
+end;
+
 // Czas GPS: trzy ułamki (godzina, minuta, sekunda) -> 11:05:10
 function FormatGpsTime(Buf: PPropertyItem): string;
 var
@@ -434,6 +511,13 @@ const
   cSoftHard: array[0..2] of string = ('Normal', 'Soft', 'Hard');
   cScene: array[0..3] of string = ('Standard', 'Landscape', 'Portrait', 'Night');
   cDistance: array[0..3] of string = ('Unknown', 'Macro', 'Close', 'Distant');
+  // 0x8830 (EXIF 2.3): co oznacza liczba w znaczniku ISO 0x8827
+  cSensitivity: array[0..7] of string = ('Unknown', 'Standard output sensitivity',
+    'Recommended exposure index', 'ISO speed',
+    'Standard output sensitivity and recommended exposure index',
+    'Standard output sensitivity and ISO speed',
+    'Recommended exposure index and ISO speed',
+    'Standard output sensitivity, recommended exposure index and ISO speed');
 begin
   Result := '';
   case ATag of
@@ -457,6 +541,8 @@ begin
       end;
     $8822:
       if V <= 8 then Result := cProgram[V];
+    $8830:
+      if V <= 7 then Result := cSensitivity[V];
     $9207:
       if V <= 6 then Result := cMetering[V]
       else if V = 255 then Result := 'Other';
@@ -740,6 +826,40 @@ begin
   end;
 end;
 
+// Zakres obiektywu (0xA432): najkrótsza i najdłuższa ogniskowa, jasność przy
+// każdej z nich; 0/0 - nieznana. 'mm' i 'f/' jak na obudowie: 24–70 mm f/2.8.
+// Pusty tekst, gdy nie ma ogniskowej - wiersz jest wtedy pomijany.
+function FormatLensSpec(Buf: PPropertyItem): string;
+
+  function Range(AIdx: Integer): string;
+  var
+    A, B: Double;
+    S1, S2: string;
+  begin
+    if not RationalAt(Buf, AIdx, A) then A := 0;
+    if not RationalAt(Buf, AIdx + 1, B) then B := 0;
+    if A <= 0 then A := B;
+    if B <= 0 then B := A;
+    if A <= 0 then Exit('');
+    S1 := ExifNum(Round(A * 100) / 100);
+    S2 := ExifNum(Round(B * 100) / 100);
+    if S1 = S2 then
+      Result := S1
+    else
+      Result := S1 + '–' + S2;
+  end;
+
+var
+  F: string;
+begin
+  Result := Range(0);
+  if Result = '' then Exit;
+  Result := Result + ' mm';
+  F := Range(2);
+  if F <> '' then
+    Result := Result + ' f/' + F;
+end;
+
 // Wartość znacznika do okna: przypadki szczególne, opisy kodów, jednostki;
 // reszta przez FormatValue
 function FormatTag(Buf: PPropertyItem): string;
@@ -761,6 +881,11 @@ begin
     Exit(FormatFlash(PWord(Buf.value)^));
   if Buf.id = $8773 then
     Exit(FormatICCProfile(Buf));
+  if (Buf.id = $A432) and (Buf.type_ = 5) and (Buf.length >= 32) then
+    Exit(FormatLensSpec(Buf));
+  // wersja GPS: cztery bajty, zapisywane z kropkami (2.3.0.0)
+  if (Buf.id = $0000) and (Buf.type_ = 1) and (Buf.length = 4) then
+    Exit(Format('%d.%d.%d.%d', [P[0], P[1], P[2], P[3]]));
 
   // miniatura: same bajty obrazka nic nie mówią - rodzaj, wymiary i rozmiar
   if Buf.id = $501B then
@@ -951,6 +1076,85 @@ begin
     (E = '.lbm') or (E = '.pcd') or (E = '.pcx') or (E = '.pcc');
 end;
 
+// Caly tekst okna do schowka, bez zaznaczania - np. do wklejenia na forum.
+// Sam fragment: zaznaczenie i Ctrl+C jak w kazdym polu tekstowym.
+procedure TfrmFileInfo.btnCopyClick(Sender: TObject);
+begin
+  Clipboard.AsText := Memo.Text;
+end;
+
+var
+  // uwaga o widoku z ulicy pokazana juz w tym uruchomieniu programu
+  gStreetNoteShown: Boolean = False;
+
+procedure TfrmFileInfo.OpenPage(const AUrl: string);
+begin
+  if ShellExecute(0, 'open', PChar(AUrl), nil, nil, SW_SHOWNORMAL) <= 32 then
+    MessageDlg(T('Could not open the web browser.') + sLineBreak + AUrl,
+      mtError, [mbOK], 0);
+end;
+
+// Widok z ulicy w miejscu zdjecia, zwrocony w strone aparatu. Zwykly odnosnik
+// Google Maps (Maps URLs), bez klucza i biblioteki. Program nie wie, co
+// pokazala przegladarka, wiec o braku widoku uprzedza przed otwarciem, raz na
+// uruchomienie. Gdy Google zmieni adresy, poprawka jest tylko tutaj.
+procedure TfrmFileInfo.btnStreetClick(Sender: TObject);
+var
+  Inv: TFormatSettings;
+  Url, Note: string;
+begin
+  if not gStreetNoteShown then
+  begin
+    // \n w katalogu tlumaczen to dwa znaki, zamiana na nowy wiersz tutaj
+    Note := T('Street view is not available everywhere.\nIf the screen is black, zoom out with the mouse wheel and choose the nearest street.');
+    Note := StringReplace(Note, '\n', sLineBreak, [rfReplaceAll]);
+    if MessageDlg(Note, mtInformation, [mbOK, mbCancel], 0) <> mrOk then Exit;
+    gStreetNoteShown := True;
+  end;
+  Inv := TFormatSettings.Invariant;
+  Url := 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' +
+    FormatFloat('0.000000', FLat, Inv) + ',' + FormatFloat('0.000000', FLon, Inv);
+  if FDir >= 0 then
+    Url := Url + '&heading=' + IntToStr(Round(FDir) mod 360);
+  OpenPage(Url);
+end;
+
+// Miejsce zdjecia na mapie w przegladarce. Wspolrzedne wychodza z komputera
+// dopiero po kliknieciu; w adresie nie ma nic poza nimi.
+procedure TfrmFileInfo.btnMapClick(Sender: TObject);
+var
+  Inv: TFormatSettings;
+  Lat, Lon: string;
+begin
+  Inv := TFormatSettings.Invariant;   // kropka takze w polskim Windows
+  Lat := FormatFloat('0.000000', FLat, Inv);
+  Lon := FormatFloat('0.000000', FLon, Inv);
+  OpenPage('https://www.openstreetmap.org/?mlat=' + Lat + '&mlon=' + Lon +
+    '#map=16/' + Lat + '/' + Lon);
+end;
+
+// Przyciski stoja przy krawedziach panelu (Align), wiec wspolne dopasowanie
+// w TFotoForm je pomija; szerokosc z napisu w biezacym jezyku i czcionce.
+procedure TfrmFileInfo.RefitButtons;
+begin
+  inherited;
+  FitButton(btnCopy);
+  FitButton(btnMap);
+  // odstep od Kopiuj tekst (oba przy lewej krawedzi, kolejnosc z Left)
+  btnMap.AlignWithMargins := True;
+  btnMap.Margins.SetBounds(CtrlGap * 2, 0, 0, 0);
+  btnMap.Left := btnCopy.Left + btnCopy.Width + 1;
+  FitButton(btnStreet);
+  btnStreet.AlignWithMargins := True;
+  btnStreet.Margins.SetBounds(CtrlGap * 2, 0, 0, 0);
+  btnStreet.Left := btnMap.Left + btnMap.Width + 1;
+  FitButton(btnClose);
+  // margines w samym polu, nie spacje w tekscie: do schowka idzie bez niego
+  if (Memo <> nil) and Memo.HandleAllocated then
+    SendMessage(Memo.Handle, EM_SETMARGINS, EC_LEFTMARGIN or EC_RIGHTMARGIN,
+      MakeLParam(SectionGap, SectionGap));
+end;
+
 procedure TfrmFileInfo.btnCloseClick(Sender: TObject);
 begin
   Close;
@@ -979,7 +1183,7 @@ var
   FS: TFormatSettings;
   Shown: Integer;
   Ext: string;
-  ExifViaJpeg: Boolean;
+  ExifViaJpeg, ImgOk: Boolean;
   MS: TMemoryStream;
   DpiX, DpiY: Double;
   FileW, FileH: Integer;
@@ -1180,6 +1384,153 @@ var
   end;
 
   // szczegoly formatu: dane programow i skanerow z naglowka pliku
+  // najwazniejsze dane ujecia po ludzku, przed technicznymi (2026-12-23);
+  // pelna lista zostaje w sekcji EXIF. Wiersze bez danych pomijane.
+  procedure AddShotInfo;
+  var
+    Rows: TArray<string>;
+    Make, Model, Brand, S: string;
+    V: Double;
+    W: Cardinal;
+    K: Integer;
+
+    procedure Row(const ALabel, AValue: string);
+    begin
+      if AValue <> '' then
+        Rows := Rows + [ALabel + LabelColon + AValue];
+    end;
+
+    function AsciiTag(AId: PROPID): string;
+    var
+      Sz: UINT;
+      B: PPropertyItem;
+      N: Integer;
+      Raw: TBytes;
+    begin
+      Result := '';
+      Sz := GPImg.GetPropertyItemSize(AId);
+      if Sz = 0 then Exit;
+      GetMem(B, Sz);
+      try
+        if (GPImg.GetPropertyItem(AId, Sz, B) <> Ok) or (B.type_ <> 2) or
+           (B.value = nil) then Exit;
+        N := 0;
+        while (N < Integer(B.length)) and (PByte(B.value)[N] <> 0) do
+          Inc(N);
+        if N = 0 then Exit;
+        SetLength(Raw, N);
+        Move(B.value^, Raw[0], N);
+        Result := Trim(TEncoding.ANSI.GetString(Raw));
+      finally
+        FreeMem(B);
+      end;
+    end;
+
+    function RatTag(AId: PROPID; out AValue: Double): Boolean;
+    var
+      Sz: UINT;
+      B: PPropertyItem;
+    begin
+      Result := False;
+      AValue := 0;
+      Sz := GPImg.GetPropertyItemSize(AId);
+      if Sz = 0 then Exit;
+      GetMem(B, Sz);
+      try
+        Result := (GPImg.GetPropertyItem(AId, Sz, B) = Ok) and
+          RationalAt(B, 0, AValue) and (AValue > 0);
+      finally
+        FreeMem(B);
+      end;
+    end;
+
+    // strona swiata i stopnie
+    function DirectionText: string;
+    const
+      cSides: array[0..7] of string = ('north', 'north-east', 'east',
+        'south-east', 'south', 'south-west', 'west', 'north-west');
+    begin
+      Result := '';
+      if FDir >= 0 then
+        Result := T(cSides[Round(FDir / 45) mod 8]) +
+          Format(' (%d°)', [Round(FDir) mod 360]);
+    end;
+
+  begin
+    if not ImgOk then Exit;
+    Rows := nil;
+
+    // model zwykle zaczyna sie od marki (Canon EOS..., NIKON Z...)
+    Make := AsciiTag($010F);
+    Model := AsciiTag($0110);
+    Brand := Make;
+    if Pos(' ', Brand) > 0 then
+      Brand := Copy(Brand, 1, Pos(' ', Brand) - 1);
+    if (Model <> '') and (Brand <> '') and
+       SameText(Copy(Model, 1, Length(Brand)), Brand) then
+      Row(T('Camera'), Model)
+    else
+      Row(T('Camera'), Trim(Make + ' ' + Model));
+
+    // bez nazwy obiektywu aparaty wpisuja same kreski
+    S := AsciiTag($A434);
+    if (S <> '') and (S[1] <> '-') then
+      Row(T('Lens'), S);
+
+    // 'RRRR:MM:DD GG:MM:SS' -> 'RRRR-MM-DD GG:MM:SS'
+    S := AsciiTag($9003);
+    if (Length(S) >= 10) and (S[5] = ':') and (S[8] = ':') and
+       (Copy(S, 1, 4) <> '0000') then
+    begin
+      S[5] := '-';
+      S[8] := '-';
+      Row(T('Date taken'), S);
+    end;
+
+    if RatTag($829A, V) then
+      if V < 0.25 then
+        Row(T('Exposure time'), Format('1/%d s', [Round(1 / V)]))
+      else
+        Row(T('Exposure time'), FormatFloat('0.#', V, FS) + ' s');
+    if RatTag($829D, V) then
+      Row(T('Aperture'), 'f/' + FormatFloat('0.#', V, FS));
+
+    // powyzej 65535 wartosc jest w osobnym znaczniku (EXIF 2.3)
+    if TagWord(GPImg, $8827, W) and (W > 0) then
+    begin
+      if W = 65535 then
+        for K := $8833 downto $8831 do
+          if TagWord(GPImg, K, W) and (W > 0) then
+            Break
+          else
+            W := 65535;
+      Row(T('Sensitivity'), Format('ISO %u', [W]));
+    end;
+
+    if RatTag($920A, V) then
+      if TagWord(GPImg, $A405, W) and (W > 0) and (Round(V) <> Integer(W)) then
+        Row(T('Focal length'), Format(T('%s mm (%d mm full-frame equivalent)'),
+          [FormatFloat('0.#', V, FS), Integer(W)]))
+      else
+        Row(T('Focal length'), FormatFloat('0.#', V, FS) + ' mm');
+
+    // bit 5 - aparat bez lampy, bit 0 - lampa blysnela
+    if TagWord(GPImg, $9209, W) and (W and $20 = 0) then
+      if Odd(W) then
+        Row(T('Flash'), T('Yes'))
+      else
+        Row(T('Flash'), T('No'));
+
+    Row(T('Shooting direction'), DirectionText);
+
+    if Length(Rows) = 0 then Exit;
+    AddLine('');
+    AddLine(T('Photo'));
+    AddLine('');
+    for K := 0 to High(Rows) do
+      AddLine('  ' + Rows[K]);
+  end;
+
   procedure AddFormatDetails;
   var
     K: Integer;
@@ -1314,9 +1665,9 @@ begin
     Caption := T('Image info');
   Memo.Clear;
 
-  FS := TFormatSettings.Create;
+  // separator dziesietny z ustawien Windows; wartosci EXIF osobno (ExifNum)
+  FS := FormatSettings;
   FS.ThousandSeparator := ' ';
-  FS.DecimalSeparator := '.';
 
   // obraz w programie: 24 bity na piksel
   MemoryBytes := Double(ABitmap.Width) * ABitmap.Height * 3;
@@ -1373,10 +1724,14 @@ begin
 
   Ext := LowerCase(ExtractFileExt(Src));
   // dane programow i skanerow z naglowka pliku (PNG, GIF, TIFF)
-  Det := ReadFormatDetails(Src);
+  // RAW: jego "strony" to miniatury, a program i data sa na liscie EXIF
+  if IsRawFile(Src) then
+    Det := Default(TFormatDetails)
+  else
+    Det := ReadFormatDetails(Src);
   // PNG: GDI+ czyta pHYs, ale nie chunk eXIf
   ExifViaJpeg := (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or
-    (Ext = '.avif') or (Ext = '.png');
+    (Ext = '.avif') or (Ext = '.jxl') or (Ext = '.png') or IsRawFile(Src);
   MS := nil;
   // PNG bez eXIf idzie zwykłą drogą GDI+ - inaczej okno gubiłoby profil ICC
   // i pozostałe właściwości PNG, które GDI+ czyta (gamma, intencja sRGB).
@@ -1401,12 +1756,28 @@ begin
     GPImg := TGPImage.Create(Src)
   else
     GPImg := nil;  // obraz ze schowka - nie ma pliku z metadanymi
+  // stan zapamietany od razu: pytanie o brakujacy znacznik (np. 0xA001) tez
+  // ustawia blad w GetLastStatus i cala lista EXIF znikala (2026-12-23)
+  ImgOk := (GPImg <> nil) and (GPImg.GetLastStatus = Ok);
+
+  // 0, 0 wpisuja aparaty bez ustalonej pozycji (to srodek oceanu)
+  btnMap.Hint := T('Opens the place in a browser (OpenStreetMap)');
+  btnMap.Enabled := ImgOk and
+    ReadGpsDegrees(GPImg, $0001, $0002, 'NS', 90, FLat) and
+    ReadGpsDegrees(GPImg, $0003, $0004, 'EW', 180, FLon) and
+    ((FLat <> 0) or (FLon <> 0));
+  btnStreet.Hint := T('Opens the place at street level in a browser (Google Maps)');
+  btnStreet.Enabled := btnMap.Enabled;
+  FDir := -1;
+  if ImgOk then
+    FDir := ReadGpsDirection(GPImg);
 
   ThumbLines := TStringList.Create;
   try
     Colors := CountUniqueColors(ABitmap);
-    if ExifViaJpeg or ((GPImg <> nil) and (GPImg.GetLastStatus = Ok)) then
+    if ExifViaJpeg or ImgOk then
     begin
+      AddShotInfo;
       AddLine('');
       AddLine(T('Image'));
       AddLine('');
@@ -1457,7 +1828,7 @@ begin
         else
           AddVal(T('Print size'), FormatFloat('0.0', FileW * 25.4 / DpiX, FS) +
             ' × ' + FormatFloat('0.0', FileH * 25.4 / DpiY, FS) + ' mm');
-      AddVal(StripLabelColon(T('Number of colors:')),
+      AddVal(StripLabelColon(T('Number of colours:')),
         FormatFloat('#,##0', Colors, FS));
       AddVal(T('Size in memory'), BytesText(MemoryBytes));
 
@@ -1470,7 +1841,7 @@ begin
         fcmRGB: AddVal(T('Colour mode'), 'RGB');
         fcmRGBA: AddVal(T('Colour mode'), 'RGBA');
         fcmCMYK: AddVal(T('Colour mode'), 'CMYK');
-        fcmGray: AddVal(T('Colour mode'), T('Grayscale'));
+        fcmGray: AddVal(T('Colour mode'), T('Greyscale'));
         fcmPalette: AddVal(T('Colour mode'),
           Format(T('Palette (%d colours)'), [Info.PaletteColors]));
       end;
@@ -1497,7 +1868,7 @@ begin
 
       AddFormatDetails;
 
-      if (GPImg <> nil) and (GPImg.GetLastStatus = Ok) then
+      if ImgOk then
       begin
         Count := GPImg.GetPropertyCount;
         SetLength(IdList, Count);
@@ -1542,17 +1913,16 @@ begin
           try
             if GPImg.GetPropertyItem(IdList[I], Sz, Buf) = Ok then
             begin
+              // numer tylko przy znaczniku bez nazwy (2026-12-23)
               Line := TagName(Buf.id);
               if Line = '' then
-                Line := Format('0x%.4x', [Buf.id])
-              else
-                Line := Format('0x%.4x (%s)', [Buf.id, Line]);
+                Line := Format('0x%.4x', [Buf.id]);
               Line := Line + ': ' + FormatTag(Buf);
 
               if IsThumbnailTag(Buf.id) then
-                ThumbLines.Add(Line)
+                ThumbLines.Add('  ' + Line)
               else
-                AddLine(Line);
+                AddLine('  ' + Line);
             end;
           finally
             FreeMem(Buf);
@@ -1592,7 +1962,7 @@ begin
         AddVal(T('Print size'), FormatFloat('0.0', ABitmap.Width * 25.4 / DpiX, FS) +
           ' × ' + FormatFloat('0.0', ABitmap.Height * 25.4 / DpiX, FS) + ' mm');
       end;
-      AddVal(StripLabelColon(T('Number of colors:')),
+      AddVal(StripLabelColon(T('Number of colours:')),
         FormatFloat('#,##0', Colors, FS));
       AddVal(T('Size in memory'), BytesText(MemoryBytes));
 
@@ -1606,7 +1976,7 @@ begin
         case Info.Mode of
           fcmRGB: AddVal(T('Colour mode'), 'RGB');
           fcmRGBA: AddVal(T('Colour mode'), 'RGBA');
-          fcmGray: AddVal(T('Colour mode'), T('Grayscale'));
+          fcmGray: AddVal(T('Colour mode'), T('Greyscale'));
           fcmPalette: AddVal(T('Colour mode'),
             Format(T('Palette (%d colours)'), [Info.PaletteColors]));
           fcmPhotoYCC: AddVal(T('Colour mode'), 'Photo YCC');

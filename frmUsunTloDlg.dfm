@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Remove background'
+  Caption = 'Background removal'
   ClientHeight = 560
   ClientWidth = 430
   Color = clBtnFace

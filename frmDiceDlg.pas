@@ -32,6 +32,8 @@ type
     FSourceBmp: TBitmap;
     FMapBmp: TBitmap;
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
     FTiles: TDiceTileMap;
     FTileSize: Integer;
     FPadX, FPadY: Integer;   // przesuniecie siatki mapy (uEffectScale)
@@ -39,6 +41,8 @@ type
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
     procedure ApplyFull;
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
@@ -330,7 +334,9 @@ begin
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
     Dlg.FSize := Dlg.tbCell.Position;
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -369,6 +375,10 @@ begin
   // zmianie. To ustawienie robił dawniej FitPreviewToDialog (uPreviewFit.pas:38),
   // usunięty przy porcie wzorca podglądu.
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
   tbCell.Position := 20;
   lblCellVal.Caption := IntToStr(tbCell.Position);
 end;
@@ -378,6 +388,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
   FMapBmp.Free;
 end;
 
@@ -391,11 +402,39 @@ end;
 procedure TDiceDlg.ApplyPreview;
 begin
   if FWorkingPreview = nil then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoDice(FWorkingPreview, FSize);
   RebuildZoomCache;
   RenderFragment;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TDiceDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// gotowy obraz pomniejszony do okienka.
+procedure TDiceDlg.RebuildNav;
+var
+  Work: TBitmap;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Work := TBitmap.Create;
+  try
+    Work.Assign(FNavSrc);
+    DoDice(Work, FSize);
+    ShrinkToPreview(Work, FWorkingPreview);
+  finally
+    Work.Free;
+  end;
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
   pboxPreview.Invalidate;
 end;
 
@@ -606,12 +645,14 @@ procedure TDiceDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -621,12 +662,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.

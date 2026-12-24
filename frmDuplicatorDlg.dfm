@@ -136,7 +136,7 @@
     Top = 356
     Width = 85
     Height = 25
-    Caption = 'Paper color'
+    Caption = 'Paper colour'
     TabOrder = 7
     OnClick = btnPaperClick
   end

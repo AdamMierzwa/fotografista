@@ -150,7 +150,7 @@
     Top = 331
     Width = 61
     Height = 15
-    Caption = 'Ink color'
+    Caption = 'Ink colour'
     StyleElements = [seClient, seBorder]
   end
   object pboxInk: TPaintBox

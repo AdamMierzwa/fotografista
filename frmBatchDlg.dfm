@@ -104,6 +104,23 @@
     Text = '1920'
     NumbersOnly = True
   end
+  object lblFormat: TLabel
+    Left = 15
+    Top = 180
+    Width = 38
+    Height = 15
+    Caption = 'Format'
+    StyleElements = [seClient, seBorder]
+  end
+  object cbFormat: TComboBox
+    Left = 130
+    Top = 177
+    Width = 145
+    Height = 23
+    Style = csDropDownList
+    TabOrder = 8
+    OnChange = NamePartChange
+  end
   object lblPrefix: TLabel
     Left = 15
     Top = 190
@@ -117,7 +134,7 @@
     Top = 187
     Width = 120
     Height = 23
-    TabOrder = 8
+    TabOrder = 9
     OnChange = NamePartChange
   end
   object lblSuffix: TLabel
@@ -133,7 +150,7 @@
     Top = 217
     Width = 120
     Height = 23
-    TabOrder = 9
+    TabOrder = 10
     OnChange = NamePartChange
   end
   object lblExample: TLabel
@@ -152,7 +169,7 @@
     Width = 300
     Height = 17
     Caption = 'Only copy under the new name (photos are not re-saved)'
-    TabOrder = 10
+    TabOrder = 11
     OnClick = chkCopyOnlyClick
   end
   object btnStart: TButton
@@ -162,7 +179,7 @@
     Height = 25
     Caption = 'Start'
     Default = True
-    TabOrder = 11
+    TabOrder = 12
     OnClick = btnStartClick
   end
   object btnClose: TButton
@@ -171,7 +188,7 @@
     Width = 85
     Height = 25
     Caption = 'Close'
-    TabOrder = 12
+    TabOrder = 13
     OnClick = btnCloseClick
   end
 end

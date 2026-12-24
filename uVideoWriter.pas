@@ -105,9 +105,11 @@ begin
   FActive := False;
   FStartupRefs := 0;
 
+  if not MediaFoundationReady then
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding'));
   Hr := MFStartup(MF_VERSION, 0);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding'));
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding'));
   Inc(FStartupRefs);
 
   FHardware := False;
@@ -343,7 +345,7 @@ begin
     if Succeeded(Hr) then
       Hr := WriterAttr.SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1);
     if Failed(Hr) then
-      raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+      raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
         IntToHex(Cardinal(Hr), 8) + ')');
     // wskazanie wydajnej karty; bez niej (Windows 7, blad) koder wybiera Windows
     if AD3D and CreatePerformanceD3DManager then
@@ -360,35 +362,35 @@ begin
 
   Hr := MFCreateMediaType(OutType);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetGUID(MF_MT_SUBTYPE, ASubtype);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetUINT64(MF_MT_FRAME_SIZE, FrameSize);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetUINT64(MF_MT_FRAME_RATE, FrameRate);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetUINT64(MF_MT_PIXEL_ASPECT_RATIO, (Int64(1) shl 32) or 1);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetUINT32(MF_MT_AVG_BITRATE, 8000000);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := OutType.SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
 
   Hr := FSink.AddStream(OutType, FStreamIndex);
@@ -398,58 +400,58 @@ begin
 
   Hr := MFCreateMediaType(InType);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetUINT64(MF_MT_FRAME_SIZE, FrameSize);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetUINT64(MF_MT_FRAME_RATE, FrameRate);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetUINT64(MF_MT_PIXEL_ASPECT_RATIO, (Int64(1) shl 32) or 1);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
   Hr := InType.SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
   if Failed(Hr) then
-    raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+    raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
       IntToHex(Cardinal(Hr), 8) + ')');
 
   Attr := nil;
   try
     Hr := MFCreateAttributes(Attr, 3);
     if Failed(Hr) then
-      raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+      raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
         IntToHex(Cardinal(Hr), 8) + ')');
     if IsEqualGUID(ASubtype, MFVideoFormat_H264) then
     begin
       Hr := Attr.SetUINT32(CODECAPI_AVEncMPVGOPSize, 1);
       if Failed(Hr) then
-        raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+        raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
           IntToHex(Cardinal(Hr), 8) + ')');
       Hr := Attr.SetUINT32(CODECAPI_AVEncCommonRateControlMode,
         eAVEncCommonRateControlMode_Quality);
       if Failed(Hr) then
-        raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+        raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
           IntToHex(Cardinal(Hr), 8) + ')');
       Hr := Attr.SetUINT32(CODECAPI_AVEncCommonMeanBitRate, 8000000);
       if Failed(Hr) then
-        raise EVideoWriterError.Create(T('Cannot initialize video encoding') + ' (0x' +
+        raise EVideoWriterError.Create(T('Cannot initialise video encoding') + ' (0x' +
           IntToHex(Cardinal(Hr), 8) + ')');
     end;
     Hr := FSink.SetInputMediaType(FStreamIndex, InType, Attr);
     if Failed(Hr) then
-      raise EVideoWriterError.Create(T('Cannot initialize video encoder') + ' (0x' +
+      raise EVideoWriterError.Create(T('Cannot initialise video encoder') + ' (0x' +
         IntToHex(Cardinal(Hr), 8) + ')');
     Hr := FSink.BeginWriting;
     if Failed(Hr) then

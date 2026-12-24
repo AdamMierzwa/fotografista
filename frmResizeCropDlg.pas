@@ -18,11 +18,13 @@ type
     lblHeight: TLabel;
     edHeight: TEdit;
     btnFullHD: TButton;
+    btn4K: TButton;
     lblAnchor: TLabel;
     rgCorner: TRadioGroup;
     btnOK: TButton;
     btnCancel: TButton;
     procedure btnFullHDClick(Sender: TObject);
+    procedure btn4KClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure LayoutDialog;
   end;
@@ -60,7 +62,7 @@ begin
   ColLeft := Margin;
   PadT := CtrlGap * 2;
 
-  FitButton(btnFullHD);
+  FitButtonGroup([btnFullHD, btn4K]);
   FitButtonGroup([btnCancel, btnOK]);
 
   { Wysokosc TEdit z czcionki ustawia dopiero CreateWnd (UpdateHeight ->
@@ -103,11 +105,14 @@ begin
   lblWidth.Top := PadT + (edWidth.Height - lblWidth.Height) div 2;
   lblHeight.Top := edHeight.Top + (edHeight.Height - lblHeight.Height) div 2;
   btnFullHD.Left := EditLeft + edWidth.Width + CtrlGap * 2;
-  btnFullHD.Top := PadT;
-  // przycisk na wysokosc obu pol (w .dfm 50 px - przy 12 pt pola sa wyzsze
-  // i Wysokosc wychodzila poza panel; kontrola ukladu 2026-11-08)
-  btnFullHD.Height := edHeight.Top + edHeight.Height - btnFullHD.Top;
-  pnlTop.Height := StackBelow(btnFullHD, PadT);
+  // dwa przyciski, kazdy w wierszu i na wysokosc jednego pola (do 2026-12-23
+  // sam Full HD na wysokosc obu - wygladal jak kafel)
+  btnFullHD.Top := edWidth.Top;
+  btnFullHD.Height := edWidth.Height;
+  btn4K.Left := btnFullHD.Left;
+  btn4K.Top := edHeight.Top;
+  btn4K.Height := edHeight.Height;
+  pnlTop.Height := StackBelow(edHeight, PadT);
 
   pnlAnchor.Left := 0;
   pnlAnchor.Top := StackBelow(pnlTop, SectionGap);
@@ -171,6 +176,12 @@ procedure TResizeCropDlg.btnFullHDClick(Sender: TObject);
 begin
   edWidth.Text := '1920';
   edHeight.Text := '1080';
+end;
+
+procedure TResizeCropDlg.btn4KClick(Sender: TObject);
+begin
+  edWidth.Text := '3840';
+  edHeight.Text := '2160';
 end;
 
 end.

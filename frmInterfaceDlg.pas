@@ -178,7 +178,9 @@ end;
 procedure TInterfaceDlg.DoPreview;
 begin
   if Assigned(FOnPreview) then
-    FOnPreview(FCanvasBG, spinFontSize.Value - FBaseFont);
+    // TSpinEdit pilnuje granic dopiero przy wyjsciu z pola
+    FOnPreview(FCanvasBG, EnsureRange(spinFontSize.Value,
+      spinFontSize.MinValue, spinFontSize.MaxValue) - FBaseFont);
 end;
 
 procedure TInterfaceDlg.btnCanvasBGClick(Sender: TObject);
@@ -219,6 +221,8 @@ begin
     Dlg.CanvasBG := ACanvasBG;
     Dlg.spinFontSize.MinValue := 8;
     Dlg.spinFontSize.MaxValue := 12;
+    Dlg.spinFontSize.MaxLength := 2;
+    Dlg.spinRecentCount.MaxLength := 2;
     Dlg.spinFontSize.Value := Dlg.FBaseFont + AFontSize;
     Dlg.spinRecentCount.Value := ARecentCount;
     Dlg.chkRememberWin.Checked := ARememberWin;
@@ -238,8 +242,11 @@ begin
     begin
       ACanvasBG := Dlg.CanvasBG;
       ARememberWin := Dlg.chkRememberWin.Checked;
-      AFontSize := Dlg.spinFontSize.Value - Dlg.FBaseFont;
-      ARecentCount := Dlg.spinRecentCount.Value;
+      // OK klawiszem Enter nie wychodzi z pola - granice pilnowane tutaj
+      AFontSize := EnsureRange(Dlg.spinFontSize.Value,
+        Dlg.spinFontSize.MinValue, Dlg.spinFontSize.MaxValue) - Dlg.FBaseFont;
+      ARecentCount := EnsureRange(Dlg.spinRecentCount.Value,
+        Dlg.spinRecentCount.MinValue, Dlg.spinRecentCount.MaxValue);
       if Dlg.cmbTheme.ItemIndex = 0 then
         ATheme := cThemeAuto
       else if Dlg.cmbTheme.ItemIndex > 0 then

@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Canvas size'
+  Caption = 'Frame and passe-partout'
   ClientHeight = 460
   ClientWidth = 660
   Color = clBtnFace

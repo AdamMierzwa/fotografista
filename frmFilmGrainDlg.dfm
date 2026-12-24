@@ -46,7 +46,7 @@
     Height = 25
     Max = 50
     Min = 1
-    Position = 15
+    Position = 20
     TabOrder = 0
     OnChange = tbAmountChange
   end
@@ -57,7 +57,36 @@
     Height = 18
     AutoSize = False
     Alignment = taCenter
-    Caption = '15'
+    Caption = '20'
+    StyleElements = [seClient, seBorder]
+  end
+  object lblSize: TLabel
+    Left = 15
+    Top = 400
+    Width = 85
+    Height = 15
+    Caption = 'Grain size (%):'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbSize: TTrackBar
+    Left = 15
+    Top = 419
+    Width = 400
+    Height = 25
+    Max = 200
+    Min = 50
+    Position = 100
+    TabOrder = 1
+    OnChange = tbSizeChange
+  end
+  object lblSizeVal: TLabel
+    Left = 15
+    Top = 447
+    Width = 400
+    Height = 18
+    AutoSize = False
+    Alignment = taCenter
+    Caption = '100'
     StyleElements = [seClient, seBorder]
   end
   object chkZoom2: TCheckBox
@@ -66,7 +95,7 @@
     Width = 80
     Height = 17
     Caption = '200%'
-    TabOrder = 1
+    TabOrder = 2
     OnClick = chkZoom2Click
   end
   object btnOK: TButton
@@ -77,7 +106,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 331
@@ -87,6 +116,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

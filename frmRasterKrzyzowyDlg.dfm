@@ -69,7 +69,7 @@
     Height = 25
     Min = 1
     Max = 64
-    Position = 4
+    Position = 8
     TabOrder = 1
     OnChange = tbThickChange
   end
@@ -80,7 +80,7 @@
     Height = 18
     AutoSize = False
     Alignment = taCenter
-    Caption = '4'
+    Caption = '8'
     StyleElements = [seClient, seBorder]
   end
   object lblAngle1: TLabel

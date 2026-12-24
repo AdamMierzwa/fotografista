@@ -1,5 +1,819 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [24-12.2026] — wersja 2.0
+
+### Added
+
+**Odnawianie starej odbitki** (`uPrintRestore.pas`, `frmOldPrintDlg.pas`,
+`frmOldPrintDlg.dfm`, `fMain.pas`, `uMacros.pas`, `i18n/*.tsv`):
+- nowe okno w menu Retusz: przywraca kolory i kontrast wyblakłej odbitki,
+  każdy barwnik osobno; suwaki Odnowienie kolorów, Temperatura i Jasność;
+- Linia zagięcia: kilka kliknięć wzdłuż załamania wyrównuje część odbitki,
+  która ma inny kolor;
+- Miejsca o tym samym kolorze: kliknięcia na całej odbitce (zalecane co
+  najmniej 6) wyrównują przebarwienia różne w różnych miejscach;
+- krok makra i przetwarzanie wsadowe z trzema suwakami, bez wskazanych
+  punktów (należą do jednego zdjęcia).
+
+**Odczyt zdjęć RAW z aparatów** (`uImageIO.pas`, `fMain.pas`,
+`frmExifFrameDlg.pas`, `i18n/*.tsv`):
+- DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF i PEF, tylko odczyt, przez kodek
+  z Microsoft Store; program dostaje gotowe zdjęcie 8-bitowe, bez okna
+  wywoływania;
+- brak kodeka RAW, HEIC albo AVIF: komunikat z jego nazwą i przyciskiem
+  „Otwórz Microsoft Store”; osobny komunikat, gdy kodek jest, ale nie zna
+  odmiany pliku;
+- obraz niezgodny z podglądem zapisanym przez aparat (kolorowe pasy przy
+  nowych modelach) zastępuje zdjęcie z aparatu, jeśli ma pełny rozmiar;
+  mniejszego program nie podstawia, plik się wtedy nie otwiera;
+- dane EXIF z plików RAW w oknie informacji, w ramce z danymi EXIF i przy
+  zapisie;
+- przeglądanie katalogu: z pliku RAW przechodzi się tylko do innych RAW,
+  z pozostałych zdjęć RAW są pomijane (aparat zapisuje RAW obok JPEG).
+
+**Odczyt JPEG XL** (`uImageIO.pas`, `fMain.pas`, `uOpenImageDlg.pas`,
+`frmExifFrameDlg.pas`, `frmFileInfoDlg.pas`, `frmTimelapseDlg.pas`,
+`i18n/*.tsv`):
+- pliki `.jxl`, tylko odczyt, przez kodek z Microsoft Store; wymaga
+  Windows 11 24H2 lub nowszego, na starszym systemie osobny komunikat;
+  brak kodeka: komunikat z przyciskiem „Otwórz Microsoft Store”;
+- przezroczystość, obrót z EXIF, profil kolorów i odcienie szarości,
+  także w plikach 10–16-bitowych (obraz w programie jest 8-bitowy);
+- piksele plików ponad 8 bitów i profil są czytane przez
+  `IWICBitmapSourceTransform2`: zwykłą drogą kodek oddaje zbyt jasne
+  szarości i gubi profil inny niż sRGB;
+- EXIF, XMP i DPI w oknie informacji i przy zapisie do innego formatu;
+- także przetwarzanie wsadowe (przy „Jak w oryginale” zapis jako JPEG),
+  przeglądanie folderu, ramka z danymi EXIF i Timelapse.
+
+**Ustaw jako tapetę** (`fMain.pas`, `fMain.dfm`, `i18n/*.tsv`) — obraz
+z programu na pulpit, z menu Plik, razem z niezapisanymi zmianami; pytanie
+przed zmianą, kopia `Fotografista_wallpaper.png` (w Windows 7 `.bmp`)
+w folderze Obrazy, bez EXIF. Ułożenie obrazu według ustawień Windows.
+
+**Informacja o obrazie: miejsce i kierunek zdjęcia** (`frmFileInfoDlg.pas`,
+`frmFileInfoDlg.dfm`, `i18n/*.tsv`):
+- przycisk „Pokaż na mapie”: miejsce zdjęcia w przeglądarce, na mapie
+  OpenStreetMap;
+- przycisk „Widok z ulicy”: Google Maps w miejscu zdjęcia, w kierunku
+  zapisanym przez aparat; raz na uruchomienie programu rada na wypadek
+  czarnego ekranu;
+- oba nieczynne, gdy zdjęcie nie ma lokalizacji; współrzędne wychodzą
+  z komputera dopiero po kliknięciu;
+- wiersz „Kierunek zdjęcia” w sekcji Zdjęcie: strona świata i stopnie.
+
+**Przetwarzanie wsadowe: wybór formatu i pliki RAW** (`frmBatchDlg.pas`,
+`frmBatchDlg.dfm`, `fMain.pas`, `i18n/*.tsv`):
+- lista Format: „Jak w oryginale”, JPEG, PNG, TIFF albo WebP; po zmianie
+  formatu plik zachowuje datę oryginału;
+- zdjęcia RAW, domyślnie zapisywane jako JPEG; RAW leżący obok tego samego
+  zdjęcia w innym formacie jest pomijany, a podsumowanie podaje liczbę;
+- „Tylko kopiuj pod nową nazwą” nadal kopiuje pliki bez przeliczania, teraz
+  także RAW;
+- podsumowanie podaje nazwę każdego nieudanego pliku i powód (najwyżej 10),
+  wcześniej tylko liczbę; przy braku kodeka propozycja otwarcia Microsoft
+  Store.
+
+**Wymiana makr: pliki .fmacro** (`uMacroExchange.pas`, `uMacros.pas`,
+`fMain.pas`, `i18n/*.tsv`):
+- import i eksport makr w oknie Zarządzanie makrami, z autorem i opisem;
+  „Eksportuj wszystkie...”, import wielu plików naraz, także przez
+  przeciągnięcie na okno programu;
+- przy powtórzonych nazwach jedno pytanie: Nadpisz, Zachowaj oba albo Pomiń;
+- obcy plik jest sprawdzany przed dodaniem; z logo i pliku LUT zapisuje się
+  tylko nazwa, bez ścieżki z dysku autora, a brakujący plik program prosi
+  wskazać;
+- brak pliku z logo zatrzymuje makro i przetwarzanie wsadowe przed startem.
+
+**Makra z programu** (`uMacros.pas`, `fMain.pas`, `frmBatchDlg.pas`,
+`uPrefs.pas`, `i18n/*.tsv`):
+- osiem gotowych makr: Podbicie starych zdjęć ze smartfona, Nadruk na
+  koszulkę, Odświeżenie starej odbitki, Czarno-biała odbitka, Zdjęcie ze
+  starego albumu, Krajobraz bez mgły, Slajd z wakacji i Zdjęcie do
+  powieszenia; także w przetwarzaniu wsadowym;
+- pole „Makra z programu” chowa je i pokazuje.
+
+**Okno Historia** (`frmHistoryDlg.pas`, `frmHistoryDlg.dfm`, `fMain.pas`,
+`uUndo.pas`, `i18n/*.tsv`):
+- Edycja → Historia...: lista kroków, także cofniętych; OK albo dwuklik
+  wraca do wybranego; pod listą liczba kroków i wolna pamięć;
+- przy nagrywaniu makra pytanie, bo cofnięte kroki wypadają też z makra;
+- menu Edycja podaje nazwę kroku przy Cofnij i Ponów.
+
+**Usuwanie obiektów** (`uObjectRemoval.pas`, `fMain.pas`,
+`frmToolsDlg.pas`, `frmToolsDlg.dfm`, `Fotografista.dpr`, `i18n/*.tsv`):
+- nowe narzędzie w panelu Retusz: zamalowany obiekt znika, a jego miejsce
+  wypełnia tło dobrane z okolicy, z kolorem dopasowanym do brzegów;
+- lewy przycisk myszy maluje, prawy ściera zamalowanie; Enter albo Usuń
+  wypełnia miejsce, Esc, Wyczyść albo Cofnij kasuje samo zamalowanie;
+- Esc w trakcie liczenia przerywa je: zdjęcie i zamalowanie zostają,
+  historia Cofnij bez zmian;
+- miejsca pod maską ochronną i przezroczyste zostają nietknięte i nie są
+  źródłem wypełnienia.
+
+**Wygląd z pliku LUT (.cube)** (`uLut3D.pas`, `frmLutDlg.pas`,
+`frmLutDlg.dfm`, `fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- nowe okno w menu Fotografia: gotowy wygląd kolorów z pliku `.cube`
+  i suwak siły 0–100;
+- 10 wyglądów wbudowanych w program: Wyblakła odbitka, Stonowany film,
+  Matowa czerń, Surowe srebro, Barwny slajd, Ciepły wieczór, Chłodny
+  poranek, Turkus i pomarańcz, Złota jesień i Pastele; pole „Wyglądy
+  z programu” chowa je i pokazuje (`wyglady.rc`, `uPrefs.pas`);
+- lista pokazuje wszystkie pliki `.cube` z katalogu wybranego pliku,
+  podgląd zmienia się przy przechodzeniu po liście strzałkami;
+- tablice 3D do 65 × 65 × 65 i 1D, także pliki z DaVinci Resolve
+  z zakresem wejściowym; plik z tablicą 1D i 3D naraz jest odrzucany;
+- uwaga pod suwakiem, gdy tablica bardzo mocno zwiększa kontrast (zwykle
+  przeznaczona do filmów w płaskim profilu Log);
+- uszkodzony plik: powód pod suwakiem, zdjęcie bez zmian, OK nieaktywne;
+- krok makra LUT3D (ścieżka i siła); brak pliku jest zgłaszany przed
+  startem makra, przetwarzania wsadowego i polecenia Powtórz.
+
+**Autochrom** (`uAutochrome.pas`, `frmAutochromeDlg.pas`,
+`frmAutochromeDlg.dfm`, `fMain.pas`, `fMain.dfm`, `uMacros.pas`,
+`uMacroExchange.pas`, `i18n/*.tsv`):
+- nowe okno w menu Fotografia: barwne zdjęcie na szklanej płycie z początku
+  XX wieku; kilka przygaszonych barw, miękki rysunek i barwne ziarno
+  skrobi, najlepiej widoczne na jasnym, gładkim tle;
+- lista Stan płyty: Dobrze zachowana, Zaróżowiona, Zazieleniona, Niebieskie
+  cienie; suwaki Nasycenie (0–200), Wielkość ziarna (50–200%)
+  i Ziarnistość (0–200);
+- podgląd całego zdjęcia i fragmentu 100%, zgodnego z wynikiem; wielkość
+  ziarna i rozmycie dopasowane do rozmiaru zdjęcia;
+- krok makra AUTOCHROME (stan płyty|nasycenie|wielkość|ziarnistość), także
+  w przetwarzaniu wsadowym.
+
+**Balans bieli — Temperatura i Zabarwienie** (`frmWBDlg.pas`,
+`frmWBDlg.dfm`, `fMain.pas`, `uMacros.pas`, `i18n/*.tsv`):
+- dwa nowe suwaki od −100 do +100: Temperatura (zimniej — cieplej)
+  i Zabarwienie (zieleń — magenta), nad suwakami czerwonym, zielonym
+  i niebieskim;
+- szarości w półtonach zachowują jasność, a jasne miejsca swoją barwę:
+  ochłodzona biel jest niebieskawa, nie turkusowa;
+- kliknięcie w podgląd i Automatycznie zerują oba nowe suwaki;
+- przycisk Resetuj; razem z Automatycznie stoi nad suwakami, na dole okna
+  zostają tylko OK i Anuluj;
+- makra zapisują pięć liczb, starsze z trzema działają jak dotąd.
+
+**Miękkość krawędzi pędzli** (`fMain.pas`, `frmToolsDlg.pas`,
+`frmToolsDlg.dfm`, `uHealBrush.pas`, `i18n/*.tsv`):
+- nowy suwak 0–100 w panelu Retusz, wspólny dla pędzli malowania,
+  klonowania, jasności, ostrości, nasycenia i zamiany koloru; 0 — twarda
+  krawędź i działanie jak dotąd (wartość początkowa);
+- przy miękkości powyżej 0 brzeg nie zależy od szybkości ruchu myszy,
+  a jedno pociągnięcie działa z ustawioną siłą i się nie sumuje;
+  mocniejszy efekt daje następne pociągnięcie;
+- drugi okrąg w kursorze pokazuje, dokąd pędzel działa z pełną siłą.
+
+**Dodawanie i odejmowanie zaznaczeń** (`uSelection.pas`, `fMain.pas`,
+`fMain.dfm`, `frmSelDlg.pas`, `frmSelDlg.dfm`, `i18n/*.tsv`):
+- panel Zaznaczenie, przyciski Nowe, + (A) i − (S); przytrzymany
+  klawisz A albo S działa tak samo bez otwierania panelu; zamknięcie panelu
+  przywraca Nowe;
+- działa z prostokątem, elipsą, lassem, lassem magnetycznym, różdżką
+  i poleceniem Zaznacz kolor lub tony (tu decyduje włączony przycisk);
+- kursor z dużym plusem albo minusem; znak zakazu, gdy nie ma od czego
+  odejmować; Esc albo prawy przycisk przerywa rysowany kawałek;
+- połączone zaznaczenie ma osiem uchwytów wspólnej ramki, bez węzłów;
+  Cofnij usuwa je w całości;
+- Usuń czerwone oczy: dwoje oczu zaznaczonych razem poprawia się naraz;
+- Cofnij usuwa zaznaczenie także na zdjęciu bez wcześniejszych zmian;
+  Ustaw wymiary zaznaczenia jest wyszarzone przy zaznaczeniu, które nie
+  jest prostokątem ani elipsą.
+
+**Usuwanie skaz** (`uHealBrush.pas`, `fMain.pas`, `fMain.dfm`,
+`frmToolsDlg.pas`, `frmToolsDlg.dfm`, `Fotografista.dpr`, `i18n/*.tsv`):
+- Retusz → Usuwanie skaz... albo pierwsza pozycja listy w panelu Retusz:
+  pędzel, który sam znajduje skazę i ją usuwa, bez wskazywania źródła;
+- Plamy i pryszcze: usuwa skazę i wygładza skórę w tym miejscu; małą
+  plamkę wystarczy kliknąć, większą trzeba zamalować razem
+  z zaczerwienieniem;
+- Rysy i pęknięcia: do starych zdjęć, skanów i reprodukcji obrazów;
+  zmienia tylko cienkie ciemne i jasne linie oraz kurz, reszta
+  zamalowanego miejsca zostaje; w miejscu rysy zostaje faktura z okolicy
+  (tapeta, tkanina, ziarno), nie rozmyta smuga;
+- Siła: w Plamach i pryszczach krycie poprawki (przy małych
+  wartościach skaza słabnie stopniowo, po kilku kliknięciach), w Rysach i pęknięciach czułość
+  wykrywania; działa w zaznaczeniu i omija maskę ochronną.
+
+**Zaznacz kolor lub tony** (`frmSelectColorRangeDlg.pas`,
+`frmSelectColorRangeDlg.dfm`, `uSelection.pas`, `fMain.pas`, `fMain.dfm`,
+`Fotografista.dpr`, `i18n/*.tsv`):
+- Narzędzia → Zaznacz kolor lub tony...: zaznacza na całym zdjęciu kliknięty
+  kolor (także w kilku osobnych miejscach) albo same światła, półtony lub
+  cienie; odpowiednik Select by Color Range z PhotoImpacta;
+- kliknięcie w podgląd wybiera kolor, z Shift dodaje kolejny, z Alt
+  odejmuje; Tolerancja i Miękkość przejścia; podgląd jako maska albo
+  przyciemnione zdjęcie;
+- zaznaczenie może być miękkie (krycie 0–255): efekty, pędzle, gumka,
+  wiaderko i Del działają słabiej tam, gdzie krycie jest mniejsze; obrys
+  biegnie w połowie krycia, widok maski pokazuje rzeczywiste krycie;
+  odwracanie, powiększanie, zmniejszanie, przesuwanie i skalowanie
+  zachowują miękkość; maska ochronna pozostaje twarda.
+
+**Automatyczna jasność** (`uAutoCorrect.pas`, `frmAutoCorrectDlg.pas`,
+`frmAutoCorrectDlg.dfm`, `fMain.pas`, `fMain.dfm`, `uMacros.pas`,
+`i18n/*.tsv`):
+- Korektor → Automatyczna korekta...: czwarta opcja, Automatyczna jasność;
+  rozjaśnia albo przyciemnia półtony zdjęcia, które ma pełny zakres, ale
+  za ciemny środek (pochmurny dzień, jasne niebo), czyli tam, gdzie tony,
+  kontrast i kolory nic nie zmieniają;
+- miara z mediany jasności L* (Lab), więc jasne niebo jej nie zawyża;
+  zmienia się samo L*, kolory prawie bez zmian (autobus nie robi się
+  jaskrawy, kamień nie różowieje); czerń i biel na miejscu;
+- zdjęcie poprawnie naświetlone zostaje bez zmian; siła ograniczona, żeby
+  nie spłaszczać zdjęcia — bardzo ciemne rozjaśnia się dalej poleceniem
+  Powtórz (Ctrl+F), aż dojdzie do celu, potem nic już nie zmienia;
+- z Automatycznym kontrastem najlepiej najpierw jasność, potem kontrast;
+- w makrach (AUTOBRIGHT), przetwarzaniu wsadowym i z poleceniem Powtórz;
+  dymek pozycji menu wymienia teraz także jasność.
+
+**Reflektor** (`frmSpotlightDlg.pas`, `fMain.pas`, `fMain.dfm`,
+`uMacros.pas`, `uTitleBar.pas`, `Fotografista.dpr`, `i18n/*.tsv`):
+- Efekty → Artystyczne → Reflektor... (pod Winietowaniem): snop światła
+  z lampy, reszta zdjęcia ciemniejsza, jak Lights w PhotoImpakcie;
+- lampa stoi nad punktem klikniętym w podglądzie; plama to przekrój
+  stożka światła: lampa z góry daje koło, nachylona owal, leżąca na
+  stole klin od lampy; światło słabnie z odległością od lampy;
+- Naświetlenie 0–200%, Otoczenie 0–100% z kolorem, Światło 0–100%
+  z kolorem (biały, żarówka, świeca, chłodny albo inny), Zasięg,
+  Rozwarcie snopa 1–90°, Miękkość brzegu, Wysokość lampy 0–90°,
+  Kierunek 0–359°; ustawienia neutralne nie zmieniają bieli;
+- wykres lampy z boku: czerwony węzeł ustawia wysokość i zasięg,
+  granatowe rozwarcie; na podglądzie zielony uchwyt kierunku; węzły
+  i suwaki przesuwają się razem;
+- działa z zaznaczeniem, w makrach i z poleceniem Powtórz.
+
+**Obraz z liter** (`frmAsciiArtDlg.pas`, `fMain.pas`, `fMain.dfm`,
+`uMacros.pas`, `Fotografista.dpr`, `i18n/*.tsv`):
+- Efekty → Artystyczne → Obraz z liter...: zdjęcie przerysowane znakami
+  czcionki Consolas; każda komórka dostaje znak o zaczernieniu zbliżonym
+  do jej jasności, zaczernienie mierzone z rysunku samego znaku;
+- znaki: symbole, litery i cyfry, bloki, znaki binarne (spacja, 1, 0 —
+  pośrednie tony oddaje siła koloru znaku);
+- kolory: czarne na białym, białe na czarnym, w kolorach zdjęcia na
+  czarnym, w kolorach zdjęcia na białym (gęstość z najciemniejszego
+  kanału, kolor znaku dobrany tak, żeby komórka z odległości miała kolor
+  zdjęcia; za jasne barwy przyciemnione do czytelnych na bieli);
+- wielkość znaku od 0,25 do 3% krótszego boku, suwak logarytmiczny
+  (połowa suwaka na małe znaki), najmniej 6 px, odczyt w pikselach;
+- podgląd całego zdjęcia albo, z polem „100%”, środka w prawdziwej
+  wielkości; działa z zaznaczeniem, w makrach i z poleceniem Powtórz.
+
+**Przejrzystość** (`frmClarityDlg.pas`, `frmClarityDlg.dfm`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`, `i18n/*.tsv`):
+- Korektor → Przejrzystość... (pod Wyostrzeniem): lokalny kontrast
+  wieloskalowy (szybki lokalny filtr Laplace'a, Aubry i in. 2014; kod
+  według Neona) — wzmacnia fakturę i bryłę bardziej niż drobny szczegół,
+  odwrotnie niż Wyostrzenie, a duże skoki jasności (budynek na tle nieba)
+  zostawia bez obwódek; tylko w półtonach (czerń i biel zostają, odcień
+  i nasycenie też: kanały mnożone przez ten sam współczynnik); średnia
+  jasność zdjęcia prawie bez zmian; przy dodatniej sile ciemne miejsca
+  przyciemniane słabiej (osłona cieni), więc ciemne cegły nie „brudnieją”;
+- Siła od −100 do +100: dodatnia wydobywa fakturę i bryłę (cegły, chmury),
+  ujemna wygładza fakturę, a kontury zostają; Promień 1–8% krótszego boku
+  zdjęcia, więc podgląd, zaznaczenie i pełny obraz wyglądają tak samo;
+  liczenie na kilku rdzeniach;
+- podgląd na żywo; w zaznaczeniu, z maską ochronną, w makrach (CLARITY),
+  przetwarzaniu wsadowym i z poleceniem Powtórz.
+- Wyostrzenie (`frmSharpenDlg.pas`, `.dfm`): domyślny Promień 8 zamiast
+  20, bliżej zwykłego wyostrzania szczegółu; szerszy kontrast robi teraz
+  Przejrzystość. Zapisane makra zachowują swój promień.
+
+**Pędzel nasycenia w panelu Retusz** (`fMain.pas`, `frmToolsDlg.pas`,
+`i18n/*.tsv`):
+- nowa pozycja „Pędzel nasycenia” na liście narzędzi, pod Pędzlem ostrości;
+  przełącznik Nasycanie / Odbarwianie, suwaki Rozmiar i Siła;
+- kolory oddalane od jasności piksela albo do niej przybliżane, jasność
+  i odcień zostają; jedno pociągnięcie liczone od stanu sprzed niego
+  (przejeżdżanie w tym samym ruchu nie dokłada), mocniej działa następne;
+- Siła = zmiana w jednym pociągnięciu: nasycanie przy 100 podwaja
+  nasycenie, odbarwianie przy 100 daje szarość; domyślnie 25; nasycanie
+  zatrzymuje się, zanim któryś kanał dojdzie do czerni albo bieli;
+- przy okazji: „Saturation” po polsku „Nasycenie” zamiast „Saturacja”
+  (okno wyboru koloru).
+
+**Ramka z danymi EXIF** (`frmExifFrameDlg.pas`, `fMain.pas`, `fMain.dfm`,
+`Fotografista.dpr`, `uMacros.pas`, `i18n/*.tsv`):
+- Narzędzia → Ramka z danymi EXIF... (pod Znakiem wodnym): pas wokół
+  zdjęcia, u dołu dwa wiersze — aparat i obiektyw, a pod nimi ogniskowa,
+  przysłona, czas naświetlania i ISO;
+- dane z pliku jak w oknie informacji o obrazie (JPEG, TIFF, HEIC, AVIF,
+  WebP, PNG); bez danych aparatu, przy fragmencie i obrazie ze schowka
+  pozycja jest nieczynna;
+- margines 0–10%, wielkość napisu 1–5% krótszego boku, ramka biała
+  albo czarna; ustawienia pamiętane do zamknięcia programu;
+- w makrach (EXIFFRAME), przetwarzaniu wsadowym i z poleceniem Powtórz:
+  krok zapisuje sam wygląd ramki (margines, wielkość napisu, kolor), dane
+  aparatu czyta osobno z każdego pliku; plik bez danych aparatu zostaje
+  bez ramki; przezroczystość we wsadzie dostaje kryjące pasy ramki.
+
+**Powtórz ostatni efekt** (`fMain.pas`, `fMain.dfm`,
+`frmShortcutsDlg.pas`, `i18n/*.tsv`):
+- Edycja → Powtórz: nazwa efektu, Ctrl+F: ostatni efekt jeszcze raz,
+  bez okna, z tymi samymi ustawieniami; działa z zaznaczeniem i maską
+  ochronną, da się cofnąć;
+- efekt zapamiętany także po przejściu do innego zdjęcia (PageDown,
+  Ctrl+F), do zamknięcia programu; nieczynne dla poleceń spoza makr;
+- Pomoc → Skróty klawiszowe: „Ctrl+F — Powtórz”.
+
+**Przyciemnienie poza kadrem** (`fMain.pas`):
+- przy włączonej siatce kompozycyjnej (trójpodział, złoty podział,
+  przekątne) to, co obetnie Przytnij do zaznaczenia, jest przyciemnione
+  o połowę, jak osłona narzędzia kadrowania w PhotoImpakcie; sam widok.
+
+**Ukrywanie wiadomości** (`uHiddenMessage.pas`, `frmHiddenMessageDlg.pas`,
+`fMain.pas`, `fMain.dfm`, `Fotografista.dpr`, `i18n/*.tsv`):
+- Narzędzia → Ukrywanie wiadomości...: tekst zapisany niewidocznie
+  w obrazie, kolor piksela zmienia się najwyżej o 1 na 255; w zdjęciu
+  12 Mpx mieści się ok. 4,5 mln znaków;
+- jedno okno do zapisu i odczytu: po otwarciu samo pokazuje wiadomość
+  bez hasła, „Odczytaj” (albo Enter w polu hasła) odczytuje wiadomość
+  z hasłem, „Ukryj” zapisuje tekst z pola i zamyka okno;
+- hasło nieobowiązkowe; z hasłem treść jest zaszyfrowana, a bity rozsiane
+  po obrazie w kolejności zależnej od hasła; hasło nie jest nigdzie
+  zapisywane;
+- przy złym haśle albo zwykłym zdjęciu komunikat „Brak ukrytej
+  wiadomości albo złe hasło” (suma kontrolna CRC32);
+- wiadomość przetrwa tylko zapis bezstratny (PNG, BMP) — JPEG i zmiana
+  rozmiaru ją niszczą, okno o tym przypomina;
+- zawsze cały obraz, także przy zaznaczeniu; ukrycie da się cofnąć;
+- „Wczytaj z pliku...” wstawia do pola czysty tekst UTF-8 (.txt, .md,
+  .csv, .json); plik większy niż pojemność obrazu nie trafia do pola,
+  a komunikat podaje rozmiar pliku i pojemność obrazu; „Zapisz do
+  pliku...” zapisuje treść pola jako .txt w UTF-8; format wiadomości
+  w obrazie bez zmian.
+
+**Poprzedni stan pod klawiszem P** (`fMain.pas`, `uUndo.pas`,
+`frmShortcutsDlg.pas`, `i18n/*.tsv`):
+- przytrzymany klawisz P pokazuje zdjęcie sprzed ostatniej zmiany,
+  puszczenie wraca do obecnego (jak klawisz I dla koloru pod kursorem);
+- sam widok: historia Cofnij/Ponów, zaznaczenie i znacznik zmian bez
+  zmian; obraz z historii odczytywany nową funkcją `UndoPeekTop`;
+- w czasie podglądu mysz nad obrazem nieczynna, bez szachownicy
+  przezroczystości i podglądu wydruku;
+- nie działa, gdy poprzedni stan ma inny rozmiar (kadrowanie, obrót,
+  zmiana rozmiaru);
+- Pomoc → Skróty klawiszowe: „P — Poprzedni stan (przytrzymaj)”.
+
+**Klawisz P w oknach korekcji i efektów** (`uTitleBar.pas`, 84 okna `frm*Dlg.pas`,
+`i18n/*.tsv`):
+- przytrzymany P pokazuje w podglądzie zdjęcie bez ustawianego efektu,
+  z wcześniejszymi poprawkami; po puszczeniu wraca wynik, bez ponownego
+  liczenia;
+- działa w 84 oknach korekcji i efektów; w oknach z powiększonym fragmentem
+  w obu podglądach; wyjątki to okna bez porównania „przed i po” w tym samym
+  miejscu (np. rozmiar, prostowanie, perspektywa, ramki, Obraz z liter),
+  dymek się w nich nie pojawia;
+- oznaczenia czystej bieli i czerni dotyczą obrazu, który właśnie widać;
+  znaczniki obszarów neutralnych w Balansie bieli znikają na ten czas;
+- dymek na podglądzie: „Przytrzymany klawisz P pokazuje zdjęcie bez tego
+  efektu”.
+
+**Lasso z prostymi odcinkami, jak w PhotoImpakcie** (`fMain.pas`):
+- przeciąganie rysuje odręcznie; po puszczeniu przycisku lasso zostaje
+  otwarte, od ostatniego punktu do kursora biegnie linia, a kliknięcie
+  dokłada prosty odcinek; odcinki odręczne i proste można przeplatać,
+  same kliknięcia rysują wielokąt;
+- zamknięcie: kliknięcie w punkt startowy (nad nim pojawia się większy
+  prostokącik), dwuklik albo Enter; odręczna pętla puszczona przy punkcie
+  startowym zamyka się sama;
+- Backspace cofa ostatni odręczny kawałek, potem ostatni punkt; Esc albo
+  prawy przycisk przerywa.
+
+**Czworokąt z zaznaczenia prostokątnego** (`uSelection.pas`, `fMain.pas`):
+- Ctrl + przeciągnięcie narożnego uchwytu przesuwa sam narożnik, np. do
+  ramy obrazu na ścianie widzianego w perspektywie;
+- od tej chwili zaznaczenie ma 4 węzły zamiast 8 uchwytów ramki; węzeł
+  przeciąga się bez Ctrl (kursor łapki), wnętrze przesuwa całość;
+- w trakcie przeciągania widać sam obrys, obszar przelicza się po
+  puszczeniu przycisku; węzeł, po którego przeciągnięciu nic by nie
+  zostało, wraca na miejsce;
+- zwykłe uchwyty prostokąta, proporcje i siatka bez zmian.
+
+**Czworokąt a Przytnij do zaznaczenia i Korekta perspektywy**
+(`uSelection.pas`, `fMain.pas`, `frmPerspectiveDlg.pas`):
+- Przytnij do zaznaczenia przy czworokącie wycina go i od razu prostuje
+  do prostokąta (ta sama homografia co Korekta perspektywy), jednym
+  krokiem Cofnij; prostokąt bez przesuniętych narożników kadruje jak
+  dotąd;
+- Korekta perspektywy przy czworokącie otwiera się z narożnikami na jego
+  rogach zamiast w rogach obrazu, podgląd wyprostowany od razu;
+- rogi ustalane z położenia (góra/dół, lewy/prawy), więc czworokąt z lassa
+  narysowany w dowolnej kolejności nie obraca obrazu; węzły leżące na
+  prostym boku (do 2 px) nie są liczone jako rogi;
+- bez nowych poleceń w menu i nowych tekstów.
+
+**Węzły lassa i lasso magnetyczne** (`uSelection.pas`, `fMain.pas`,
+`frmSelDlg.pas`, `frmSelDlg.dfm`, `i18n/*.tsv`):
+- zamknięte lasso ma węzły w punkcie startowym i w każdym klikniętym
+  punkcie zamiast 8 uchwytów ramki; piksele zaznaczenia jak dotąd;
+- przeciągnięcie węzła rozciąga sąsiednie odręczne fragmenty razem z nim,
+  bez zmiany ich kształtu; przesunięcie całości zachowuje węzły;
+- kliknięcie w prosty odcinek (lasso, czworokąt) dodaje w tym miejscu
+  węzeł, który od razu można przeciągać (kursor krzyżyka nad krawędzią);
+- kliknięcie w odręczny fragment zamienia go na szereg węzłów; obrys
+  odchodzi od pierwotnego najwyżej o 1,5 piksela;
+- nowy kształt na liście: Lasso magnetyczne; po kliknięciu punktu
+  startowego linia od ostatniego punktu do kursora sama biegnie po
+  krawędzi na zdjęciu (także na styku barw o podobnej jasności),
+  kliknięcie stawia kolejny węzeł, Shift daje prosty odcinek; zamykanie,
+  Backspace i Esc jak w zwykłym lassie, ostatni odcinek do startu też
+  po krawędzi;
+- przeciągnięty węzeł lassa magnetycznego po puszczeniu przycisku układa
+  sąsiednie odcinki na nowo wzdłuż krawędzi;
+- suwak Zasięg krawędzi (5–40 px, domyślnie 15) w panelu Zaznaczenie,
+  widoczny tylko przy lassie magnetycznym; odcinek dłuższy niż 1200
+  pikseli obrazu rysuje się prosto;
+- Alt + kliknięcie w węzeł usuwa go, sąsiednie odcinki łączą się w jeden
+  (dwa proste w prosty, przy lassie magnetycznym odcinek układa się na
+  nowo po krawędzi); zostają co najmniej 3 węzły;
+- obrys z węzłami biegnie po zewnętrznej krawędzi zaznaczenia, jak ramka
+  prostokąta, więc po zamianie prostokąta w czworokąt prawa i dolna linia
+  nie przeskakują o piksel; węzeł rusza dopiero po przesunięciu myszy
+  o 4 punkty ekranu, więc samo kliknięcie (wstawienie węzła) nic nie
+  przesuwa, a przeciągany węzeł nie skacze pod kursor.
+
+**Obrót o dowolny kąt** (`frmStraightenDlg.pas`, `uTransform.pas`,
+`fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- okno „Prostuj skan…” (±10°) zastąpione oknem „Obrót o dowolny kąt…”
+  w podmenu Obrót i lustro; kąt od −180° do +180° co 0,1° suwakiem albo
+  wpisany w pole (przecinek albo kropka);
+- prostowanie linią: przeciągnięcie po podglądzie wzdłuż horyzontu albo
+  krawędzi ustawia kąt, który ją wyprostuje (do poziomu, a gdy bliżej jej
+  do pionu, do pionu); podgląd pokazuje obraz po obrocie, więc linię można
+  przeciągnąć ponownie (wzór: PhotoImpact 12, s. 149–150);
+- rogi: „Przytnij do prostokąta” (największy prostokąt bez pustych rogów,
+  przy 90° i 180° cały obraz) albo „Cały obraz (rogi przezroczyste)” —
+  płótno rośnie, rogi przezroczyste z miękką krawędzią, na podglądzie
+  szachownica; wybór pamiętany do zamknięcia programu;
+- przycięcie przy kącie do ±10° liczone jak dawniej (`RotateAndCrop`),
+  stare makra „Prostuj skan” odtwarzają się bez zmian; nowy krok makra
+  „Obrót o dowolny kąt” (kąt i rogi), także w przetwarzaniu wsadowym;
+- maska ochronna i przezroczystość obracają się razem z obrazem;
+  krawędzie bez ciemnej obwódki (próbkowanie z odbicia).
+
+**Jeden kolor** (`frmColorKeyDlg.pas`, `frmColorKeyDlg.dfm`,
+`fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- nowe okno „Jeden kolor…” w menu Fotografia, pod Szarością z filtrami: kliknięty w podglądzie kolor zostaje, reszta
+  zdjęcia przechodzi w szarość albo sepię (color key, color splash), bez
+  zaznaczania i malowania maski;
+- kolor porównywany po odcieniu i nasyceniu: cień na kolorowym przedmiocie
+  zostaje kolorowy, a skóra o czerwonawym odcieniu nie łapie się do
+  czerwieni; szarości nie łapią się wcale;
+- Tolerancja (1–100), Miękkość przejścia (0–100), „Tylko obszar połączony
+  z klikniętym miejscem” (ten sam kolor w innym miejscu zdjęcia przechodzi
+  w szarość), Reszta zdjęcia: szarość albo sepia, Nasycenie reszty
+  (0 = pełna szarość, wyżej przygaszone kolory);
+- do pierwszego kliknięcia podgląd w oryginalnych kolorach, przycisk OK
+  wyszarzony; kolejne kliknięcie zmienia kolor; ustawienia suwaków
+  pamiętane do zamknięcia programu;
+- działa w zaznaczeniu i z maską ochronną; nowy krok makra „Zostaw jeden
+  kolor”, także w przetwarzaniu wsadowym (punkt kliknięcia zapisany
+  względem rozmiaru zdjęcia).
+
+**Pięć efektów z PhotoImpacta: filtr gwiazdkowy, rozmycie promieniste,
+rozmycie ruchu, wiatr, mozaika z fugą** (`frmStarDlg.pas`,
+`frmRadialBlurDlg.pas`, `frmMotionBlurDlg.pas`, `frmMosaicDlg.pas` z
+plikami `.dfm`, `uAffineBlur.pas`, `uPreviewFit.pas`, `fMain.pas`,
+`fMain.dfm`, `uMacros.pas`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`):
+- Efekty → Artystyczne → Filtr gwiazdkowy… (pod Blaskiem): promienie od
+  jasnych punktów, jak ze szkła gwiazdkowego na obiektywie; światłem jest
+  spójna jasna plama, gwiazdka stoi w jej środku; duże jasne obszary
+  (niebo, oświetlone wnętrze) i wydłużone (świetlówki) nie dostają
+  gwiazdek; najwyżej 40 najsilniejszych świateł, w odstępie 4% krótszego
+  boku; długość i jasność promieni rosną z siłą światła; Liczba ramion
+  (4–16), Długość promieni, Próg jasności, Jasność promieni, Kąt obrotu
+  gwiazdek (0–90°); promienie w kolorze światła, mieszanie „ekran”;
+- Efekty → Artystyczne → Rozmycie promieniste… (pod Rozmyciem): Najazd
+  (smugi od środka, jak przy zmianie ogniskowej w czasie naświetlania)
+  albo Obrót wokół środka; środek ustawia kliknięcie albo przeciągnięcie
+  w podglądzie (znacznik krzyżyka) albo suwaki Środek X i Y; Siła efektu;
+- Efekty → Artystyczne → Rozmycie ruchu…: smugi w jednym kierunku, jak
+  przy poruszeniu aparatu; Kąt (0–359°), Długość;
+- Efekty → Artystyczne → Wiatr… (to samo okno co Rozmycie ruchu, z
+  suwakiem Gęstość smug): smugi od przedmiotów w stronę, w którą wieje
+  wiatr, tylko na tle; tło program rozpoznaje sam (tonacja przeważająca w
+  okolicy, bez drobnych plamek), więc ciemna postać na jasnym niebie i
+  jasna twarz na ciemnym tle zostają czyste, a smugi są za nimi; każda
+  smuga ma losową długość (większość krótkich) i gaśnie do zera;
+- Efekty → Artystyczne → Mozaika z fugą… (pod Pikselizacją): nieregularne
+  płytki w uśrednionym kolorze, rozdzielone fugą; Wielkość płytek,
+  Nieregularność (0 = równa siatka), Szerokość fugi, Jasność fugi;
+- długości i wielkości liczone od krótszego boku zdjęcia: podgląd, pełny
+  obraz i makro na zdjęciu innej wielkości wyglądają tak samo; losowość
+  liczona od rogu zdjęcia, więc w zaznaczeniu jak na całym zdjęciu;
+- wspólny mechanizm smug `uAffineBlur.PathBlur` (Rozmycie ruchu,
+  Rozmycie promieniste); nowy układ okna `LayoutRowsPreviewRight`
+  (etykieta obok suwaka albo listy, podgląd z prawej);
+- działają w zaznaczeniu i z maską ochronną; pięć nowych kroków makra,
+  także w przetwarzaniu wsadowym.
+
+### Changed
+
+**Informacja o obrazie — kopiowanie tekstu i czytelniejsze wiersze EXIF**
+(`frmFileInfoDlg.pas`, `frmFileInfoDlg.dfm`, `i18n/*.tsv`):
+- przycisk „Kopiuj tekst”: cały tekst okna do schowka, bez zaznaczania;
+- same nazwy znaczników EXIF, bez numerów („Camera make: Canon”, dawniej
+  „0x010F (Camera make): Canon”); numer tylko przy znaczniku bez nazwy;
+- margines wokół tekstu, wiersze EXIF i miniatury wcięte jak w innych
+  sekcjach;
+- zakres obiektywu w postaci „24–70 mm f/2.8” (dawniej „24 70 2.8 2.8”,
+  a przy nieznanej jasności „135 135 0/0 0/0”);
+- rodzaj czułości opisany słowami zamiast cyfry;
+- wersja GPS z kropkami: 2.3.0.0.
+
+**Raster Poissona — nowe liczenie** (`uPoissonStipple.pas`,
+`frmPoissonDlg.pas`, `frmPoissonDlg.dfm`, `uMacros.pas`,
+`uMacroExchange.pas`, `fMain.pas`, `i18n/*.tsv`):
+- odstęp kropek liczony z pokrycia papieru czernią, więc obraz ma tony
+  zdjęcia; dawniej średnia szarość miała 6% czerni zamiast 50%, a czerń
+  tylko 48%;
+- w ciemnych miejscach kropki zachodzą na siebie, w czystej bieli ich nie ma;
+- suwak Jasność (50–200, 100 = tony jak na zdjęciu) zamiast krzywej
+  tonalnej; wielkość kropki 0,1–2,0% krótszego boku (dawniej do 10%), na
+  początek 0,2%;
+- nowy krok makra POISSON2; makra z krokiem POISSON liczą po staremu.
+
+**Raster krzyżowy i Raster punktowy — nowe liczenie**
+(`frmRasterKrzyzowyDlg.pas`, `frmRasterKrzyzowyDlg.dfm`,
+`frmRasterPunktowyDlg.pas`, `frmRasterPunktowyDlg.dfm`, `uMacros.pas`,
+`uMacroExchange.pas`, `fMain.pas`):
+- grubość linii i wielkość punktu wynikają ze średniej jasności komórki,
+  a cienie dochodzą do pełnej czerni; dawniej obraz był za blady;
+- najjaśniejsze miejsca zostają czysto białe;
+- Raster krzyżowy: maksymalna grubość linii na początek 8 (dawniej 4);
+  po zmianie rozmiaru komórki grubość zmienia się razem z nim, więc obraz
+  pozostaje tak samo ciemny;
+- Raster punktowy: maksymalny rozmiar punktu na początek 100% (dawniej
+  70%); poniżej 100% w cieniach zostają białe przerwy;
+- nowe kroki makr RASTERKRZ2 i RASTERPUNKT2; makra z krokami RASTERKRZ
+  i RASTERPUNKT liczą po staremu.
+
+**Podglądy w oknach rastrów** (`uPreviewFit.pas`, `uRastrCMYK.pas`,
+`frmHalftoneDlg.pas`, `frmStippleDlg.pas`, `frmCrosshatchDlg.pas`,
+`frmDiceDlg.pas`, `frmEngravingDlg.pas`, `frmPixelateDlg.pas`,
+`frmRasterKrzyzowyDlg.pas`, `frmRasterPunktowyDlg.pas`,
+`frmLineRasterDlg.pas`, `frmRastrCmykDlg.pas`, `frmPoissonDlg.pas`):
+- podgląd całego zdjęcia liczony na kopii do Full HD i pomniejszany, więc
+  wzór jest dużo bliższy wynikowi; odświeża się po zatrzymaniu suwaka;
+- Raster liniowy, Raster CMYK i Raster Poissona liczą go w tle
+  (`TNavBackground`);
+- podgląd 100% zgodny z wynikiem: siatka Rastra CMYK, kreski Rastra
+  liniowego, Pikselizacja przy zaznaczeniu, Kropkowanie po zmianie
+  wielkości kropki. Wyniki tych efektów bez zmian.
+
+**Podpisy suwaków w sześciu oknach rastrów** (`*.dfm`, `uMacros.pas`,
+`i18n/*.tsv`) — „(px)” zamiast zakresu, który przy dużych zdjęciach był
+nieprawdziwy.
+
+**Panele Zaznaczenie i Retusz — wąska kolumna** (`frmSelDlg.pas`,
+`frmSelDlg.dfm`, `frmToolsDlg.pas`, `uTitleBar.pas`, `uSelection.pas`,
+`fMain.pas`, `i18n/*.tsv`):
+- oba panele w jednej kolumnie; szerokość z najdłuższego napisu całego
+  panelu (`WidestCaption`), więc nie zmienia się przy zmianie narzędzia
+  ani kształtu i sama dopasowuje się do języka i czcionki;
+- Zaznaczenie: na górze zawsze kształt, przyciski Nowe / + / − zamiast
+  listy Tryb i Miękkość krawędzi (dawniej Wtapianie krawędzi) z podglądem
+  brzegu; niżej ustawienia zależne od kształtu, działania na zaznaczeniu
+  i maska ochronna;
+- strzałka przy polach Miękkość krawędzi i Piksele rozwija suwak do 100 px
+  (małe wartości rozłożone szerzej); wpisać można do 2000 px. Zakres jest
+  taki sam na każdym obrazie, wcześniej zależał od jego rozmiaru (1/10
+  dłuższego boku, co najmniej 250 px);
+- Retusz: opcje narzędzia jedna pod drugą;
+- kontrola układu w wersji Debug (`uLayoutCheck.pas`) sprawdza oba panele
+  osobno dla każdego narzędzia i kształtu.
+
+**Błąd: blade napisy po zmianie motywu** (`fMain.pas`) — po przejściu
+z ciemnego motywu na jasny napisy w otwartych i schowanych panelach
+zostawały w kolorze poprzedniego motywu. Błąd był też w wersji 1.9.0.
+Tak samo podpowiedź w Retuszu: miała tło poprzedniego motywu.
+
+**Błąd: kolor znacznika w lupie Balansu bieli** (`frmWBDlg.pas`) — miejsca
+przepalone były w podglądzie czerwone, a w lupie różowe. Teraz w obu są czerwone.
+
+**Błąd: szare pasy wokół podglądu w kolorowych i ciemnych motywach**
+(wszystkie okna z podglądem, `uTitleBar.pas`) — tło obok obrazu miało kolor
+systemu Windows. Teraz bierze kolor okna z bieżącego motywu (wspólna funkcja
+`ThemeFace`); tak samo tło odczytów przy suwakach i okna wyboru koloru.
+
+**Błąd: pola liczbowe przyjmowały dowolnie dużą liczbę** (`frmSelDlg.pas`,
+`frmInterfaceDlg.pas`) — granica działała dopiero po wyjściu z pola. Za
+duża liczba w panelu Zaznaczenie zmienia się teraz od razu na największą
+dozwoloną; w oknie Interfejs granic pilnuje podgląd i przycisk OK (także
+po naciśnięciu Enter).
+
+**Nowy układ menu** (`fMain.dfm`, `fMain.pas`, `frmToolsDlg.pas`,
+`frmToolsDlg.dfm`, `i18n/*.tsv`):
+- nowe menu główne Retusz (każde narzędzie jako osobne polecenie ze swoim
+  oknem) i Fotografia (dawne Procesy fotograficzne, a także ziarno, winieta,
+  rozmycia, filtr połówkowy i wyglądy LUT);
+- Amiga i inne retrokomputery w menu Efekty; w Narzędziach Ramka
+  i passe-partout (dawniej Rozmiar płótna) oraz Obraz z kostek do gry;
+- panele Zaznaczenie i Retusz także w menu Pomoc;
+- nazwy poleceń bezosobowe: „Usuwanie tła” zamiast „Usuń tło”, „Zmiana
+  DPI” zamiast „Zmień DPI”; „Raster” to teraz „Rosnące kropki”;
+- panel Retusz: lista rozwija się w całości i ma kolejność z menu; gumka ma
+  własne okno i otwiera się sama po usunięciu tła; zamiast próbnika prawy
+  przycisk pobiera kolor ze zdjęcia w Pędzlu malowania i Zalewaniu; przy
+  pędzlu klonowania podpowiedź o wskazywaniu źródła klawiszem Alt.
+
+**Ziarno filmowe — faktura odbitki** (`frmFilmGrainDlg.pas`,
+`frmFilmGrainDlg.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- zamiast szumu co piksel faktura wzięta ze skanu odbitki czarno-białej;
+  jej wielkość zależy od rozmiaru zdjęcia, więc nie ginie w dużych plikach;
+- nowy suwak Wielkość ziarna 50–200%; podgląd 100% pokazuje to samo ziarno
+  co wynik;
+- dawne makra z samą intensywnością liczą po staremu.
+
+**Obraz z kostek do gry — wymiary w milimetrach** (`frmDiceImgDlg.pas`,
+`frmDiceImgDlg.dfm`, `uMacros.pas`, `i18n/*.tsv`):
+- wielkość kostki 8, 10, 12, 14 albo 16 mm i dłuższy bok obrazu 30–200 cm;
+  program podaje liczbę kostek i uprzedza, gdy jest ich bardzo dużo albo
+  za mało na szczegóły;
+- pole „Zamalowane jedynki”: siódmy odcień, czerń w najciemniejszych
+  miejscach;
+- podgląd całego wyniku; obraz powstaje zawsze z całego zdjęcia; dawne makra
+  działają po staremu.
+
+**Histogram — nowe rysowanie** (`frmHistogramDlg.pas`,
+`frmHistogramDlg.dfm`):
+- półprzezroczyste kanały z obrysem, więc widać kształt każdego z nich;
+- pojedynczy wysoki słupek nie spłaszcza reszty wykresu; liczony z pikseli
+  zdjęcia, nie z miniatury.
+
+**Informacja o obrazie — sekcja Zdjęcie** (`frmFileInfoDlg.pas`,
+`i18n/*.tsv`): aparat, obiektyw, data wykonania, czas naświetlania,
+przysłona, czułość, ogniskowa i lampa błyskowa na początku, przed listą EXIF.
+
+**Pasek stanu ze stałymi polami** (`fMain.pas`): nazwa, wymiary, głębia,
+powiększenie, ostatnia operacja z czasem i rozmiar zaznaczenia, także
+w czasie rysowania; kroki Cofnij i pamięć są w oknie Historia.
+
+**Cofnij przy nagrywaniu makra** (`fMain.pas`, `uMacros.pas`, `uUndo.pas`,
+`i18n/*.tsv`): po potwierdzeniu usuwa krok także z makra, Ponów go przywraca.
+
+**Zaznaczenie na granicach pikseli** (`uSelection.pas`): boki prostokąta
+i elipsy trafiają od razu między piksele, więc ramka pokazuje dokładnie to,
+co obejmie efekt.
+
+**Przycisk 4K** (`frmResizeCropDlg.pas`, `frmTileDlg.pas` i ich `.dfm`):
+w Dopasowaniu do rozmiaru z przycięciem i w Kafelkowaniu, obok Full HD.
+
+**Ramka z danymi EXIF — komunikat** (`fMain.pas`, `i18n/*.tsv`): gdy zdjęcie
+nie ma danych, program to mówi, a po przetwarzaniu wsadowym podaje zdjęcia
+bez ramki.
+
+**Risografia poza makrami** (`uMacros.pas`): jej przebiegi mogą korzystać
+z oryginałów na dysku; Edycja → Powtórz działa jak dotąd.
+
+**Dawne makra ze zniekształceniami** (`uDistortOld.pas`, `uMacros.pas`):
+Dystorsja, Dystorsja łukowa, Wir, Zniekształcenie biegunowe i Fale wodne
+zapisane dawnym sposobem dają ten sam obraz co w wersji 1.4.
+
+**Pisownia i etykiety** (okna programu, `i18n/*.tsv`): brytyjska pisownia
+w interfejsie angielskim, separator dziesiętny z ustawień Windows, poprawione
+etykiety i literówki w tłumaczeniach.
+
+**Napisy w menu i przy polach wyboru** (`fMain.pas`, `uWrappedCheck.pas`):
+menu główne nie obcina dołu liter przy czcionce 12 pt; przy napisie w kilku
+wierszach kwadracik stoi przy pierwszym.
+
+**Test wydajności — wariant sitodruku** (`frmBenchmarkDlg.pas`): przy
+Sitodruku wielobarwnym widać mierzony podział na farby.
+
+**Błąd: film poklatkowy a istniejący plik** (`frmTimelapseDlg.pas`) — stary
+plik jest zastępowany dopiero po udanym zapisie nowego.
+
+**Błąd: Przywróć oryginał przy nieczytelnym pliku** (`fMain.pas`) — plik jest
+najpierw odczytywany; gdy się nie da, obraz i historia zostają bez zmian.
+
+**Pasek stanu po zamknięciu zdjęcia** (`fMain.pas`) — nazwa i czas
+ostatniego efektu znikają razem ze zdjęciem.
+
+**Błąd: seria zapisywała dwa zdjęcia pod jedną nazwą** (`fMain.pas`) —
+`IMG_1.HEIC` i `IMG_1.JPG` dawały jeden plik; teraz drugi dostaje nazwę
+`IMG_1 (2).jpg`.
+
+**Błąd: utrata listy makr** (`uMacros.pas`, `fMain.pas`) — uszkodzony wpis nie
+kasuje pozostałych makr, a nieodczytany plik nie zostaje nadpisany; kopia
+listy w `macros.json.bak`.
+
+**Błąd: zamykanie programu przy nieudanym zapisie ustawień** (`uPrefs.pas`) —
+pełny dysk albo zablokowany plik ustawień nie pozwalał zamknąć okna.
+
+**Błąd: przeglądanie katalogu z nieczytelnym plikiem** (`fMain.pas`) — po
+komunikacie na ekranie zostaje poprzednie zdjęcie, a kolejne naciśnięcie
+przechodzi za zły plik.
+
+**Błąd: pusta lista EXIF** (`frmFileInfoDlg.pas`) — brak jednego znacznika
+w pliku potrafił schować całą listę.
+
+**Błąd: brak bibliotek wideo Windows** (`uMediaFoundation.pas`,
+`uVideoWriter.pas`) — program uruchamia się także w odmianach Windows bez
+pakietu multimediów.
+
+**Pędzle Retuszu, gumka i wiaderko w zaznaczeniu** (`fMain.pas`):
+- przy zaznaczeniu pędzle, gumka i wiaderko działają tylko w nim, jak
+  efekty z menu: kształt lassa, elipsy i różdżki, z wtapianiem krawędzi
+  (płynne przejście na brzegu); omijają też maskę ochronną;
+- pociągnięcie pędzla albo gumki ograniczane raz, po puszczeniu przycisku,
+  tylko na obszarze, po którym przejechał pędzel (także przy dużych
+  skanach); wiaderko zatrzymuje się na granicy zaznaczenia i maski,
+  kliknięcie poza zaznaczeniem albo w miejsce chronione nic nie robi;
+- bez zaznaczenia i maski ochronnej działanie bez zmian.
+
+**Pędzel zamiany koloru — kolorowanie czarno-białych zdjęć**
+(`fMain.pas`):
+- „Zachowaj cienie” bierze nowy kolor z jasnością piksela liczoną tak,
+  jak widzi ją oko (Rec. 709), bez przejaskrawień; nowy kolor liczony od
+  stanu sprzed pociągnięcia, więc przejeżdżanie w tym samym ruchu nie
+  dokłada;
+- Siła działa jak krycie: 100 daje pełny nowy kolor, mniej mieszankę
+  z dawnym;
+- Tolerancja poniżej 100 porównuje odcień i nasycenie, a nie jasność
+  (jak „Zostaw jeden kolor”), więc łapie jaśniejsze i ciemniejsze miejsca
+  tej samej tkaniny, a szarego tła nie rusza; przy szarym kolorze do
+  zamiany (zdjęcie czarno-białe) porównanie po RGB; na granicy tolerancji
+  kolor wygasa łagodnie; pojedyncze refleksy domalowuje się przy
+  Tolerancji 100;
+- przy Tolerancji 100 pędzel barwi wszystko pod sobą — razem z
+  zaznaczeniem (np. lasso magnetyczne po chuście) koloruje czarno-białe
+  zdjęcie bez wychodzenia poza obiekt.
+
+**Kopiuj — sam zaznaczony fragment** (`fMain.pas`):
+- Edycja → Kopiuj (Ctrl+C) przy zaznaczeniu kopiuje do schowka tylko jego
+  prostokąt (jak Przytnij do zaznaczenia, ale obraz zostaje bez zmian);
+  bez zaznaczenia — cały obraz jak dotąd. Dotyczy też przycisku w
+  wyrzutni.
+
+**Przytnij do zaznaczenia — skrót C** (`fMain.pas`, `fMain.dfm`,
+`instrukcja/skrocona-instrukcja.html`):
+- skrót C zamiast Ctrl+X (w innych programach Ctrl+X wycina do schowka,
+  więc przycinał zdjęcie przez pomyłkę); jak W, R i Z nie działa w polu
+  tekstowym ani przy otwartym oknie; instrukcja w 9 językach poprawiona.
+
+**Zapis SVG — opis bez plotera i lasera** (`uLinocut.pas`, `i18n/*.tsv`,
+`instrukcja/skrocona-instrukcja.html`):
+- zapis SVG zamienia czarne plamy na kształty wektorowe, ale nie przygotowuje
+  pliku do cięcia ani grawerowania (brak linii cięcia, podziału na cięcie
+  i grawer); z instrukcji w 9 językach i z komunikatu o zbyt drobnych
+  kropkach usunięto wzmianki o ploterze i laserze, nagłówek w instrukcji
+  to teraz „Zapis SVG czarno-biały”.
+
+**Skrócona instrukcja — funkcje wersji 2.0**
+(`instrukcja/skrocona-instrukcja.html`):
+- we wszystkich 9 językach nowe rozdziały Przejrzystość, Obrót o dowolny
+  kąt i Jeden kolor; w Automatycznej korekcie czwarty przełącznik,
+  Automatyczna jasność;
+- w Zaznaczeniu lasso z prostymi odcinkami, czworokąt i Kopiuj samego
+  zaznaczenia; w Retuszu pędzel nasycenia; w Ramce z danymi EXIF makra
+  i przetwarzanie wsadowe;
+- wszystkie języki ułożone według menu programu, w 13 rozdziałach, m.in.
+  Korektor, Retusz, Fotografia, Efekty, Druk i Narzędzia; tabela „Menu
+  w skrócie” usunięta, Wyrzutnia i Ustawienia w rozdziale Okno
+  programu; każdy efekt, technika druku i narzędzie ma co najmniej jedno
+  zdanie opisu;
+- w Zaznaczeniu węzły lassa i lasso magnetyczne;
+- nazwy poleceń w przekładach wzięte z katalogów `i18n/*.tsv`, więc są takie
+  same jak w programie.
+
+**Literówki w katalogach** (`i18n/german.tsv`, `i18n/spanish.tsv`):
+- niemieckie „Duoton....” w menu ma trzy kropki zamiast czterech, hiszpańskie
+  „tamanos” poprawione na „tamaños”.
+
+**Katalog portugalski — formy europejskie** (`i18n/portuguese.tsv`):
+- w oknie Timelapse i w kilku komunikatach brazylijskie „arquivo”
+  i „salvar” zamienione na „ficheiro” i „guardar”, „quadro” na
+  „fotograma”; poprawiona literówka „áltimo” na „último”.
+
+**Krzywe — gładka linia krzywej** (`frmCurvesDlg.pas`):
+- krzywa rysowana przez GDI+ z wygładzaniem krawędzi, na współrzędnych
+  ułamkowych i z zaokrąglonymi załamaniami, zamiast GDI `Polyline` po
+  zaokrąglonych pikselach (schodki na stromych odcinkach); siatka,
+  histogram i punkty bez zmian, wynik krzywej na obrazie bez zmian.
+
+**Cienie i światła — przyciski nad suwakami** (`frmShadowHighDlg.pas`,
+`frmShadowHighDlg.dfm`): Automatycznie i Resetuj stoją pod wyborem kanału,
+którego dotyczą, a na dole okna zostają tylko OK i Anuluj.
+
+**Cienie i światła, Filtr połówkowy — wygładzone rysowanie**
+(`frmShadowHighDlg.pas`, `frmGradFilterDlg.pas`):
+- krzywa tonalna w „Cieniach i światłach” rysowana przez GDI+ z
+  wygładzaniem krawędzi, tak jak w „Krzywych”;
+- w „Filtrze połówkowym” skośna linia przejścia i czerwony uchwyt
+  rysowane przez GDI+ z wygładzaniem, bez schodków; przycięcie do
+  podglądu bez zmian; wyniki obu efektów bez zmian.
+
+**Korekta perspektywy — bez migotania przy przeciąganiu**
+(`uTitleBar.pas`, `frmPerspectiveDlg.pas`):
+- podglądy okna (`pboxSrc`, `pboxDst`) dopisane do `MakePreviewsOpaque`;
+- oba podglądy rysowane najpierw do bitmapy w pamięci i przenoszone na
+  ekran jednym `Draw`; wcześniej przy każdym ruchu narożnika na ekranie
+  pojawiało się szare tło przed obrazem i podgląd migał.
+
 ## [1.9.0]
 
 ### Added

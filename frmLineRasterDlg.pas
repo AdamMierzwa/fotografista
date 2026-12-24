@@ -41,6 +41,9 @@ type
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
+    FNavBg: TNavBackground;  // liczenie lewego podgladu w tle
     FSize: Integer;
     FAngle: Integer;
     FThick: Integer;
@@ -49,6 +52,9 @@ type
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
+    procedure NavDone(Work: TBitmap);
     procedure ApplyFull;
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
@@ -64,7 +70,7 @@ procedure DoLineRaster(Bitmap: TBitmap; Angle, CellSize, MaxThick, Follow: Integ
 implementation
 
 uses
-  uMacros, uEffectScale;
+  System.Types, uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -245,8 +251,9 @@ end;
 
 // OffX/OffY: położenie bitmapy w obrazie źródłowym (faza linii zgodna z
 // całością). Lo/Hi: zakres rozciągnięcia (<0 = policz z tej bitmapy).
+// ExtD: gotowe pole przesunięcia (LineRasterShiftField); nil = policz tutaj.
 procedure LineRasterBitmap(Bitmap: TBitmap; Angle, CellSize, MaxThick, Follow,
-  OffX, OffY, Lo, Hi: Integer);
+  OffX, OffY, Lo, Hi: Integer; const ExtD: TArray<Single> = nil);
 var
   W, H, X, Y, I, S, K: Integer;
   Gray: TArray<Byte>;
@@ -312,7 +319,10 @@ begin
       EdgeT[Y * W + X] := Tt;
     end;
   EdgeSrc := nil;
-  D := BoxBlurSingle(G, W, H, LineRasterRadius(4.0 * S));
+  if Length(ExtD) = W * H then
+    D := ExtD
+  else
+    D := BoxBlurSingle(G, W, H, LineRasterRadius(4.0 * S));
   G := nil;
 
   Th := Angle * Pi / 180.0;
@@ -354,6 +364,45 @@ begin
       Line[X].B := B;
     end;
   end;
+end;
+
+// Pole przesunięcia D dla prostokąta R obrazu Src (podgląd 100%). To rozmycie
+// sięga najdalej (3 przebiegi po LineRasterRadius(4 * odstęp)), więc tylko ono
+// jest liczone z tak szerokiego otoczenia - reszta efektu ma wąski margines.
+function LineRasterShiftField(Src: TBitmap; const R: TRect;
+  CellSize, Lo, Hi: Integer): TArray<Single>;
+var
+  Rad, X0, Y0, X1, Y1, BW, BH, X, Y: Integer;
+  Rng, V: Double;
+  Line: PRGBTripleArray;
+  G, Blurred: TArray<Single>;
+begin
+  Rad := LineRasterRadius(4.0 * CellSize);
+  X0 := Max(0, R.Left - 3 * Rad);
+  Y0 := Max(0, R.Top - 3 * Rad);
+  X1 := Min(Src.Width, R.Right + 3 * Rad);
+  Y1 := Min(Src.Height, R.Bottom + 3 * Rad);
+  BW := X1 - X0;
+  BH := Y1 - Y0;
+  Rng := Max(1, Hi - Lo);
+  SetLength(G, BW * BH);
+  for Y := 0 to BH - 1 do
+  begin
+    Line := Src.ScanLine[Y0 + Y];
+    for X := 0 to BW - 1 do
+    begin
+      V := ((Line[X0 + X].R * 299 + Line[X0 + X].G * 587
+        + Line[X0 + X].B * 114) div 1000 - Lo) / Rng;
+      if V < 0 then V := 0
+      else if V > 1 then V := 1;
+      G[Y * BW + X] := V;
+    end;
+  end;
+  Blurred := BoxBlurSingle(G, BW, BH, Rad);
+  SetLength(Result, R.Width * R.Height);
+  for Y := 0 to R.Height - 1 do
+    Move(Blurred[(R.Top - Y0 + Y) * BW + R.Left - X0], Result[Y * R.Width],
+      R.Width * SizeOf(Single));
 end;
 
 procedure DoLineRaster(Bitmap: TBitmap; Angle, CellSize, MaxThick, Follow: Integer);
@@ -434,7 +483,10 @@ begin
     Dlg.FSize := Dlg.tbCell.Position;
     Dlg.FThick := Dlg.tbThick.Position;
     Dlg.FFollow := Dlg.tbFollow.Position;
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
+    Dlg.FWorkingPreview.Assign(Dlg.FOriginalPreview);   // do czasu wyniku z tla
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -473,6 +525,12 @@ begin
   // zmianie. To ustawienie robił dawniej FitPreviewToDialog (uPreviewFit.pas:38),
   // usunięty przy porcie wzorca podglądu.
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
+  FNavBg := TNavBackground.Create(Self);
+  FNavBg.OnDone := NavDone;
   tbAngle.Position := 45;
   tbCell.Position := 10;
   tbThick.Position := 5;
@@ -488,6 +546,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
 end;
 
 procedure TLineRasterDlg.tbAngleChange(Sender: TObject);
@@ -521,13 +580,49 @@ end;
 procedure TLineRasterDlg.ApplyPreview;
 begin
   if FSourceBmp = nil then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  LineRasterBitmap(FWorkingPreview, FAngle, FSize, FThick, FFollow,
-    EffectOrgX(FWorkingPreview.Width), EffectOrgY(FWorkingPreview.Height),
-    FStretchLo, FStretchHi);
   RenderFragment;
-  pboxPreview.Invalidate;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TLineRasterDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// liczony w tle (TNavBackground), zeby okno reagowalo na slabszym komputerze.
+procedure TLineRasterDlg.RebuildNav;
+var
+  Ang, Cell, Thick, Follow, Lo, Hi: Integer;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Ang := FAngle;
+  Cell := FSize;
+  Thick := FThick;
+  Follow := FFollow;
+  Lo := FStretchLo;
+  Hi := FStretchHi;
+  FNavBg.Start(FNavSrc,
+    procedure(Work: TBitmap; const Cancelled: TFunc<Boolean>)
+    begin
+      LineRasterBitmap(Work, Ang, Cell, Thick, Follow,
+        EffectOrgX(Work.Width), EffectOrgY(Work.Height), Lo, Hi);
+    end);
+end;
+
+// Wynik z tla (watek glowny): pomniejszenie do okienka.
+procedure TLineRasterDlg.NavDone(Work: TBitmap);
+begin
+  ShrinkToPreview(Work, FWorkingPreview);
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
+  pboxPreview.Invalidate;
 end;
 
 procedure TLineRasterDlg.ApplyFull;
@@ -593,10 +688,14 @@ begin
 end;
 
 // Renderuje fragment podglądu 100%: wycinek Regionu źródła (FZoomX/Y/W/H),
-// silnik grawerski 1:1 na wycinku, wynik na FZoomBmp.
+// silnik grawerski 1:1 na wycinku, wynik na FZoomBmp. Wycinek ma margines na
+// rozmycia tonu i krawędzi, a pole przesunięcia linii liczone jest z szerszego
+// otoczenia - bez tego linie wyginały się inaczej niż w wyniku.
 procedure TLineRasterDlg.RenderFragment;
 var
-  RegX, RegY, RegW, RegH: Integer;
+  RegX, RegY, RegW, RegH, M: Integer;
+  R: TRect;
+  D: TArray<Single>;
   Tmp: TBitmap;
 begin
   if (FZoomBmp = nil) or (FSourceBmp = nil) then Exit;
@@ -615,16 +714,23 @@ begin
   FZoomBmp.Canvas.Brush.Color := clWhite;
   FZoomBmp.Canvas.FillRect(Rect(0, 0, FZoomBmp.Width, FZoomBmp.Height));
 
+  M := 3 * FSize + 4;
+  R := Rect(Max(0, RegX - M), Max(0, RegY - M),
+    Min(FSourceBmp.Width, RegX + RegW + M), Min(FSourceBmp.Height, RegY + RegH + M));
+  // przy zerowym wyginaniu pole nie ma wpływu na linie
+  D := nil;
+  if FFollow > 0 then
+    D := LineRasterShiftField(FSourceBmp, R, FSize, FStretchLo, FStretchHi);
   Tmp := TBitmap.Create;
   try
     Tmp.PixelFormat := pf24bit;
-    Tmp.SetSize(RegW, RegH);
-    Tmp.Canvas.CopyRect(Rect(0, 0, RegW, RegH), FSourceBmp.Canvas,
-      Rect(RegX, RegY, RegX + RegW, RegY + RegH));
+    Tmp.SetSize(R.Width, R.Height);
+    Tmp.Canvas.CopyRect(Rect(0, 0, R.Width, R.Height), FSourceBmp.Canvas, R);
     LineRasterBitmap(Tmp, FAngle, FSize, FThick, FFollow,
-      RegX + EffectOrgX(FSourceBmp.Width), RegY + EffectOrgY(FSourceBmp.Height),
-      FStretchLo, FStretchHi);
-    FZoomBmp.Canvas.Draw(0, 0, Tmp);
+      R.Left + EffectOrgX(FSourceBmp.Width), R.Top + EffectOrgY(FSourceBmp.Height),
+      FStretchLo, FStretchHi, D);
+    FZoomBmp.Canvas.CopyRect(Rect(0, 0, RegW, RegH), Tmp.Canvas,
+      Rect(RegX - R.Left, RegY - R.Top, RegX - R.Left + RegW, RegY - R.Top + RegH));
   finally
     Tmp.Free;
   end;
@@ -645,12 +751,14 @@ procedure TLineRasterDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -660,12 +768,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.

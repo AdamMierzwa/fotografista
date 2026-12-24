@@ -29,6 +29,62 @@
     OnMouseMove = pboxPreviewMouseMove
     OnPaint = pboxPreviewPaint
   end
+  object lblTemp: TLabel
+    Left = 15
+    Top = 235
+    Width = 175
+    Height = 15
+    Caption = 'Temperature (cooler - warmer):'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbTemp: TTrackBar
+    Left = 15
+    Top = 252
+    Width = 340
+    Height = 25
+    Min = -100
+    Max = 100
+    TabOrder = 2
+    OnChange = tbTempChange
+  end
+  object lblValTemp: TLabel
+    Left = 361
+    Top = 256
+    Width = 48
+    Height = 18
+    Alignment = taCenter
+    AutoSize = False
+    Caption = '0'
+    StyleElements = [seClient, seBorder]
+  end
+  object lblTint: TLabel
+    Left = 15
+    Top = 283
+    Width = 130
+    Height = 15
+    Caption = 'Tint (green - magenta):'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbTint: TTrackBar
+    Left = 15
+    Top = 300
+    Width = 340
+    Height = 25
+    Min = -100
+    Max = 100
+    TabOrder = 3
+    OnChange = tbTintChange
+  end
+  object lblValTint: TLabel
+    Left = 361
+    Top = 304
+    Width = 48
+    Height = 18
+    Alignment = taCenter
+    AutoSize = False
+    Caption = '0'
+    StyleElements = [seClient, seBorder]
+  end
   object lblR: TLabel
     Left = 15
     Top = 331
@@ -45,7 +101,7 @@
     Min = 1
     Max = 300
     Position = 100
-    TabOrder = 0
+    TabOrder = 4
     OnChange = tbRChange
   end
   object lblValR: TLabel
@@ -74,7 +130,7 @@
     Min = 1
     Max = 300
     Position = 100
-    TabOrder = 1
+    TabOrder = 5
     OnChange = tbGChange
   end
   object lblValG: TLabel
@@ -103,7 +159,7 @@
     Min = 1
     Max = 300
     Position = 100
-    TabOrder = 2
+    TabOrder = 6
     OnChange = tbBChange
   end
   object lblValB: TLabel
@@ -122,7 +178,7 @@
     Width = 394
     Height = 17
     Caption = 'Show neutral areas (green)'
-    TabOrder = 3
+    TabOrder = 7
     OnClick = chkNeutralClick
   end
   object btnAuto: TButton
@@ -131,8 +187,17 @@
     Width = 85
     Height = 25
     Caption = 'Automatic'
-    TabOrder = 4
+    TabOrder = 0
     OnClick = btnAutoClick
+  end
+  object btnReset: TButton
+    Left = 108
+    Top = 538
+    Width = 85
+    Height = 25
+    Caption = 'Reset'
+    TabOrder = 1
+    OnClick = btnResetClick
   end
   object btnOK: TButton
     Left = 240
@@ -142,7 +207,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 5
+    TabOrder = 8
   end
   object btnCancel: TButton
     Left = 326
@@ -152,6 +217,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 6
+    TabOrder = 9
   end
 end

@@ -32,7 +32,7 @@
     Columns = 2
     Items.Strings = (
       'DMG (green)'
-      'Pocket (gray)')
+      'Pocket (grey)')
     ItemIndex = 0
     TabOrder = 0
     OnClick = rgPalClick

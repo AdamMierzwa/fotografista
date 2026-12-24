@@ -38,7 +38,7 @@
     Height = 25
     Min = 1
     Max = 100
-    Position = 20
+    Position = 8
     TabOrder = 0
     OnChange = tbSliderChange
   end

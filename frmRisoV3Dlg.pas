@@ -289,7 +289,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -314,7 +314,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
   end;
 end;

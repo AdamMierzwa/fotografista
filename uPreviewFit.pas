@@ -67,6 +67,15 @@ procedure LayoutSlidersPreviewRight(Dlg: TFotoForm; PB: TPaintBox;
   const Lbls: array of TLabel; const Bars: array of TTrackBar;
   const Vals: array of TLabel; BtnOK, BtnCancel: TButton;
   Chk: TCheckBox = nil; Extra: TButton = nil);
+// Uklad zwarty z etykieta obok kontrolki (wzorzec TColorKeyDlg, 2026-12-20):
+// etykiety z lewej, w tym samym wierszu suwak albo lista wyboru, odczyt
+// suwaka (albo nil) wyrownany do prawej w jego wierszu; podglad z prawej,
+// pod nim podpowiedz Hint (albo nil); OK/Anuluj pod nizsza z kolumn, okno
+// z zawartosci. Kontrolka niewidoczna (Visible = False) nie zajmuje wiersza.
+// Wolac z RefitButtons po inherited (po FitPreviewToDialog).
+procedure LayoutRowsPreviewRight(Dlg: TFotoForm; PB: TPaintBox; Hint: TLabel;
+  const Lbls: array of TLabel; const Ctrls: array of TControl;
+  const Vals: array of TLabel; BtnOK, BtnCancel: TButton);
 // Okna z dwoma podgladami (caly obraz + 100%), regula z 2026-12-19:
 // podglady obok siebie, pole 200% (ChkZoom2) pod podgladem 100%. Zdjecie
 // poziome z podgladem szerszym niz kolumna suwakow - suwaki pod podgladami
@@ -109,11 +118,62 @@ procedure PlaceZoom2Check(Dlg: TFotoForm; Chk: TCheckBox; PB: TPaintBox);
 // albo jego polowa (200%), srodek fragmentu zostaje. Po wywolaniu okno
 // przelicza fragment i odswieza oba podglady.
 procedure ToggleZoom2(Chk: TCheckBox; PB: TPaintBox; Src: TBitmap;
-  var ZoomX, ZoomY, ZoomW, ZoomH: Integer);
+  var ZoomX, ZoomY, ZoomW, ZoomH: Integer); overload;
+// Jak wyzej, z wymiarami obrazu, gdy wynik ma inne niz zdjecie.
+procedure ToggleZoom2(Chk: TCheckBox; PB: TPaintBox; SrcW, SrcH: Integer;
+  var ZoomX, ZoomY, ZoomW, ZoomH: Integer); overload;
 // Rysuje fragment SrcW x SrcH z Bmp w (0, 0): przy Zoom2 dwukrotnie wiekszy,
 // bez wygladzania (piksel = kwadrat 2 x 2), jak 200% w programach graficznych.
 procedure DrawZoomBitmap(C: TCanvas; Bmp: TBitmap; SrcW, SrcH: Integer;
   Zoom2: Boolean);
+// Lewy podglad (cale zdjecie) efektow ze wzorem w pikselach (2026-12-23):
+// efekt liczony na kopii zdjecia o dluzszym boku najwyzej cNavWorkSide, gotowy
+// obraz pomniejszany do okienka, przeliczenie cNavDelayMs po ostatnim ruchu
+// suwaka. Liczony wprost na miniaturze 400 px wzor byl duzo za gruby.
+const
+  cNavWorkSide = 1920;
+  cNavDelayMs = 400;
+// Nowa bitmapa pf24bit: kopia Src, pomniejszona gdy dluzszy bok > cNavWorkSide.
+function CreateNavWorkBitmap(Src: TBitmap): TBitmap;
+// Src pomniejszony do rozmiaru Dst z usrednianiem (Dst ma juz wymiary).
+procedure ShrinkToPreview(Src, Dst: TBitmap);
+
+type
+  // Efekt na kopii roboczej; Cancelled = wynik juz niepotrzebny (mozna przerwac).
+  TNavProc = reference to procedure(Work: TBitmap; const Cancelled: TFunc<Boolean>);
+  TNavDoneEvent = procedure(Work: TBitmap) of object;
+
+  TNavWorker = class(TThread)
+  private
+    FBmp: TBitmap;
+    FProc: TNavProc;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(ASrc: TBitmap; const AProc: TNavProc);
+    destructor Destroy; override;
+  end;
+
+  // Lewy podglad ciezszych efektow liczony w tle. Start w trakcie liczenia
+  // przerywa poprzednie zadanie i po nim liczy najnowsze; OnDone przychodzi
+  // w watku glownym tylko dla aktualnych ustawien. AProc nie moze uzywac
+  // Canvas (tylko ScanLine). Zwolnienie (z oknem) czeka na watek.
+  TNavBackground = class(TComponent)
+  private
+    FWorker: TNavWorker;
+    FTimer: TTimer;
+    FNextSrc: TBitmap;       // obraz okna, nie na wlasnosc
+    FNextProc: TNavProc;     // nil = nic nie czeka
+    FOnDone: TNavDoneEvent;
+    procedure Tick(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Start(ASrc: TBitmap; const AProc: TNavProc);
+    procedure Cancel;
+    property OnDone: TNavDoneEvent read FOnDone write FOnDone;
+  end;
+
 // Najmniejsza szerokosc kolumny kontrolek pod para podgladow: najszersza
 // etykieta, suwak nie wezszy niz 25 cyfr (jak SliderMinW w frmComicDlg).
 // Przy malym wycinku para podgladow bywa wezsza niz napisy.
@@ -126,6 +186,133 @@ uses
 
 var
   gClipBuf: TBitmap = nil;
+
+// StretchBlt wprost: TBitmap.Draw ustawia wlasny tryb i gubi piksele.
+procedure ShrinkToPreview(Src, Dst: TBitmap);
+begin
+  if (Src = nil) or (Dst = nil) or (Src.Width = 0) or (Dst.Width = 0) then Exit;
+  // ScanLine rozdziela obraz wspoldzielony przez Assign - StretchBlt na samym
+  // uchwycie tego nie robi i zmienilby tez druga bitmape (miniature oryginalu)
+  if Dst.ScanLine[0] = nil then Exit;
+  SetStretchBltMode(Dst.Canvas.Handle, HALFTONE);
+  SetBrushOrgEx(Dst.Canvas.Handle, 0, 0, nil);
+  StretchBlt(Dst.Canvas.Handle, 0, 0, Dst.Width, Dst.Height,
+    Src.Canvas.Handle, 0, 0, Src.Width, Src.Height, SRCCOPY);
+end;
+
+function CreateNavWorkBitmap(Src: TBitmap): TBitmap;
+var
+  F: Double;
+begin
+  F := Min(1.0, cNavWorkSide / Max(1, Max(Src.Width, Src.Height)));
+  Result := TBitmap.Create;
+  try
+    Result.PixelFormat := pf24bit;
+    Result.SetSize(Max(1, Round(Src.Width * F)), Max(1, Round(Src.Height * F)));
+    ShrinkToPreview(Src, Result);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+{ TNavWorker }
+
+constructor TNavWorker.Create(ASrc: TBitmap; const AProc: TNavProc);
+begin
+  inherited Create(True);
+  FProc := AProc;
+  // Kopia w watku glownym; ScanLine od razu rozdziela obraz wspoldzielony
+  // przez Assign, zeby watek nie robil tego sam.
+  FBmp := TBitmap.Create;
+  FBmp.Assign(ASrc);
+  FBmp.PixelFormat := pf24bit;
+  if (FBmp.Height > 0) and (FBmp.ScanLine[0] = nil) then
+    raise EInvalidGraphic.Create('ScanLine');
+end;
+
+destructor TNavWorker.Destroy;
+begin
+  inherited;   // najpierw koniec watku, potem jego obraz
+  FBmp.Free;
+end;
+
+procedure TNavWorker.Execute;
+begin
+  FProc(FBmp,
+    function: Boolean
+    begin
+      Result := Terminated;
+    end);
+end;
+
+{ TNavBackground }
+
+constructor TNavBackground.Create(AOwner: TComponent);
+begin
+  inherited;
+  FTimer := TTimer.Create(Self);
+  FTimer.Enabled := False;
+  FTimer.Interval := 50;
+  FTimer.OnTimer := Tick;
+end;
+
+destructor TNavBackground.Destroy;
+begin
+  Cancel;
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
+  inherited;
+end;
+
+procedure TNavBackground.Start(ASrc: TBitmap; const AProc: TNavProc);
+begin
+  if FWorker <> nil then
+  begin
+    FWorker.Terminate;
+    FNextSrc := ASrc;
+    FNextProc := AProc;
+    Exit;
+  end;
+  FWorker := TNavWorker.Create(ASrc, AProc);
+  FWorker.Start;
+  FTimer.Enabled := True;
+end;
+
+procedure TNavBackground.Cancel;
+begin
+  FNextProc := nil;
+  if FWorker <> nil then
+    FWorker.Terminate;
+end;
+
+procedure TNavBackground.Tick(Sender: TObject);
+var
+  W: TNavWorker;
+  Next: TNavProc;
+begin
+  if (FWorker = nil) or not FWorker.Finished then Exit;
+  FTimer.Enabled := False;
+  W := FWorker;
+  FWorker := nil;
+  try
+    W.WaitFor;
+    if Assigned(FNextProc) then
+    begin
+      Next := FNextProc;
+      FNextProc := nil;
+      Start(FNextSrc, Next);
+    end
+    else if (not W.Terminated) and (W.FatalException = nil)
+      and Assigned(FOnDone) then
+      FOnDone(W.FBmp);
+  finally
+    W.Free;
+  end;
+end;
 
 function ClipMarkedPreview(Work: TBitmap): TBitmap;
 var
@@ -355,6 +542,92 @@ begin
   Dlg.AlignButtonsRight([BtnOK, BtnCancel], M);
 end;
 
+procedure LayoutRowsPreviewRight(Dlg: TFotoForm; PB: TPaintBox; Hint: TLabel;
+  const Lbls: array of TLabel; const Ctrls: array of TControl;
+  const Vals: array of TLabel; BtnOK, BtnCancel: TButton);
+var
+  M, Y, YB, TH, LblW, ValW, BarW, ColW, BarH, CbW, X0, I, J, RowH: Integer;
+  CB: TComboBox;
+begin
+  M := Dlg.CtrlGap * 3;
+  Dlg.Canvas.Font.Assign(Dlg.Font);
+  TH := Dlg.Canvas.TextHeight('Wg');
+  LblW := 0;
+  CbW := 0;
+  for I := 0 to High(Lbls) do
+  begin
+    if not Ctrls[I].Visible then Continue;
+    Lbls[I].WordWrap := False;
+    Lbls[I].AutoSize := True;
+    LblW := Max(LblW, Dlg.Canvas.TextWidth(Lbls[I].Caption));
+    if Ctrls[I] is TComboBox then
+    begin
+      CB := TComboBox(Ctrls[I]);
+      for J := 0 to CB.Items.Count - 1 do
+        CbW := Max(CbW, Dlg.Canvas.TextWidth(CB.Items[J]));
+    end;
+  end;
+  if CbW > 0 then
+    CbW := CbW + GetSystemMetrics(SM_CXVSCROLL) + Dlg.CtrlGap * 4;
+  ValW := Dlg.Canvas.TextWidth('100') + Dlg.CtrlGap * 2;
+  BarW := Dlg.Canvas.TextWidth('W') * 12;
+  ColW := Max(LblW + Dlg.CtrlGap * 3 + BarW + ValW, LblW + Dlg.CtrlGap * 2 + CbW);
+  BarW := ColW - LblW - Dlg.CtrlGap * 3 - ValW;
+  X0 := M + LblW + Dlg.CtrlGap * 2;
+  BarH := TH + Dlg.CtrlGap * 2;
+
+  Y := M;
+  for I := 0 to High(Lbls) do
+  begin
+    Lbls[I].Visible := Ctrls[I].Visible;
+    if (I <= High(Vals)) and (Vals[I] <> nil) then
+      Vals[I].Visible := Ctrls[I].Visible;
+    if not Ctrls[I].Visible then Continue;
+    if Ctrls[I] is TTrackBar then
+    begin
+      RowH := BarH;
+      Ctrls[I].SetBounds(X0, Y, BarW, BarH);
+      if (I <= High(Vals)) and (Vals[I] <> nil) then
+      begin
+        Vals[I].AutoSize := False;
+        Vals[I].Alignment := taRightJustify;
+        Vals[I].SetBounds(M + ColW - ValW, Y + (BarH - TH) div 2, ValW, TH + 2);
+      end;
+    end
+    else
+    begin
+      RowH := Ctrls[I].Height;
+      if Ctrls[I] is TComboBox then
+        Ctrls[I].SetBounds(X0, Y, CbW, RowH)
+      else
+        Ctrls[I].SetBounds(X0, Y, Ctrls[I].Width, RowH);
+    end;
+    Lbls[I].Left := M;
+    Lbls[I].Top := Y + (RowH - TH) div 2;
+    Y := Y + RowH + Dlg.RowGap;
+  end;
+  Y := Y - Dlg.RowGap + Dlg.SectionGap;
+
+  // odstep kolumn poczworny jak w LayoutSlidersPreviewRight
+  PB.Left := M + ColW + M * 4;
+  PB.Top := M;
+  YB := Dlg.StackBelow(PB, Dlg.SectionGap);
+  if Hint <> nil then
+  begin
+    Hint.WordWrap := False;
+    Hint.AutoSize := True;
+    Hint.Left := PB.Left + Max(0, (PB.Width - Hint.Width) div 2);
+    Hint.Top := Dlg.StackBelow(PB, Dlg.CtrlGap * 2);
+    YB := Dlg.StackBelow(Hint, Dlg.SectionGap);
+  end;
+  BtnOK.Top := Max(Y, YB);
+  BtnCancel.Top := BtnOK.Top;
+  BtnOK.Left := M;
+  BtnCancel.Left := BtnOK.Left + BtnOK.Width + Dlg.CtrlGap * 2;
+  Dlg.FitToContent(Dlg.SectionGap, M);
+  Dlg.AlignButtonsRight([BtnOK, BtnCancel], M);
+end;
+
 type
   // Pozycja ukladu dwoch podgladow: suwak (Bar <> nil) albo komorka.
   TDualItem = record
@@ -416,8 +689,10 @@ begin
     Exit(Dlg.StackBelow(C.Main, Dlg.RowGap * 2));
   end;
   // napis bez AutoSize: wysokosc z czcionki (z .dfm jest pod 9 pt), jak
-  // odczyt suwaka w PlaceSliderRow
-  if (C.Main is TLabel) and not TLabel(C.Main).AutoSize then
+  // odczyt suwaka w PlaceSliderRow; napis zawijany (WordWrap) ma wysokosc
+  // ustalona przez okno
+  if (C.Main is TLabel) and not TLabel(C.Main).AutoSize and
+     not TLabel(C.Main).WordWrap then
   begin
     Dlg.Canvas.Font.Assign(TLabel(C.Main).Font);
     C.Main.Height := Dlg.Canvas.TextHeight('Wg') + 2;
@@ -831,17 +1106,23 @@ end;
 
 procedure ToggleZoom2(Chk: TCheckBox; PB: TPaintBox; Src: TBitmap;
   var ZoomX, ZoomY, ZoomW, ZoomH: Integer);
+begin
+  if Src <> nil then
+    ToggleZoom2(Chk, PB, Src.Width, Src.Height, ZoomX, ZoomY, ZoomW, ZoomH);
+end;
+
+procedure ToggleZoom2(Chk: TCheckBox; PB: TPaintBox; SrcW, SrcH: Integer;
+  var ZoomX, ZoomY, ZoomW, ZoomH: Integer);
 var
   F, CX, CY: Integer;
 begin
-  if Src = nil then Exit;
   CX := ZoomX + ZoomW div 2;
   CY := ZoomY + ZoomH div 2;
   if Chk.Checked then F := 2 else F := 1;
   ZoomW := Max(1, PB.Width div F);
   ZoomH := Max(1, PB.Height div F);
-  ZoomX := EnsureRange(CX - ZoomW div 2, 0, Max(0, Src.Width - ZoomW));
-  ZoomY := EnsureRange(CY - ZoomH div 2, 0, Max(0, Src.Height - ZoomH));
+  ZoomX := EnsureRange(CX - ZoomW div 2, 0, Max(0, SrcW - ZoomW));
+  ZoomY := EnsureRange(CY - ZoomH div 2, 0, Max(0, SrcH - ZoomH));
 end;
 
 procedure DrawZoomBitmap(C: TCanvas; Bmp: TBitmap; SrcW, SrcH: Integer;

@@ -36,7 +36,7 @@
     Top = 331
     Width = 137
     Height = 15
-    Caption = 'Cell size (4-16 px):'
+    Caption = 'Cell size (px):'
     StyleElements = [seClient, seBorder]
   end
   object tbCell: TTrackBar

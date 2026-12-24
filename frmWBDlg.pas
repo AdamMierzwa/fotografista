@@ -10,12 +10,18 @@ uses
 type
   TWBDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
+    lblTemp: TLabel;
+    lblTint: TLabel;
     lblR: TLabel;
     lblG: TLabel;
     lblB: TLabel;
+    tbTemp: TTrackBar;
+    tbTint: TTrackBar;
     tbR: TTrackBar;
     tbG: TTrackBar;
     tbB: TTrackBar;
+    lblValTemp: TLabel;
+    lblValTint: TLabel;
     lblValR: TLabel;
     lblValG: TLabel;
     lblValB: TLabel;
@@ -23,7 +29,9 @@ type
     btnOK: TButton;
     btnCancel: TButton;
     btnAuto: TButton;
+    btnReset: TButton;
     procedure btnAutoClick(Sender: TObject);
+    procedure btnResetClick(Sender: TObject);
     procedure chkNeutralClick(Sender: TObject);
     procedure pboxPreviewPaint(Sender: TObject);
     procedure pboxPreviewMouseDown(Sender: TObject; Button: TMouseButton;
@@ -31,6 +39,8 @@ type
     procedure pboxPreviewMouseMove(Sender: TObject; Shift: TShiftState;
       X, Y: Integer);
     procedure pboxPreviewMouseLeave(Sender: TObject);
+    procedure tbTempChange(Sender: TObject);
+    procedure tbTintChange(Sender: TObject);
     procedure tbRChange(Sender: TObject);
     procedure tbGChange(Sender: TObject);
     procedure tbBChange(Sender: TObject);
@@ -51,6 +61,7 @@ type
     procedure BuildNeutralMask;
     function NeutralView: TBitmap;
     function SliderVal(Chan, Target: Integer): Integer;
+    procedure SetSliders(R, G, B: Integer);
     procedure ApplyPreview;
     procedure ApplyFull;
   public
@@ -58,7 +69,8 @@ type
   end;
 
 function ShowWBDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoWhiteBalance(Bitmap: TBitmap; R, G, B: Integer);
+procedure DoWhiteBalance(Bitmap: TBitmap; R, G, B: Integer;
+  Temp: Integer = 0; Tint: Integer = 0);
 
 implementation
 
@@ -77,24 +89,118 @@ type
   PRGBTripleArray = ^TRGBTripleArray;
   TRGBTripleArray = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
 
-procedure DoWhiteBalance(Bitmap: TBitmap; R, G, B: Integer);
+function SRGBToLinear(V: Double): Double;
+begin
+  if V <= 0.04045 then
+    Result := V / 12.92
+  else
+    Result := Power((V + 0.055) / 1.055, 2.4);
+end;
+
+function LinearToSRGB(V: Double): Double;
+begin
+  if V <= 0.0 then
+    Exit(0.0);
+  if V >= 1.0 then
+    Exit(1.0);
+  if V <= 0.0031308 then
+    Result := V * 12.92
+  else
+    Result := 1.055 * Power(V, 1.0 / 2.4) - 0.055;
+end;
+
+function FormatSigned(V: Integer): string;
+begin
+  if V > 0 then
+    Result := '+' + IntToStr(V)
+  else
+    Result := IntToStr(V);
+end;
+
+// Projekt Neona 2026-12-22. Temperatura i Zabarwienie: mnozniki kanalow
+// w swietle liniowym, jasnosc szarosci bez zmian (dzielenie przez Lum).
+// Wspolna krzywa S*V / Sqrt(1 + (S^2 - 1)*V^2) lagodnie dochodzi do bieli:
+// kanaly sie nie przycinaja, wiec ochlodzona biel jest niebieskawa, a nie
+// turkusowa. Potem dotychczasowa gamma kanalow. Temp = Tint = 0: wynik taki
+// sam jak przed dodaniem suwakow (stare makra).
+procedure DoWhiteBalance(Bitmap: TBitmap; R, G, B: Integer;
+  Temp: Integer = 0; Tint: Integer = 0);
+const
+  cTempStrength = 0.5;
+  cTintStrength = 0.5;
 var
   LUTR, LUTG, LUTB: array[0..255] of Byte;
   GammaR, GammaG, GammaB: Double;
+  HasTempTint, HasRGB: Boolean;
+  R0, G0, B0, Lum, MaxC, S, S2m1: Double;
+  MulR, MulG, MulB: Double;
+  V, FV, VR, VG, VB: Double;
   Row: PRGBTripleArray;
   W, H, X, Y: Integer;
 begin
-  if (R = 100) and (G = 100) and (B = 100) then Exit;
+  Temp := EnsureRange(Temp, -100, 100);
+  Tint := EnsureRange(Tint, -100, 100);
+  R := EnsureRange(R, 1, 300);
+  G := EnsureRange(G, 1, 300);
+  B := EnsureRange(B, 1, 300);
 
-  GammaR := 1.0 / (R / 100.0);
-  GammaG := 1.0 / (G / 100.0);
-  GammaB := 1.0 / (B / 100.0);
+  HasTempTint := (Temp <> 0) or (Tint <> 0);
+  HasRGB := (R <> 100) or (G <> 100) or (B <> 100);
+  if (not HasTempTint) and (not HasRGB) then Exit;
+
+  if HasTempTint then
+  begin
+    R0 := Power(2.0, cTempStrength * (Temp / 100.0));
+    G0 := Power(2.0, -cTintStrength * (Tint / 100.0));
+    B0 := Power(2.0, -cTempStrength * (Temp / 100.0));
+    Lum := 0.2126 * R0 + 0.7152 * G0 + 0.0722 * B0;
+    MaxC := Max(R0, Max(G0, B0));
+    S := MaxC / Lum;
+    S2m1 := S * S - 1.0;
+    MulR := R0 / MaxC;
+    MulG := G0 / MaxC;
+    MulB := B0 / MaxC;
+  end
+  else
+  begin
+    S := 1.0;
+    S2m1 := 0.0;
+    MulR := 1.0;
+    MulG := 1.0;
+    MulB := 1.0;
+  end;
+
+  GammaR := 100.0 / R;
+  GammaG := 100.0 / G;
+  GammaB := 100.0 / B;
 
   for X := 0 to 255 do
   begin
-    LUTR[X] := Byte(Max(0, Min(255, Round(255 * Power(X / 255.0, GammaR)))));
-    LUTG[X] := Byte(Max(0, Min(255, Round(255 * Power(X / 255.0, GammaG)))));
-    LUTB[X] := Byte(Max(0, Min(255, Round(255 * Power(X / 255.0, GammaB)))));
+    if HasTempTint then
+    begin
+      V := SRGBToLinear(X / 255.0);
+      FV := (S * V) / Sqrt(1.0 + S2m1 * V * V);
+      VR := LinearToSRGB(FV * MulR);
+      VG := LinearToSRGB(FV * MulG);
+      VB := LinearToSRGB(FV * MulB);
+    end
+    else
+    begin
+      VR := X / 255.0;
+      VG := VR;
+      VB := VR;
+    end;
+
+    if HasRGB then
+    begin
+      VR := Power(VR, GammaR);
+      VG := Power(VG, GammaG);
+      VB := Power(VB, GammaB);
+    end;
+
+    LUTR[X] := Byte(EnsureRange(Round(255.0 * VR), 0, 255));
+    LUTG[X] := Byte(EnsureRange(Round(255.0 * VG), 0, 255));
+    LUTB[X] := Byte(EnsureRange(Round(255.0 * VB), 0, 255));
   end;
 
   W := Bitmap.Width;
@@ -159,8 +265,7 @@ begin
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
 
-    Dlg.FitButton(Dlg.btnAuto);
-    PlaceCheckRow(Dlg, Dlg.chkNeutral, Dlg.btnOK, Dlg.btnCancel, Dlg.btnAuto);
+    // uklad liczy RefitButtons (TFotoForm.DoShow)
 
     Dlg.ApplyPreview;
 
@@ -170,7 +275,8 @@ begin
       Dlg.ApplyFull;
       gMacroPending.Code := 'WHITEBAL';
       gMacroPending.Params := IntToStr(Dlg.tbR.Position) + '|' +
-        IntToStr(Dlg.tbG.Position) + '|' + IntToStr(Dlg.tbB.Position);
+        IntToStr(Dlg.tbG.Position) + '|' + IntToStr(Dlg.tbB.Position) + '|' +
+        IntToStr(Dlg.tbTemp.Position) + '|' + IntToStr(Dlg.tbTint.Position);
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -183,6 +289,12 @@ end;
 
 procedure TWBDlg.FormCreate(Sender: TObject);
 begin
+  tbTemp.Min := -100;
+  tbTemp.Max := 100;
+  tbTemp.Position := 0;
+  tbTint.Min := -100;
+  tbTint.Max := 100;
+  tbTint.Position := 0;
   tbR.Min := 1;
   tbR.Max := 300;
   tbR.Position := 100;
@@ -192,6 +304,8 @@ begin
   tbB.Min := 1;
   tbB.Max := 300;
   tbB.Position := 100;
+  lblValTemp.Caption := '0';
+  lblValTint.Caption := '0';
   lblValR.Caption := '100';
   lblValG.Caption := '100';
   lblValB.Caption := '100';
@@ -293,8 +407,9 @@ var
   W, H, X, Y: Integer;
   P: PByte;
 begin
-  Result := FWorkingPreview;
-  if not Prefs.ShowWBNeutral then Exit;
+  Result := BeforeView(FWorkingPreview, FOriginalPreview);
+  // znaczniki sa z obrazu po korekcji - bez nich, gdy widac obraz sprzed niej
+  if ShowingBefore or not Prefs.ShowWBNeutral then Exit;
   if not Assigned(FWorkingPreview) then Exit;
   W := FWorkingPreview.Width;
   H := FWorkingPreview.Height;
@@ -334,6 +449,18 @@ begin
   pboxPreview.Invalidate;
 end;
 
+procedure TWBDlg.tbTempChange(Sender: TObject);
+begin
+  lblValTemp.Caption := FormatSigned(tbTemp.Position);
+  if not FUpdating then ApplyPreview;
+end;
+
+procedure TWBDlg.tbTintChange(Sender: TObject);
+begin
+  lblValTint.Caption := FormatSigned(tbTint.Position);
+  if not FUpdating then ApplyPreview;
+end;
+
 procedure TWBDlg.tbRChange(Sender: TObject);
 begin
   lblValR.Caption := IntToStr(tbR.Position);
@@ -362,6 +489,35 @@ begin
   Result := Round(D);
   if Result < 1 then Result := 1;
   if Result > 300 then Result := 300;
+end;
+
+// Klikniecie w podglad, Automatyczny i Resetuj. Temperatura i Zabarwienie
+// wracaja na 0: R, G, B licza sie z oryginalu, wiec inaczej korekta
+// nalozylaby sie dwa razy. Odczyty od razu, bo OnChange przychodzi po 30 ms
+// (TPreviewThrottle).
+procedure TWBDlg.SetSliders(R, G, B: Integer);
+begin
+  FUpdating := True;
+  try
+    tbTemp.Position := 0;
+    tbTint.Position := 0;
+    tbR.Position := R;
+    tbG.Position := G;
+    tbB.Position := B;
+    lblValTemp.Caption := '0';
+    lblValTint.Caption := '0';
+    lblValR.Caption := IntToStr(R);
+    lblValG.Caption := IntToStr(G);
+    lblValB.Caption := IntToStr(B);
+  finally
+    FUpdating := False;
+  end;
+  ApplyPreview;
+end;
+
+procedure TWBDlg.btnResetClick(Sender: TObject);
+begin
+  SetSliders(100, 100, 100);
 end;
 
 procedure TWBDlg.btnAutoClick(Sender: TObject);
@@ -444,27 +600,23 @@ begin
   T := Min(Max(R, Max(G, B)), 253);
   if T < 2 then Exit;
 
-  FUpdating := True;
-  try
-    tbR.Position := SliderVal(R, Round(R + (T - R) * cAutoDamping));
-    tbG.Position := SliderVal(G, Round(G + (T - G) * cAutoDamping));
-    tbB.Position := SliderVal(B, Round(B + (T - B) * cAutoDamping));
-  finally
-    FUpdating := False;
-  end;
-  ApplyPreview;
+  SetSliders(SliderVal(R, Round(R + (T - R) * cAutoDamping)),
+    SliderVal(G, Round(G + (T - G) * cAutoDamping)),
+    SliderVal(B, Round(B + (T - B) * cAutoDamping)));
 end;
 
 procedure TWBDlg.ApplyPreview;
 begin
   FWorkingPreview.Assign(FOriginalPreview);
-  DoWhiteBalance(FWorkingPreview, tbR.Position, tbG.Position, tbB.Position);
+  DoWhiteBalance(FWorkingPreview, tbR.Position, tbG.Position, tbB.Position,
+    tbTemp.Position, tbTint.Position);
   pboxPreview.Invalidate;
 end;
 
 procedure TWBDlg.ApplyFull;
 begin
-  DoWhiteBalance(FSourceBmp, tbR.Position, tbG.Position, tbB.Position);
+  DoWhiteBalance(FSourceBmp, tbR.Position, tbG.Position, tbB.Position,
+    tbTemp.Position, tbTint.Position);
 end;
 
 procedure TWBDlg.pboxPreviewMouseDown(Sender: TObject; Button: TMouseButton;
@@ -533,20 +685,49 @@ begin
   T := Min(Max(R, Max(G, B)), 253);
   if T < 2 then Exit;
 
-  tbR.Position := SliderVal(R, Round(R + (T - R) * cWBDamping));
-  tbG.Position := SliderVal(G, Round(G + (T - G) * cWBDamping));
-  tbB.Position := SliderVal(B, Round(B + (T - B) * cWBDamping));
+  SetSliders(SliderVal(R, Round(R + (T - R) * cWBDamping)),
+    SliderVal(G, Round(G + (T - G) * cWBDamping)),
+    SliderVal(B, Round(B + (T - B) * cWBDamping)));
 end;
 
-// Uklad zwarty: suwaki i pole obszarow neutralnych z lewej, podglad z prawej,
-// Auto z lewej w rzedzie OK/Anuluj.
+// Uklad zwarty (decyzja uzytkownika 2026-12-22): na gorze lewej kolumny
+// Automatyczny i Resetuj, rowno z gorna krawedzia podgladu, nizej suwaki
+// i pole obszarow neutralnych, podglad z prawej. Na dole tylko OK/Anuluj.
 procedure TWBDlg.RefitButtons;
+var
+  M, Y, ColW, ChkW: Integer;
 begin
   inherited;
   if pboxPreview = nil then Exit;
-  LayoutSlidersPreviewRight(Self, pboxPreview,
-    [lblR, lblG, lblB], [tbR, tbG, tbB], [lblValR, lblValG, lblValB],
-    btnOK, btnCancel, chkNeutral, btnAuto);
+  M := CtrlGap * 3;
+  Canvas.Font.Assign(Font);
+  FitButton(btnAuto);
+  FitButton(btnReset);
+  ChkW := Canvas.TextWidth(chkNeutral.Caption) +
+    GetSystemMetrics(SM_CXMENUCHECK) + CtrlGap * 3;
+  // kolumna miesci tez pole wyboru i oba przyciski w najdluzszym jezyku
+  ColW := Max(SliderColumnW(Self), ChkW);
+  ColW := Max(ColW, btnAuto.Width + CtrlGap * 2 + btnReset.Width);
+
+  btnAuto.Left := M;
+  btnAuto.Top := M;
+  btnReset.Left := btnAuto.Left + btnAuto.Width + CtrlGap * 2;
+  btnReset.Top := M;
+  Y := PlaceSliderColumn(Self, M, StackBelow(btnAuto, SectionGap), ColW,
+    [lblTemp, lblTint, lblR, lblG, lblB],
+    [tbTemp, tbTint, tbR, tbG, tbB],
+    [lblValTemp, lblValTint, lblValR, lblValG, lblValB]);
+  chkNeutral.SetBounds(M, Y, ChkW, Canvas.TextHeight('Wg') + CtrlGap);
+
+  pboxPreview.Left := M + ColW + M * 4;
+  pboxPreview.Top := M;
+  btnOK.Top := Max(StackBelow(chkNeutral, SectionGap),
+    StackBelow(pboxPreview, SectionGap));
+  btnCancel.Top := btnOK.Top;
+  btnOK.Left := M;
+  btnCancel.Left := btnOK.Left + btnOK.Width + CtrlGap * 2;
+  FitToContent(SectionGap, M);
+  AlignButtonsRight([btnOK, btnCancel], M);
 end;
 
 procedure TWBDlg.pboxPreviewPaint(Sender: TObject);
@@ -568,7 +749,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -624,7 +805,7 @@ begin
         if (Lrx >= 0) and (Lry >= 0) and
           (Lrx + cLoupeSz <= TargetW) and (Lry + cLoupeSz <= TargetH) then
         begin
-          if Prefs.ShowWBNeutral then
+          if Prefs.ShowWBNeutral and not ShowingBefore then
           begin
             // lupa 1:1 z oryginalu, znaczniki liczone na jej pikselach
             Loupe := TBitmap.Create;
@@ -639,7 +820,7 @@ begin
                 for LX := 0 to LSize - 1 do
                   case NeutralClass(LRow[LX].R, LRow[LX].G, LRow[LX].B) of
                     1: begin LRow[LX].R := 0; LRow[LX].G := 255; LRow[LX].B := 0; end;
-                    2: begin LRow[LX].R := 255; LRow[LX].G := 0; LRow[LX].B := 255; end;
+                    2: begin LRow[LX].R := 255; LRow[LX].G := 0; LRow[LX].B := 0; end;
                   end;
               end;
               Draw(Lrx, Lry, Loupe);

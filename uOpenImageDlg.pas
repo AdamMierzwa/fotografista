@@ -65,6 +65,7 @@ begin
   else if IsEqualGUID(AGuid, GUID_ContainerFormatBmp) then Result := 'BMP'
   else if IsEqualGUID(AGuid, GUID_ContainerFormatGif) then Result := 'GIF'
   else if IsEqualGUID(AGuid, GUID_ContainerFormatTiff) then Result := 'TIFF'
+  else if SameText(ExtractFileExt(APath), '.jxl') then Result := 'JPEG XL'
   else
     Result := UpperCase(Copy(ExtractFileExt(APath), 2, MaxInt));
 end;
@@ -143,7 +144,7 @@ begin
         ALines[0] := 'CMYK, ' + FileInfo.ProfileName;
     end
     else if IsGrayFormat(Fmt) then
-      ALines[0] := T('Grayscale')
+      ALines[0] := T('Greyscale')
     else if IsIndexedFormat(Fmt) and (Bpp > 0) then
       ALines[0] := Format(T('Palette (%d colours)'), [1 shl Bpp])
     else if Bpp > 0 then
@@ -279,7 +280,7 @@ begin
       ALines[0] := Format(T('Palette (%d colours)'), [CmCount]);
   end
   else if (Kind = 3) or (Kind = 11) then
-    ALines[0] := T('Grayscale')
+    ALines[0] := T('Greyscale')
   else if Bpp > 0 then
     ALines[0] := Format(T('%d-bit colour'), [Bpp]);
   ALines[1] := SizeText(W, Ht, AFileSize);

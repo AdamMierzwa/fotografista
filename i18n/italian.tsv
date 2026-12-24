@@ -4,7 +4,6 @@
 4	Visualizza
 5	Analizza
 6	Regola
-7	Colori
 8	Effetti
 9	Stampa
 10	Sperimentale
@@ -225,7 +224,7 @@
 229	Intensità (1-50):
 230	Dimensione cella (1-100):
 231	Angolo (0-179°):
-232	Dimensione cella (4-16 px):
+232	Dimensione cella (px):
 233	Spessore massimo della linea (1-8):
 234	Dimensione cella (4-64 px):
 235	Dimensione del punto della sottocella (3-8 px):
@@ -365,7 +364,7 @@
 434	Fatto
 435	Miniatura salvata.
 436	Salva miniatura con nome
-437	Qualità di compressione JPEG (0-100):
+437	Qualità (1-100):
 438	Normale
 439	Moltiplica
 440	Schermo
@@ -434,7 +433,7 @@
 509	Pacchetto di icone
 510	Nessuna dimensione selezionata.
 511	Pacchetto di icone salvato in:
-512	Compressione TIFF:
+512	Compressione:
 514	Seleziona piattaforma:
 515	Seleziona formato:
 520	Ripristina
@@ -595,10 +594,10 @@
 684	Prestazioni...
 685	Riduci le foto all'apertura a:
 687	Immagine
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Prestazioni e risoluzione massima di lavoro
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Ciano
 695	Magenta
 696	Giallo
@@ -682,7 +681,7 @@
 787	Immagine corrente
 788	Adatta alle dimensioni con ritaglio...
 789	Ridimensiona l'immagine alle dimensioni desiderate, ritagliando l'eccesso
-790	Full HD 1920×1080
+790	Full HD 1920 × 1080
 791	Adatta alle dimensioni con ritaglio
 794	Punto di ancoraggio:
 795	In alto a sinistra
@@ -756,7 +755,7 @@
 866	Cartella di destinazione:
 867	Sensibilità di rilevamento (1-100):
 868	Moltiplicatore dimensione punto:
-869	Dimensione sotto-cella del punto (3-8 px):
+869	Dimensione sotto-cella del punto (px):
 871	Effetto A:
 872	Effetto B:
 873	Fusione degli effetti
@@ -767,10 +766,10 @@
 878	Granulosità:
 879	Informazioni sull'immagine
 880	Dimensione carattere interfaccia (pt):
-881	Qualità JPEG nel TIFF:
+881	Qualità JPEG:
 882	Angolo linea (0-179):
 883	Materiale:
-884	Spessore massimo linea (1-8):
+884	Spessore massimo linea (px):
 885	Modello
 886	Nessuna compressione
 887	Pittura a olio
@@ -779,7 +778,7 @@
 890	Contorno...
 891	Tavolozza
 892	Tavolozza:
-893	Processi fotografici
+893	Fotografia
 894	Pixelizzazione
 895	Preimpostazione:
 896	Retino
@@ -811,7 +810,6 @@
 922	Perdita a blocchi (0-100):
 923	Spostamenti orizzontali delle bande (0-100):
 924	Spostamento canali RGB (0-30):
-925	Qualità di compressione WebP (0-100):
 926	4. Serigrafia
 927	Editor grafico professionale
 928	Architettura: 100% nativa (VCL / Object Pascal)
@@ -899,7 +897,7 @@
 1013	L'immagine non è stata salvata.
 1014	Vuoi salvare le modifiche prima di chiudere?
 1015	Nessun codec per leggere il file.
-1016	Installa l'estensione immagini appropriata da Microsoft Store.
+1016	Per aprire questo file è necessario un codec da Microsoft Store: %s.
 1017	Nessun codificatore TIFF nel sistema.
 1018	Errore di salvataggio TIFF
 1019	Formato di salvataggio non supportato: %s
@@ -915,9 +913,8 @@
 1020	Reticolo CMYK...
 1021	Timelapse...
 1022	Stereogramma...
-1023	Rimuovi sfondo...
-1024	Dimensione cella (1-32 px):
-1025	Scala del punto [%]:
+1023	Rimozione sfondo...
+1025	Scala del punto (%):
 1026	Stereogramma
 1027	Modalità di uscita:
 1028	Autostereogramma (SIRDS)
@@ -925,9 +922,9 @@
 1030	Periodo (px):
 1031	Profondità (px):
 1032	Seme casuale
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alfabeticamente
 1037	Per data di creazione
 1041	Salva su file
@@ -936,8 +933,8 @@
 1044	Schermo intero
 1045	Timelapse
 1046	Fotogrammi al secondo:
-1047	Mantieni primo fotogramma [s]:
-1048	Mantieni ultimo fotogramma [s]:
+1047	Mantieni primo fotogramma (s):
+1048	Mantieni ultimo fotogramma (s):
 1049	Frame rate non valido
 1050	Impossibile inizializzare la codifica video
 1051	Impossibile creare il file di output
@@ -948,12 +945,12 @@
 1056	Impossibile salvare il file video
 1057	Nessun codificatore video disponibile (H.264 o WMV)
 1058	Nome file:
-1059	Ritocco...
+1059	Pennello pittura...
 1060	Ritocco
 1061	Cancella
 1062	Ripristina
 1063	Dimensione pennello:
-1064	Rimuovi lo sfondo
+1064	Rimozione sfondo
 1065	Angolo da cui rimuovere lo sfondo:
 1066	Tolleranza
 1067	Gomma
@@ -1037,12 +1034,12 @@
 1147	Smussatura dei bordi (0,0–2,0 px):
 1148	Retino incrociato - due set di linee con angoli regolabili
 1149	Retino a punti - retino a punti ruotato con curva tonale
-1150	Retino puntinato...
-1151	Retino puntinato
+1150	Retino di Poisson...
+1151	Retino di Poisson
 1152	Punti di Poisson (sperimentale)
-1153	Dimensione del punto (0,1–10,0% del lato corto):
+1153	Dimensione del punto (% del lato corto):
 1154	Curva tonale (10–500, 100 = lineare):
-1155	Retino a punti - punti sparsi con distribuzione di Poisson
+1155	Retino di Poisson - punti sparsi con distribuzione di Poisson
 1156	Fumetto...
 1157	Fumetto
 1158	Fumetto - colori posterizzati con contorni marcati
@@ -1122,7 +1119,7 @@
 1232	Occhio di pesce
 1233	Occhio di pesce - gonfia il centro della foto
 1234	Cerchio
-1235	Rimuovi occhi rossi
+1235	Rimozione occhi rossi
 1236	Seleziona prima la pupilla.
 1237	Schiarimento (0-100):
 1238	Memoria: %s libera
@@ -1151,8 +1148,8 @@
 1261	Evidenzia in grigio i colori fuori gamma di stampa
 1262	I colori sullo schermo vengono convertiti con il profilo di stampa scelto. Il file sul disco non viene modificato.
 1263	Nome del file, dimensione, numero di colori e fotocamera:
-1264	Rimuovi foschia...
-1265	Rimuovi foschia
+1264	Rimozione foschia...
+1265	Rimozione foschia
 1266	Rimuovi foschia — ripristina i neri dove un riflesso vela la foto
 1267	Uno sopra l’altro
 1268	Altezza comune: al massimo %d px
@@ -1266,7 +1263,7 @@
 1379	Reticolo CMYK — scomposizione in quattro retini di stampa
 1380	Design per magliette — immagine divisa in aree d'inchiostro per la serigrafia
 1381	Pannello Selezione e maschera di protezione (Z)
-1382	Pannello Ritocco — gomma e pennelli (R)
+1382	Pannello Ritocco — pennelli e strumenti (R)
 1383	Video o presentazione da una cartella di foto
 1384	Mosaico di dadi da gioco, con il numero di dadi necessari
 1385	Autostereogramma dalla luminosità dell'immagine
@@ -1308,10 +1305,10 @@
 1422	Pixel
 1423	Espandi
 1424	Contrai
-1425	Sfumatura bordi
+1425	Nessuna impostazione aggiuntiva
 1426	Ingrandisce la selezione del numero di pixel indicato e arrotonda gli angoli
 1427	Riduce la selezione del numero di pixel indicato
-1428	Agisce sul prossimo effetto e sul tasto Canc
+1428	In pixel. Agisce sul prossimo effetto e sul tasto Canc
 1429	Proporzioni
 1430	Libere
 1431	Come la foto
@@ -1352,9 +1349,9 @@
 1466	Rotazione e specchio
 1467	Correzione automatica
 1468	Correzione automatica...
-1469	Correzione automatica di tono, contrasto o colore con anteprima
-1470	Dimensione quadro...
-1471	Dimensione quadro
+1469	Correzione automatica di tono, contrasto, colore o luminosità con anteprima
+1470	Cornice e passe-partout...
+1471	Cornice e passe-partout
 1472	Aggiungi un margine attorno alla foto - cornice e passe-partout
 1473	Margine
 1474	In più in basso
@@ -1391,7 +1388,7 @@
 1505	Profilo colore (ICC)
 1506	SVG (bianco e nero)
 1507	Il salvataggio SVG funziona solo per immagini in bianco e nero. Applicare prima Linoleografia o Soglia.
-1508	L'immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per un plotter e per i programmi vettoriali. Applicare prima Linoleografia.
+1508	L'immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per i programmi vettoriali. Applicare prima Linoleografia.
 1509	Editor di grafica raster per Windows
 1510	Scritto in Delphi (Object Pascal/VCL) come codice nativo.
 1511	Non richiede .NET, Java né altre installazioni.
@@ -1468,3 +1465,280 @@
 1583	Informazioni della foto
 1584	Retinatura (transizioni tonali più morbide)
 1585	Si applica a: JPEG, TIFF, WebP, PNG
+1586	Stato precedente (tenere premuto)
+1587	Ruota di un angolo qualsiasi...
+1588	Rotazione di un angolo qualsiasi
+1589	Rotazione di un angolo qualsiasi; raddrizzamento lungo una linea tracciata nell'anteprima
+1590	Ritaglia a rettangolo
+1591	Immagine intera (angoli trasparenti)
+1592	Trascina lungo una linea che deve essere orizzontale o verticale
+1593	Mantieni un solo colore...
+1594	Mantieni un solo colore
+1595	Mantiene solo il colore cliccato; il resto della foto diventa grigio o seppia
+1596	Solo l'area collegata al punto cliccato
+1597	Resto della foto
+1598	Saturazione del resto
+1599	Fai clic nell'anteprima sul colore da mantenere
+1600	Filtro stella...
+1601	Filtro stella
+1602	Raggi di luce dai punti luminosi come lampioni, riflessi e candele
+1603	Numero di punte (4-16):
+1604	Lunghezza dei raggi (1-100):
+1605	Soglia di luminosità (1-100):
+1606	Luminosità dei raggi (1-100):
+1607	Rotazione delle stelle (0-90°):
+1608	Sfocatura radiale...
+1609	Sfocatura radiale
+1610	Zoom o rotazione attorno a un punto cliccato nell'anteprima
+1611	Tipo
+1612	Zoom
+1613	Fai clic nell'anteprima per impostare il centro.
+1614	Sfocatura di movimento...
+1615	Sfocatura di movimento
+1616	Scie in una sola direzione, come se la fotocamera o il soggetto si muovessero
+1617	Angolo (0-359°):
+1618	Lunghezza (1-100):
+1619	Vento...
+1620	Vento
+1621	Scie che partono dagli oggetti sullo sfondo in una sola direzione
+1622	Densità delle scie (1-100):
+1623	Mosaico con fughe...
+1624	Mosaico con fughe
+1625	Trasforma la foto in tessere irregolari separate da fughe
+1626	Dimensione delle tessere (1-100):
+1627	Irregolarità (0-100):
+1628	Larghezza delle fughe (0-100):
+1629	Luminosità delle fughe (0-100):
+1630	Messaggio nascosto...
+1631	Nascondi nell'immagine un testo invisibile all'occhio, o leggilo
+1632	Nascondi
+1634	Messaggio nascosto
+1636	Messaggio:
+1637	Password:
+1638	Caratteri rimanenti: %s
+1639	Il messaggio è troppo lungo per questa immagine.
+1640	Senza password, chiunque abbia Fotografista può leggere il messaggio.
+1641	Salva come PNG o BMP. Il JPEG e il ridimensionamento distruggono il messaggio.
+1642	Leggi
+1643	Messaggio nascosto trovato.
+1644	Nessun messaggio nascosto o password errata.
+1645	Ripeti
+1646	Applica di nuovo l'ultimo effetto con le stesse impostazioni
+1647	Cornice con dati EXIF...
+1648	Cornice con dati EXIF
+1649	Cornice con fotocamera, obiettivo ed esposizione da EXIF sotto la foto
+1650	Dimensione del testo
+1651	Colore della cornice
+1652	Immagine di lettere...
+1653	Immagine di lettere
+1654	La foto ridisegnata con lettere e simboli
+1655	Dimensione dei caratteri
+1656	Caratteri
+1657	Colori
+1658	Simboli
+1659	Lettere e cifre
+1660	Blocchi
+1661	Nero su bianco
+1662	Bianco su nero
+1663	Colori della foto su nero
+1664	Caratteri binari
+1665	Colori della foto su bianco
+1666	Riflettore...
+1667	Riflettore
+1668	Luce su un punto cliccato nell'anteprima, il resto dell'immagine più scuro
+1669	Esposizione (0-200%):
+1670	Luce ambiente (0-100%):
+1671	Luce (0-100%):
+1672	Portata (1-100):
+1673	Morbidezza del bordo (0-100):
+1674	Altezza della lampada (0-90°):
+1675	Colore della luce:
+1676	Colore ambiente:
+1677	Lampadina
+1678	Candela
+1679	Fredda
+1680	Apertura del fascio (1-90°):
+1681	Luminosità automatica
+1682	Schiarisce o scurisce i toni medi, nero, bianco e colori invariati
+1683	Pennello saturazione
+1684	Satura
+1685	Desatura
+1686	Chiarezza...
+1687	Chiarezza
+1688	Fa risaltare texture e profondità nei mezzitoni
+1689	Carica da file...
+1690	Salva su file...
+1691	File di testo
+1692	Il file è troppo grande per questa immagine. Dimensione del file: %s B, capacità dell'immagine: %s B.
+1693	Lazo magnetico
+1694	Raggio dei bordi
+1695	Seleziona colore o toni...
+1696	Seleziona colore o toni
+1697	Modalità
+1698	Foto scurita
+1699	Il clic sceglie un colore, con Maiusc lo aggiunge, con Alt lo sottrae
+1700	Rimozione imperfezioni
+1701	Rimozione imperfezioni...
+1702	Fare clic o dipingere su tutta l’imperfezione
+1703	Alt+clic sceglie l’origine, il trascinamento clona
+1704	Rimuovi macchie, imperfezioni e graffi
+1705	Macchie e brufoli
+1706	Graffi e crepe
+1707	Nuova selezione
+1708	Aggiungi (A)
+1709	Sottrai (S)
+1710	Morbidezza del bordo
+1711	Temperatura (più fredda - più calda):
+1712	Tinta (verde - magenta):
+1713	Dimensione della grana (%):
+1715	Aspetto da file LUT (.cube)...
+1716	Aspetto da file LUT (.cube)
+1717	Applica un aspetto cromatico già pronto da un file .cube
+1718	Nota: questa tabella aumenta molto il contrasto (potrebbe essere destinata a video Log).
+1719	Il file contiene sia una tabella 1D sia una 3D (non supportato).
+1720	Dimensione della tabella non supportata (3D: 2–65, 1D: 2–65536).
+1721	File .cube non valido: intervallo di ingresso errato.
+1722	File .cube non valido: numero errato nella tabella dei colori.
+1723	File .cube non valido: manca la dimensione della tabella.
+1724	File .cube non valido: numero di voci della tabella errato.
+1725	Rimozione oggetti
+1726	Rimuovi
+1727	Cancella
+1728	Il pulsante sinistro dipinge, il destro cancella, Invio rimuove
+1729	Sfondo insufficiente per riempire l’area.
+1730	L’area dipinta è troppo grande per la versione a 32 bit.
+1731	Restauro di una vecchia stampa...
+1732	Restauro di una vecchia stampa
+1733	Ravviva i colori sbiaditi di una vecchia stampa e uniforma una parte piegata
+1734	Recupero dei colori (0-100):
+1735	Parte piegata di un altro colore: fare clic su alcuni punti lungo la piega. Il pulsante destro rimuove un punto.
+1736	Rimuovi linea
+1737	Rimozione oggetti...
+1738	Pennello clonazione...
+1739	Linea di piega
+1740	Punti dello stesso colore
+1741	Fare clic su almeno 6 punti che dovrebbero avere lo stesso colore, distribuiti su tutta la stampa. Il pulsante destro rimuove un punto.
+1742	Rimuovi punti
+1743	Pennello luminosità...
+1744	Pennello nitidezza...
+1745	Pennello saturazione...
+1746	Pennello sostituzione colore...
+1747	Gomma...
+1748	Secchiello...
+1749	Il pulsante destro preleva un colore dalla foto
+1750	Maschera di protezione...
+1751	Dipinge con il colore scelto
+1752	Schiarisce o scurisce le zone sotto il pennello
+1753	Rende più nitide o sfoca le zone sotto il pennello
+1754	Rafforza o attenua i colori sotto il pennello
+1755	Sostituisce un colore con un altro sotto il pennello
+1756	Cancella fino alla trasparenza o ripristina le zone cancellate
+1757	Riempie di colore un’area simile al punto cliccato
+1758	Il pulsante destro preleva un colore dalla foto, «Scegli» apre la tavolozza
+1759	Le zone coperte non cambiano quando si applicano gli effetti
+1760	L’annullamento eliminerà anche il passaggio «%s» dalla macro in registrazione.
+1761	Stili del programma
+1762	Stampa sbiadita
+1763	Pellicola tenue
+1764	Nero opaco
+1765	Argento grezzo
+1766	Diapositiva vivace
+1767	Sera calda
+1768	Mattino freddo
+1769	Turchese e arancio
+1770	Autunno dorato
+1771	Pastelli
+1772	Dimensione del dado:
+1773	Molti dadi da disporre. Si possono usare dadi più grandi o ridurre il quadro.
+1774	Pochi dadi, i dettagli fini spariranno. Si possono usare dadi più piccoli o ingrandire il quadro.
+1775	Lato lungo del quadro (30–200 cm):
+1776	Uno anneriti
+1777	Uno da annerire: %d
+1778	I dadi con il punto dell’uno annerito danno un vero nero nelle zone più scure
+1779	Registrata su una foto di %d × %d px
+1780	Sovrascrivi
+1781	Questa macro usa un effetto che non è presente in questa versione del programma. Aggiornare il programma.
+1782	Il file «%s» non è stato trovato. Indicarne la posizione.
+1783	Macro del programma
+1784	Miglioramento di vecchie foto da smartphone
+1785	Fa emergere i dettagli nelle ombre e rimuove il velo lattiginoso dalle foto scattate con un vecchio telefono.
+1786	Stampa su maglietta
+1787	Sei colori di inchiostro e un retino fine, come nella serigrafia su tessuto.
+1788	Rinnovare una vecchia stampa
+1789	Ripristina i colori e il contrasto di una scansione sbiadita, poi accentua leggermente i dettagli.
+1790	Stampa in bianco e nero
+1791	Bianco e nero attraverso un filtro giallo, con un cielo più scuro e una grana delicata.
+1792	Foto da un vecchio album
+1793	Seppia calda, grana e angoli scuriti.
+1794	Paesaggio senza foschia
+1795	Rimuove la foschia in lontananza e rafforza leggermente i colori.
+1796	Diapositiva delle vacanze
+1797	I colori intensi di una diapositiva con grana fine.
+1798	Foto da appendere
+1799	Margine bianco come un passe-partout, più largo in basso.
+1800	Questa foto non contiene dati EXIF, quindi la cornice non è stata aggiunta.
+1801	Foto senza cornice (nessun dato EXIF)
+1802	Impossibile leggere le macro salvate. Il file non è stato modificato. Riprovare tra qualche istante.
+1803	Esporta tutte...
+1804	Macro importate
+1805	Ignorate
+1806	Ignora
+1807	Mantieni entrambe
+1808	Alcune di queste macro esistono già con lo stesso nome. Che cosa farne?
+1809	Cronologia...
+1810	Cronologia
+1811	Torna a un qualsiasi passaggio precedente o annullato
+1812	Immagine iniziale
+1813	Stato più vecchio conservato
+1814	(annullato)
+1815	(stato attuale)
+1816	Passaggi: %d
+1817	Passaggi: %d di %d
+1818	Tornando indietro verranno eliminati anche passaggi dalla macro in registrazione. Numero di passaggi: %d.
+1819	(codec da Microsoft Store)
+1820	Apri Microsoft Store
+1821	Il codec installato non supporta questo file.
+1822	Fotocamera
+1823	Obiettivo
+1824	Data di scatto
+1825	Tempo di esposizione
+1826	Diaframma
+1827	Sensibilità
+1828	Lunghezza focale
+1829	%s mm (%d mm equivalenti nel formato 35 mm)
+1830	Flash
+1831	Luminosità:
+1832	Copia testo
+1833	Come nell'originale
+1834	File RAW ignorati (stessa foto in un altro formato)
+1835	Mostra sulla mappa
+1836	Apre il luogo nel browser (OpenStreetMap)
+1837	Direzione di scatto
+1838	nord
+1839	nord-est
+1840	est
+1841	sud-est
+1842	sud
+1843	sud-ovest
+1844	ovest
+1845	nord-ovest
+1846	Vista dalla strada
+1847	Apre la vista dalla strada di questo luogo nel browser (Google Maps)
+1848	La vista dalla strada non è disponibile ovunque.\nSe lo schermo è nero, basta ridurre lo zoom con la rotellina del mouse e scegliere la strada più vicina.
+1849	Impossibile aprire il browser.
+1850	Imposta come sfondo
+1851	Imposta l'immagine come sfondo del desktop
+1852	Impostare questa immagine come sfondo del desktop?
+1853	Una copia verrà salvata nella cartella Immagini: %s
+1854	Sfondo impostato
+1855	Impossibile impostare lo sfondo.
+1856	Autocromia
+1857	Autocromia...
+1858	Foto a colori su lastra di vetro dell’inizio del XX secolo
+1859	Stato della lastra:
+1860	Ben conservata
+1861	Dominante rosa
+1862	Dominante verdastra
+1863	Ombre blu
+1864	I file JPEG XL richiedono Windows 11 24H2 o versioni successive.
+1865	Tenere premuto il tasto P per vedere la foto senza questo effetto

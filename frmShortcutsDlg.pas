@@ -37,7 +37,7 @@ implementation
 // (w tym porcie Dopasuj do okna to Ctrl+0, nie Ctrl+O).
 // Dane w bazie EN (klucze i18n); T() w LoadData podmienia na aktywny jezyk.
 const
-  DATA: array[0..52] of string = (
+  DATA: array[0..56] of string = (
     '##File',
     'Ctrl+O', 'Open...',
     'PgDn', 'Next photo',
@@ -55,18 +55,20 @@ const
     '##Edit',
     'Ctrl+Z', 'Undo',
     'Ctrl+Y', 'Redo',
+    'Ctrl+F', 'Repeat',
     'Ctrl+C', 'Copy',
     'Ctrl+V', 'Paste',
     '##Image',
     'Ctrl+Shift+R', 'Selection size...',
-    'Ctrl+X', 'Crop to selection',
+    'C', 'Crop to selection',
     'Del', 'Erase selection',
     'Ctrl+Shift+I', 'Invert selection',
     '##Tools',
     'W', 'Launcher',
-    'R', 'Retouch...',
-    'Z', 'Selection...',
-    'I', 'Colour under the cursor (hold)');
+    'R', 'Retouch',
+    'Z', 'Selection',
+    'I', 'Colour under the cursor (hold)',
+    'P', 'Previous state (hold)');
 
 procedure TfrmShortcutsDlg.LoadData;
 var

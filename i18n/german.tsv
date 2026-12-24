@@ -4,7 +4,6 @@
 4	Ansicht
 5	Analyse
 6	Anpassen
-7	Farben
 8	Effekte
 9	Drucken
 10	Experimentell
@@ -56,7 +55,7 @@
 57	Einfärben...
 58	HSB-Gleichgewicht...
 59	Solarisieren...
-60	Duoton....
+60	Duoton...
 61	Sepia...
 62	Cyanotypie
 63	Salzdruck
@@ -79,7 +78,7 @@
 81	Linolschnitt...
 82	Gravur...
 83	Schraffur...
-84	Raster...
+84	Wachsende Punkte...
 85	Punktierung...
 86	Würfel...
 87	Mehrfarbiger Siebdruck...
@@ -166,7 +165,7 @@
 168	Linolschnitt - scharfer S/W-Kontrast
 169	Gravur - Linienstich-Simulation
 170	Schraffur - Kreuzschraffur in zwei Winkeln
-171	Raster - wachsende Punkte basierend auf Helligkeit
+171	Punkte, deren Größe von der Helligkeit abhängt
 172	Punktierung - Punktedichte basierend auf Helligkeit
 173	Würfel - Würfelaugen-Muster
 174	Mehrfarbiger Siebdruck — fertige Farbsätze, versetzte Schichten
@@ -225,7 +224,7 @@
 229	Intensität (1-50):
 230	Zellgröße (1-100):
 231	Winkel (0-179°):
-232	Zellgröße (4-16 px):
+232	Zellgröße (px):
 233	Max. Linienstärke (1-8):
 234	Zellgröße (4-64 px):
 235	Punktgröße (3-8 px):
@@ -278,7 +277,7 @@
 291	Posterisieren
 292	Gravur
 293	Schraffur
-294	Raster
+294	Wachsende Punkte
 295	Punktierung
 296	Würfel
 297	Linolschnitt
@@ -365,7 +364,7 @@
 434	Fertig
 435	Vorschaubild gespeichert.
 436	Vorschaubild speichern unter
-437	JPEG-Komprimierungsqualität (0-100):
+437	Qualität (1-100):
 438	Normal
 439	Multiplizieren
 440	Negativ multiplizieren
@@ -434,7 +433,7 @@
 509	Symbolpaket
 510	Keine Größe ausgewählt.
 511	Symbolpaket gespeichert unter:
-512	TIFF-Komprimierung:
+512	Komprimierung:
 514	Plattform auswählen:
 515	Format auswählen:
 520	Zurücksetzen
@@ -595,10 +594,10 @@
 684	Leistung...
 685	Fotos beim Öffnen verkleinern auf:
 687	Bild
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Leistung und maximale Arbeitsauflösung
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Cyan
 695	Magenta
 696	Gelb
@@ -682,7 +681,7 @@
 787	Aktuelles Bild
 788	An Größe anpassen mit Zuschneiden...
 789	Bild auf Zielgröße skalieren und Überschüssiges abschneiden
-790	Full HD 1920×1080
+790	Full HD 1920 × 1080
 791	An Größe anpassen mit Zuschneiden
 794	Anker:
 795	Oben links
@@ -756,7 +755,7 @@
 866	Zielordner:
 867	Erkennungsempfindlichkeit (1-100):
 868	Punktgrößen-Multiplikator:
-869	Unterzellengröße des Punkts (3-8 px):
+869	Unterzellengröße des Punkts (px):
 871	Effekt A:
 872	Effekt B:
 873	Effektmischung
@@ -767,10 +766,10 @@
 878	Körnigkeit:
 879	Bildinformationen
 880	Schriftgröße der Oberfläche (pt):
-881	JPEG-Qualität in TIFF:
+881	JPEG-Qualität:
 882	Linienwinkel (0-179):
 883	Material:
-884	Maximale Linienstärke (1-8):
+884	Maximale Linienstärke (px):
 885	Modell
 886	Keine Komprimierung
 887	Ölgemälde
@@ -779,7 +778,7 @@
 890	Kontur...
 891	Palette
 892	Palette:
-893	Fotografische Verfahren
+893	Fotografie
 894	Verpixelung
 895	Voreinstellung:
 896	Raster
@@ -811,7 +810,6 @@
 922	Blockverlust (0-100):
 923	Horizontale Bandverschiebungen (0-100):
 924	RGB-Kanalverschiebung (0-30):
-925	WebP-Komprimierungsqualität (0-100):
 926	4. Siebdruck
 927	Professioneller Grafik-Editor
 928	Architektur: 100 % nativ (VCL / Object Pascal)
@@ -899,7 +897,7 @@
 1013	Das Bild wurde nicht gespeichert.
 1014	Möchten Sie die Änderungen vor dem Schließen speichern?
 1015	Kein Codec zum Lesen der Datei.
-1016	Installieren Sie die passende Bilderweiterung aus dem Microsoft Store.
+1016	Zum Öffnen dieser Datei wird ein Codec aus dem Microsoft Store benötigt: %s.
 1017	Kein TIFF-Encoder im System.
 1018	Fehler beim Speichern von TIFF
 1019	Nicht unterstütztes Speicherformat: %s
@@ -916,8 +914,7 @@
 1021	Timelapse...
 1022	Stereogramm...
 1023	Hintergrund entfernen...
-1024	Zellgröße (1-32 px):
-1025	Punktskala [%]:
+1025	Punktskala (%):
 1026	Stereogramm
 1027	Ausgabemodus:
 1028	Autostereogramm (SIRDS)
@@ -925,9 +922,9 @@
 1030	Abstand (px):
 1031	Tiefe (px):
 1032	Zufallssamen
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alphabetisch
 1037	Nach Erstellungsdatum
 1041	In Datei speichern
@@ -936,8 +933,8 @@
 1044	Vollbild
 1045	Timelapse
 1046	Bilder pro Sekunde:
-1047	Erstes Bild halten [s]:
-1048	Letztes Bild halten [s]:
+1047	Erstes Bild halten (s):
+1048	Letztes Bild halten (s):
 1049	Ungültige Bildrate
 1050	Video-Encoding kann nicht initialisiert werden
 1051	Ausgabedatei kann nicht erstellt werden
@@ -948,7 +945,7 @@
 1056	Videodatei kann nicht gespeichert werden
 1057	Kein Video-Encoder verfügbar (H.264 oder WMV)
 1058	Dateiname:
-1059	Retusche...
+1059	Malpinsel...
 1060	Retusche
 1061	Radieren
 1062	Wiederherstellen
@@ -1037,12 +1034,12 @@
 1147	Kantenglättung (0,0–2,0 px):
 1148	Kreuzraster - zwei Linienscharen mit einstellbaren Winkeln
 1149	Punktraster - gedrehtes Punktraster mit Tonkurve
-1150	Gepunktetes Raster...
-1151	Gepunktetes Raster
+1150	Poisson-Raster...
+1151	Poisson-Raster
 1152	Poisson-Punkte (experimentell)
-1153	Punktgröße (0,1–10,0 % der kurzen Seite):
+1153	Punktgröße (% der kurzen Seite):
 1154	Tonkurve (10–500, 100 = linear):
-1155	Punktierter Raster - verstreute Punkte nach Poisson-Verteilung
+1155	Poisson-Raster - verstreute Punkte nach Poisson-Verteilung
 1156	Comic...
 1157	Comic
 1158	Comic - posterisierte Farben mit kräftigen Konturen
@@ -1266,7 +1263,7 @@
 1379	CMYK-Raster — Zerlegung in vier Druckraster
 1380	T-Shirt-Design — Bild in Farbflächen für den Siebdruck aufgeteilt
 1381	Bereich Auswahl und Schutzmaske (Z)
-1382	Bereich Retusche — Radiergummi und Pinsel (R)
+1382	Bereich Retusche — Pinsel und Werkzeuge (R)
 1383	Video oder Diashow aus einem Fotoordner
 1384	Mosaik aus Spielwürfeln mit der Anzahl benötigter Würfel
 1385	Autostereogramm aus der Bildhelligkeit
@@ -1308,10 +1305,10 @@
 1422	Pixel
 1423	Erweitern
 1424	Verkleinern
-1425	Weiche Kante
+1425	Keine weiteren Einstellungen
 1426	Erweitert die Auswahl um die angegebene Pixelzahl und rundet die Ecken ab
 1427	Verkleinert die Auswahl um die angegebene Pixelzahl
-1428	Gilt für den nächsten Effekt und für die Taste Entf
+1428	In Pixeln. Gilt für den nächsten Effekt und für die Taste Entf
 1429	Seitenverhältnis
 1430	Beliebig
 1431	Wie das Foto
@@ -1352,9 +1349,9 @@
 1466	Drehen und Spiegeln
 1467	Automatische Korrektur
 1468	Automatische Korrektur...
-1469	Automatische Korrektur von Tonwert, Kontrast oder Farbe mit Vorschau
-1470	Arbeitsfläche...
-1471	Arbeitsfläche
+1469	Automatische Korrektur von Tonwert, Kontrast, Farbe oder Helligkeit mit Vorschau
+1470	Rahmen und Passepartout...
+1471	Rahmen und Passepartout
 1472	Rand um das Foto hinzufügen - Rahmen und Passepartout
 1473	Rand
 1474	Zusätzlich unten
@@ -1391,7 +1388,7 @@
 1505	Farbprofil (ICC)
 1506	SVG (schwarz-weiß)
 1507	Das Speichern als SVG funktioniert nur bei Schwarz-Weiß-Bildern. Verwenden Sie zuerst Linolschnitt oder Schwellwert.
-1508	Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für einen Plotter und Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.
+1508	Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.
 1509	Rastergrafik-Editor für Windows
 1510	In Delphi (Object Pascal/VCL) als nativer Code geschrieben.
 1511	Benötigt weder .NET noch Java oder sonstige Installationen.
@@ -1468,3 +1465,280 @@
 1583	Fotoinformationen
 1584	Dithering (weichere Tonübergänge)
 1585	Gilt für: JPEG, TIFF, WebP, PNG
+1586	Vorheriger Zustand (gedrückt halten)
+1587	Um beliebigen Winkel drehen...
+1588	Drehen um beliebigen Winkel
+1589	Drehen um beliebigen Winkel; Begradigen entlang einer in der Vorschau gezogenen Linie
+1590	Auf Rechteck zuschneiden
+1591	Ganzes Bild (transparente Ecken)
+1592	Ziehen Sie entlang einer Linie, die waagerecht oder senkrecht sein soll
+1593	Eine Farbe behalten...
+1594	Eine Farbe behalten
+1595	Behält nur die angeklickte Farbe; der Rest des Fotos wird grau oder sepiafarben
+1596	Nur der mit der angeklickten Stelle verbundene Bereich
+1597	Rest des Fotos
+1598	Sättigung des Rests
+1599	Klicken Sie in der Vorschau auf die Farbe, die bleiben soll
+1600	Sternfilter...
+1601	Sternfilter
+1602	Lichtstrahlen von hellen Punkten wie Straßenlaternen, Spiegelungen und Kerzen
+1603	Anzahl der Zacken (4-16):
+1604	Strahlenlänge (1-100):
+1605	Helligkeitsschwelle (1-100):
+1606	Strahlenhelligkeit (1-100):
+1607	Drehung der Sterne (0-90°):
+1608	Radialer Weichzeichner...
+1609	Radialer Weichzeichner
+1610	Zoom oder Drehung um einen in der Vorschau angeklickten Punkt
+1611	Art
+1612	Zoom
+1613	Klicken Sie in die Vorschau, um die Mitte festzulegen.
+1614	Bewegungsunschärfe...
+1615	Bewegungsunschärfe
+1616	Schlieren in eine Richtung, als hätten sich Kamera oder Motiv bewegt
+1617	Winkel (0-359°):
+1618	Länge (1-100):
+1619	Wind...
+1620	Wind
+1621	Schlieren, die sich von Gegenständen über den Hintergrund in eine Richtung ziehen
+1622	Schlierendichte (1-100):
+1623	Mosaik mit Fugen...
+1624	Mosaik mit Fugen
+1625	Verwandelt das Foto in unregelmäßige Fliesen mit Fugen dazwischen
+1626	Fliesengröße (1-100):
+1627	Unregelmäßigkeit (0-100):
+1628	Fugenbreite (0-100):
+1629	Fugenhelligkeit (0-100):
+1630	Versteckte Nachricht...
+1631	Text unsichtbar im Bild verstecken oder lesen
+1632	Verstecken
+1634	Versteckte Nachricht
+1636	Nachricht:
+1637	Passwort:
+1638	Verbleibende Zeichen: %s
+1639	Die Nachricht ist für dieses Bild zu lang.
+1640	Ohne Passwort kann jeder mit Fotografista die Nachricht lesen.
+1641	Als PNG oder BMP speichern. JPEG und Größenänderung zerstören die Nachricht.
+1642	Lesen
+1643	Versteckte Nachricht gefunden.
+1644	Keine versteckte Nachricht oder falsches Passwort.
+1645	Erneut anwenden
+1646	Wendet den letzten Effekt mit denselben Einstellungen erneut an
+1647	Rahmen mit EXIF-Daten...
+1648	Rahmen mit EXIF-Daten
+1649	Rahmen mit Kamera, Objektiv und Belichtung aus EXIF unter dem Foto
+1650	Textgröße
+1651	Rahmenfarbe
+1652	Bild aus Buchstaben...
+1653	Bild aus Buchstaben
+1654	Das Foto aus Buchstaben und Symbolen neu gezeichnet
+1655	Zeichengröße
+1656	Zeichen
+1657	Farben
+1658	Symbole
+1659	Buchstaben und Ziffern
+1660	Blöcke
+1661	Schwarz auf Weiß
+1662	Weiß auf Schwarz
+1663	In Fotofarben auf Schwarz
+1664	Binärzeichen
+1665	In Fotofarben auf Weiß
+1666	Scheinwerfer...
+1667	Scheinwerfer
+1668	Licht auf einem in der Vorschau angeklickten Punkt, der Rest des Bildes dunkler
+1669	Belichtung (0-200%):
+1670	Umgebungslicht (0-100%):
+1671	Licht (0-100%):
+1672	Reichweite (1-100):
+1673	Randweichheit (0-100):
+1674	Lampenhöhe (0-90°):
+1675	Lichtfarbe:
+1676	Umgebungsfarbe:
+1677	Glühbirne
+1678	Kerze
+1679	Kalt
+1680	Abstrahlwinkel (1-90°):
+1681	Auto-Helligkeit
+1682	Hellt die Mitteltöne auf oder dunkelt sie ab, Schwarz, Weiß und Farben unverändert
+1683	Sättigungspinsel
+1684	Sättigen
+1685	Entsättigen
+1686	Klarheit...
+1687	Klarheit
+1688	Hebt Struktur und Tiefe in den Mitteltönen hervor
+1689	Aus Datei laden...
+1690	In Datei speichern...
+1691	Textdateien
+1692	Die Datei ist für dieses Bild zu groß. Dateigröße: %s B, das Bild fasst %s B.
+1693	Magnetisches Lasso
+1694	Kantenreichweite
+1695	Farbe oder Tonwerte auswählen...
+1696	Farbe oder Tonwerte auswählen
+1697	Modus
+1698	Abgedunkeltes Foto
+1699	Klick wählt eine Farbe, mit Umschalt hinzufügen, mit Alt abziehen
+1700	Makel entfernen
+1701	Makel entfernen...
+1702	Auf den Makel klicken oder ihn ganz übermalen
+1703	Alt+Klick wählt die Quelle, Ziehen klont
+1704	Flecken, Makel und Kratzer entfernen
+1705	Flecken und Pickel
+1706	Kratzer und Risse
+1707	Neue Auswahl
+1708	Hinzufügen (A)
+1709	Abziehen (S)
+1710	Randweichheit
+1711	Temperatur (kühler – wärmer):
+1712	Tönung (Grün – Magenta):
+1713	Korngröße (%):
+1715	Look aus LUT-Datei (.cube)...
+1716	Look aus LUT-Datei (.cube)
+1717	Einen fertigen Farblook aus einer .cube-Datei anwenden
+1718	Hinweis: Diese Tabelle erhöht den Kontrast stark (eventuell für Log-Videos bestimmt).
+1719	Die Datei enthält sowohl eine 1D- als auch eine 3D-Tabelle (nicht unterstützt).
+1720	Nicht unterstützte Tabellengröße (3D: 2–65, 1D: 2–65536).
+1721	Ungültige .cube-Datei: falscher Eingabebereich.
+1722	Ungültige .cube-Datei: ungültige Zahl in der Farbtabelle.
+1723	Ungültige .cube-Datei: Tabellengröße fehlt.
+1724	Ungültige .cube-Datei: falsche Anzahl von Einträgen in der Tabelle.
+1725	Objekte entfernen
+1726	Entfernen
+1727	Leeren
+1728	Linke Taste malt, rechte radiert, Enter entfernt
+1729	Zu wenig Hintergrund, um den Bereich zu füllen.
+1730	Der übermalte Bereich ist für die 32-Bit-Version zu groß.
+1731	Alten Abzug auffrischen...
+1732	Alten Abzug auffrischen
+1733	Frischt verblasste Farben eines alten Abzugs auf und gleicht einen geknickten Teil an
+1734	Farbauffrischung (0–100):
+1735	Geknickter Teil in anderer Farbe: einige Punkte entlang des Knicks anklicken. Rechte Taste entfernt einen Punkt.
+1736	Linie entfernen
+1737	Objekte entfernen...
+1738	Klonierpinsel...
+1739	Knicklinie
+1740	Stellen gleicher Farbe
+1741	Mindestens 6 Stellen anklicken, die dieselbe Farbe haben sollten, über den ganzen Abzug verteilt. Rechte Taste entfernt einen Punkt.
+1742	Punkte entfernen
+1743	Helligkeitspinsel...
+1744	Schärfepinsel...
+1745	Sättigungspinsel...
+1746	Farbersetzungspinsel...
+1747	Radiergummi...
+1748	Farbeimer...
+1749	Rechte Taste nimmt eine Farbe aus dem Foto auf
+1750	Schutzmaske...
+1751	Malt mit der gewählten Farbe
+1752	Hellt Stellen unter dem Pinsel auf oder dunkelt sie ab
+1753	Schärft Stellen unter dem Pinsel oder zeichnet sie weich
+1754	Verstärkt oder verringert die Farben unter dem Pinsel
+1755	Ersetzt unter dem Pinsel eine Farbe durch eine andere
+1756	Radiert bis zur Transparenz oder stellt Radiertes wieder her
+1757	Füllt einen der angeklickten Stelle ähnlichen Bereich mit Farbe
+1758	Rechte Taste nimmt eine Farbe aus dem Foto auf, „Wählen“ öffnet die Palette
+1759	Abgedeckte Stellen bleiben beim Anwenden von Effekten unverändert
+1760	Rückgängig entfernt auch den Schritt „%s“ aus dem Makro, das gerade aufgenommen wird.
+1761	Looks aus dem Programm
+1762	Verblichener Abzug
+1763	Gedämpfter Film
+1764	Mattes Schwarz
+1765	Rohes Silber
+1766	Farbkräftiges Dia
+1767	Warmer Abend
+1768	Kühler Morgen
+1769	Türkis und Orange
+1770	Goldener Herbst
+1771	Pastelltöne
+1772	Würfelgröße:
+1773	Sehr viele Würfel zum Legen. Größere Würfel oder ein kleineres Bild helfen.
+1774	Wenige Würfel, feine Details gehen verloren. Kleinere Würfel oder ein größeres Bild helfen.
+1775	Längere Bildseite (30–200 cm):
+1776	Einsen schwarz übermalen
+1777	Zu übermalende Einsen: %d
+1778	Würfel mit übermalter Eins ergeben an den dunkelsten Stellen echtes Schwarz
+1779	Aufgezeichnet an einem Foto mit %d × %d px
+1780	Überschreiben
+1781	Dieses Makro verwendet einen Effekt, den es in dieser Programmversion nicht gibt. Bitte aktualisieren Sie das Programm.
+1782	Die Datei „%s“ wurde nicht gefunden. Bitte wählen Sie sie aus.
+1783	Makros aus dem Programm
+1784	Alte Smartphone-Fotos aufbessern
+1785	Holt Details aus den Schatten und entfernt den milchigen Schleier aus Fotos, die mit einem älteren Handy aufgenommen wurden.
+1786	T-Shirt-Druck
+1787	Sechs Druckfarben und ein feines Raster, wie beim Siebdruck auf Stoff.
+1788	Alten Abzug auffrischen
+1789	Stellt Farben und Kontrast eines verblassten Scans wieder her und betont danach leicht die Details.
+1790	Schwarz-Weiß-Abzug
+1791	Schwarz-Weiß durch einen Gelbfilter, mit dunklerem Himmel und feinem Korn.
+1792	Foto aus einem alten Album
+1793	Warmes Sepia, Korn und abgedunkelte Ecken.
+1794	Landschaft ohne Dunst
+1795	Entfernt Dunst in der Ferne und verstärkt leicht die Farben.
+1796	Urlaubsdia
+1797	Die satten Farben eines Dias mit feinem Korn.
+1798	Foto für die Wand
+1799	Weißer Rand wie ein Passepartout, unten breiter.
+1800	Dieses Foto enthält keine EXIF-Daten, daher wurde der Rahmen nicht hinzugefügt.
+1801	Fotos ohne Rahmen (keine EXIF-Daten)
+1802	Die gespeicherten Makros konnten nicht gelesen werden. Die Datei wurde nicht verändert. Bitte versuchen Sie es gleich noch einmal.
+1803	Alle exportieren...
+1804	Importierte Makros
+1805	Übersprungen
+1806	Überspringen
+1807	Beide behalten
+1808	Einige dieser Makros sind unter demselben Namen bereits vorhanden. Was soll mit ihnen geschehen?
+1809	Verlauf...
+1810	Verlauf
+1811	Kehrt zu einem beliebigen früheren oder rückgängig gemachten Schritt zurück
+1812	Ausgangsbild
+1813	Ältester erhaltener Zustand
+1814	(rückgängig gemacht)
+1815	(aktueller Zustand)
+1816	Schritte: %d
+1817	Schritte: %d von %d
+1818	Beim Zurückgehen werden auch Schritte aus dem Makro entfernt, das gerade aufgenommen wird. Anzahl der Schritte: %d.
+1819	(Codec aus dem Microsoft Store)
+1820	Microsoft Store öffnen
+1821	Der installierte Codec unterstützt diese Datei nicht.
+1822	Kamera
+1823	Objektiv
+1824	Aufnahmedatum
+1825	Belichtungszeit
+1826	Blende
+1827	Empfindlichkeit
+1828	Brennweite
+1829	%s mm (%d mm bezogen auf Kleinbild)
+1830	Blitz
+1831	Helligkeit:
+1832	Text kopieren
+1833	Wie im Original
+1834	Übersprungene RAW-Dateien (gleiches Foto in anderem Format)
+1835	Auf der Karte anzeigen
+1836	Öffnet den Ort im Browser (OpenStreetMap)
+1837	Aufnahmerichtung
+1838	Norden
+1839	Nordosten
+1840	Osten
+1841	Südosten
+1842	Süden
+1843	Südwesten
+1844	Westen
+1845	Nordwesten
+1846	Straßenansicht
+1847	Öffnet die Straßenansicht dieses Ortes im Browser (Google Maps)
+1848	Die Straßenansicht ist nicht überall verfügbar.\nBleibt der Bildschirm schwarz, genügt es, mit dem Mausrad herauszuzoomen und die nächste Straße zu wählen.
+1849	Der Browser konnte nicht geöffnet werden.
+1850	Als Desktophintergrund festlegen
+1851	Legt das Bild als Desktophintergrund fest
+1852	Dieses Bild als Desktophintergrund festlegen?
+1853	Eine Kopie wird im Ordner „Bilder“ gespeichert: %s
+1854	Desktophintergrund festgelegt
+1855	Der Desktophintergrund konnte nicht festgelegt werden.
+1856	Autochrom
+1857	Autochrom...
+1858	Farbfoto auf einer Glasplatte aus dem frühen 20. Jahrhundert
+1859	Zustand der Platte:
+1860	Gut erhalten
+1861	Rosastich
+1862	Grünstich
+1863	Blaue Schatten
+1864	JPEG-XL-Dateien erfordern Windows 11 24H2 oder höher.
+1865	Halten Sie die Taste P gedrückt, um das Foto ohne diesen Effekt zu sehen

@@ -28,14 +28,14 @@
     Top = 15
     Width = 418
     Height = 60
-    Caption = '1. Posterization'
+    Caption = '1. Posterisation'
     TabOrder = 0
     object lblColors: TLabel
       Left = 10
       Top = 24
       Width = 82
       Height = 15
-      Caption = 'Number of colors:'
+      Caption = 'Number of colours:'
       StyleElements = [seClient, seBorder]
     end
     object cmbColors: TComboBox
@@ -53,7 +53,7 @@
     Top = 85
     Width = 418
     Height = 220
-    Caption = '2. Color to ink mapping'
+    Caption = '2. Colour to ink mapping'
     TabOrder = 1
     object swInk0: TShape
       Left = 10

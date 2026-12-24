@@ -50,6 +50,15 @@
     TabOrder = 2
     OnClick = rbKindClick
   end
+  object rbBrightness: TRadioButton
+    Left = 15
+    Top = 96
+    Width = 180
+    Height = 19
+    Caption = 'Auto brightness'
+    TabOrder = 3
+    OnClick = rbKindClick
+  end
   object btnOK: TButton
     Left = 450
     Top = 420
@@ -58,7 +67,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 3
+    TabOrder = 4
   end
   object btnCancel: TButton
     Left = 540
@@ -68,6 +77,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 4
+    TabOrder = 5
   end
 end

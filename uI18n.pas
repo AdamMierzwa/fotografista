@@ -63,7 +63,7 @@ uses
 
 const
   // BEGIN GENERATED TEXTABLE - nie edytować ręcznie, generuje tools\gen_i18n.ps1
-  TextTable: array[0..1469] of TTextRec = (
+  TextTable: array[0..1743] of TTextRec = (
     (EN: 'File'; PL: 'Plik'; CS: 'Soubor';
      FR: 'Fichier'; DE: 'Datei'; IT: 'File';
      ES: 'Archivo'; PT: 'Ficheiro'; AF: 'Lêer'),
@@ -76,15 +76,12 @@ const
     (EN: 'View'; PL: 'Widok'; CS: 'Zobrazení';
      FR: 'Affichage'; DE: 'Ansicht'; IT: 'Visualizza';
      ES: 'Ver'; PT: 'Ver'; AF: 'Bekyk'),
-    (EN: 'Analyze'; PL: 'Analiza'; CS: 'Analýza';
+    (EN: 'Analyse'; PL: 'Analiza'; CS: 'Analýza';
      FR: 'Analyse'; DE: 'Analyse'; IT: 'Analizza';
      ES: 'Analizar'; PT: 'Analisar'; AF: 'Ontleed'),
     (EN: 'Adjust'; PL: 'Korektor'; CS: 'Korekce';
      FR: 'Ajuster'; DE: 'Anpassen'; IT: 'Regola';
      ES: 'Ajustar'; PT: 'Ajustar'; AF: 'Pas aan'),
-    (EN: 'Colors'; PL: 'Kolory'; CS: 'Barvy';
-     FR: 'Couleurs'; DE: 'Farben'; IT: 'Colori';
-     ES: 'Colores'; PT: 'Cores'; AF: 'Kleure'),
     (EN: 'Effects'; PL: 'Efekty'; CS: 'Efekty';
      FR: 'Effets'; DE: 'Effekte'; IT: 'Effetti';
      ES: 'Efectos'; PT: 'Efeitos'; AF: 'Effekte'),
@@ -97,7 +94,7 @@ const
     (EN: 'Distortions'; PL: 'Zniekształcenia'; CS: 'Zkreslení';
      FR: 'Distorsions'; DE: 'Verzerrungen'; IT: 'Distorsioni';
      ES: 'Distorsiones'; PT: 'Distorções'; AF: 'Verdistortings'),
-    (EN: 'Amiga'; PL: 'Amigowe'; CS: 'Amiga';
+    (EN: 'Amiga'; PL: 'Amiga'; CS: 'Amiga';
      FR: 'Amiga'; DE: 'Amiga'; IT: 'Amiga';
      ES: 'Amiga'; PT: 'Amiga'; AF: 'Amiga'),
     (EN: 'Help'; PL: 'Pomoc'; CS: 'Pomoc';
@@ -181,7 +178,7 @@ const
     (EN: 'Histogram...'; PL: 'Histogram...'; CS: 'Histogram...';
      FR: 'Histogramme…'; DE: 'Histogramm...'; IT: 'Istogramma...';
      ES: 'Histograma...'; PT: 'Histograma...'; AF: 'Histogram...'),
-    (EN: 'Equalize histogram...'; PL: 'Wyrównanie histogramu...'; CS: 'Vyrovnat histogram...';
+    (EN: 'Equalise histogram...'; PL: 'Wyrównanie histogramu...'; CS: 'Vyrovnat histogram...';
      FR: 'Égaliser l’histogramme…'; DE: 'Histogramm ausgleichen...'; IT: 'Equalizza istogramma...';
      ES: 'Ecualizar histograma...'; PT: 'Equalizar histograma...'; AF: 'Egaliseer histogram...'),
     (EN: 'Mirror horizontally'; PL: 'Lustro poziome'; CS: 'Zrcadlit vodorovně';
@@ -229,17 +226,17 @@ const
     (EN: 'Resize...'; PL: 'Zmiana rozmiaru...'; CS: 'Změnit velikost...';
      FR: 'Redimensionner…'; DE: 'Größe ändern...'; IT: 'Ridimensiona...';
      ES: 'Redimensionar...'; PT: 'Redimensionar...'; AF: 'Verander grootte...'),
-    (EN: 'Colorize...'; PL: 'Kolorowanie...'; CS: 'Kolorovat...';
+    (EN: 'Colourise...'; PL: 'Kolorowanie...'; CS: 'Kolorovat...';
      FR: 'Coloriser…'; DE: 'Einfärben...'; IT: 'Colorizza...';
      ES: 'Colorear...'; PT: 'Colorir...'; AF: 'Kleur in...'),
     (EN: 'HSB balance...'; PL: 'Balans HSB...'; CS: 'HSB vyvážení...';
      FR: 'Équilibre HSB…'; DE: 'HSB-Gleichgewicht...'; IT: 'Bilanciamento HSB...';
      ES: 'Balance HSB...'; PT: 'Balanço HSB...'; AF: 'HSB-balans...'),
-    (EN: 'Solarize...'; PL: 'Solaryzacja...'; CS: 'Solarizace...';
+    (EN: 'Solarise...'; PL: 'Solaryzacja...'; CS: 'Solarizace...';
      FR: 'Solariser…'; DE: 'Solarisieren...'; IT: 'Solarizza...';
      ES: 'Solarizar...'; PT: 'Solarizar...'; AF: 'Solariseer...'),
     (EN: 'Duotone...'; PL: 'Dwukolor...'; CS: 'Duotón...';
-     FR: 'Duotone…'; DE: 'Duoton....'; IT: 'Duotono...';
+     FR: 'Duotone…'; DE: 'Duoton...'; IT: 'Duotono...';
      ES: 'Duotono...'; PT: 'Duotom...'; AF: 'Duotoon...'),
     (EN: 'Sepia...'; PL: 'Sepia...'; CS: 'Sépie...';
      FR: 'Sépia…'; DE: 'Sepia...'; IT: 'Seppia...';
@@ -253,7 +250,7 @@ const
     (EN: 'X-Ray'; PL: 'Rentgen'; CS: 'Rentgen';
      FR: 'Rayons X'; DE: 'Röntgen'; IT: 'Raggi X';
      ES: 'Rayos X'; PT: 'Raios X'; AF: 'X-strale'),
-    (EN: 'False-color infrared'; PL: 'Podczerwień fałszywobarwna'; CS: 'Falešné barvy IR';
+    (EN: 'False-colour infrared'; PL: 'Podczerwień fałszywobarwna'; CS: 'Falešné barvy IR';
      FR: 'Infrarouge en fausses couleurs'; DE: 'Falschfarben-Infrarot'; IT: 'Infrarosso a falsi colori';
      ES: 'Infrarrojo en falso color'; PT: 'Infravermelho em falsas cores'; AF: 'Valskleur-infrarooi'),
     (EN: 'Night vision'; PL: 'Noktowizor'; CS: 'Noční vidění';
@@ -265,7 +262,7 @@ const
     (EN: 'Black & white...'; PL: 'Czarno-biały...'; CS: 'Černobíle...';
      FR: 'Noir et blanc…'; DE: 'Schwarz & Weiß...'; IT: 'Bianco e nero...';
      ES: 'Blanco y negro...'; PT: 'Preto e branco...'; AF: 'Swart en wit...'),
-    (EN: 'Grayscale'; PL: 'Szarość'; CS: 'Odstíny šedi';
+    (EN: 'Greyscale'; PL: 'Szarość'; CS: 'Odstíny šedi';
      FR: 'Niveaux de gris'; DE: 'Graustufen'; IT: 'Scala di grigi';
      ES: 'Escala de grises'; PT: 'Escala de cinzentos'; AF: 'Grysskaal'),
     (EN: 'Negative'; PL: 'Negatyw'; CS: 'Negativ';
@@ -292,7 +289,7 @@ const
     (EN: 'Vignette...'; PL: 'Winietowanie...'; CS: 'Vinětace...';
      FR: 'Vignette…'; DE: 'Vignette...'; IT: 'Vignettatura...';
      ES: 'Vineta...'; PT: 'Vinheta...'; AF: 'Vignet...'),
-    (EN: 'Posterize...'; PL: 'Posteryzacja...'; CS: 'Posterizace...';
+    (EN: 'Posterise...'; PL: 'Posteryzacja...'; CS: 'Posterizace...';
      FR: 'Postériser…'; DE: 'Posterisieren...'; IT: 'Posterizza...';
      ES: 'Posterizar...'; PT: 'Posterizar...'; AF: 'Posteriseer...'),
     (EN: 'Edge detection...'; PL: 'Detekcja krawędzi...'; CS: 'Detekce hran...';
@@ -307,8 +304,8 @@ const
     (EN: 'Crosshatch...'; PL: 'Krzyżowanie...'; CS: 'Křížové šrafování...';
      FR: 'Hachures…'; DE: 'Schraffur...'; IT: 'Tratteggio incrociato...';
      ES: 'Tramado cruzado...'; PT: 'Hachura cruzada...'; AF: 'Kruisarsering...'),
-    (EN: 'Halftone...'; PL: 'Raster...'; CS: 'Půltón...';
-     FR: 'Tramage…'; DE: 'Raster...'; IT: 'Mezzitoni...';
+    (EN: 'Halftone...'; PL: 'Rosnące kropki...'; CS: 'Půltón...';
+     FR: 'Tramage…'; DE: 'Wachsende Punkte...'; IT: 'Mezzitoni...';
      ES: 'Semitonos...'; PT: 'Meios-tons...'; AF: 'Halftoon...'),
     (EN: 'Stipple...'; PL: 'Kropkowanie...'; CS: 'Tečkování...';
      FR: 'Pointillisme…'; DE: 'Punktierung...'; IT: 'Puntinatura...';
@@ -343,19 +340,19 @@ const
     (EN: 'Workbench 2.x/3.x palette'; PL: 'Paleta Workbench 2.x/3.x'; CS: 'Paleta Workbench 2.x/3.x';
      FR: 'Palette Workbench 2.x/3.x'; DE: 'Workbench 2.x/3.x Palette'; IT: 'Tavolozza Workbench 2.x/3.x';
      ES: 'Paleta Workbench 2.x/3.x'; PT: 'Paleta Workbench 2.x/3.x'; AF: 'Workbench 2.x/3.x-palet'),
-    (EN: 'OCS 32-color palette...'; PL: 'Paleta OCS 32 kolory...'; CS: 'OCS 32barevná paleta...';
+    (EN: 'OCS 32-colour palette...'; PL: 'Paleta OCS 32 kolory...'; CS: 'OCS 32barevná paleta...';
      FR: 'Palette OCS 32 couleurs…'; DE: 'OCS 32-Farben-Palette...'; IT: 'Tavolozza OCS a 32 colori...';
      ES: 'Paleta OCS de 32 colores...'; PT: 'Paleta OCS de 32 cores...'; AF: 'OCS 32-kleurpalet...'),
-    (EN: 'EHB 64-color palette...'; PL: 'Paleta EHB 64 kolory...'; CS: 'EHB 64barevná paleta...';
+    (EN: 'EHB 64-colour palette...'; PL: 'Paleta EHB 64 kolory...'; CS: 'EHB 64barevná paleta...';
      FR: 'Palette EHB 64 couleurs…'; DE: 'EHB 64-Farben-Palette...'; IT: 'Tavolozza EHB a 64 colori...';
      ES: 'Paleta EHB de 64 colores...'; PT: 'Paleta EHB de 64 cores...'; AF: 'EHB 64-kleurpalet...'),
-    (EN: 'AGA 256-color palette...'; PL: 'Paleta AGA 256 kolorów...'; CS: 'AGA 256barevná paleta...';
+    (EN: 'AGA 256-colour palette...'; PL: 'Paleta AGA 256 kolorów...'; CS: 'AGA 256barevná paleta...';
      FR: 'Palette AGA 256 couleurs…'; DE: 'AGA 256-Farben-Palette...'; IT: 'Tavolozza AGA a 256 colori...';
      ES: 'Paleta AGA de 256 colores...'; PT: 'Paleta AGA de 256 cores...'; AF: 'AGA 256-kleurpalet...'),
-    (EN: 'Workbench 256-color palette...'; PL: 'Paleta Workbench 256 kolorów...'; CS: 'Workbench 256barevná paleta...';
+    (EN: 'Workbench 256-colour palette...'; PL: 'Paleta Workbench 256 kolorów...'; CS: 'Workbench 256barevná paleta...';
      FR: 'Palette Workbench 256 couleurs…'; DE: 'Workbench 256-Farben-Palette...'; IT: 'Tavolozza Workbench a 256 colori...';
      ES: 'Paleta Workbench de 256 colores...'; PT: 'Paleta Workbench de 256 cores...'; AF: 'Workbench 256-kleurpalet...'),
-    (EN: 'MagicWB palette (8 colors)...'; PL: 'Paleta MagicWB (8 kolorów)...'; CS: 'MagicWB paleta (8 barev)...';
+    (EN: 'MagicWB palette (8 colours)...'; PL: 'Paleta MagicWB (8 kolorów)...'; CS: 'MagicWB paleta (8 barev)...';
      FR: 'Palette MagicWB (8 couleurs)…'; DE: 'MagicWB-Palette (8 Farben)...'; IT: 'Tavolozza MagicWB (8 colori)...';
      ES: 'Paleta MagicWB (8 colores)...'; PT: 'Paleta MagicWB (8 cores)...'; AF: 'MagicWB-palet (8 kleure)...'),
     (EN: 'About'; PL: 'O programie'; CS: 'O programu';
@@ -397,7 +394,7 @@ const
     (EN: 'Clear operation history - irreversible'; PL: 'Usuń historię operacji — nieodwracalne'; CS: 'Vymazat historii operací - nevratné';
      FR: 'Effacer l’historique des opérations - irréversible'; DE: 'Operationsverlauf löschen - nicht umkehrbar'; IT: 'Cancella la cronologia delle operazioni - irreversibile';
      ES: 'Borrar el historial de operaciones - irreversible'; PT: 'Limpar o histórico de operações - irreversível'; AF: 'Vee die bewerkingsgeskiedenis uit - onomkeerbaar'),
-    (EN: 'Blend two effects with a slider'; PL: 'Połącz dwa efekty za pomocą suwaka'; CS: 'Míchání dvou efektů posuvníkem';
+    (EN: 'Blend two effects with a slider'; PL: 'Łączy dwa efekty za pomocą suwaka'; CS: 'Míchání dvou efektů posuvníkem';
      FR: 'Mélanger deux effets à l’aide d’un curseur'; DE: 'Zwei Effekte mit Schieberegler mischen'; IT: 'Fondi due effetti con un cursore';
      ES: 'Mezclar dos efectos mediante un control deslizante'; PT: 'Misturar dois efeitos com um controlo deslizante'; AF: 'Meng twee effekte met ''n skuifbalk'),
     (EN: 'Čeština (Czech)'; PL: 'Čeština (czeski)'; CS: 'Čeština';
@@ -433,46 +430,46 @@ const
     (EN: 'View at 400% scale'; PL: 'Podgląd w skali 400%'; CS: 'Zobrazit v měřítku 400%';
      FR: 'Afficher l’image à l’échelle 400 %'; DE: 'Bild im Maßstab 400% anzeigen'; IT: 'Visualizza al 400%';
      ES: 'Ver al 400%'; PT: 'Visualizar a 400%'; AF: 'Wys teen 400%-skaal'),
-    (EN: 'Show color histogram'; PL: 'Pokaż histogram kolorów'; CS: 'Zobrazit barevný histogram';
+    (EN: 'Show colour histogram'; PL: 'Pokazuje histogram kolorów'; CS: 'Zobrazit barevný histogram';
      FR: 'Afficher l’histogramme des couleurs'; DE: 'Farbhistogramm anzeigen'; IT: 'Mostra l''istogramma dei colori';
      ES: 'Mostrar el histograma de colores'; PT: 'Mostrar o histograma de cores'; AF: 'Wys kleurhistogram'),
-    (EN: 'Equalize histogram - improve contrast'; PL: 'Wyrównaj histogram — popraw kontrast'; CS: 'Vyrovnat histogram - zlepšit kontrast';
+    (EN: 'Equalise histogram - improve contrast'; PL: 'Wyrównaj histogram — popraw kontrast'; CS: 'Vyrovnat histogram - zlepšit kontrast';
      FR: 'Égaliser l’histogramme - améliorer le contraste'; DE: 'Histogramm ausgleichen - Kontrast verbessern'; IT: 'Equalizza l''istogramma - migliora il contrasto';
      ES: 'Ecualizar el histograma - mejorar el contraste'; PT: 'Equalizar o histograma - melhorar o contraste'; AF: 'Egaliseer histogram - verbeter kontras'),
-    (EN: 'Flip image horizontally'; PL: 'Odbij obraz w poziomie'; CS: 'Převrátit obrázek vodorovně';
+    (EN: 'Flip image horizontally'; PL: 'Odbija obraz w poziomie'; CS: 'Převrátit obrázek vodorovně';
      FR: 'Retourner l’image horizontalement'; DE: 'Bild horizontal spiegeln'; IT: 'Rifletti l''immagine orizzontalmente';
      ES: 'Voltear la imagen horizontalmente'; PT: 'Espelhar a imagem horizontalmente'; AF: 'Spieël die beeld horisontaal'),
-    (EN: 'Flip image vertically'; PL: 'Odbij obraz w pionie'; CS: 'Převrátit obrázek svisle';
+    (EN: 'Flip image vertically'; PL: 'Odbija obraz w pionie'; CS: 'Převrátit obrázek svisle';
      FR: 'Retourner l’image verticalement'; DE: 'Bild vertikal spiegeln'; IT: 'Rifletti l''immagine verticalmente';
      ES: 'Voltear la imagen verticalmente'; PT: 'Espelhar a imagem verticalmente'; AF: 'Spieël die beeld vertikaal'),
-    (EN: 'Rotate image 90 degrees left'; PL: 'Obróć obraz o 90° w lewo'; CS: 'Otočit obrázek o 90° doleva';
+    (EN: 'Rotate image 90 degrees left'; PL: 'Obraca obraz o 90° w lewo'; CS: 'Otočit obrázek o 90° doleva';
      FR: 'Pivoter l’image de 90° vers la gauche'; DE: 'Bild 90° nach links drehen'; IT: 'Ruota l''immagine di 90° a sinistra';
      ES: 'Girar la imagen 90 grados a la izquierda'; PT: 'Rodar a imagem 90 graus para a esquerda'; AF: 'Draai die beeld 90 grade links'),
-    (EN: 'Rotate image 90 degrees right'; PL: 'Obróć obraz o 90° w prawo'; CS: 'Otočit obrázek o 90° doprava';
+    (EN: 'Rotate image 90 degrees right'; PL: 'Obraca obraz o 90° w prawo'; CS: 'Otočit obrázek o 90° doprava';
      FR: 'Pivoter l’image de 90° vers la droite'; DE: 'Bild 90° nach rechts drehen'; IT: 'Ruota l''immagine di 90° a destra';
      ES: 'Girar la imagen 90 grados a la derecha'; PT: 'Rodar a imagem 90 graus para a direita'; AF: 'Draai die beeld 90 grade regs'),
-    (EN: 'Rotate image 180 degrees'; PL: 'Obróć obraz o 180°'; CS: 'Otočit obrázek o 180°';
+    (EN: 'Rotate image 180 degrees'; PL: 'Obraca obraz o 180°'; CS: 'Otočit obrázek o 180°';
      FR: 'Pivoter l’image de 180°'; DE: 'Bild 180° drehen'; IT: 'Ruota l''immagine di 180°';
      ES: 'Girar la imagen 180 grados'; PT: 'Rodar a imagem 180 graus'; AF: 'Draai die beeld 180 grade'),
     (EN: 'Straighten scan - rotate up to +/- 10 degrees with auto-crop'; PL: 'Prostuj skan — obrót o +/- 10 stopni z automatycznym przycinaniem'; CS: 'Narovnat sken - otočení až +/-10° s auto-oříznutím';
      FR: 'Redresser le scan - rotation jusqu’à +/- 10° avec recadrage automatique'; DE: 'Scan begradigen - bis +/- 10 Grad mit automatischem Zuschnitt'; IT: 'Raddrizza la scansione - ruota fino a +/- 10° con ritaglio automatico';
      ES: 'Enderezar escaneo: girar hasta +/- 10 grados con recorte automático'; PT: 'Endireitar digitalização - rodar até +/- 10 graus com recorte automático'; AF: 'Maak skandering reguit - draai tot +/- 10 grade met outomatiese uitsny'),
-    (EN: 'Adjust contrast'; PL: 'Dostosuj kontrast'; CS: 'Upravit kontrast';
+    (EN: 'Adjust contrast'; PL: 'Zmienia kontrast'; CS: 'Upravit kontrast';
      FR: 'Régler le contraste'; DE: 'Kontrast einstellen'; IT: 'Regola il contrasto';
      ES: 'Ajustar el contraste'; PT: 'Ajustar o contraste'; AF: 'Pas kontras aan'),
-    (EN: 'Adjust brightness'; PL: 'Dostosuj jasność'; CS: 'Upravit jas';
+    (EN: 'Adjust brightness'; PL: 'Zmienia jasność'; CS: 'Upravit jas';
      FR: 'Régler la luminosité'; DE: 'Helligkeit einstellen'; IT: 'Regola la luminosità';
      ES: 'Ajustar el brillo'; PT: 'Ajustar a luminosidade'; AF: 'Pas helderheid aan'),
     (EN: 'Gamma correction'; PL: 'Korekcja gamma'; CS: 'Korekce gama';
      FR: 'Correction gamma'; DE: 'Gamma-Korrektur'; IT: 'Correzione gamma';
      ES: 'Corrección gamma'; PT: 'Correção de gama'; AF: 'Gamma-korreksie'),
-    (EN: 'Set black point, gamma and white point - full tonal control'; PL: 'Ustaw czarny punkt, gamma, biały punkt — pełna kontrola tonalna'; CS: 'Nastavit černý bod, gama a bílý bod - plná tonální kontrola';
+    (EN: 'Set black point, gamma and white point - full tonal control'; PL: 'Czarny punkt, gamma i biały punkt — pełna kontrola tonalna'; CS: 'Nastavit černý bod, gama a bílý bod - plná tonální kontrola';
      FR: 'Définir le point noir, le gamma et le point blanc - contrôle tonal complet'; DE: 'Schwarzpunkt, Gamma und Weißpunkt einstellen - volle Tonwertkontrolle'; IT: 'Imposta punto di nero, gamma e punto di bianco - controllo tonale completo';
      ES: 'Ajustar punto negro, gamma y punto blanco: control tonal completo'; PT: 'Definir ponto de preto, gama e ponto de branco - controlo tonal completo'; AF: 'Stel swartpunt, gamma en witpunt in - volledige toonbeheer'),
-    (EN: 'White balance - color temperature correction'; PL: 'Balans bieli — korekcja temperatury barwowej'; CS: 'Vyvážení bílé - korekce barevné teploty';
+    (EN: 'White balance - colour temperature correction'; PL: 'Balans bieli — korekcja temperatury barwowej'; CS: 'Vyvážení bílé - korekce barevné teploty';
      FR: 'Balance des blancs - correction de la température de couleur'; DE: 'Weißabgleich - Farbtemperatur korrigieren'; IT: 'Bilanciamento del bianco - correzione della temperatura colore';
      ES: 'Balance de blancos: corrección de la temperatura de color'; PT: 'Balanço de brancos - correção da temperatura da cor'; AF: 'Witbalans - kleurtemperatuurkorreksie'),
-    (EN: 'Sharpen image'; PL: 'Wyostrz obraz'; CS: 'Doostřit obrázek';
+    (EN: 'Sharpen image'; PL: 'Wyostrza obraz'; CS: 'Doostřit obrázek';
      FR: 'Accentuer la netteté de l’image'; DE: 'Bild schärfen'; IT: 'Aumenta la nitidezza dell''immagine';
      ES: 'Enfocar la imagen'; PT: 'Aumentar a nitidez da imagem'; AF: 'Verskerp die beeld'),
     (EN: 'Vivid - saturated, vibrant colours'; PL: 'Soczystość — nasycone, żywe kolory'; CS: 'Živé barvy - syté, zářivé barvy';
@@ -484,19 +481,19 @@ const
     (EN: 'Crop image'; PL: 'Przytnij obraz'; CS: 'Oříznout obrázek';
      FR: 'Recadrer l’image'; DE: 'Bild zuschneiden'; IT: 'Ritaglia l''immagine';
      ES: 'Recortar la imagen'; PT: 'Recortar a imagem'; AF: 'Sny die beeld uit'),
-    (EN: 'Resize image'; PL: 'Zmień rozmiar obrazu'; CS: 'Změnit velikost obrázku';
+    (EN: 'Resize image'; PL: 'Zmienia rozmiar obrazu'; CS: 'Změnit velikost obrázku';
      FR: 'Redimensionner l’image'; DE: 'Bildgröße ändern'; IT: 'Ridimensiona l''immagine';
      ES: 'Redimensionar la imagen'; PT: 'Redimensionar a imagem'; AF: 'Verander die grootte van die beeld'),
-    (EN: 'Tint image with selected color'; PL: 'Pokoloruj obraz wybranym kolorem'; CS: 'Obarvit obrázek vybranou barvou';
+    (EN: 'Tint image with selected colour'; PL: 'Koloruje obraz wybranym kolorem'; CS: 'Obarvit obrázek vybranou barvou';
      FR: 'Teinter l’image avec la couleur sélectionnée'; DE: 'Bild mit ausgewählter Farbe einfärben'; IT: 'Colorizza l''immagine con il colore selezionato';
      ES: 'Tenir la imagen con el color seleccionado'; PT: 'Colorir a imagem com a cor selecionada'; AF: 'Kleur die beeld met die gekose kleur in'),
-    (EN: 'Adjust brightness, saturation and hue'; PL: 'Dostosuj jasność, nasycenie i odcień'; CS: 'Upravit jas, sytost a odstín';
+    (EN: 'Adjust brightness, saturation and hue'; PL: 'Zmienia jasność, nasycenie i odcień'; CS: 'Upravit jas, sytost a odstín';
      FR: 'Régler la luminosité, la saturation et la teinte'; DE: 'Helligkeit, Sättigung und Farbton einstellen'; IT: 'Regola luminosità, saturazione e tonalità';
      ES: 'Ajustar brillo, saturación y tono'; PT: 'Ajustar luminosidade, saturação e tonalidade'; AF: 'Pas helderheid, versadiging en tint aan'),
-    (EN: 'Solarize - invert bright tones'; PL: 'Solaryzacja — odwrócenie jasnych tonów światła'; CS: 'Solarizace - invertovat světlé tóny';
+    (EN: 'Solarise - invert bright tones'; PL: 'Solaryzacja — odwrócenie jasnych tonów światła'; CS: 'Solarizace - invertovat světlé tóny';
      FR: 'Solariser - inverser les tons clairs'; DE: 'Solarisieren - helle Töne invertieren'; IT: 'Solarizza - inverti i toni chiari';
      ES: 'Solarizar: invertir los tonos claros'; PT: 'Solarizar - inverter os tons claros'; AF: 'Solariseer - keer ligte kleure om'),
-    (EN: 'Two-color effect - shadows and highlights'; PL: 'Dwukolorowy efekt — cienie i światła'; CS: 'Dvoubarevný efekt - stíny a světla';
+    (EN: 'Two-colour effect - shadows and highlights'; PL: 'Dwukolorowy efekt — cienie i światła'; CS: 'Dvoubarevný efekt - stíny a světla';
      FR: 'Effet bicolore - ombres et hautes lumières'; DE: 'Zweifarbeneffekt - Schatten und Lichter'; IT: 'Effetto a due colori - ombre e luci';
      ES: 'Efecto de dos colores: sombras y luces'; PT: 'Efeito de duas cores - sombras e realces'; AF: 'Tweekleur-effek - skaduwees en hoogtepunte'),
     (EN: 'Sepia - warm brown monochrome'; PL: 'Sepia — ciepły brązowy monochromat'; CS: 'Sépie - teplá hnědá monochromie';
@@ -508,16 +505,16 @@ const
     (EN: 'Salt print - warm brown'; PL: 'Fotografia solna — ciepły brąz'; CS: 'Solný tisk - teplá hnědá';
      FR: 'Tirage au sel - brun chaud'; DE: 'Salzdruck - warmes Braun'; IT: 'Stampa ai sali - marrone caldo';
      ES: 'Impresión a la sal: marrón cálido'; PT: 'Impressão a sal - castanho quente'; AF: 'Soutdruk - warm bruin'),
-    (EN: 'X-Ray - inverted colors'; PL: 'Rentgen — odwrócone kolory'; CS: 'Rentgen - invertované barvy';
+    (EN: 'X-Ray - inverted colours'; PL: 'Rentgen — odwrócone kolory'; CS: 'Rentgen - invertované barvy';
      FR: 'Rayons X - couleurs inversées'; DE: 'Röntgen - invertierte Farben'; IT: 'Raggi X - colori invertiti';
      ES: 'Rayos X: colores invertidos'; PT: 'Raios X - cores invertidas'; AF: 'X-strale - omgekeerde kleure'),
-    (EN: 'False-color IR - channel swap, red plants, blue sky'; PL: 'Fałszywe kolory IR — zamiana kanałów, czerwone rośliny, błękitne niebo'; CS: 'Falešné barvy IR - prohození kanálů, červené rostliny, modrá obloha';
+    (EN: 'False-colour IR - channel swap, red plants, blue sky'; PL: 'Fałszywe kolory IR — zamiana kanałów, czerwone rośliny, błękitne niebo'; CS: 'Falešné barvy IR - prohození kanálů, červené rostliny, modrá obloha';
      FR: 'Infrarouge en fausses couleurs - permutation des canaux, végétation rouge, ciel bleu'; DE: 'Falschfarben-IR - Kanaltausch, rote Pflanzen, blauer Himmel'; IT: 'Infrarosso a falsi colori - scambio dei canali, vegetazione rossa, cielo blu';
      ES: 'Infrarrojo en falso color: intercambio de canales, vegetación roja, cielo azul'; PT: 'Infravermelho em falsas cores - troca de canais, vegetação vermelha, céu azul'; AF: 'Valskleur-infrarooi - kanaalomruiling, rooi plante, blou lug'),
-    (EN: 'Night vision - grayscale + green phosphor'; PL: 'Nocne widzenie — szarość i zielony fosfor'; CS: 'Noční vidění - šedá + zelený fosfor';
+    (EN: 'Night vision - greyscale + green phosphor'; PL: 'Nocne widzenie — szarość i zielony fosfor'; CS: 'Noční vidění - šedá + zelený fosfor';
      FR: 'Vision nocturne - niveaux de gris + phosphore vert'; DE: 'Nachtsicht - Graustufen + grünes Phosphor'; IT: 'Visione notturna - scala di grigi + fosforo verde';
      ES: 'Visión nocturna: escala de grises + fósforo verde'; PT: 'Visão noturna - escala de cinzentos + fósforo verde'; AF: 'Nagvisie - grysskaal + groen fosfor'),
-    (EN: 'Thermal - false-color view'; PL: 'Termiczny — obraz w fałszywych kolorach'; CS: 'Termální - falešné barvy';
+    (EN: 'Thermal - false-colour view'; PL: 'Termiczny — obraz w fałszywych kolorach'; CS: 'Termální - falešné barvy';
      FR: 'Thermique - affichage en fausses couleurs'; DE: 'Thermal - Falschfarben-Ansicht'; IT: 'Termico - visualizzazione a falsi colori';
      ES: 'Térmico: visualización en falso color'; PT: 'Térmico - visualização em falsas cores'; AF: 'Termies - valskleur-aansig'),
     (EN: 'Orton - blurred glow, dreamy mood'; PL: 'Efekt Ortona — rozmyta poświata, bajkowy nastrój'; CS: 'Orton - rozmazaná záře, snová nálada';
@@ -526,13 +523,13 @@ const
     (EN: 'Convert to B&W with dither option'; PL: 'Konwersja do czerni i bieli z opcją roztrząsania'; CS: 'Převést na ČB s možností ditheringu';
      FR: 'Convertir en noir et blanc avec option de tramage'; DE: 'In Schwarz & Weiß umwandeln mit Dither-Option'; IT: 'Converti in bianco e nero con opzione di retinatura';
      ES: 'Convertir a blanco y negro con opción de tramado'; PT: 'Converter para preto e branco com opção de meios-tons'; AF: 'Skakel na swart en wit om met halftoon-opsie'),
-    (EN: 'Convert to grayscale'; PL: 'Konwersja do skali szarości'; CS: 'Převést na odstíny šedi';
+    (EN: 'Convert to greyscale'; PL: 'Konwersja do skali szarości'; CS: 'Převést na odstíny šedi';
      FR: 'Convertir en niveaux de gris'; DE: 'In Graustufen umwandeln'; IT: 'Converti in scala di grigi';
      ES: 'Convertir a escala de grises'; PT: 'Converter para escala de cinzentos'; AF: 'Skakel na grysskaal om'),
-    (EN: 'Invert colors - negative'; PL: 'Odwrócone kolory — negatyw'; CS: 'Invertovat barvy - negativ';
+    (EN: 'Invert colours - negative'; PL: 'Odwrócone kolory — negatyw'; CS: 'Invertovat barvy - negativ';
      FR: 'Inverser les couleurs - négatif'; DE: 'Farben invertieren - Negativ'; IT: 'Inverti i colori - negativo';
      ES: 'Invertir colores - negativo'; PT: 'Inverter cores - negativo'; AF: 'Keer kleure om - negatief'),
-    (EN: 'Add film grain - random noise'; PL: 'Dodaj ziarno filmowe — szum losowy'; CS: 'Přidat zrno filmu - náhodný šum';
+    (EN: 'Add film grain - random noise'; PL: 'Dodaje ziarno filmowe'; CS: 'Přidat zrno filmu - náhodný šum';
      FR: 'Ajouter un grain argentique - bruit aléatoire'; DE: 'Filmkorn hinzufügen - zufälliges Rauschen'; IT: 'Aggiungi grana della pellicola - rumore casuale';
      ES: 'Añadir grano de película - ruido aleatorio'; PT: 'Adicionar grão de película - ruído aleatório'; AF: 'Voeg filmkorrel by - ewekansige geraas'),
     (EN: 'Oil paint - brush simulation'; PL: 'Efekt olejny — symulacja pędzla'; CS: 'Olejomalba - simulace štětce';
@@ -553,7 +550,7 @@ const
     (EN: 'Vignette - darken edges'; PL: 'Winietowanie — przyciemnianie krawędzi'; CS: 'Vinětace - ztmavení okrajů';
      FR: 'Vignette - assombrir les bords'; DE: 'Vignette - Ränder abdunkeln'; IT: 'Vignettatura - scurisci i bordi';
      ES: 'Vineta - oscurecer los bordes'; PT: 'Vinheta - escurecer as margens'; AF: 'Vignet - verdonker die rande'),
-    (EN: 'Posterize - reduce color count'; PL: 'Posteryzacja — redukcja liczby kolorów'; CS: 'Posterizace - snížit počet barev';
+    (EN: 'Posterise - reduce colour count'; PL: 'Posteryzacja — redukcja liczby kolorów'; CS: 'Posterizace - snížit počet barev';
      FR: 'Postériser - réduire le nombre de couleurs'; DE: 'Posterisieren - Farbanzahl reduzieren'; IT: 'Posterizza - riduci il numero di colori';
      ES: 'Posterizar - reducir el número de colores'; PT: 'Posterizar - reduzir o número de cores'; AF: 'Posteriseer - verminder die aantal kleure'),
     (EN: 'Edge detection - sketch effect'; PL: 'Detekcja krawędzi — efekt szkicu'; CS: 'Detekce hran - efekt skici';
@@ -568,8 +565,8 @@ const
     (EN: 'Crosshatch lines at two angles'; PL: 'Krzyżowanie linii pod dwoma kątami'; CS: 'Křížové šrafování pod dvěma úhly';
      FR: 'Hachures - hachures croisées à deux angles'; DE: 'Schraffur - Kreuzschraffur in zwei Winkeln'; IT: 'Tratteggio incrociato a due angolazioni';
      ES: 'Tramado cruzado en dos ángulos'; PT: 'Hachura cruzada em dois ângulos'; AF: 'Kruisarsering teen twee hoeke'),
-    (EN: 'Halftone - growing dots based on brightness'; PL: 'Raster — rosnące kropki zależnie od jasności'; CS: 'Půltón - rostoucí body podle jasu';
-     FR: 'Tramage - points de taille variable selon la luminosité'; DE: 'Raster - wachsende Punkte basierend auf Helligkeit'; IT: 'Mezzitoni - punti di dimensione variabile in base alla luminosità';
+    (EN: 'Halftone - growing dots based on brightness'; PL: 'Kropki o wielkości zależnej od jasności'; CS: 'Půltón - rostoucí body podle jasu';
+     FR: 'Tramage - points de taille variable selon la luminosité'; DE: 'Punkte, deren Größe von der Helligkeit abhängt'; IT: 'Mezzitoni - punti di dimensione variabile in base alla luminosità';
      ES: 'Semitonos - puntos de tamaño variable según el brillo'; PT: 'Meios-tons - pontos de tamanho variável conforme a luminosidade'; AF: 'Halftoon - groeiende kolletjies volgens helderheid'),
     (EN: 'Stipple - dot density based on brightness'; PL: 'Kropkowanie — gęstość kropek zależnie od jasności'; CS: 'Tečkování - hustota bodů podle jasu';
      FR: 'Pointillisme - densité des points selon la luminosité'; DE: 'Punktierung - Punktedichte basierend auf Helligkeit'; IT: 'Puntinatura - densità dei punti in base alla luminosità';
@@ -580,7 +577,7 @@ const
     (EN: 'Multicolour screen print — ready ink sets, offset layers'; PL: 'Sitodruk wielobarwny — gotowe zestawy farb, przesunięte warstwy'; CS: 'Vícebarevný sítotisk — hotové sady barev, posunuté vrstvy';
      FR: 'Sérigraphie multicolore — jeux d’encres prêts, couches décalées'; DE: 'Mehrfarbiger Siebdruck — fertige Farbsätze, versetzte Schichten'; IT: 'Serigrafia multicolore — set di inchiostri pronti, livelli sfalsati';
      ES: 'Serigrafía multicolor — juegos de tintas listos, capas desplazadas'; PT: 'Serigrafia multicolor — conjuntos de tintas prontos, camadas desalinhadas'; AF: 'Veelkleurige sifdruk — klaargemaakte inkstelle, verskuifde lae'),
-    (EN: 'Single-color screen print - grayscale + halftone on background'; PL: 'Sitodruk jednokolorowy — skala szarości i raster półtonowy na tle'; CS: 'Jednobarevný sítotisk - šedá + půltón na pozadí';
+    (EN: 'Single-colour screen print - greyscale + halftone on background'; PL: 'Sitodruk jednokolorowy — skala szarości i raster półtonowy na tle'; CS: 'Jednobarevný sítotisk - šedá + půltón na pozadí';
      FR: 'Sérigraphie monochrome - niveaux de gris + tramage sur fond'; DE: 'Einfarbiger Siebdruck - Graustufen + Raster auf Hintergrund'; IT: 'Serigrafia monocromatica - scala di grigi + mezzitoni sullo sfondo';
      ES: 'Serigrafía monocromática - escala de grises + semitonos sobre el fondo'; PT: 'Serigrafia monocromática - escala de cinzentos + meios-tons sobre o fundo'; AF: 'Enkelkleur-sifdruk - grysskaal + halftoon op agtergrond'),
     (EN: 'Barrel / pincushion distortion'; PL: 'Zniekształcenie beczkowate / poduszkowe'; CS: 'Soudkové / poduškové zkreslení';
@@ -598,25 +595,25 @@ const
     (EN: 'Polar distortion - little planet, tunnel, kaleidoscope'; PL: 'Zniekształcenia biegunowe — mała planeta, tunel, kalejdoskop'; CS: 'Polární zkreslení - malá planeta, tunel, kaleidoskop';
      FR: 'Distorsion polaire - petite planète, tunnel, kaléidoscope'; DE: 'Polarverzerrung - kleiner Planet, Tunnel, Kaleidoskop'; IT: 'Distorsione polare - piccolo pianeta, tunnel, caleidoscopio';
      ES: 'Distorsión polar - pequeño planeta, túnel, caleidoscopio'; PT: 'Distorção polar - pequeno planeta, túnel, caleidoscópio'; AF: 'Polêre vervorming - klein planeet, tonnel, kaleidoskoop'),
-    (EN: '4-color palette - Workbench 1.x (OCS)'; PL: 'Paleta 4 kolorów — Workbench 1.x (OCS)'; CS: '4barevná paleta - Workbench 1.x (OCS)';
+    (EN: '4-colour palette - Workbench 1.x (OCS)'; PL: 'Paleta 4 kolorów — Workbench 1.x (OCS)'; CS: '4barevná paleta - Workbench 1.x (OCS)';
      FR: 'Palette 4 couleurs - Workbench 1.x (OCS)'; DE: '4-Farben-Palette - Workbench 1.x (OCS)'; IT: 'Tavolozza a 4 colori - Workbench 1.x (OCS)';
      ES: 'Paleta de 4 colores - Workbench 1.x (OCS)'; PT: 'Paleta de 4 cores - Workbench 1.x (OCS)'; AF: '4-kleurpalet - Workbench 1.x (OCS)'),
-    (EN: '4-color palette - Workbench 2.x/3.x'; PL: 'Paleta 4 kolorów — Workbench 2.x/3.x'; CS: '4barevná paleta - Workbench 2.x/3.x';
+    (EN: '4-colour palette - Workbench 2.x/3.x'; PL: 'Paleta 4 kolorów — Workbench 2.x/3.x'; CS: '4barevná paleta - Workbench 2.x/3.x';
      FR: 'Palette 4 couleurs - Workbench 2.x/3.x'; DE: '4-Farben-Palette - Workbench 2.x/3.x'; IT: 'Tavolozza a 4 colori - Workbench 2.x/3.x';
      ES: 'Paleta de 4 colores - Workbench 2.x/3.x'; PT: 'Paleta de 4 cores - Workbench 2.x/3.x'; AF: '4-kleurpalet - Workbench 2.x/3.x'),
-    (EN: '32-color palette (4x4x2) - OCS'; PL: 'Paleta 32 kolorów (4x4x2) — OCS'; CS: '32barevná paleta (4x4x2) - OCS';
+    (EN: '32-colour palette (4x4x2) - OCS'; PL: 'Paleta 32 kolorów (4x4x2) — OCS'; CS: '32barevná paleta (4x4x2) - OCS';
      FR: 'Palette 32 couleurs (4×4×2) - OCS'; DE: '32-Farben-Palette (4x4x2) - OCS'; IT: 'Tavolozza a 32 colori (4x4x2) - OCS';
      ES: 'Paleta de 32 colores (4x4x2) - OCS'; PT: 'Paleta de 32 cores (4x4x2) - OCS'; AF: '32-kleurpalet (4x4x2) - OCS'),
-    (EN: '64-color palette (4x4x4) - EHB'; PL: 'Paleta 64 kolorów (4x4x4) — EHB'; CS: '64barevná paleta (4x4x4) - EHB';
+    (EN: '64-colour palette (4x4x4) - EHB'; PL: 'Paleta 64 kolorów (4x4x4) — EHB'; CS: '64barevná paleta (4x4x4) - EHB';
      FR: 'Palette 64 couleurs (4×4×4) - EHB'; DE: '64-Farben-Palette (4x4x4) - EHB'; IT: 'Tavolozza a 64 colori (4x4x4) - EHB';
      ES: 'Paleta de 64 colores (4x4x4) - EHB'; PT: 'Paleta de 64 cores (4x4x4) - EHB'; AF: '64-kleurpalet (4x4x4) - EHB'),
-    (EN: '256-color palette - AGA'; PL: 'Paleta 256 kolorów — AGA'; CS: '256barevná paleta - AGA';
+    (EN: '256-colour palette - AGA'; PL: 'Paleta 256 kolorów — AGA'; CS: '256barevná paleta - AGA';
      FR: 'Palette 256 couleurs - AGA'; DE: '256-Farben-Palette - AGA'; IT: 'Tavolozza a 256 colori - AGA';
      ES: 'Paleta de 256 colores - AGA'; PT: 'Paleta de 256 cores - AGA'; AF: '256-kleurpalet - AGA'),
-    (EN: '256-color palette - Workbench 3.x'; PL: 'Paleta 256 kolorów — Workbench 3.x'; CS: '256barevná paleta - Workbench 3.x';
+    (EN: '256-colour palette - Workbench 3.x'; PL: 'Paleta 256 kolorów — Workbench 3.x'; CS: '256barevná paleta - Workbench 3.x';
      FR: 'Palette 256 couleurs - Workbench 3.x'; DE: '256-Farben-Palette - Workbench 3.x'; IT: 'Tavolozza a 256 colori - Workbench 3.x';
      ES: 'Paleta de 256 colores - Workbench 3.x'; PT: 'Paleta de 256 cores - Workbench 3.x'; AF: '256-kleurpalet - Workbench 3.x'),
-    (EN: '8-color palette - MagicWB (MUI)'; PL: 'Paleta 8 kolorów — MagicWB (MUI)'; CS: '8barevná paleta - MagicWB (MUI)';
+    (EN: '8-colour palette - MagicWB (MUI)'; PL: 'Paleta 8 kolorów — MagicWB (MUI)'; CS: '8barevná paleta - MagicWB (MUI)';
      FR: 'Palette 8 couleurs - MagicWB (MUI)'; DE: '8-Farben-Palette - MagicWB (MUI)'; IT: 'Tavolozza a 8 colori - MagicWB (MUI)';
      ES: 'Paleta de 8 colores - MagicWB (MUI)'; PT: 'Paleta de 8 cores - MagicWB (MUI)'; AF: '8-kleurpalet - MagicWB (MUI)'),
     (EN: 'Fotografista'; PL: 'Fotografista'; CS: 'Fotografista';
@@ -673,10 +670,10 @@ const
     (EN: 'Cancel crop'; PL: 'Anuluj przycięcie'; CS: 'Zrušit oříznutí';
      FR: 'Annuler le recadrage'; DE: 'Zuschnitt abbrechen'; IT: 'Annulla ritaglio';
      ES: 'Cancelar recorte'; PT: 'Cancelar recorte'; AF: 'Kanselleer knip'),
-    (EN: 'Select color'; PL: 'Wybierz kolor'; CS: 'Vybrat barvu';
+    (EN: 'Select colour'; PL: 'Wybierz kolor'; CS: 'Vybrat barvu';
      FR: 'Choisir une couleur'; DE: 'Farbe wählen'; IT: 'Seleziona colore';
      ES: 'Seleccionar color'; PT: 'Selecionar cor'; AF: 'Kies kleur'),
-    (EN: 'Text color'; PL: 'Kolor tekstu'; CS: 'Barva textu';
+    (EN: 'Text colour'; PL: 'Kolor tekstu'; CS: 'Barva textu';
      FR: 'Couleur du texte'; DE: 'Textfarbe'; IT: 'Colore del testo';
      ES: 'Color del texto'; PT: 'Cor do texto'; AF: 'Tekskleur'),
     (EN: 'Font...'; PL: 'Wybierz czcionkę...'; CS: 'Písmo...';
@@ -745,9 +742,9 @@ const
     (EN: 'Angle (0-179°):'; PL: 'Kąt linii (0–179°):'; CS: 'Úhel (0-179°):';
      FR: 'Angle (0-179°) :'; DE: 'Winkel (0-179°):'; IT: 'Angolo (0-179°):';
      ES: 'Ángulo (0-179°):'; PT: 'Ângulo (0-179°):'; AF: 'Hoek (0-179°):'),
-    (EN: 'Cell size (4-16 px):'; PL: 'Rozmiar komórki (4–16 px):'; CS: 'Velikost buňky (4-16 px):';
-     FR: 'Taille de cellule (4-16 px) :'; DE: 'Zellgröße (4-16 px):'; IT: 'Dimensione cella (4-16 px):';
-     ES: 'Tamaño de celda (4-16 px):'; PT: 'Tamanho da célula (4-16 px):'; AF: 'Selgrootte (4-16 px):'),
+    (EN: 'Cell size (px):'; PL: 'Rozmiar komórki (px):'; CS: 'Velikost buňky (px):';
+     FR: 'Taille de cellule (px) :'; DE: 'Zellgröße (px):'; IT: 'Dimensione cella (px):';
+     ES: 'Tamaño de celda (px):'; PT: 'Tamanho da célula (px):'; AF: 'Selgrootte (px):'),
     (EN: 'Max line thickness (1-8):'; PL: 'Maksymalna grubość linii (1–8):'; CS: 'Max. tloušťka čáry (1-8):';
      FR: 'Épaisseur maximale de ligne (1-8) :'; DE: 'Max. Linienstärke (1-8):'; IT: 'Spessore massimo della linea (1-8):';
      ES: 'Grosor máximo de línea (1-8):'; PT: 'Espessura máxima da linha (1-8):'; AF: 'Maksimum lyndikte (1-8):'),
@@ -796,16 +793,16 @@ const
     (EN: 'Close without saving'; PL: 'Zamknij bez zapisywania'; CS: 'Zavřít bez uložení';
      FR: 'Fermer sans enregistrer'; DE: 'Ohne Speichern schließen'; IT: 'Chiudi senza salvare';
      ES: 'Cerrar sin guardar'; PT: 'Fechar sem guardar'; AF: 'Sluit sonder om te stoor'),
-    (EN: 'Shadow color'; PL: 'Kolor cieni'; CS: 'Barva stínů';
+    (EN: 'Shadow colour'; PL: 'Kolor cieni'; CS: 'Barva stínů';
      FR: 'Couleur de l’ombre'; DE: 'Schattenfarbe'; IT: 'Colore delle ombre';
      ES: 'Color de las sombras'; PT: 'Cor da sombra'; AF: 'Skadukleur'),
-    (EN: 'Highlight color'; PL: 'Kolor świateł'; CS: 'Barva světel';
+    (EN: 'Highlight colour'; PL: 'Kolor świateł'; CS: 'Barva světel';
      FR: 'Couleur des hautes lumières'; DE: 'Lichtfarbe'; IT: 'Colore delle luci';
      ES: 'Color de las luces'; PT: 'Cor da luz'; AF: 'Hoogtepuntkleur'),
-    (EN: 'Ink color'; PL: 'Kolor tuszu'; CS: 'Barva inkoustu';
+    (EN: 'Ink colour'; PL: 'Kolor tuszu'; CS: 'Barva inkoustu';
      FR: 'Couleur de l’encre'; DE: 'Tintenfarbe'; IT: 'Colore dell''inchiostro';
      ES: 'Color de la tinta'; PT: 'Cor da tinta'; AF: 'Inkkleur'),
-    (EN: 'Paper color'; PL: 'Kolor papieru'; CS: 'Barva papíru';
+    (EN: 'Paper colour'; PL: 'Kolor papieru'; CS: 'Barva papíru';
      FR: 'Couleur du papier'; DE: 'Papierfarbe'; IT: 'Colore della carta';
      ES: 'Color del papel'; PT: 'Cor do papel'; AF: 'Papierkleur'),
     (EN: 'Preset name:'; PL: 'Nazwa ustawienia:'; CS: 'Název předvolby:';
@@ -826,7 +823,7 @@ const
     (EN: 'Sharpen'; PL: 'Wyostrzenie'; CS: 'Doostřit';
      FR: 'Netteté'; DE: 'Schärfen'; IT: 'Nitidezza';
      ES: 'Enfocar'; PT: 'Nitidez'; AF: 'Verskerp'),
-    (EN: 'Solarize'; PL: 'Solaryzacja'; CS: 'Solarizace';
+    (EN: 'Solarise'; PL: 'Solaryzacja'; CS: 'Solarizace';
      FR: 'Solariser'; DE: 'Solarisieren'; IT: 'Solarizza';
      ES: 'Solarizar'; PT: 'Solarizar'; AF: 'Solariseer'),
     (EN: 'Sepia'; PL: 'Sepia'; CS: 'Sépie';
@@ -886,7 +883,7 @@ const
     (EN: 'Straighten scan'; PL: 'Prostowanie skanu'; CS: 'Narovnat sken';
      FR: 'Redresser le scan'; DE: 'Scan begradigen'; IT: 'Raddrizza scansione';
      ES: 'Enderezar escaneo'; PT: 'Endireitar digitalização'; AF: 'Reguit maak'),
-    (EN: 'Colorize'; PL: 'Kolorowanie'; CS: 'Kolorovat';
+    (EN: 'Colourise'; PL: 'Kolorowanie'; CS: 'Kolorovat';
      FR: 'Coloriser'; DE: 'Einfärben'; IT: 'Colorizza';
      ES: 'Colorear'; PT: 'Colorir'; AF: 'Kleur in'),
     (EN: 'HSB balance'; PL: 'Balans HSB'; CS: 'HSB vyvážení';
@@ -895,7 +892,7 @@ const
     (EN: 'Black & white'; PL: 'Czarno-biały'; CS: 'Černobíle';
      FR: 'Noir et blanc'; DE: 'Schwarz & Weiß'; IT: 'Bianco e nero';
      ES: 'Blanco y negro'; PT: 'Preto e branco'; AF: 'Swart en wit'),
-    (EN: 'Posterize'; PL: 'Posteryzacja'; CS: 'Posterizace';
+    (EN: 'Posterise'; PL: 'Posteryzacja'; CS: 'Posterizace';
      FR: 'Postériser'; DE: 'Posterisieren'; IT: 'Posterizza';
      ES: 'Posterizar'; PT: 'Posterizar'; AF: 'Posteriseer'),
     (EN: 'Engraving'; PL: 'Grawerowanie'; CS: 'Rytina';
@@ -904,8 +901,8 @@ const
     (EN: 'Crosshatch'; PL: 'Krzyżowanie'; CS: 'Křížové šrafování';
      FR: 'Hachures'; DE: 'Schraffur'; IT: 'Tratteggio incrociato';
      ES: 'Tramado cruzado'; PT: 'Hachura cruzada'; AF: 'Kruisarsering'),
-    (EN: 'Halftone'; PL: 'Raster'; CS: 'Půltón';
-     FR: 'Tramage'; DE: 'Raster'; IT: 'Mezzitoni';
+    (EN: 'Halftone'; PL: 'Rosnące kropki'; CS: 'Půltón';
+     FR: 'Tramage'; DE: 'Wachsende Punkte'; IT: 'Mezzitoni';
      ES: 'Semitonos'; PT: 'Meios-tons'; AF: 'Halftoon'),
     (EN: 'Stipple'; PL: 'Kropkowanie'; CS: 'Tečkování';
      FR: 'Pointillisme'; DE: 'Punktierung'; IT: 'Puntinatura';
@@ -922,19 +919,19 @@ const
     (EN: 'Screen print'; PL: 'Sitodruk'; CS: 'Sítotisk';
      FR: 'Sérigraphie'; DE: 'Siebdruck'; IT: 'Serigrafia';
      ES: 'Serigrafía'; PT: 'Serigrafia'; AF: 'Sifdruk'),
-    (EN: 'OCS 32-color palette'; PL: 'Paleta OCS 32 kolory'; CS: 'OCS 32barevná paleta';
+    (EN: 'OCS 32-colour palette'; PL: 'Paleta OCS 32 kolory'; CS: 'OCS 32barevná paleta';
      FR: 'Palette OCS 32 couleurs'; DE: 'OCS 32-Farben-Palette'; IT: 'Tavolozza OCS a 32 colori';
      ES: 'Paleta OCS de 32 colores'; PT: 'Paleta OCS de 32 cores'; AF: 'OCS 32-kleurpalet'),
-    (EN: 'EHB 64-color palette'; PL: 'Paleta EHB 64 kolory'; CS: 'EHB 64barevná paleta';
+    (EN: 'EHB 64-colour palette'; PL: 'Paleta EHB 64 kolory'; CS: 'EHB 64barevná paleta';
      FR: 'Palette EHB 64 couleurs'; DE: 'EHB 64-Farben-Palette'; IT: 'Tavolozza EHB a 64 colori';
      ES: 'Paleta EHB de 64 colores'; PT: 'Paleta EHB de 64 cores'; AF: 'EHB 64-kleurpalet'),
-    (EN: 'AGA 256-color palette'; PL: 'Paleta AGA 256 kolorów'; CS: 'AGA 256barevná paleta';
+    (EN: 'AGA 256-colour palette'; PL: 'Paleta AGA 256 kolorów'; CS: 'AGA 256barevná paleta';
      FR: 'Palette AGA 256 couleurs'; DE: 'AGA 256-Farben-Palette'; IT: 'Tavolozza AGA a 256 colori';
      ES: 'Paleta AGA de 256 colores'; PT: 'Paleta AGA de 256 cores'; AF: 'AGA 256-kleurpalet'),
-    (EN: 'Workbench 256-color palette'; PL: 'Paleta Workbench 256 kolorów'; CS: 'Workbench 256barevná paleta';
+    (EN: 'Workbench 256-colour palette'; PL: 'Paleta Workbench 256 kolorów'; CS: 'Workbench 256barevná paleta';
      FR: 'Palette Workbench 256 couleurs'; DE: 'Workbench 256-Farben-Palette'; IT: 'Tavolozza Workbench a 256 colori';
      ES: 'Paleta Workbench de 256 colores'; PT: 'Paleta Workbench de 256 cores'; AF: 'Workbench 256-kleurpalet'),
-    (EN: 'MagicWB 8-color palette'; PL: 'Paleta MagicWB 8 kolorów'; CS: 'MagicWB 8barevná paleta';
+    (EN: 'MagicWB 8-colour palette'; PL: 'Paleta MagicWB 8 kolorów'; CS: 'MagicWB 8barevná paleta';
      FR: 'Palette MagicWB 8 couleurs'; DE: 'MagicWB 8-Farben-Palette'; IT: 'Tavolozza MagicWB a 8 colori';
      ES: 'Paleta MagicWB de 8 colores'; PT: 'Paleta MagicWB de 8 cores'; AF: 'MagicWB 8-kleurpalet'),
     (EN: 'Barrel distortion'; PL: 'Dystorsja'; CS: 'Soudkové zkreslení';
@@ -964,7 +961,7 @@ const
     (EN: 'Contrast (0-10):'; PL: 'Kontrast przed konwersją (0–10):'; CS: 'Kontrast (0-10):';
      FR: 'Contraste (0-10) :'; DE: 'Kontrast (0-10):'; IT: 'Contrasto (0-10):';
      ES: 'Contraste (0-10):'; PT: 'Contraste (0-10):'; AF: 'Kontras (0-10):'),
-    (EN: 'Number of colors (2-64):'; PL: 'Liczba kolorów (2–64):'; CS: 'Počet barev (2-64):';
+    (EN: 'Number of colours (2-64):'; PL: 'Liczba kolorów (2–64):'; CS: 'Počet barev (2-64):';
      FR: 'Nombre de couleurs (2-64) :'; DE: 'Farbanzahl (2-64):'; IT: 'Numero di colori (2-64):';
      ES: 'Número de colores (2-64):'; PT: 'Número de cores (2-64):'; AF: 'Aantal kleure (2-64):'),
     (EN: 'Opacity:'; PL: 'Krycie:'; CS: 'Krytí:';
@@ -973,7 +970,7 @@ const
     (EN: 'Mode:'; PL: 'Tryb:'; CS: 'Režim:';
      FR: 'Mode :'; DE: 'Modus:'; IT: 'Modalità:';
      ES: 'Modo:'; PT: 'Modo:'; AF: 'Modus:'),
-    (EN: 'Select color...'; PL: 'Wybierz kolor...'; CS: 'Vybrat barvu...';
+    (EN: 'Select colour...'; PL: 'Wybierz kolor...'; CS: 'Vybrat barvu...';
      FR: 'Choisir une couleur…'; DE: 'Farbe wählen...'; IT: 'Seleziona colore...';
      ES: 'Seleccionar color...'; PT: 'Selecionar cor...'; AF: 'Kies kleur...'),
     (EN: 'Select type:'; PL: 'Wybierz rodzaj:'; CS: 'Vyberte typ:';
@@ -1009,7 +1006,7 @@ const
     (EN: 'Merge layers'; PL: 'Efekt B'; CS: 'Sloučit vrstvy';
      FR: 'Fusionner les calques'; DE: 'Ebenen zusammenführen'; IT: 'Unisci livelli';
      ES: 'Combinar capas'; PT: 'Unir camadas'; AF: 'Voeg lae saam'),
-    (EN: 'Histogram equalization'; PL: 'Wyrównanie histogramu'; CS: 'Vyrovnání histogramu';
+    (EN: 'Histogram equalisation'; PL: 'Wyrównanie histogramu'; CS: 'Vyrovnání histogramu';
      FR: 'Égalisation de l’histogramme'; DE: 'Histogramm-Entzerrung'; IT: 'Equalizzazione dell''istogramma';
      ES: 'Ecualización del histograma'; PT: 'Equalização do histograma'; AF: 'Histogram-egalisering'),
     (EN: 'Undo:'; PL: 'Cofnij'; CS: 'Zpět:';
@@ -1054,7 +1051,7 @@ const
     (EN: 'Straighten'; PL: 'Prostowanie'; CS: 'Narovnat';
      FR: 'Redresser'; DE: 'Geraderichten'; IT: 'Raddrizza';
      ES: 'Enderezar'; PT: 'Endireitar'; AF: 'Reguit maak'),
-    (EN: 'False-color IR'; PL: 'Podczerwień'; CS: 'Falešné barvy IR';
+    (EN: 'False-colour IR'; PL: 'Podczerwień'; CS: 'Falešné barvy IR';
      FR: 'Infrarouge en fausses couleurs'; DE: 'Falschfarben-IR'; IT: 'Infrarosso a falsi colori';
      ES: 'Infrarrojo en falso color'; PT: 'Infravermelho em falsas cores'; AF: 'Valskleur-infrarooi'),
     (EN: 'Thermal'; PL: 'Termiczny'; CS: 'Termální';
@@ -1078,7 +1075,7 @@ const
     (EN: 'Hue'; PL: 'Odcień'; CS: 'Odstín';
      FR: 'Teinte'; DE: 'Farbton'; IT: 'Tonalità';
      ES: 'Tono'; PT: 'Tonalidade'; AF: 'Tint'),
-    (EN: 'Saturation'; PL: 'Saturacja'; CS: 'Sytost';
+    (EN: 'Saturation'; PL: 'Nasycenie'; CS: 'Sytost';
      FR: 'Saturation'; DE: 'Sättigung'; IT: 'Saturazione';
      ES: 'Saturación'; PT: 'Saturação'; AF: 'Versadiging'),
     (EN: 'Gamma'; PL: 'Gamma'; CS: 'Gama';
@@ -1165,9 +1162,9 @@ const
     (EN: 'Save thumbnail as'; PL: 'Zapisz miniaturę jako'; CS: 'Uložit náhled jako';
      FR: 'Enregistrer la vignette sous'; DE: 'Vorschaubild speichern unter'; IT: 'Salva miniatura con nome';
      ES: 'Guardar miniatura como'; PT: 'Guardar miniatura como'; AF: 'Stoor kleinkiekie as'),
-    (EN: 'JPEG compression quality (0-100):'; PL: 'Jakość zapisu JPEG (0–100):'; CS: 'Kvalita komprese JPEG (0-100):';
-     FR: 'Qualité de compression JPEG (0-100) :'; DE: 'JPEG-Komprimierungsqualität (0-100):'; IT: 'Qualità di compressione JPEG (0-100):';
-     ES: 'Calidad de compresión JPEG (0-100):'; PT: 'Qualidade de compressão JPEG (0-100):'; AF: 'JPEG-kompressiegehalte (0-100):'),
+    (EN: 'Quality (1-100):'; PL: 'Jakość (1–100):'; CS: 'Kvalita (1-100):';
+     FR: 'Qualité (1-100) :'; DE: 'Qualität (1-100):'; IT: 'Qualità (1-100):';
+     ES: 'Calidad (1-100):'; PT: 'Qualidade (1-100):'; AF: 'Gehalte (1-100):'),
     (EN: 'Normal'; PL: 'Normalna'; CS: 'Normální';
      FR: 'Normal'; DE: 'Normal'; IT: 'Normale';
      ES: 'Normal'; PT: 'Normal'; AF: 'Normaal'),
@@ -1207,10 +1204,10 @@ const
     (EN: 'Black + Crimson + Yellow'; PL: 'Czerń + Karmazyn + Żółty'; CS: 'Černá + Karmínová + Žlutá';
      FR: 'Noir + Cramoisi + Jaune'; DE: 'Schwarz + Magenta + Gelb'; IT: 'Nero + Cremisi + Giallo';
      ES: 'Negro + Carmesí + Amarillo'; PT: 'Preto + Carmesim + Amarelo'; AF: 'Swart + Karmosyn + Geel'),
-    (EN: 'CMYK (4 colors)'; PL: 'CMYK (4 kolory)'; CS: 'CMYK (4 barvy)';
+    (EN: 'CMYK (4 colours)'; PL: 'CMYK (4 kolory)'; CS: 'CMYK (4 barvy)';
      FR: 'CMJN (4 couleurs)'; DE: 'CMYK (4 Farben)'; IT: 'CMYK (4 colori)';
      ES: 'CMYK (4 colores)'; PT: 'CMYK (4 cores)'; AF: 'CMYK (4 kleure)'),
-    (EN: 'Select equalization mode:'; PL: 'Wybierz tryb wyrównania:'; CS: 'Vyberte režim vyrovnání:';
+    (EN: 'Select equalisation mode:'; PL: 'Wybierz tryb wyrównania:'; CS: 'Vyberte režim vyrovnání:';
      FR: 'Choisir le mode d’égalisation :'; DE: 'Entzerrungsmodus auswählen:'; IT: 'Seleziona modalità di equalizzazione:';
      ES: 'Seleccionar modo de ecualización:'; PT: 'Selecionar modo de equalização:'; AF: 'Kies egalisasiemodus:'),
     (EN: 'Luminance'; PL: 'Luminancja'; CS: 'Jas';
@@ -1237,7 +1234,7 @@ const
     (EN: 'Cancel recording'; PL: 'Anuluj nagrywanie'; CS: 'Zrušit nahrávání';
      FR: 'Annuler l’enregistrement'; DE: 'Aufnahme abbrechen'; IT: 'Annulla registrazione';
      ES: 'Cancelar grabación'; PT: 'Cancelar gravação'; AF: 'Kanselleer opname'),
-    (EN: 'Manage macros...'; PL: 'Zarządzaj makrami...'; CS: 'Spravovat makra...';
+    (EN: 'Manage macros...'; PL: 'Zarządzanie makrami...'; CS: 'Spravovat makra...';
      FR: 'Gérer les macros…'; DE: 'Makros verwalten...'; IT: 'Gestisci macro...';
      ES: 'Administrar macros...'; PT: 'Gerir macros...'; AF: 'Bestuur makro''s...'),
     (EN: 'Macros'; PL: 'Makra'; CS: 'Makra';
@@ -1276,16 +1273,16 @@ const
     (EN: 'Recording macro'; PL: 'Nagrywanie makra'; CS: 'Nahrávání makra';
      FR: 'Enregistrement de la macro'; DE: 'Makro wird aufgenommen'; IT: 'Registrazione macro';
      ES: 'Grabación de macro'; PT: 'Gravação de macro'; AF: 'Makro-opname'),
-    (EN: 'HAM6 - 16 colors + Hold-Modify'; PL: 'HAM6 — 16 kolorów + Hold-Modify'; CS: 'HAM6 - 16 barev + Hold-Modify';
+    (EN: 'HAM6 - 16 colours + Hold-Modify'; PL: 'HAM6 — 16 kolorów + Hold-Modify'; CS: 'HAM6 - 16 barev + Hold-Modify';
      FR: 'HAM6 - 16 couleurs + Hold-Modify'; DE: 'HAM6 - 16 Farben + Hold-Modify'; IT: 'HAM6 - 16 colori + Hold-Modify';
      ES: 'HAM6 - 16 colores + Hold-Modify'; PT: 'HAM6 - 16 cores + Hold-Modify'; AF: 'HAM6 - 16 kleure + Hou-Wysig'),
-    (EN: 'HAM8 - 64 colors + Hold-Modify'; PL: 'HAM8 — 64 kolory + Hold-Modify'; CS: 'HAM8 - 64 barev + Hold-Modify';
+    (EN: 'HAM8 - 64 colours + Hold-Modify'; PL: 'HAM8 — 64 kolory + Hold-Modify'; CS: 'HAM8 - 64 barev + Hold-Modify';
      FR: 'HAM8 - 64 couleurs + Hold-Modify'; DE: 'HAM8 - 64 Farben + Hold-Modify'; IT: 'HAM8 - 64 colori + Hold-Modify';
      ES: 'HAM8 - 64 colores + Hold-Modify'; PT: 'HAM8 - 64 cores + Hold-Modify'; AF: 'HAM8 - 64 kleure + Hou-Wysig'),
-    (EN: 'HAM6 simulation (16 base colors with hold-modify modes)'; PL: 'Symulacja HAM6 (16 kolorów podstawowych z trybami hold-modify)'; CS: 'Simulace HAM6 (16 základních barev s režimy hold-modify)';
+    (EN: 'HAM6 simulation (16 base colours with hold-modify modes)'; PL: 'Symulacja HAM6 (16 kolorów podstawowych z trybami hold-modify)'; CS: 'Simulace HAM6 (16 základních barev s režimy hold-modify)';
      FR: 'Simulation HAM6 (16 couleurs de base avec modes Hold-Modify)'; DE: 'HAM6-Simulation (16 Grundfarben mit Hold-Modify-Modi)'; IT: 'Simulazione HAM6 (16 colori base con modalità Hold-Modify)';
      ES: 'Simulación HAM6 (16 colores base con modos Hold-Modify)'; PT: 'Simulação HAM6 (16 cores base com modos Hold-Modify)'; AF: 'HAM6-simulasie (16 basiskleure met hou-wysig-modusse)'),
-    (EN: 'HAM8 simulation (64 base colors with hold-modify modes)'; PL: 'Symulacja HAM8 (64 kolory podstawowe z trybami hold-modify)'; CS: 'Simulace HAM8 (64 základních barev s režimy hold-modify)';
+    (EN: 'HAM8 simulation (64 base colours with hold-modify modes)'; PL: 'Symulacja HAM8 (64 kolory podstawowe z trybami hold-modify)'; CS: 'Simulace HAM8 (64 základních barev s režimy hold-modify)';
      FR: 'Simulation HAM8 (64 couleurs de base avec modes Hold-Modify)'; DE: 'HAM8-Simulation (64 Grundfarben mit Hold-Modify-Modi)'; IT: 'Simulazione HAM8 (64 colori base con modalità Hold-Modify)';
      ES: 'Simulación HAM8 (64 colores base con modos Hold-Modify)'; PT: 'Simulação HAM8 (64 cores base com modos Hold-Modify)'; AF: 'HAM8-simulasie (64 basiskleure met hou-wysig-modusse)'),
     (EN: 'HAM6'; PL: 'HAM6'; CS: 'HAM6';
@@ -1294,10 +1291,10 @@ const
     (EN: 'HAM8'; PL: 'HAM8'; CS: 'HAM8';
      FR: 'HAM8'; DE: 'HAM8'; IT: 'HAM8';
      ES: 'HAM8'; PT: 'HAM8'; AF: 'HAM8'),
-    (EN: 'Crop to selection'; PL: 'Przytnij do zaznaczenia'; CS: 'Oříznout na výběr';
+    (EN: 'Crop to selection'; PL: 'Przycięcie do zaznaczenia'; CS: 'Oříznout na výběr';
      FR: 'Recadrer selon la sélection'; DE: 'Auf Auswahl zuschneiden'; IT: 'Ritaglia alla selezione';
      ES: 'Recortar a la selección'; PT: 'Recortar à seleção'; AF: 'Knip na seleksie'),
-    (EN: 'Selection size...'; PL: 'Ustaw wymiary zaznaczenia...'; CS: 'Velikost výběru...';
+    (EN: 'Selection size...'; PL: 'Wymiary zaznaczenia...'; CS: 'Velikost výběru...';
      FR: 'Taille de la sélection…'; DE: 'Auswahlgröße...'; IT: 'Dimensione selezione...';
      ES: 'Tamaño de la selección...'; PT: 'Tamanho da seleção...'; AF: 'Seleksiegrootte...'),
     (EN: 'Save icon...'; PL: 'Zapisz ikonę...'; CS: 'Uložit ikonu...';
@@ -1372,9 +1369,9 @@ const
     (EN: 'Icon package saved to:'; PL: 'Pakiet ikon zapisano do:'; CS: 'Balíček ikon uložen do:';
      FR: 'Pack d’icônes enregistré dans :'; DE: 'Symbolpaket gespeichert unter:'; IT: 'Pacchetto di icone salvato in:';
      ES: 'Paquete de iconos guardado en:'; PT: 'Pacote de ícones guardado em:'; AF: 'Ikoonpakket gestoor na:'),
-    (EN: 'TIFF compression:'; PL: 'Kompresja TIFF:'; CS: 'Komprese TIFF:';
-     FR: 'Compression TIFF :'; DE: 'TIFF-Komprimierung:'; IT: 'Compressione TIFF:';
-     ES: 'Compresión TIFF:'; PT: 'Compressão TIFF:'; AF: 'TIFF-kompressie:'),
+    (EN: 'Compression:'; PL: 'Kompresja:'; CS: 'Komprese:';
+     FR: 'Compression :'; DE: 'Komprimierung:'; IT: 'Compressione:';
+     ES: 'Compresión:'; PT: 'Compressão:'; AF: 'Kompressie:'),
     (EN: 'Select platform:'; PL: 'Wybierz platformę:'; CS: 'Vyberte platformu:';
      FR: 'Choisir la plateforme :'; DE: 'Plattform auswählen:'; IT: 'Seleziona piattaforma:';
      ES: 'Seleccionar plataforma:'; PT: 'Selecionar plataforma:'; AF: 'Kies platform:'),
@@ -1389,7 +1386,7 @@ const
      ES: 'Guardar la imagen actual como icono'; PT: 'Guardar a imagem atual como ícone'; AF: 'Stoor huidige beeld as ''n ikoon'),
     (EN: 'Save icons in multiple sizes as a ZIP archive'; PL: 'Zapisz ikony w wielu rozmiarach jako archiwum ZIP'; CS: 'Uložit ikony ve více velikostech jako ZIP archiv';
      FR: 'Enregistrer des icônes de plusieurs tailles dans une archive ZIP'; DE: 'Symbole in mehreren Größen als ZIP-Archiv speichern'; IT: 'Salva icone di più dimensioni in un archivio ZIP';
-     ES: 'Guardar iconos de varios tamanos en un archivo ZIP'; PT: 'Guardar ícones em vários tamanhos num arquivo ZIP'; AF: 'Stoor ikone in verskeie groottes as ''n ZIP-argief'),
+     ES: 'Guardar iconos de varios tamaños en un archivo ZIP'; PT: 'Guardar ícones em vários tamanhos num ficheiro ZIP'; AF: 'Stoor ikone in verskeie groottes as ''n ZIP-argief'),
     (EN: 'Start recording a macro'; PL: 'Rozpocznij nagrywanie makra'; CS: 'Spustit nahrávání makra';
      FR: 'Démarrer l’enregistrement d’une macro'; DE: 'Makroaufnahme starten'; IT: 'Avvia la registrazione di una macro';
      ES: 'Iniciar la grabación de una macro'; PT: 'Iniciar gravação de uma macro'; AF: 'Begin opname van makro'),
@@ -1399,7 +1396,7 @@ const
     (EN: 'Cancel recording without saving'; PL: 'Anuluj nagrywanie bez zapisywania'; CS: 'Zrušit nahrávání bez uložení';
      FR: 'Annuler l’enregistrement sans enregistrer'; DE: 'Aufnahme abbrechen ohne zu speichern'; IT: 'Annulla la registrazione senza salvare';
      ES: 'Cancelar la grabación sin guardar'; PT: 'Cancelar a gravação sem guardar'; AF: 'Kanselleer opname sonder om te stoor'),
-    (EN: 'Play, rename or delete macros'; PL: 'Odtwórz, zmień nazwę lub usuń makra'; CS: 'Spustit, přejmenovat nebo smazat makra';
+    (EN: 'Play, rename or delete macros'; PL: 'Odtwarzanie, zmiana nazwy i usuwanie makr'; CS: 'Spustit, přejmenovat nebo smazat makra';
      FR: 'Lire, renommer ou supprimer des macros'; DE: 'Makros abspielen, umbenennen oder löschen'; IT: 'Riproduci, rinomina o elimina macro';
      ES: 'Reproducir, renombrar o eliminar macros'; PT: 'Reproduzir, mudar nome ou eliminar macros'; AF: 'Speel, hernoem of vee makro''s uit'),
     (EN: 'Change application language'; PL: 'Zmiana języka programu'; CS: 'Změnit jazyk aplikace';
@@ -1423,7 +1420,7 @@ const
     (EN: 'Interface'; PL: 'Interfejs'; CS: 'Rozhraní';
      FR: 'Interface'; DE: 'Oberfläche'; IT: 'Interfaccia';
      ES: 'Interfaz'; PT: 'Interface'; AF: 'Koppelvlak'),
-    (EN: 'Canvas background color (only with the "Windows" theme):'; PL: 'Kolor tła kanwy (tylko z motywem „Windows”):'; CS: 'Barva pozadí plátna (pouze s motivem „Windows“):';
+    (EN: 'Canvas background colour (only with the "Windows" theme):'; PL: 'Kolor tła kanwy (tylko z motywem „Windows”):'; CS: 'Barva pozadí plátna (pouze s motivem „Windows“):';
      FR: 'Couleur de fond de la zone de travail (uniquement avec le thème « Windows ») :'; DE: 'Hintergrundfarbe der Leinwand (nur mit dem Design „Windows“):'; IT: 'Colore di sfondo dell''area di lavoro (solo con il tema «Windows»):';
      ES: 'Color de fondo del lienzo (solo con el tema «Windows»):'; PT: 'Cor de fundo da área de trabalho (apenas com o tema «Windows»):'; AF: 'Doek agtergrondkleur (slegs met die "Windows"-tema):'),
     (EN: 'Open image'; PL: 'Otwórz obraz'; CS: 'Otevřít obrázek';
@@ -1459,31 +1456,31 @@ const
     (EN: 'English'; PL: 'English (angielski)'; CS: 'English (Angličtina)';
      FR: 'English (Anglais)'; DE: 'English (Englisch)'; IT: 'English (Inglese)';
      ES: 'English (Inglés)'; PT: 'English (Inglês)'; AF: 'English (Engels)'),
-    (EN: 'Selection size'; PL: 'Rozmiar zaznaczenia'; CS: 'Velikost výběru';
+    (EN: 'Selection size'; PL: 'Wymiary zaznaczenia'; CS: 'Velikost výběru';
      FR: 'Taille de la sélection'; DE: 'Auswahlgröße'; IT: 'Dimensione selezione';
      ES: 'Tamaño de la selección'; PT: 'Tamanho da seleção'; AF: 'Seleksiegrootte'),
     (EN: 'Selection: %d x %d'; PL: 'Zaznaczenie: %d x %d'; CS: 'Výběr: %d × %d';
      FR: 'Sélection : %d x %d'; DE: 'Auswahl: %d x %d'; IT: 'Selezione: %d x %d';
      ES: 'Selección: %d x %d'; PT: 'Seleção: %d x %d'; AF: 'Seleksie: %d x %d'),
-    (EN: 'Map to OCS 32-color palette with dithering'; PL: 'Mapowanie do palety OCS 32 kolorów'; CS: 'Mapovat na OCS 32barevnou paletu s ditheringem';
+    (EN: 'Map to OCS 32-colour palette with dithering'; PL: 'Mapowanie do palety OCS 32 kolorów'; CS: 'Mapovat na OCS 32barevnou paletu s ditheringem';
      FR: 'Convertir vers la palette OCS 32 couleurs avec tramage'; DE: 'Auf OCS-32-Farben-Palette mit Dithering abbilden'; IT: 'Converti nella tavolozza OCS a 32 colori con retinatura';
      ES: 'Convertir a la paleta OCS de 32 colores con difuminado'; PT: 'Converter para a paleta OCS de 32 cores com reticulação'; AF: 'Karteer na OCS 32-kleure-palet met dither'),
-    (EN: 'Map to EHB 64-color palette with dithering'; PL: 'Mapowanie do palety EHB 64 kolorów (OCS + Half-Brite)'; CS: 'Mapovat na EHB 64barevnou paletu s ditheringem';
+    (EN: 'Map to EHB 64-colour palette with dithering'; PL: 'Mapowanie do palety EHB 64 kolorów (OCS + Half-Brite)'; CS: 'Mapovat na EHB 64barevnou paletu s ditheringem';
      FR: 'Convertir vers la palette EHB 64 couleurs avec tramage'; DE: 'Auf EHB-64-Farben-Palette mit Dithering abbilden'; IT: 'Converti nella tavolozza EHB a 64 colori con retinatura';
      ES: 'Convertir a la paleta EHB de 64 colores con difuminado'; PT: 'Converter para a paleta EHB de 64 cores com reticulação'; AF: 'Karteer na EHB 64-kleure-palet met dither'),
-    (EN: 'Map to AGA 256-color palette with dithering'; PL: 'Mapowanie do palety AGA 256 kolorów'; CS: 'Mapovat na AGA 256barevnou paletu s ditheringem';
+    (EN: 'Map to AGA 256-colour palette with dithering'; PL: 'Mapowanie do palety AGA 256 kolorów'; CS: 'Mapovat na AGA 256barevnou paletu s ditheringem';
      FR: 'Convertir vers la palette AGA 256 couleurs avec tramage'; DE: 'Auf AGA-256-Farben-Palette mit Dithering abbilden'; IT: 'Converti nella tavolozza AGA a 256 colori con retinatura';
      ES: 'Convertir a la paleta AGA de 256 colores con difuminado'; PT: 'Converter para a paleta AGA de 256 cores com reticulação'; AF: 'Karteer na AGA 256-kleure-palet met dither'),
-    (EN: 'Map to Workbench 256-color palette with dithering'; PL: 'Mapowanie do palety Workbench 256 kolorów'; CS: 'Mapovat na Workbench 256barevnou paletu s ditheringem';
+    (EN: 'Map to Workbench 256-colour palette with dithering'; PL: 'Mapowanie do palety Workbench 256 kolorów'; CS: 'Mapovat na Workbench 256barevnou paletu s ditheringem';
      FR: 'Convertir vers la palette Workbench 256 couleurs avec tramage'; DE: 'Auf Workbench-256-Farben-Palette mit Dithering abbilden'; IT: 'Converti nella tavolozza Workbench a 256 colori con retinatura';
      ES: 'Convertir a la paleta Workbench de 256 colores con difuminado'; PT: 'Converter para a paleta Workbench de 256 cores com reticulação'; AF: 'Karteer na Workbench 256-kleure-palet met dither'),
-    (EN: 'Map to MagicWB 8-color palette with dithering'; PL: 'Mapowanie do palety MagicWB 8 kolorów'; CS: 'Mapovat na MagicWB 8barevnou paletu s ditheringem';
+    (EN: 'Map to MagicWB 8-colour palette with dithering'; PL: 'Mapowanie do palety MagicWB 8 kolorów'; CS: 'Mapovat na MagicWB 8barevnou paletu s ditheringem';
      FR: 'Convertir vers la palette MagicWB 8 couleurs avec tramage'; DE: 'Auf MagicWB-8-Farben-Palette mit Dithering abbilden'; IT: 'Converti nella tavolozza MagicWB a 8 colori con retinatura';
      ES: 'Convertir a la paleta MagicWB de 8 colores con difuminado'; PT: 'Converter para a paleta MagicWB de 8 cores com reticulação'; AF: 'Karteer na MagicWB 8-kleure-palet met dither'),
     (EN: 'Hue top (0-360):'; PL: 'Odcień górny (0–360):'; CS: 'Horní odstín (0-360):';
      FR: 'Teinte supérieure (0-360) :'; DE: 'Farbton oben (0-360):'; IT: 'Tonalità superiore (0-360):';
      ES: 'Tono superior (0-360):'; PT: 'Tonalidade superior (0-360):'; AF: 'Tint bo (0-360):'),
-    (EN: 'Hue bottom (0-360):'; PL: 'Odcień dół (0–360):'; CS: 'Dolní odstín (0-360):';
+    (EN: 'Hue bottom (0-360):'; PL: 'Odcień dolny (0–360):'; CS: 'Dolní odstín (0-360):';
      FR: 'Teinte inférieure (0-360) :'; DE: 'Farbton unten (0-360):'; IT: 'Tonalità inferiore (0-360):';
      ES: 'Tono inferior (0-360):'; PT: 'Tonalidade inferior (0-360):'; AF: 'Tint onder (0-360):'),
     (EN: 'Number of bands (32-256):'; PL: 'Liczba pasów (32–256):'; CS: 'Počet pásem (32-256):';
@@ -1507,13 +1504,13 @@ const
     (EN: 'Font size (status bar):'; PL: 'Rozmiar czcionki (pasek statusu):'; CS: 'Velikost písma (stavový řádek):';
      FR: 'Taille de la police (barre d’état) :'; DE: 'Schriftgröße (Statusleiste):'; IT: 'Dimensione carattere (barra di stato):';
      ES: 'Tamaño de fuente (barra de estado):'; PT: 'Tamanho do tipo de letra (barra de estado):'; AF: 'Fontgrootte (statusbalk):'),
-    (EN: 'Classic AmigaOS (4 colors)'; PL: 'AmigaOS klasyczny (4 kolory)'; CS: 'Klasický AmigaOS (4 barvy)';
+    (EN: 'Classic AmigaOS (4 colours)'; PL: 'AmigaOS klasyczny (4 kolory)'; CS: 'Klasický AmigaOS (4 barvy)';
      FR: 'AmigaOS classique (4 couleurs)'; DE: 'Klassisches AmigaOS (4 Farben)'; IT: 'AmigaOS classico (4 colori)';
      ES: 'AmigaOS clásico (4 colores)'; PT: 'AmigaOS clássico (4 cores)'; AF: 'Klassieke AmigaOS (4 kleure)'),
     (EN: 'Tiling...'; PL: 'Kafelkowanie...'; CS: 'Dlaždice...';
      FR: 'Mosaïque…'; DE: 'Kacheln...'; IT: 'Affiancamento...';
      ES: 'Mosaico...'; PT: 'Mosaico...'; AF: 'Teëling...'),
-    (EN: 'Tile image to fill target dimensions'; PL: 'Powiel obraz jako kafelki do wypełnienia obszaru'; CS: 'Rozložit obrázek na dlaždice pro vyplnění cílových rozměrů';
+    (EN: 'Tile image to fill target dimensions'; PL: 'Powiela obraz jako kafelki do wypełnienia obszaru'; CS: 'Rozložit obrázek na dlaždice pro vyplnění cílových rozměrů';
      FR: 'Répéter l’image en mosaïque pour remplir les dimensions cibles'; DE: 'Bild kacheln, um Zielgröße zu füllen'; IT: 'Ripeti l''immagine per riempire le dimensioni di destinazione';
      ES: 'Repetir la imagen en mosaico para rellenar las dimensiones de destino'; PT: 'Repetir a imagem para preencher as dimensões de destino'; AF: 'Teël beeld om teikendimensies te vul'),
     (EN: 'Amiga Background...'; PL: 'Tło Amiga...'; CS: 'Amiga pozadí...';
@@ -1525,7 +1522,7 @@ const
     (EN: 'Image alignment:'; PL: 'Wyrównanie obrazu:'; CS: 'Zarovnání obrázku:';
      FR: 'Alignement de l’image :'; DE: 'Bildausrichtung:'; IT: 'Allineamento immagine:';
      ES: 'Alineación de la imagen:'; PT: 'Alinhamento da imagem:'; AF: 'Beeldbelyning:'),
-    (EN: 'Background color (MagicWB palette):'; PL: 'Kolor tła (paleta MagicWB):'; CS: 'Barva pozadí (paleta MagicWB):';
+    (EN: 'Background colour (MagicWB palette):'; PL: 'Kolor tła (paleta MagicWB):'; CS: 'Barva pozadí (paleta MagicWB):';
      FR: 'Couleur d’arrière-plan (palette MagicWB) :'; DE: 'Hintergrundfarbe (MagicWB-Palette):'; IT: 'Colore di sfondo (tavolozza MagicWB):';
      ES: 'Color de fondo (paleta MagicWB):'; PT: 'Cor de fundo (paleta MagicWB):'; AF: 'Agtergrondkleur (MagicWB-palet):'),
     (EN: 'Grey'; PL: 'Szary'; CS: 'Šedá';
@@ -1558,7 +1555,7 @@ const
     (EN: 'Scale image to Amiga resolution with stretched edge fill'; PL: 'Skaluje obraz do rozdzielczości Amigi z rozciąganiem krawędzi'; CS: 'Přizpůsobit obrázek amigovskému rozlišení s roztažením okrajů';
      FR: 'Adapter l’image à la résolution Amiga avec remplissage des bords étiré'; DE: 'Bild auf Amiga-Auflösung mit gestrecktem Rand skalieren'; IT: 'Adatta l''immagine alla risoluzione Amiga con riempimento dei bordi esteso';
      ES: 'Escalar la imagen a la resolución Amiga con relleno de bordes estirado'; PT: 'Ajustar a imagem à resolução Amiga com preenchimento das margens esticado'; AF: 'Skaal beeld na Amiga-resolusie met uitgerekte randvulling'),
-    (EN: 'Custom color...'; PL: 'Inny kolor...'; CS: 'Vlastní barva...';
+    (EN: 'Custom colour...'; PL: 'Inny kolor...'; CS: 'Vlastní barva...';
      FR: 'Couleur personnalisée…'; DE: 'Benutzerdefinierte Farbe...'; IT: 'Colore personalizzato...';
      ES: 'Color personalizado...'; PT: 'Cor personalizada...'; AF: 'Aangepaste kleur...'),
     (EN: 'Export...'; PL: 'Eksportuj...'; CS: 'Exportovat...';
@@ -1609,7 +1606,7 @@ const
     (EN: 'White marble'; PL: 'Biały marmur'; CS: 'Bílý mramor';
      FR: 'Marbre blanc'; DE: 'Weißer Marmor'; IT: 'Marmo bianco';
      ES: 'Mármol blanco'; PT: 'Mármore branco'; AF: 'Wit marmer'),
-    (EN: 'Gray stone'; PL: 'Szary kamień'; CS: 'Šedý kámen';
+    (EN: 'Grey stone'; PL: 'Szary kamień'; CS: 'Šedý kámen';
      FR: 'Pierre grise'; DE: 'Grauer Stein'; IT: 'Pietra grigia';
      ES: 'Piedra gris'; PT: 'Pedra cinzenta'; AF: 'Grys klip'),
     (EN: 'Bronze / medal'; PL: 'Brąz / medal'; CS: 'Bronz / medaile';
@@ -1735,16 +1732,16 @@ const
     (EN: 'Quad-tone'; PL: 'Czterokolor'; CS: 'Kvadrón';
      FR: 'Quadrichromie tonale'; DE: 'Quad-Ton'; IT: 'Quadritono';
      ES: 'Cuadritono'; PT: 'Quadritom'; AF: 'Vierkleur'),
-    (EN: 'Color 1 (shadows)'; PL: 'Kolor 1 (cienie)'; CS: 'Barva 1 (stíny)';
+    (EN: 'Colour 1 (shadows)'; PL: 'Kolor 1 (cienie)'; CS: 'Barva 1 (stíny)';
      FR: 'Couleur 1 (ombres)'; DE: 'Farbe 1 (Schatten)'; IT: 'Colore 1 (ombre)';
      ES: 'Color 1 (sombras)'; PT: 'Cor 1 (sombras)'; AF: 'Kleur 1 (skaduwees)'),
-    (EN: 'Color 2 (midtones)'; PL: 'Kolor 2 (półtony)'; CS: 'Barva 2 (střední tóny)';
+    (EN: 'Colour 2 (midtones)'; PL: 'Kolor 2 (półtony)'; CS: 'Barva 2 (střední tóny)';
      FR: 'Couleur 2 (tons moyens)'; DE: 'Farbe 2 (Mitteltöne)'; IT: 'Colore 2 (toni medi)';
      ES: 'Color 2 (tonos medios)'; PT: 'Cor 2 (tons médios)'; AF: 'Kleur 2 (middeltone)'),
-    (EN: 'Color 3 (highlights)'; PL: 'Kolor 3 (światła)'; CS: 'Barva 3 (světla)';
+    (EN: 'Colour 3 (highlights)'; PL: 'Kolor 3 (światła)'; CS: 'Barva 3 (světla)';
      FR: 'Couleur 3 (hautes lumières)'; DE: 'Farbe 3 (Lichter)'; IT: 'Colore 3 (alte luci)';
      ES: 'Color 3 (altas luces)'; PT: 'Cor 3 (altas luzes)'; AF: 'Kleur 3 (hoogtepunte)'),
-    (EN: 'Color 4 (extreme highlights)'; PL: 'Kolor 4 (ekstremalne światła)'; CS: 'Barva 4 (extrémní světla)';
+    (EN: 'Colour 4 (extreme highlights)'; PL: 'Kolor 4 (ekstremalne światła)'; CS: 'Barva 4 (extrémní světla)';
      FR: 'Couleur 4 (hautes lumières extrêmes)'; DE: 'Farbe 4 (Spitzlichter)'; IT: 'Colore 4 (luci estreme)';
      ES: 'Color 4 (luces extremas)'; PT: 'Cor 4 (luzes extremas)'; AF: 'Kleur 4 (uiterste hoogtepunte)'),
     (EN: 'Chromatic aberration...'; PL: 'Aberracja chromatyczna...'; CS: 'Chromatická aberace...';
@@ -1810,7 +1807,7 @@ const
     (EN: 'Game Boy — DMG / Pocket...'; PL: 'Game Boy — DMG / Pocket...'; CS: 'Game Boy — DMG / Pocket...';
      FR: 'Game Boy — DMG / Pocket…'; DE: 'Game Boy — DMG / Pocket...'; IT: 'Game Boy — DMG / Pocket...';
      ES: 'Game Boy — DMG / Pocket...'; PT: 'Game Boy — DMG / Pocket...'; AF: 'Game Boy — DMG / Pocket...'),
-    (EN: 'Game Boy palette — DMG (green) or Pocket (gray)'; PL: 'Paleta Game Boy — DMG (zielona) albo Pocket (szara)'; CS: 'Paleta Game Boy — DMG (zelená) nebo Pocket (šedá)';
+    (EN: 'Game Boy palette — DMG (green) or Pocket (grey)'; PL: 'Paleta Game Boy — DMG (zielona) albo Pocket (szara)'; CS: 'Paleta Game Boy — DMG (zelená) nebo Pocket (šedá)';
      FR: 'Palette Game Boy — DMG (verte) ou Pocket (grise)'; DE: 'Game-Boy-Palette — DMG (grün) oder Pocket (grau)'; IT: 'Tavolozza Game Boy — DMG (verde) o Pocket (grigia)';
      ES: 'Paleta Game Boy — DMG (verde) o Pocket (gris)'; PT: 'Paleta Game Boy — DMG (verde) ou Pocket (cinzenta)'; AF: 'Game Boy-palet — DMG (groen) of Pocket (grys)'),
     (EN: 'Game Boy'; PL: 'Game Boy'; CS: 'Game Boy';
@@ -1822,7 +1819,7 @@ const
     (EN: 'DMG (green)'; PL: 'DMG (zielony)'; CS: 'DMG (zelená)';
      FR: 'DMG (vert)'; DE: 'DMG (grün)'; IT: 'DMG (verde)';
      ES: 'DMG (verde)'; PT: 'DMG (verde)'; AF: 'DMG (groen)'),
-    (EN: 'Pocket (gray)'; PL: 'Pocket (szary)'; CS: 'Pocket (šedá)';
+    (EN: 'Pocket (grey)'; PL: 'Pocket (szary)'; CS: 'Pocket (šedá)';
      FR: 'Pocket (gris)'; DE: 'Pocket (grau)'; IT: 'Pocket (grigia)';
      ES: 'Pocket (gris)'; PT: 'Pocket (cinzenta)'; AF: 'Pocket (grys)'),
     (EN: 'NES (Nestopia)...'; PL: 'NES (Nestopia)...'; CS: 'NES (Nestopia)...';
@@ -1855,18 +1852,18 @@ const
     (EN: 'Image'; PL: 'Obraz'; CS: 'Obrázek';
      FR: 'Image'; DE: 'Bild'; IT: 'Immagine';
      ES: 'Imagen'; PT: 'Imagem'; AF: 'Beeld'),
-    (EN: 'Full HD (1920×1080)'; PL: 'Full HD (1920×1080)'; CS: 'Full HD (1920×1080)';
-     FR: 'Full HD (1920×1080)'; DE: 'Full HD (1920×1080)'; IT: 'Full HD (1920×1080)';
-     ES: 'Full HD (1920×1080)'; PT: 'Full HD (1920×1080)'; AF: 'Volle HD (1920×1080)'),
-    (EN: '4K (3840×2160)'; PL: '4K (3840×2160)'; CS: '4K (3840×2160)';
-     FR: '4K (3840×2160)'; DE: '4K (3840×2160)'; IT: '4K (3840×2160)';
-     ES: '4K (3840×2160)'; PT: '4K (3840×2160)'; AF: '4K (3840×2160)'),
+    (EN: 'Full HD (1920 × 1080)'; PL: 'Full HD (1920 × 1080)'; CS: 'Full HD (1920 × 1080)';
+     FR: 'Full HD (1920 × 1080)'; DE: 'Full HD (1920 × 1080)'; IT: 'Full HD (1920 × 1080)';
+     ES: 'Full HD (1920 × 1080)'; PT: 'Full HD (1920 × 1080)'; AF: 'Volle HD (1920 × 1080)'),
+    (EN: '4K (3840 × 2160)'; PL: '4K (3840 × 2160)'; CS: '4K (3840 × 2160)';
+     FR: '4K (3840 × 2160)'; DE: '4K (3840 × 2160)'; IT: '4K (3840 × 2160)';
+     ES: '4K (3840 × 2160)'; PT: '4K (3840 × 2160)'; AF: '4K (3840 × 2160)'),
     (EN: 'Performance and maximum working resolution'; PL: 'Wydajność i maksymalna rozdzielczość robocza'; CS: 'Výkon a maximální pracovní rozlišení';
      FR: 'Performances et résolution maximale de fonctionnement'; DE: 'Leistung und maximale Arbeitsauflösung'; IT: 'Prestazioni e risoluzione massima di lavoro';
      ES: 'Rendimiento y resolución máxima de trabajo'; PT: 'Desempenho e máxima resolução de trabalho'; AF: 'Werkingsverrigting en maksimum werkresolusie'),
-    (EN: 'SVGA (800×600)'; PL: 'SVGA (800×600)'; CS: 'SVGA (800×600)';
-     FR: 'SVGA (800×600)'; DE: 'SVGA (800×600)'; IT: 'SVGA (800×600)';
-     ES: 'SVGA (800×600)'; PT: 'SVGA (800×600)'; AF: 'SVGA (800×600)'),
+    (EN: 'SVGA (800 × 600)'; PL: 'SVGA (800 × 600)'; CS: 'SVGA (800 × 600)';
+     FR: 'SVGA (800 × 600)'; DE: 'SVGA (800 × 600)'; IT: 'SVGA (800 × 600)';
+     ES: 'SVGA (800 × 600)'; PT: 'SVGA (800 × 600)'; AF: 'SVGA (800 × 600)'),
     (EN: 'Cyan'; PL: 'Cyan'; CS: 'Azurová';
      FR: 'Cyan'; DE: 'Cyan'; IT: 'Ciano';
      ES: 'Cian'; PT: 'Ciano'; AF: 'Siaan'),
@@ -1930,10 +1927,10 @@ const
     (EN: 'T-Shirt Design...'; PL: 'Tworzenie nadruku...'; CS: 'Návrh trička...';
      FR: 'Conception du t-shirt…'; DE: 'T-Shirt-Design...'; IT: 'Design per magliette...';
      ES: 'Diseño de camiseta...'; PT: 'Design da t-shirt...'; AF: 'T-hempontwerp...'),
-    (EN: 'Number of colors:'; PL: 'Liczba kolorów:'; CS: 'Počet barev:';
+    (EN: 'Number of colours:'; PL: 'Liczba kolorów:'; CS: 'Počet barev:';
      FR: 'Nombre de couleurs :'; DE: 'Anzahl der Farben:'; IT: 'Numero di colori:';
      ES: 'Número de colores:'; PT: 'Número de cores:'; AF: 'Aantal kleure:'),
-    (EN: '2. Color to ink mapping'; PL: '2. Mapowanie kolorów na farby'; CS: '2. Mapování barev na inkoust';
+    (EN: '2. Colour to ink mapping'; PL: '2. Mapowanie kolorów na farby'; CS: '2. Mapování barev na inkoust';
      FR: '2. Correspondance couleur/encre'; DE: '2. Farbzuordnung'; IT: '2. Mappatura colore-inchiostro';
      ES: '2. Mapeo de color a tinta'; PT: '2. Mapeamento de cores para tinta'; AF: '2. Kleur-na-ink-kartering'),
     (EN: '3. Detail cleanup'; PL: '3. Oczyszczenie detalu'; CS: '3. Vyčištění detailů';
@@ -1954,7 +1951,7 @@ const
     (EN: 'T-Shirt pipeline'; PL: 'Pipeline koszulki'; CS: 'Výroba triček';
      FR: 'Processus de fabrication des t-shirts'; DE: 'T-Shirt-Produktionsprozess'; IT: 'Produzione di magliette';
      ES: 'Proceso de producción de camisetas'; PT: 'Produção de t-shirts'; AF: 'T-hemp pyplyn'),
-    (EN: '1. Posterization'; PL: '1. Posteryzacja'; CS: '1. Posterizace';
+    (EN: '1. Posterisation'; PL: '1. Posteryzacja'; CS: '1. Posterizace';
      FR: '1. Postérisation'; DE: '1. Posterisierung'; IT: '1. Posterizzazione';
      ES: '1. Posterización'; PT: '1. Posterização'; AF: '1. Posterisering'),
     (EN: 'Islands removed:'; PL: 'Usunięte wyspy:'; CS: 'Odstranění ostrůvků:';
@@ -1966,7 +1963,7 @@ const
     (EN: 'Smooth preview scaling'; PL: 'Płynne skalowanie podglądu'; CS: 'Plynulé škálování náhledu';
      FR: 'Adoucissement de l’aperçu'; DE: 'Glatte Vorschau-Skalierung'; IT: 'Scalatura fluida dell''anteprima';
      ES: 'Escalado suave de la vista previa'; PT: 'Escala suave da pré-visualização'; AF: 'Vloeiende voorskou-skaal'),
-    (EN: 'Performance measurement'; PL: 'Zmierz wydajność'; CS: 'Měření výkonu';
+    (EN: 'Performance measurement'; PL: 'Pomiar wydajności'; CS: 'Měření výkonu';
      FR: 'Mesure des performances'; DE: 'Leistungsmessung'; IT: 'Misura delle prestazioni';
      ES: 'Medición del rendimiento'; PT: 'Medição do desempenho'; AF: 'Meting van werkverrigting'),
     (EN: 'This test will measure the speed of 12 image processing effects.\nDuration: from a few seconds to several minutes -\ndepends on image resolution and CPU power.'; PL: 'Test wydajności sprawdzi szybkość 12 operacji graficznych.\nCzas trwania: od kilkunastu sekund do kilku minut —\nzależy od rozdzielczości obrazka i mocy procesora.'; CS: 'Tento test změří rychlost 12 efektů zpracování obrazu.\nDoba trvání: od několika sekund do několika minut -\nzávisí na rozlišení obrazu a výkonu procesoru.';
@@ -2008,16 +2005,16 @@ const
     (EN: 'NES (Nestopia)'; PL: 'NES (Nestopia)'; CS: 'NES (Nestopia)';
      FR: 'NES (Nestopia)'; DE: 'NES (Nestopia)'; IT: 'NES (Nestopia)';
      ES: 'NES (Nestopia)'; PT: 'NES (Nestopia)'; AF: 'NES (Nestopia)'),
-    (EN: 'HAM8 (64 colors)'; PL: 'HAM8 (64 kolory)'; CS: 'HAM8 (64 barev)';
+    (EN: 'HAM8 (64 colours)'; PL: 'HAM8 (64 kolory)'; CS: 'HAM8 (64 barev)';
      FR: 'HAM8 (64 couleurs)'; DE: 'HAM8 (64 Farben)'; IT: 'HAM8 (64 colori)';
      ES: 'HAM8 (64 colores)'; PT: 'HAM8 (64 cores)'; AF: 'HAM8 (64 kleure)'),
-    (EN: 'HAM6 (16 colors)'; PL: 'HAM6 (16 kolorów)'; CS: 'HAM6 (16 barev)';
+    (EN: 'HAM6 (16 colours)'; PL: 'HAM6 (16 kolorów)'; CS: 'HAM6 (16 barev)';
      FR: 'HAM6 (16 couleurs)'; DE: 'HAM6 (16 Farben)'; IT: 'HAM6 (16 colori)';
      ES: 'HAM6 (16 colores)'; PT: 'HAM6 (16 cores)'; AF: 'HAM6 (16 kleure)'),
     (EN: 'Emergo'; PL: 'Emergo'; CS: 'Emergo';
      FR: 'Emergo'; DE: 'Emergo'; IT: 'Emergo';
      ES: 'Emergo'; PT: 'Emergo'; AF: 'Emergo'),
-    (EN: 'Measure the performance of graphic effects'; PL: 'Zmierz wydajność efektów graficznych'; CS: 'Měření výkonu grafických efektů';
+    (EN: 'Measure the performance of graphic effects'; PL: 'Mierzy wydajność efektów graficznych'; CS: 'Měření výkonu grafických efektů';
      FR: 'Mesure des performances des effets graphiques'; DE: 'Leistung grafischer Effekte messen'; IT: 'Misura le prestazioni degli effetti grafici';
      ES: 'Medir el rendimiento de los efectos gráficos'; PT: 'Medir o desempenho dos efeitos gráficos'; AF: 'Meet die prestasie van grafiese effekte'),
     (EN: 'Processing'; PL: 'Przetwarzanie'; CS: 'Zpracování';
@@ -2080,13 +2077,13 @@ const
     (EN: 'Game Boy — DMG / Pocket'; PL: 'Game Boy — DMG / Pocket'; CS: 'Game Boy — DMG / Pocket';
      FR: 'Game Boy — DMG / Pocket'; DE: 'Game Boy — DMG / Pocket'; IT: 'Game Boy — DMG / Pocket';
      ES: 'Game Boy — DMG / Pocket'; PT: 'Game Boy — DMG / Pocket'; AF: 'Game Boy — DMG / Pocket'),
-    (EN: 'Export PDF...'; PL: 'Eksportuj PDF...'; CS: 'Exportovat PDF...';
+    (EN: 'Export PDF...'; PL: 'Eksport PDF...'; CS: 'Exportovat PDF...';
      FR: 'Exporter au format PDF…'; DE: 'PDF exportieren...'; IT: 'Esporta PDF...';
      ES: 'Exportar PDF...'; PT: 'Exportar PDF...'; AF: 'Voer PDF uit...'),
-    (EN: 'Export image to PDF file'; PL: 'Eksportuj obraz do pliku PDF'; CS: 'Exportovat obrázek do souboru PDF';
+    (EN: 'Export image to PDF file'; PL: 'Zapisuje obraz do pliku PDF'; CS: 'Exportovat obrázek do souboru PDF';
      FR: 'Exporter l’image au format PDF'; DE: 'Bild als PDF-Datei exportieren'; IT: 'Esporta l''immagine in un file PDF';
      ES: 'Exportar imagen a archivo PDF'; PT: 'Exportar imagem para ficheiro PDF'; AF: 'Voer beeld na PDF-lêer uit'),
-    (EN: 'Export PDF'; PL: 'Eksportuj PDF'; CS: 'Exportovat PDF';
+    (EN: 'Export PDF'; PL: 'Eksport PDF'; CS: 'Exportovat PDF';
      FR: 'Exporter au format PDF'; DE: 'PDF exportieren'; IT: 'Esporta PDF';
      ES: 'Exportar PDF'; PT: 'Exportar PDF'; AF: 'Voer PDF uit'),
     (EN: 'Done.'; PL: 'Gotowe'; CS: 'Hotovo.';
@@ -2098,10 +2095,10 @@ const
     (EN: 'Error saving PDF.'; PL: 'Błąd podczas zapisywania pliku PDF.'; CS: 'Chyba při ukládání PDF.';
      FR: 'Erreur lors de l’enregistrement du PDF.'; DE: 'Fehler beim Speichern der PDF-Datei.'; IT: 'Errore durante il salvataggio del PDF.';
      ES: 'Error al guardar el PDF.'; PT: 'Erro ao guardar o PDF.'; AF: 'Fout tydens stoering van PDF.'),
-    (EN: 'Export comparison...'; PL: 'Eksportuj porównanie...'; CS: 'Exportovat porovnání...';
+    (EN: 'Export comparison...'; PL: 'Eksport porównania...'; CS: 'Exportovat porovnání...';
      FR: 'Exporter la comparaison…'; DE: 'Vergleich exportieren...'; IT: 'Esporta confronto...';
      ES: 'Exportar comparación...'; PT: 'Exportar comparação...'; AF: 'Voer vergelyking uit...'),
-    (EN: 'Export image comparison — side-by-side with original'; PL: 'Eksportuj porównanie obrazów — obok oryginału'; CS: 'Exportovat porovnání obrázků — vedle sebe s originálem';
+    (EN: 'Export image comparison — side-by-side with original'; PL: 'Zapisuje obraz obok oryginału w jednym pliku'; CS: 'Exportovat porovnání obrázků — vedle sebe s originálem';
      FR: 'Exporter la comparaison d’images — côte à côte avec l’original'; DE: 'Bildvergleich exportieren – neben dem Original'; IT: 'Esporta confronto immagini: affiancate all''originale';
      ES: 'Exportar comparación de imágenes: lado a lado con el original'; PT: 'Exportar comparação de imagens — lado a lado com o original'; AF: 'Voer beeldvergelyking uit — langs mekaar met oorspronklike'),
     (EN: 'Comparison'; PL: 'Porównanie'; CS: 'Porovnání';
@@ -2119,16 +2116,16 @@ const
     (EN: 'Current image'; PL: 'aktualny obraz'; CS: 'Aktuální obrázek';
      FR: 'Image actuelle'; DE: 'Aktuelles Bild'; IT: 'Immagine corrente';
      ES: 'Imagen actual'; PT: 'Imagem atual'; AF: 'Huidige beeld'),
-    (EN: 'Fit to size with crop...'; PL: 'Dopasuj do rozmiaru z przycięciem...'; CS: 'Přizpůsobit velikosti s oříznutím...';
+    (EN: 'Fit to size with crop...'; PL: 'Dopasowanie do rozmiaru z przycięciem...'; CS: 'Přizpůsobit velikosti s oříznutím...';
      FR: 'Ajuster à la taille avec recadrage…'; DE: 'An Größe anpassen mit Zuschneiden...'; IT: 'Adatta alle dimensioni con ritaglio...';
      ES: 'Ajustar al tamaño con recorte...'; PT: 'Ajustar ao tamanho com recorte...'; AF: 'Pas by grootte met snoei...'),
-    (EN: 'Scale image to target size, cropping excess'; PL: 'Dopasuj obraz do rozmiaru docelowego, przytnij nadmiar treści'; CS: 'Přizpůsobit obrázek cílové velikosti, oříznout přebytečný obsah';
+    (EN: 'Scale image to target size, cropping excess'; PL: 'Dopasowuje obraz do rozmiaru docelowego i przycina nadmiar'; CS: 'Přizpůsobit obrázek cílové velikosti, oříznout přebytečný obsah';
      FR: 'Redimensionner l’image à la taille cible en recadrant l’excédent'; DE: 'Bild auf Zielgröße skalieren und Überschüssiges abschneiden'; IT: 'Ridimensiona l''immagine alle dimensioni desiderate, ritagliando l''eccesso';
      ES: 'Escalar la imagen al tamaño deseado, recortando el exceso'; PT: 'Redimensionar imagem para o tamanho pretendido, recortando o excesso'; AF: 'Skaal beeld na teikengrootte, oortollige snoei'),
-    (EN: 'Full HD 1920×1080'; PL: 'Full HD 1920×1080'; CS: 'Full HD 1920×1080';
-     FR: 'Full HD 1920×1080'; DE: 'Full HD 1920×1080'; IT: 'Full HD 1920×1080';
-     ES: 'Full HD 1920×1080'; PT: 'Full HD 1920×1080'; AF: 'Volle HD 1920×1080'),
-    (EN: 'Fit to size with crop'; PL: 'Dopasuj do rozmiaru z przycięciem'; CS: 'Přizpůsobit velikosti s oříznutím';
+    (EN: 'Full HD 1920 × 1080'; PL: 'Full HD 1920 × 1080'; CS: 'Full HD 1920 × 1080';
+     FR: 'Full HD 1920 × 1080'; DE: 'Full HD 1920 × 1080'; IT: 'Full HD 1920 × 1080';
+     ES: 'Full HD 1920 × 1080'; PT: 'Full HD 1920 × 1080'; AF: 'Volle HD 1920 × 1080'),
+    (EN: 'Fit to size with crop'; PL: 'Dopasowanie do rozmiaru z przycięciem'; CS: 'Přizpůsobit velikosti s oříznutím';
      FR: 'Ajuster à la taille avec recadrage'; DE: 'An Größe anpassen mit Zuschneiden'; IT: 'Adatta alle dimensioni con ritaglio';
      ES: 'Ajustar al tamaño con recorte'; PT: 'Ajustar ao tamanho com recorte'; AF: 'Pas by grootte met snoei'),
     (EN: 'Performance'; PL: 'Wydajność'; CS: 'Výkon';
@@ -2140,16 +2137,16 @@ const
     (EN: 'Anchor:'; PL: 'Kotwiczenie:'; CS: 'Ukotvení:';
      FR: 'Point d’ancrage :'; DE: 'Anker:'; IT: 'Punto di ancoraggio:';
      ES: 'Anclaje:'; PT: 'Âncora:'; AF: 'Anker:'),
-    (EN: 'Top-left'; PL: 'Góra-lewo'; CS: 'Vlevo nahoře';
+    (EN: 'Top-left'; PL: 'Lewy górny'; CS: 'Vlevo nahoře';
      FR: 'Haut gauche'; DE: 'Oben links'; IT: 'In alto a sinistra';
      ES: 'Esquina superior izquierda'; PT: 'Canto superior esquerdo'; AF: 'Links bo'),
-    (EN: 'Top-right'; PL: 'Góra-prawo'; CS: 'Vpravo nahoře';
+    (EN: 'Top-right'; PL: 'Prawy górny'; CS: 'Vpravo nahoře';
      FR: 'Haut droit'; DE: 'Oben rechts'; IT: 'In alto a destra';
      ES: 'Esquina superior derecha'; PT: 'Canto superior direito'; AF: 'Regs bo'),
-    (EN: 'Bottom-left'; PL: 'Dół-lewo'; CS: 'Vlevo dole';
+    (EN: 'Bottom-left'; PL: 'Lewy dolny'; CS: 'Vlevo dole';
      FR: 'Bas gauche'; DE: 'Unten links'; IT: 'In basso a sinistra';
      ES: 'Esquina inferior izquierda'; PT: 'Canto inferior esquerdo'; AF: 'Links onder'),
-    (EN: 'Bottom-right'; PL: 'Dół-prawo'; CS: 'Vpravo dole';
+    (EN: 'Bottom-right'; PL: 'Prawy dolny'; CS: 'Vpravo dole';
      FR: 'Bas droit'; DE: 'Unten rechts'; IT: 'In basso a destra';
      ES: 'Esquina inferior derecha'; PT: 'Canto inferior direito'; AF: 'Regs onder'),
     (EN: 'Apply resize with crop'; PL: 'Zastosuj dopasowanie z przycięciem'; CS: 'Použít změnu velikosti s oříznutím';
@@ -2167,7 +2164,7 @@ const
     (EN: 'Launcher'; PL: 'Wyrzutnia'; CS: 'Spouštěč';
      FR: 'Lanceur'; DE: 'Starter'; IT: 'Avviatore';
      ES: 'Iniciador'; PT: 'Inicializador'; AF: 'Lanseerder'),
-    (EN: 'Color depth'; PL: 'Głębia koloru'; CS: 'Barevná hloubka';
+    (EN: 'Colour depth'; PL: 'Głębia koloru'; CS: 'Barevná hloubka';
      FR: 'Profondeur de couleur'; DE: 'Farbtiefe'; IT: 'Profondità colore';
      ES: 'Profundidad de color'; PT: 'Profundidade de cor'; AF: 'Kleurdiepte'),
     (EN: 'Loading engine'; PL: 'Silnik wczytywania'; CS: 'Načítací modul';
@@ -2179,19 +2176,19 @@ const
     (EN: 'Program registered'; PL: 'Program zarejestrowany'; CS: 'Program zaregistrován';
      FR: 'Programme enregistré'; DE: 'Programm registriert'; IT: 'Programma registrato';
      ES: 'Programa registrado'; PT: 'Programa registado'; AF: 'Program geregistreer'),
-    (EN: 'Enter license key'; PL: 'Wprowadź klucz licencyjny'; CS: 'Zadejte licenční klíč';
+    (EN: 'Enter licence key'; PL: 'Wprowadź klucz licencyjny'; CS: 'Zadejte licenční klíč';
      FR: 'Saisir la clé de licence'; DE: 'Lizenzschlüssel eingeben'; IT: 'Inserire la chiave di licenza';
      ES: 'Introducir la clave de licencia'; PT: 'Introduzir a chave de licença'; AF: 'Voer die lisensiesleutel in'),
     (EN: 'Enter the email used for purchase:'; PL: 'Podaj adres e-mail użyty przy zakupie:'; CS: 'Zadejte e‑mail použitý při nákupu:';
      FR: 'Saisissez l’e‑mail utilisé lors de l’achat :'; DE: 'E‑Mail‑Adresse der Bestellung eingeben:'; IT: 'Inserire l’e‑mail usata per l’acquisto:';
      ES: 'Introduzca el correo usado en la compra:'; PT: 'Introduza o e‑mail usado na compra:'; AF: 'Voer die e‑posadres van die aankoop in:'),
-    (EN: 'Enter license key:'; PL: 'Wprowadź klucz licencyjny:'; CS: 'Zadejte licenční klíč:';
+    (EN: 'Enter licence key:'; PL: 'Wprowadź klucz licencyjny:'; CS: 'Zadejte licenční klíč:';
      FR: 'Saisir la clé de licence :'; DE: 'Lizenzschlüssel eingeben:'; IT: 'Inserire la chiave di licenza:';
      ES: 'Introducir la clave de licencia:'; PT: 'Introduzir a chave de licença:'; AF: 'Voer die lisensiesleutel in:'),
     (EN: 'Success'; PL: 'Sukces'; CS: 'Úspěch';
      FR: 'Succès'; DE: 'Erfolg'; IT: 'Successo';
      ES: 'Éxito'; PT: 'Sucesso'; AF: 'Sukses'),
-    (EN: 'License key has been activated.'; PL: 'Klucz licencyjny został aktywowany.'; CS: 'Licenční klíč byl aktivován.';
+    (EN: 'Licence key has been activated.'; PL: 'Klucz licencyjny został aktywowany.'; CS: 'Licenční klíč byl aktivován.';
      FR: 'La clé de licence a été activée.'; DE: 'Der Lizenzschlüssel wurde aktiviert.'; IT: 'La chiave di licenza è stata attivata.';
      ES: 'La clave de licencia ha sido activada.'; PT: 'A chave de licença foi ativada.'; AF: 'Die lisensiesleutel is geaktiveer.'),
     (EN: 'Invalid key or email!'; PL: 'Nieprawidłowy klucz lub adres e-mail!'; CS: 'Neplatný klíč nebo e‑mail!';
@@ -2203,7 +2200,7 @@ const
     (EN: 'Fotografista trial version expired after 7 days.'; PL: 'Wersja testowa Fotografisty wygasła po 7 dniach.'; CS: 'Zkušební verze Fotografista vypršela po 7 dnech.';
      FR: 'La version d’essai de Fotografista a expiré après 7 jours.'; DE: 'Die Fotografista‑Testversion ist nach 7 Tagen abgelaufen.'; IT: 'La versione di prova di Fotografista è scaduta dopo 7 giorni.';
      ES: 'La versión de prueba de Fotografista expiró tras 7 días.'; PT: 'A versão de teste do Fotografista expirou após 7 dias.'; AF: 'Fotografista se proefweergawe het ná 7 dae verval.'),
-    (EN: 'To continue, enter your license key:'; PL: 'Aby kontynuować, wprowadź klucz licencyjny:'; CS: 'Pro pokračování zadejte licenční klíč:';
+    (EN: 'To continue, enter your licence key:'; PL: 'Aby kontynuować, wprowadź klucz licencyjny:'; CS: 'Pro pokračování zadejte licenční klíč:';
      FR: 'Pour continuer, saisissez votre clé de licence :'; DE: 'Zum Fortfahren geben Sie Ihren Lizenzschlüssel ein:'; IT: 'Per continuare, inserire la chiave di licenza:';
      ES: 'Para continuar, introduzca su clave de licencia:'; PT: 'Para continuar, introduza a sua chave de licença:'; AF: 'Om voort te gaan, voer jou lisensiesleutel in:'),
     (EN: 'Close program'; PL: 'Zamknij program'; CS: 'Zavřít program';
@@ -2212,13 +2209,13 @@ const
     (EN: 'Enter your email address.'; PL: 'Podaj swój adres e-mail.'; CS: 'Zadejte svou e‑mailovou adresu.';
      FR: 'Saisissez votre adresse e‑mail.'; DE: 'Geben Sie Ihre E‑Mail‑Adresse ein.'; IT: 'Inserire il proprio indirizzo e‑mail.';
      ES: 'Introduzca su dirección de correo.'; PT: 'Introduza o seu endereço de e‑mail.'; AF: 'Voer jou e‑posadres in.'),
-    (EN: 'Enter your license key.'; PL: 'Podaj swój klucz licencyjny'; CS: 'Zadejte svůj licenční klíč.';
+    (EN: 'Enter your licence key.'; PL: 'Podaj swój klucz licencyjny'; CS: 'Zadejte svůj licenční klíč.';
      FR: 'Saisissez votre clé de licence.'; DE: 'Geben Sie Ihren Lizenzschlüssel ein.'; IT: 'Inserire la chiave di licenza.';
      ES: 'Introduzca su clave de licencia.'; PT: 'Introduza a sua chave de licença.'; AF: 'Voer jou lisensiesleutel in.'),
     (EN: 'Batch processing...'; PL: 'Przetwarzanie wsadowe...'; CS: 'Dávkové zpracování...';
      FR: 'Traitement par lot…'; DE: 'Stapelverarbeitung...'; IT: 'Elaborazione batch...';
      ES: 'Procesamiento por lotes...'; PT: 'Processamento em lote...'; AF: 'Bondelverwerking...'),
-    (EN: 'Apply a saved macro to all images in a folder'; PL: 'Zastosuj zapisane makro do wszystkich obrazów w folderze'; CS: 'Použít uložené makro na všechny obrázky ve složce';
+    (EN: 'Apply a saved macro to all images in a folder'; PL: 'Stosuje zapisane makro do wszystkich obrazów w folderze'; CS: 'Použít uložené makro na všechny obrázky ve složce';
      FR: 'Appliquer un macro enregistré à toutes les images d’un dossier'; DE: 'Gespeichertes Makro auf alle Bilder im Ordner anwenden'; IT: 'Applicare una macro salvata a tutte le immagini in una cartella';
      ES: 'Aplicar un macro guardado a todas las imágenes de una carpeta'; PT: 'Aplicar uma macro guardada a todas as imagens numa pasta'; AF: 'Pas ’n gestoorde makro toe op alle beelde in ’n vouer'),
     (EN: 'Source folder:'; PL: 'Folder źródłowy:'; CS: 'Zdrojová složka:';
@@ -2284,7 +2281,7 @@ const
     (EN: 'Do not run macro'; PL: 'Bez wykonywania makra'; CS: 'Makro nespouštět';
      FR: 'Ne pas exécuter le macro'; DE: 'Makro nicht ausführen'; IT: 'Non eseguire la macro';
      ES: 'No ejecutar el macro'; PT: 'Não executar a macro'; AF: 'Moenie die makro uitvoer nie'),
-    (EN: 'Buy license'; PL: 'Kup licencję'; CS: 'Koupit licenci';
+    (EN: 'Buy licence'; PL: 'Kup licencję'; CS: 'Koupit licenci';
      FR: 'Acheter une licence'; DE: 'Lizenz kaufen'; IT: 'Acquista licenza';
      ES: 'Comprar licencia'; PT: 'Comprar licença'; AF: 'Koop lisensie'),
     (EN: 'Artificial bokeh'; PL: 'Sztuczne bokeh'; CS: 'Umělé bokeh';
@@ -2320,16 +2317,16 @@ const
     (EN: 'Brightness before conversion (0-200):'; PL: 'Jasność przed konwersją (0–200):'; CS: 'Jas před konverzí (0-200):';
      FR: 'Luminosité avant conversion (0-200) :'; DE: 'Helligkeit vor der Umwandlung (0-200):'; IT: 'Luminosità prima della conversione (0-200):';
      ES: 'Brillo antes de la conversión (0-200):'; PT: 'Brilho antes da conversão (0-200):'; AF: 'Helderheid voor omskakeling (0-200):'),
-    (EN: 'Center X (0-100):'; PL: 'Środek X (0–100):'; CS: 'Střed X (0-100):';
+    (EN: 'Centre X (0-100):'; PL: 'Środek X (0–100):'; CS: 'Střed X (0-100):';
      FR: 'Centre X (0-100) :'; DE: 'Mitte X (0-100):'; IT: 'Centro X (0-100):';
      ES: 'Centro X (0-100):'; PT: 'Centro X (0-100):'; AF: 'Middelpunt X (0-100):'),
-    (EN: 'Center Y (0-100):'; PL: 'Środek Y (0–100):'; CS: 'Střed Y (0-100):';
+    (EN: 'Centre Y (0-100):'; PL: 'Środek Y (0–100):'; CS: 'Střed Y (0-100):';
      FR: 'Centre Y (0-100) :'; DE: 'Mitte Y (0-100):'; IT: 'Centro Y (0-100):';
      ES: 'Centro Y (0-100):'; PT: 'Centro Y (0-100):'; AF: 'Middelpunt Y (0-100):'),
-    (EN: 'Choose color...'; PL: 'Wybierz kolor...'; CS: 'Vybrat barvu...';
+    (EN: 'Choose colour...'; PL: 'Wybierz kolor...'; CS: 'Vybrat barvu...';
      FR: 'Choisir une couleur…'; DE: 'Farbe wählen...'; IT: 'Scegli colore...';
      ES: 'Elegir color...'; PT: 'Escolher cor...'; AF: 'Kies kleur...'),
-    (EN: 'Choose color:'; PL: 'Wybierz kolor:'; CS: 'Vyberte barvu:';
+    (EN: 'Choose colour:'; PL: 'Wybierz kolor:'; CS: 'Vyberte barvu:';
      FR: 'Choisir une couleur :'; DE: 'Farbe wählen:'; IT: 'Scegli colore:';
      ES: 'Elegir color:'; PT: 'Escolher cor:'; AF: 'Kies kleur:'),
     (EN: 'Choose theme:'; PL: 'Wybierz motyw:'; CS: 'Vyberte motiv:';
@@ -2359,9 +2356,9 @@ const
     (EN: 'Dot size multiplier:'; PL: 'Mnożnik rozmiaru punktu:'; CS: 'Násobitel velikosti bodu:';
      FR: 'Multiplicateur de taille de point :'; DE: 'Punktgrößen-Multiplikator:'; IT: 'Moltiplicatore dimensione punto:';
      ES: 'Multiplicador del tamaño de punto:'; PT: 'Multiplicador do tamanho do ponto:'; AF: 'Kolgrootte-vermenigvuldiger:'),
-    (EN: 'Dot sub-cell size (3-8 px):'; PL: 'Rozmiar podkomórki rastra (3–8 px):'; CS: 'Velikost podbuňky bodu (3-8 px):';
-     FR: 'Taille de sous-cellule du point (3-8 px) :'; DE: 'Unterzellengröße des Punkts (3-8 px):'; IT: 'Dimensione sotto-cella del punto (3-8 px):';
-     ES: 'Tamaño de subcelda del punto (3-8 px):'; PT: 'Tamanho da subcélula do ponto (3-8 px):'; AF: 'Sub-selgrootte van kol (3-8 px):'),
+    (EN: 'Dot sub-cell size (px):'; PL: 'Rozmiar podkomórki rastra (px):'; CS: 'Velikost podbuňky bodu (px):';
+     FR: 'Taille de sous-cellule du point (px) :'; DE: 'Unterzellengröße des Punkts (px):'; IT: 'Dimensione sotto-cella del punto (px):';
+     ES: 'Tamaño de subcelda del punto (px):'; PT: 'Tamanho da subcélula do ponto (px):'; AF: 'Sub-selgrootte van kol (px):'),
     (EN: 'Effect A:'; PL: 'Efekt A:'; CS: 'Efekt A:';
      FR: 'Effet A :'; DE: 'Effekt A:'; IT: 'Effetto A:';
      ES: 'Efecto A:'; PT: 'Efeito A:'; AF: 'Effek A:'),
@@ -2380,7 +2377,7 @@ const
     (EN: 'Fade (0-100):'; PL: 'Zanikanie (0–100):'; CS: 'Vyblednutí (0-100):';
      FR: 'Estompage (0-100) :'; DE: 'Ausblendung (0-100):'; IT: 'Dissolvenza (0-100):';
      ES: 'Desvanecimiento (0-100):'; PT: 'Esmaecimento (0-100):'; AF: 'Verdowwing (0-100):'),
-    (EN: 'Fit to size with cropping'; PL: 'Dopasuj do rozmiaru z przycięciem'; CS: 'Přizpůsobit velikosti s oříznutím';
+    (EN: 'Fit to size with cropping'; PL: 'Dopasowanie do rozmiaru z przycięciem'; CS: 'Přizpůsobit velikosti s oříznutím';
      FR: 'Ajuster à la taille avec recadrage'; DE: 'An Größe anpassen mit Zuschnitt'; IT: 'Adatta alle dimensioni con ritaglio';
      ES: 'Ajustar al tamaño con recorte'; PT: 'Ajustar ao tamanho com corte'; AF: 'Pas by grootte met bysnyding'),
     (EN: 'Graininess:'; PL: 'Ziarnistość:'; CS: 'Zrnitost:';
@@ -2392,18 +2389,18 @@ const
     (EN: 'Interface font size (pt):'; PL: 'Rozmiar czcionki interfejsu (pt):'; CS: 'Velikost písma rozhraní (pt):';
      FR: 'Taille de police de l’interface (pt) :'; DE: 'Schriftgröße der Oberfläche (pt):'; IT: 'Dimensione carattere interfaccia (pt):';
      ES: 'Tamaño de fuente de la interfaz (pt):'; PT: 'Tamanho da fonte da interface (pt):'; AF: 'Lettergrootte van koppelvlak (pt):'),
-    (EN: 'JPEG quality in TIFF:'; PL: 'Jakość JPEG w TIFF:'; CS: 'Kvalita JPEG v TIFF:';
-     FR: 'Qualité JPEG dans le TIFF :'; DE: 'JPEG-Qualität in TIFF:'; IT: 'Qualità JPEG nel TIFF:';
-     ES: 'Calidad JPEG en TIFF:'; PT: 'Qualidade JPEG no TIFF:'; AF: 'JPEG-gehalte in TIFF:'),
+    (EN: 'JPEG quality:'; PL: 'Jakość JPEG:'; CS: 'Kvalita JPEG:';
+     FR: 'Qualité JPEG :'; DE: 'JPEG-Qualität:'; IT: 'Qualità JPEG:';
+     ES: 'Calidad JPEG:'; PT: 'Qualidade JPEG:'; AF: 'JPEG-gehalte:'),
     (EN: 'Line angle (0-179):'; PL: 'Kąt linii (0–179):'; CS: 'Úhel čar (0-179):';
      FR: 'Angle des lignes (0-179) :'; DE: 'Linienwinkel (0-179):'; IT: 'Angolo linea (0-179):';
      ES: 'Ángulo de línea (0-179):'; PT: 'Ângulo da linha (0-179):'; AF: 'Lynhoek (0-179):'),
     (EN: 'Material:'; PL: 'Materiał:'; CS: 'Materiál:';
      FR: 'Matériau :'; DE: 'Material:'; IT: 'Materiale:';
      ES: 'Material:'; PT: 'Material:'; AF: 'Materiaal:'),
-    (EN: 'Maximum line thickness (1-8):'; PL: 'Maksymalna grubość linii (1–8):'; CS: 'Maximální tloušťka čáry (1-8):';
-     FR: 'Épaisseur de ligne maximale (1-8) :'; DE: 'Maximale Linienstärke (1-8):'; IT: 'Spessore massimo linea (1-8):';
-     ES: 'Grosor máximo de línea (1-8):'; PT: 'Espessura máxima da linha (1-8):'; AF: 'Maksimum lyndikte (1-8):'),
+    (EN: 'Maximum line thickness (px):'; PL: 'Maksymalna grubość linii (px):'; CS: 'Maximální tloušťka čáry (px):';
+     FR: 'Épaisseur de ligne maximale (px) :'; DE: 'Maximale Linienstärke (px):'; IT: 'Spessore massimo linea (px):';
+     ES: 'Grosor máximo de línea (px):'; PT: 'Espessura máxima da linha (px):'; AF: 'Maksimum lyndikte (px):'),
     (EN: 'Mockup'; PL: 'Makieta'; CS: 'Maketa';
      FR: 'Maquette'; DE: 'Modell'; IT: 'Modello';
      ES: 'Maqueta'; PT: 'Maquete'; AF: 'Voorbeeldmodel'),
@@ -2413,7 +2410,7 @@ const
     (EN: 'Oil painting'; PL: 'Obraz olejny'; CS: 'Olejomalba';
      FR: 'Peinture à l’huile'; DE: 'Ölgemälde'; IT: 'Pittura a olio';
      ES: 'Pintura al óleo'; PT: 'Pintura a óleo'; AF: 'Olieverfskildery'),
-    (EN: 'Other color...'; PL: 'Inny kolor...'; CS: 'Jiná barva...';
+    (EN: 'Other colour...'; PL: 'Inny kolor...'; CS: 'Jiná barva...';
      FR: 'Autre couleur…'; DE: 'Andere Farbe...'; IT: 'Altro colore...';
      ES: 'Otro color...'; PT: 'Outra cor...'; AF: 'Ander kleur...'),
     (EN: 'Outline'; PL: 'Kontur'; CS: 'Obrys';
@@ -2428,13 +2425,13 @@ const
     (EN: 'Palette:'; PL: 'Paleta:'; CS: 'Paleta:';
      FR: 'Palette :'; DE: 'Palette:'; IT: 'Tavolozza:';
      ES: 'Paleta:'; PT: 'Paleta:'; AF: 'Palet:'),
-    (EN: 'Photographic processes'; PL: 'Procesy fotograficzne'; CS: 'Fotografické procesy';
-     FR: 'Procédés photographiques'; DE: 'Fotografische Verfahren'; IT: 'Processi fotografici';
-     ES: 'Procesos fotográficos'; PT: 'Processos fotográficos'; AF: 'Fotografiese prosesse'),
+    (EN: 'Photography'; PL: 'Fotografia'; CS: 'Fotografie';
+     FR: 'Photographie'; DE: 'Fotografie'; IT: 'Fotografia';
+     ES: 'Fotografía'; PT: 'Fotografia'; AF: 'Fotografie'),
     (EN: 'Pixelation'; PL: 'Pikselizacja'; CS: 'Pixelizace';
      FR: 'Pixellisation'; DE: 'Verpixelung'; IT: 'Pixelizzazione';
      ES: 'Pixelado'; PT: 'Pixelização'; AF: 'Verpikselering'),
-    (EN: 'Preset:'; PL: 'Preset:'; CS: 'Předvolba:';
+    (EN: 'Preset:'; PL: 'Gotowe ustawienia:'; CS: 'Předvolba:';
      FR: 'Préréglage :'; DE: 'Voreinstellung:'; IT: 'Preimpostazione:';
      ES: 'Preajuste:'; PT: 'Predefinição:'; AF: 'Voorinstelling:'),
     (EN: 'Raster'; PL: 'Raster'; CS: 'Raster';
@@ -2461,7 +2458,7 @@ const
     (EN: 'Shadow curve (1 = gentle, 5):'; PL: 'Krzywa cieni (1 = delikatna, 5):'; CS: 'Křivka stínů (1 = jemná, 5):';
      FR: 'Courbe des ombres (1 = douce, 5) :'; DE: 'Schattenkurve (1 = sanft, 5):'; IT: 'Curva delle ombre (1 = delicata, 5):';
      ES: 'Curva de sombras (1 = suave, 5):'; PT: 'Curva de sombras (1 = suave, 5):'; AF: 'Skaduboog (1 = sag, 5):'),
-    (EN: 'Solarization'; PL: 'Solarizacja'; CS: 'Solarizace';
+    (EN: 'Solarisation'; PL: 'Solarizacja'; CS: 'Solarizace';
      FR: 'Solarisation'; DE: 'Solarisation'; IT: 'Solarizzazione';
      ES: 'Solarización'; PT: 'Solarização'; AF: 'Solarisasie'),
     (EN: 'Stippling'; PL: 'Kropkowanie'; CS: 'Tečkování';
@@ -2524,9 +2521,6 @@ const
     (EN: 'RGB channel shift (0-30):'; PL: 'Przesunięcie kanałów RGB (0–30):'; CS: 'Posun kanálů RGB (0-30):';
      FR: 'Décalage des canaux RVB (0-30) :'; DE: 'RGB-Kanalverschiebung (0-30):'; IT: 'Spostamento canali RGB (0-30):';
      ES: 'Desplazamiento de canales RGB (0-30):'; PT: 'Deslocamento de canais RGB (0-30):'; AF: 'RGB-kanaalverskuiwing (0-30):'),
-    (EN: 'WebP compression quality (0-100):'; PL: 'Jakość zapisu WebP (0–100):'; CS: 'Kvalita komprese WebP (0-100):';
-     FR: 'Qualité de compression WebP (0-100) :'; DE: 'WebP-Komprimierungsqualität (0-100):'; IT: 'Qualità di compressione WebP (0-100):';
-     ES: 'Calidad de compresión WebP (0-100):'; PT: 'Qualidade de compressão WebP (0-100):'; AF: 'WebP-kompressiegehalte (0-100):'),
     (EN: '4. Screen print'; PL: '4. Sitodruk'; CS: '4. Sítotisk';
      FR: '4. Sérigraphie'; DE: '4. Siebdruck'; IT: '4. Serigrafia';
      ES: '4. Serigrafía'; PT: '4. Serigrafia'; AF: '4. Skermdruk'),
@@ -2595,8 +2589,8 @@ const
      ES: 'EXIF (%d propiedades)'; PT: 'EXIF (%d propriedades)'; AF: 'EXIF (%d eienskappe)'),
     (EN: 'Could not open the file to read metadata.'; PL: 'Nie można otworzyć pliku do odczytu metadanych.'; CS: 'Nelze otevřít soubor pro čtení metadat.';
      FR: 'Impossible d’ouvrir le fichier pour lire les métadonnées.'; DE: 'Die Datei kann nicht zum Lesen der Metadaten geöffnet werden.'; IT: 'Impossibile aprire il file per leggere i metadati.';
-     ES: 'No se pudo abrir el archivo para leer los metadatos.'; PT: 'Não foi possível abrir o arquivo para ler os metadados.'; AF: 'Kon nie die lêer oopmaak om metadata te lees nie.'),
-    (EN: 'Color 2 (highlights)'; PL: 'Kolor 2 (światła)'; CS: 'Barva 2 (světla)';
+     ES: 'No se pudo abrir el archivo para leer los metadatos.'; PT: 'Não foi possível abrir o ficheiro para ler os metadados.'; AF: 'Kon nie die lêer oopmaak om metadata te lees nie.'),
+    (EN: 'Colour 2 (highlights)'; PL: 'Kolor 2 (światła)'; CS: 'Barva 2 (světla)';
      FR: 'Couleur 2 (hautes lumières)'; DE: 'Farbe 2 (Lichter)'; IT: 'Colore 2 (alte luci)';
      ES: 'Color 2 (altas luces)'; PT: 'Cor 2 (altas luzes)'; AF: 'Kleur 2 (hoogtepunte)'),
     (EN: 'WB 1.x palette'; PL: 'Paleta WB 1.x'; CS: 'Paleta WB 1.x';
@@ -2794,9 +2788,9 @@ const
     (EN: 'No codec to read the file.'; PL: 'Brak kodeka do odczytu pliku.'; CS: 'Žádný kodek pro čtení souboru.';
      FR: 'Aucun codec pour lire le fichier.'; DE: 'Kein Codec zum Lesen der Datei.'; IT: 'Nessun codec per leggere il file.';
      ES: 'No hay códec para leer el archivo.'; PT: 'Não há codec para ler o ficheiro.'; AF: 'Geen kodek om die lêer te lees nie.'),
-    (EN: 'Install the appropriate image extension from Microsoft Store.'; PL: 'Zainstaluj odpowiednie rozszerzenie obrazów z Microsoft Store.'; CS: 'Nainstalujte příslušné rozšíření obrázků z Microsoft Store.';
-     FR: 'Installez l’extension d’images appropriée à partir du Microsoft Store.'; DE: 'Installieren Sie die passende Bilderweiterung aus dem Microsoft Store.'; IT: 'Installa l''estensione immagini appropriata da Microsoft Store.';
-     ES: 'Instale la extensión de imágenes adecuada desde Microsoft Store.'; PT: 'Instale a extensão de imagens adequada a partir da Microsoft Store.'; AF: 'Installeer die toepaslike beelduitbreiding vanaf die Microsoft Store.'),
+    (EN: 'A codec from Microsoft Store is needed to open this file: %s.'; PL: 'Do otwarcia tego pliku potrzebny jest kodek z Microsoft Store: %s.'; CS: 'K otevření tohoto souboru je potřeba kodek z Microsoft Store: %s.';
+     FR: 'Un codec du Microsoft Store est nécessaire pour ouvrir ce fichier : %s.'; DE: 'Zum Öffnen dieser Datei wird ein Codec aus dem Microsoft Store benötigt: %s.'; IT: 'Per aprire questo file è necessario un codec da Microsoft Store: %s.';
+     ES: 'Para abrir este archivo se necesita un códec de Microsoft Store: %s.'; PT: 'Para abrir este ficheiro é necessário um codec da Microsoft Store: %s.'; AF: '’n Kodek uit die Microsoft Store is nodig om hierdie lêer oop te maak: %s.'),
     (EN: 'No TIFF encoder in the system.'; PL: 'Brak enkodera TIFF w systemie'; CS: 'V systému není enkodér TIFF.';
      FR: 'Aucun encodeur TIFF dans le système.'; DE: 'Kein TIFF-Encoder im System.'; IT: 'Nessun codificatore TIFF nel sistema.';
      ES: 'No hay codificador TIFF en el sistema.'; PT: 'Não há codificador TIFF no sistema.'; AF: 'Geen TIFF-enkodeerder in die stelsel nie.'),
@@ -2815,15 +2809,12 @@ const
     (EN: 'Stereogram...'; PL: 'Stereogram...'; CS: 'Stereogram...';
      FR: 'Stéréogramme…'; DE: 'Stereogramm...'; IT: 'Stereogramma...';
      ES: 'Estereograma...'; PT: 'Estereograma...'; AF: 'Stereogram...'),
-    (EN: 'Remove background...'; PL: 'Usuń tło...'; CS: 'Odebrat pozadí...';
-     FR: 'Supprimer l’arrière-plan…'; DE: 'Hintergrund entfernen...'; IT: 'Rimuovi sfondo...';
-     ES: 'Eliminar fondo...'; PT: 'Remover fundo...'; AF: 'Verwyder agtergrond...'),
-    (EN: 'Cell size (1-32 px):'; PL: 'Rozmiar siatki (1–32 px):'; CS: 'Velikost buňky (1-32 px):';
-     FR: 'Taille de cellule (1-32 px) :'; DE: 'Zellgröße (1-32 px):'; IT: 'Dimensione cella (1-32 px):';
-     ES: 'Tamaño de celda (1-32 px):'; PT: 'Tamanho da célula (1-32 px):'; AF: 'Selgrootte (1-32 px):'),
-    (EN: 'Dot scale [%]:'; PL: 'Skala kropki [%]:'; CS: 'Škála bodu [%]:';
-     FR: 'Échelle du point [%] :'; DE: 'Punktskala [%]:'; IT: 'Scala del punto [%]:';
-     ES: 'Escala del punto [%]:'; PT: 'Escala do ponto [%]:'; AF: 'Puntskaal [%]:'),
+    (EN: 'Background removal...'; PL: 'Usuwanie tła...'; CS: 'Odstranění pozadí...';
+     FR: 'Suppression de l’arrière-plan…'; DE: 'Hintergrund entfernen...'; IT: 'Rimozione sfondo...';
+     ES: 'Eliminación del fondo...'; PT: 'Remoção do fundo...'; AF: 'Verwyder agtergrond...'),
+    (EN: 'Dot scale (%):'; PL: 'Skala kropki (%):'; CS: 'Škála bodu (%):';
+     FR: 'Échelle du point (%) :'; DE: 'Punktskala (%):'; IT: 'Scala del punto (%):';
+     ES: 'Escala del punto (%):'; PT: 'Escala do ponto (%):'; AF: 'Puntskaal (%):'),
     (EN: 'Stereogram'; PL: 'Stereogram'; CS: 'Stereogram';
      FR: 'Stéréogramme'; DE: 'Stereogramm'; IT: 'Stereogramma';
      ES: 'Estereograma'; PT: 'Estereograma'; AF: 'Stereogram'),
@@ -2845,15 +2836,15 @@ const
     (EN: 'Random seed'; PL: 'Losowy zasiew'; CS: 'Náhodný klíč';
      FR: 'Graine aléatoire'; DE: 'Zufallssamen'; IT: 'Seme casuale';
      ES: 'Semilla aleatoria'; PT: 'Semente aleatória'; AF: 'Lukrake saad'),
-    (EN: '3840×2160'; PL: '3840×2160'; CS: '3840×2160';
-     FR: '3840×2160'; DE: '3840×2160'; IT: '3840×2160';
-     ES: '3840×2160'; PT: '3840×2160'; AF: '3840×2160'),
-    (EN: '1920×1080'; PL: '1920×1080'; CS: '1920×1080';
-     FR: '1920×1080'; DE: '1920×1080'; IT: '1920×1080';
-     ES: '1920×1080'; PT: '1920×1080'; AF: '1920×1080'),
-    (EN: '1280×720'; PL: '1280×720'; CS: '1280×720';
-     FR: '1280×720'; DE: '1280×720'; IT: '1280×720';
-     ES: '1280×720'; PT: '1280×720'; AF: '1280×720'),
+    (EN: '3840 × 2160'; PL: '3840 × 2160'; CS: '3840 × 2160';
+     FR: '3840 × 2160'; DE: '3840 × 2160'; IT: '3840 × 2160';
+     ES: '3840 × 2160'; PT: '3840 × 2160'; AF: '3840 × 2160'),
+    (EN: '1920 × 1080'; PL: '1920 × 1080'; CS: '1920 × 1080';
+     FR: '1920 × 1080'; DE: '1920 × 1080'; IT: '1920 × 1080';
+     ES: '1920 × 1080'; PT: '1920 × 1080'; AF: '1920 × 1080'),
+    (EN: '1280 × 720'; PL: '1280 × 720'; CS: '1280 × 720';
+     FR: '1280 × 720'; DE: '1280 × 720'; IT: '1280 × 720';
+     ES: '1280 × 720'; PT: '1280 × 720'; AF: '1280 × 720'),
     (EN: 'Alphabetically'; PL: 'Alfabetycznie'; CS: 'Abecedně';
      FR: 'Alphabétiquement'; DE: 'Alphabetisch'; IT: 'Alfabeticamente';
      ES: 'Alfabéticamente'; PT: 'Alfabeticamente'; AF: 'Alfabeties'),
@@ -2862,7 +2853,7 @@ const
      ES: 'Por fecha de creación'; PT: 'Por data de criação'; AF: 'Volgens skeppingsdatum'),
     (EN: 'Save to file'; PL: 'Zapisz do pliku'; CS: 'Uložit do souboru';
      FR: 'Enregistrer dans un fichier'; DE: 'In Datei speichern'; IT: 'Salva su file';
-     ES: 'Guardar en archivo'; PT: 'Salvar em arquivo'; AF: 'Stoor na lêer'),
+     ES: 'Guardar en archivo'; PT: 'Guardar num ficheiro'; AF: 'Stoor na lêer'),
     (EN: 'Show as presentation'; PL: 'Pokaż jako prezentację'; CS: 'Zobrazit jako prezentaci';
      FR: 'Afficher comme présentation'; DE: 'Als Präsentation anzeigen'; IT: 'Mostra come presentazione';
      ES: 'Mostrar como presentación'; PT: 'Mostrar como apresentação'; AF: 'Wys as aanbieding'),
@@ -2878,25 +2869,25 @@ const
     (EN: 'Frames per second:'; PL: 'Klatki na sekundę:'; CS: 'Snímků za sekundu:';
      FR: 'Images par seconde :'; DE: 'Bilder pro Sekunde:'; IT: 'Fotogrammi al secondo:';
      ES: 'Fotogramas por segundo:'; PT: 'Fotogramas por segundo:'; AF: 'Raampies per sekonde:'),
-    (EN: 'Hold first frame [s]:'; PL: 'Przytrzymaj pierwszą klatkę [s]:'; CS: 'Podržet první snímek [s]:';
-     FR: 'Garder la premiére image [s] :'; DE: 'Erstes Bild halten [s]:'; IT: 'Mantieni primo fotogramma [s]:';
-     ES: 'Mantener primer fotograma [s]:'; PT: 'Manter primeiro fotograma [s]:'; AF: 'Hou eerste raampie [s]:'),
-    (EN: 'Hold last frame [s]:'; PL: 'Przytrzymaj ostatnią klatkę [s]:'; CS: 'Podržet poslední snímek [s]:';
-     FR: 'Garder la derniére image [s] :'; DE: 'Letztes Bild halten [s]:'; IT: 'Mantieni ultimo fotogramma [s]:';
-     ES: 'Mantener áltimo fotograma [s]:'; PT: 'Manter áltimo fotograma [s]:'; AF: 'Hou laaste raampie [s]:'),
-    (EN: 'Invalid frame rate'; PL: 'Nieprawidłowa liczba klatek'; CS: 'Neplatnů počet snímků za sekundu';
+    (EN: 'Hold first frame (s):'; PL: 'Przytrzymaj pierwszą klatkę (s):'; CS: 'Podržet první snímek (s):';
+     FR: 'Garder la première image (s) :'; DE: 'Erstes Bild halten (s):'; IT: 'Mantieni primo fotogramma (s):';
+     ES: 'Mantener primer fotograma (s):'; PT: 'Manter primeiro fotograma (s):'; AF: 'Hou eerste raampie (s):'),
+    (EN: 'Hold last frame (s):'; PL: 'Przytrzymaj ostatnią klatkę (s):'; CS: 'Podržet poslední snímek (s):';
+     FR: 'Garder la dernière image (s) :'; DE: 'Letztes Bild halten (s):'; IT: 'Mantieni ultimo fotogramma (s):';
+     ES: 'Mantener último fotograma (s):'; PT: 'Manter último fotograma (s):'; AF: 'Hou laaste raampie (s):'),
+    (EN: 'Invalid frame rate'; PL: 'Nieprawidłowa liczba klatek'; CS: 'Neplatný počet snímků za sekundu';
      FR: 'Cadence d’images invalide'; DE: 'Ungültige Bildrate'; IT: 'Frame rate non valido';
-     ES: 'Velocidad de fotogramas inválida'; PT: 'Taxa de quadros inválida'; AF: 'Ongeldige raamtempo'),
-    (EN: 'Cannot initialize video encoding'; PL: 'Nie można zainicjalizować kodowania wideo'; CS: 'Nelze inicializovat kódování videa';
+     ES: 'Velocidad de fotogramas inválida'; PT: 'Número de fotogramas por segundo inválido'; AF: 'Ongeldige raamtempo'),
+    (EN: 'Cannot initialise video encoding'; PL: 'Nie można zainicjalizować kodowania wideo'; CS: 'Nelze inicializovat kódování videa';
      FR: 'Impossible d’initialiser l’encodage vidéo'; DE: 'Video-Encoding kann nicht initialisiert werden'; IT: 'Impossibile inizializzare la codifica video';
      ES: 'No se puede inicializar la codificación de vídeo'; PT: 'Não é possível inicializar a codificação de vídeo'; AF: 'Kan nie video-enkodering initialiseer nie'),
     (EN: 'Cannot create output file'; PL: 'Nie można utworzyć pliku wynikowego'; CS: 'Nelze vytvořit výstupní soubor';
      FR: 'Impossible de créer le fichier de sortie'; DE: 'Ausgabedatei kann nicht erstellt werden'; IT: 'Impossibile creare il file di output';
-     ES: 'No se puede crear el archivo de salida'; PT: 'Não é possível criar o arquivo de saída'; AF: 'Kan nie uitsetlêer skep nie'),
+     ES: 'No se puede crear el archivo de salida'; PT: 'Não é possível criar o ficheiro de saída'; AF: 'Kan nie uitsetlêer skep nie'),
     (EN: 'Cannot create video stream'; PL: 'Nie można utworzyć strumienia wideo'; CS: 'Nelze vytvořit video stream';
      FR: 'Impossible de créer le flux vidéo'; DE: 'Videostream kann nicht erstellt werden'; IT: 'Impossibile creare lo stream video';
      ES: 'No se puede crear el flujo de vídeo'; PT: 'Não é possível criar o fluxo de vídeo'; AF: 'Kan nie videostroom skep nie'),
-    (EN: 'Cannot initialize video encoder'; PL: 'Nie można zainicjalizować enkodera wideo'; CS: 'Nelze inicializovat video enkodér';
+    (EN: 'Cannot initialise video encoder'; PL: 'Nie można zainicjalizować enkodera wideo'; CS: 'Nelze inicializovat video enkodér';
      FR: 'Impossible d’initialiser l’encodeur vidéo'; DE: 'Video-Encoder kann nicht initialisiert werden'; IT: 'Impossibile inizializzare il codificatore video';
      ES: 'No se puede inicializar el codificador de vídeo'; PT: 'Não é possível inicializar o codificador de vídeo'; AF: 'Kan nie video-enkodeerder initialiseer nie'),
     (EN: 'Cannot start writing video'; PL: 'Nie można rozpocząć zapisu wideo'; CS: 'Nelze začít zapisovat video';
@@ -2904,19 +2895,19 @@ const
      ES: 'No se puede iniciar la escritura del vídeo'; PT: 'Não é possível iniciar a gravação do vídeo'; AF: 'Kan nie begin om video te skryf nie'),
     (EN: 'Cannot write video frame'; PL: 'Nie można zapisać klatki wideo'; CS: 'Nelze zapsat snímek videa';
      FR: 'Impossible d’écrire la frame vidéo'; DE: 'Videoframe kann nicht geschrieben werden'; IT: 'Impossibile scrivere il frame video';
-     ES: 'No se puede escribir el fotograma de vídeo'; PT: 'Não é possível gravar o quadro de vídeo'; AF: 'Kan nie videoraam skryf nie'),
+     ES: 'No se puede escribir el fotograma de vídeo'; PT: 'Não é possível gravar o fotograma de vídeo'; AF: 'Kan nie videoraam skryf nie'),
     (EN: 'Cannot save video file'; PL: 'Nie można zapisać pliku wideo'; CS: 'Nelze uložit video soubor';
      FR: 'Impossible d’enregistrer le fichier vidéo'; DE: 'Videodatei kann nicht gespeichert werden'; IT: 'Impossibile salvare il file video';
-     ES: 'No se puede guardar el archivo de vídeo'; PT: 'Não é possível salvar o arquivo de vídeo'; AF: 'Kan nie videolêer stoor nie'),
+     ES: 'No se puede guardar el archivo de vídeo'; PT: 'Não é possível guardar o ficheiro de vídeo'; AF: 'Kan nie videolêer stoor nie'),
     (EN: 'No video encoder available (H.264 or WMV)'; PL: 'Brak dostępnego enkodera wideo (H.264 lub WMV)'; CS: 'Není k dispozici video enkodér (H.264 nebo WMV)';
      FR: 'Aucun encodeur vidéo disponible (H.264 ou WMV)'; DE: 'Kein Video-Encoder verfügbar (H.264 oder WMV)'; IT: 'Nessun codificatore video disponibile (H.264 o WMV)';
      ES: 'No hay codificador de vídeo disponible (H.264 o WMV)'; PT: 'Nenhum codificador de vídeo disponível (H.264 ou WMV)'; AF: 'Geen video-enkodeerder beskikbaar (H.264 of WMV)'),
     (EN: 'File name:'; PL: 'Nazwa pliku:'; CS: 'Název souboru:';
      FR: 'Nom du fichier :'; DE: 'Dateiname:'; IT: 'Nome file:';
-     ES: 'Nombre del archivo:'; PT: 'Nome do arquivo:'; AF: 'Lêernaam:'),
-    (EN: 'Retouch...'; PL: 'Retusz...'; CS: 'Retuš...';
-     FR: 'Retouche…'; DE: 'Retusche...'; IT: 'Ritocco...';
-     ES: 'Retoque...'; PT: 'Retoque...'; AF: 'Retouchering...'),
+     ES: 'Nombre del archivo:'; PT: 'Nome do ficheiro:'; AF: 'Lêernaam:'),
+    (EN: 'Paint brush...'; PL: 'Pędzel malowania...'; CS: 'Štětec malování...';
+     FR: 'Pinceau de peinture…'; DE: 'Malpinsel...'; IT: 'Pennello pittura...';
+     ES: 'Pincel de pintura...'; PT: 'Pincel de pintura...'; AF: 'Verfkwas...'),
     (EN: 'Retouch'; PL: 'Retusz'; CS: 'Retuš';
      FR: 'Retouche'; DE: 'Retusche'; IT: 'Ritocco';
      ES: 'Retoque'; PT: 'Retoque'; AF: 'Retouchering'),
@@ -2929,9 +2920,9 @@ const
     (EN: 'Brush size:'; PL: 'Wielkość pędzla:'; CS: 'Velikost štětce:';
      FR: 'Taille du pinceau :'; DE: 'Pinselgröße:'; IT: 'Dimensione pennello:';
      ES: 'Tamaño del pincel:'; PT: 'Tamanho do pincel:'; AF: 'Kwasgrootte:'),
-    (EN: 'Remove background'; PL: 'Usuń tło'; CS: 'Odstranit pozadí';
-     FR: 'Supprimer l’arrière-plan'; DE: 'Hintergrund entfernen'; IT: 'Rimuovi lo sfondo';
-     ES: 'Eliminar el fondo'; PT: 'Remover o fundo'; AF: 'Verwyder agtergrond'),
+    (EN: 'Background removal'; PL: 'Usuwanie tła'; CS: 'Odstranění pozadí';
+     FR: 'Suppression de l’arrière-plan'; DE: 'Hintergrund entfernen'; IT: 'Rimozione sfondo';
+     ES: 'Eliminación del fondo'; PT: 'Remoção do fundo'; AF: 'Verwyder agtergrond'),
     (EN: 'Corner from which to remove background:'; PL: 'Róg, od którego usunąć tło:'; CS: 'Roh, od kterého odebrat pozadí:';
      FR: 'Coin à partir duquel supprimer l’arrière-plan :'; DE: 'Ecke, von der aus der Hintergrund entfernt wird:'; IT: 'Angolo da cui rimuovere lo sfondo:';
      ES: 'Esquina desde la que eliminar el fondo:'; PT: 'Canto a partir do qual remover o fundo:'; AF: 'Hoek van waaruit agtergrond verwyder word:'),
@@ -3061,19 +3052,19 @@ const
     (EN: 'Save preset'; PL: 'Zapisz ustawienie'; CS: 'Uložit předvolbu';
      FR: 'Enregistrer le préréglage'; DE: 'Voreinstellung speichern'; IT: 'Salva predefinito';
      ES: 'Guardar preajuste'; PT: 'Guardar predefinição'; AF: 'Stoor voorinstelling'),
-    (EN: 'Fill color'; PL: 'Kolor wypełnienia'; CS: 'Barva výplně';
+    (EN: 'Fill colour'; PL: 'Kolor wypełnienia'; CS: 'Barva výplně';
      FR: 'Couleur de remplissage'; DE: 'Füllfarbe'; IT: 'Colore di riempimento';
      ES: 'Color de relleno'; PT: 'Cor de preenchimento'; AF: 'Vulkleur'),
     (EN: 'Click the preview to set the white point'; PL: 'Kliknij podgląd, aby ustawić punkt bieli'; CS: 'Klepněte na náhled pro nastavení bodu bílé';
      FR: 'Cliquez sur l’aperçu pour définir le point blanc'; DE: 'Klicken Sie auf die Vorschau, um den Weißpunkt festzulegen'; IT: 'Fare clic sull''anteprima per impostare il punto di bianco';
      ES: 'Haga clic en la vista previa para establecer el punto blanco'; PT: 'Clique na pré-visualização para definir o ponto branco'; AF: 'Klik die voorskou om die witpunt te stel'),
-    (EN: 'Color replacement brush'; PL: 'Pędzel zamiany koloru'; CS: 'Štětec náhrady barvy';
+    (EN: 'Colour replacement brush'; PL: 'Pędzel zamiany koloru'; CS: 'Štětec náhrady barvy';
      FR: 'Pinceau de remplacement de couleur'; DE: 'Farbersetzungspinsel'; IT: 'Pennello sostituzione colore';
      ES: 'Pincel de reemplazo de color'; PT: 'Pincel de substituição de cor'; AF: 'Kleurvervangkwas'),
-    (EN: 'Color to replace'; PL: 'Kolor do zamiany'; CS: 'Barva k nahrazení';
+    (EN: 'Colour to replace'; PL: 'Kolor do zamiany'; CS: 'Barva k nahrazení';
      FR: 'Couleur à remplacer'; DE: 'Zu ersetzende Farbe'; IT: 'Colore da sostituire';
      ES: 'Color a reemplazar'; PT: 'Cor a substituir'; AF: 'Kleur om te vervang'),
-    (EN: 'Replacement color'; PL: 'Kolor nowy'; CS: 'Náhradní barva';
+    (EN: 'Replacement colour'; PL: 'Kolor nowy'; CS: 'Náhradní barva';
      FR: 'Couleur de remplacement'; DE: 'Ersatzfarbe'; IT: 'Colore di sostituzione';
      ES: 'Color de reemplazo'; PT: 'Cor de substituição'; AF: 'Vervangende kleur'),
     (EN: 'Retain shading'; PL: 'Zachowaj cienie'; CS: 'Zachovat stíny';
@@ -3109,7 +3100,7 @@ const
     (EN: 'Perspective correction'; PL: 'Korekta perspektywy'; CS: 'Korekce perspektivy';
      FR: 'Correction de la perspective'; DE: 'Perspektivkorrektur'; IT: 'Correzione prospettiva';
      ES: 'Corrección de perspectiva'; PT: 'Correção de perspetiva'; AF: 'Perspektiefkorreksie'),
-    (EN: 'Correct converging lines - drag 4 corners'; PL: 'Popraw zbieżność linii — przeciągnij 4 narożniki'; CS: 'Opravte sbíhavé linie - přetáhněte 4 rohy';
+    (EN: 'Correct converging lines - drag 4 corners'; PL: 'Poprawia zbieżność linii przez przeciąganie 4 narożników'; CS: 'Opravte sbíhavé linie - přetáhněte 4 rohy';
      FR: 'Corrigez les lignes convergentes - faites glisser les 4 coins'; DE: 'Konvergierende Linien korrigieren - 4 Ecken ziehen'; IT: 'Correggi le linee convergenti - trascina i 4 angoli';
      ES: 'Corrige las líneas convergentes - arrastra los 4 vértices'; PT: 'Corrija as linhas convergentes - arraste os 4 cantos'; AF: 'Korrigeer konvergerende lyne - sleep 4 hoeke'),
     (EN: 'Drag the four corners onto the rectangle edges'; PL: 'Przeciągnij cztery narożniki na krawędzie prostokąta'; CS: 'Přetáhněte čtyři rohy na okraje obdélníku';
@@ -3181,24 +3172,24 @@ const
     (EN: 'Dot raster - rotated dot screen with tone curve'; PL: 'Raster punktowy — obrócona siatka punktów z krzywą tonalną'; CS: 'Tečkovaný raster - pootočená tečková síť s tónovou křivkou';
      FR: 'Trame à points - trame de points pivotée avec courbe tonale'; DE: 'Punktraster - gedrehtes Punktraster mit Tonkurve'; IT: 'Retino a punti - retino a punti ruotato con curva tonale';
      ES: 'Trama de puntos - trama de puntos girada con curva tonal'; PT: 'Retícula de pontos - retícula de pontos rotada com curva tonal'; AF: 'Puntraster - geroteerde puntrooster met toonkurwe'),
-    (EN: 'Dotted raster...'; PL: 'Raster kropkowany...'; CS: 'Kropkovaný raster...';
-     FR: 'Trame pointillée...'; DE: 'Gepunktetes Raster...'; IT: 'Retino puntinato...';
-     ES: 'Trama punteada...'; PT: 'Retícula pontilhada...'; AF: 'Gepunkteerde raster...'),
-    (EN: 'Dotted raster'; PL: 'Raster kropkowany'; CS: 'Kropkovaný raster';
-     FR: 'Trame pointillée'; DE: 'Gepunktetes Raster'; IT: 'Retino puntinato';
-     ES: 'Trama punteada'; PT: 'Retícula pontilhada'; AF: 'Gepunkteerde raster'),
+    (EN: 'Poisson raster...'; PL: 'Raster Poissona...'; CS: 'Poissonův raster...';
+     FR: 'Trame de Poisson...'; DE: 'Poisson-Raster...'; IT: 'Retino di Poisson...';
+     ES: 'Trama de Poisson...'; PT: 'Retícula de Poisson...'; AF: 'Poisson-raster...'),
+    (EN: 'Poisson raster'; PL: 'Raster Poissona'; CS: 'Poissonův raster';
+     FR: 'Trame de Poisson'; DE: 'Poisson-Raster'; IT: 'Retino di Poisson';
+     ES: 'Trama de Poisson'; PT: 'Retícula de Poisson'; AF: 'Poisson-raster'),
     (EN: 'Poisson dots (experimental)'; PL: 'Punkty Poissona (eksperymentalne)'; CS: 'Poissonovy body (experimentální)';
      FR: 'Points de Poisson (expérimental)'; DE: 'Poisson-Punkte (experimentell)'; IT: 'Punti di Poisson (sperimentale)';
      ES: 'Puntos de Poisson (experimental)'; PT: 'Pontos de Poisson (experimental)'; AF: 'Poisson-punte (eksperimenteel)'),
-    (EN: 'Dot size (0.1-10.0% of short side):'; PL: 'Wielkość kropki (0,1–10,0% krótszego boku):'; CS: 'Velikost tečky (0,1–10,0 % kratší strany):';
-     FR: 'Taille du point (0,1–10,0 % du petit côté) :'; DE: 'Punktgröße (0,1–10,0 % der kurzen Seite):'; IT: 'Dimensione del punto (0,1–10,0% del lato corto):';
-     ES: 'Tamaño del punto (0,1–10,0 % del lado corto):'; PT: 'Tamanho do ponto (0,1–10,0% do lado menor):'; AF: 'Puntgrootte (0,1–10,0% van die kort sy):'),
+    (EN: 'Dot size (% of short side):'; PL: 'Wielkość kropki (% krótszego boku):'; CS: 'Velikost tečky (% kratší strany):';
+     FR: 'Taille du point (% du petit côté) :'; DE: 'Punktgröße (% der kurzen Seite):'; IT: 'Dimensione del punto (% del lato corto):';
+     ES: 'Tamaño del punto (% del lado corto):'; PT: 'Tamanho do ponto (% do lado menor):'; AF: 'Puntgrootte (% van die kort sy):'),
     (EN: 'Tone curve (10-500, 100 = linear):'; PL: 'Krzywa tonalna (10–500, 100 = liniowa):'; CS: 'Tónová křivka (10–500, 100 = lineární):';
      FR: 'Courbe tonale (10–500, 100 = linéaire) :'; DE: 'Tonkurve (10–500, 100 = linear):'; IT: 'Curva tonale (10–500, 100 = lineare):';
      ES: 'Curva tonal (10–500, 100 = lineal):'; PT: 'Curva tonal (10–500, 100 = linear):'; AF: 'Toonkurwe (10–500, 100 = lineêr):'),
-    (EN: 'Dotted raster - scattered dots using Poisson distribution'; PL: 'Raster kropkowany — rozproszone kropki w rozkładzie Poissona'; CS: 'Kropkovaný raster - rozptýlené tečky v Poissonově rozdělení';
-     FR: 'Trame pointillée - points dispersés selon une loi de Poisson'; DE: 'Punktierter Raster - verstreute Punkte nach Poisson-Verteilung'; IT: 'Retino a punti - punti sparsi con distribuzione di Poisson';
-     ES: 'Trama de puntos - puntos dispersos con distribución de Poisson'; PT: 'Raster pontilhado - pontos dispersos com distribuição de Poisson'; AF: 'Stippelraster - verstrooide kolletjies met Poisson-verspreiding'),
+    (EN: 'Poisson raster - scattered dots using Poisson distribution'; PL: 'Raster Poissona — rozproszone kropki w rozkładzie Poissona'; CS: 'Poissonův raster - rozptýlené tečky v Poissonově rozdělení';
+     FR: 'Trame de Poisson - points dispersés selon une loi de Poisson'; DE: 'Poisson-Raster - verstreute Punkte nach Poisson-Verteilung'; IT: 'Retino di Poisson - punti sparsi con distribuzione di Poisson';
+     ES: 'Trama de Poisson - puntos dispersos con distribución de Poisson'; PT: 'Retícula de Poisson - pontos dispersos com distribuição de Poisson'; AF: 'Poisson-raster - verstrooide kolletjies met Poisson-verspreiding'),
     (EN: 'Comic...'; PL: 'Komiks...'; CS: 'Komiks...';
      FR: 'Bande dessinée...'; DE: 'Comic...'; IT: 'Fumetto...';
      ES: 'Cómic...'; PT: 'Banda desenhada...'; AF: 'Strokiesprent...'),
@@ -3232,25 +3223,25 @@ const
     (EN: 'Ben-Day – colour'; PL: 'Ben-Day — kolor'; CS: 'Ben-Day – barva';
      FR: 'Ben-Day – couleur'; DE: 'Ben-Day – Farbe'; IT: 'Ben-Day – colore';
      ES: 'Ben-Day – color'; PT: 'Ben-Day – cor'; AF: 'Ben-Day – kleur'),
-    (EN: 'Pop art - color'; PL: 'Pop-art — kolor'; CS: 'Pop-art – barevný';
+    (EN: 'Pop art - colour'; PL: 'Pop-art — kolor'; CS: 'Pop-art – barevný';
      FR: 'Pop art – couleur'; DE: 'Pop-Art – Farbe'; IT: 'Pop art – colore';
      ES: 'Pop art – color'; PT: 'Pop art – cor'; AF: 'Pop-art – kleur'),
     (EN: 'Brown (faded)'; PL: 'Brązowy (spełznięty)'; CS: 'Hnědá (vybledlá)';
      FR: 'Brun (délavé)'; DE: 'Braun (verblasst)'; IT: 'Marrone (sbiadito)';
      ES: 'Marrón (desvaído)'; PT: 'Castanho (desbotado)'; AF: 'Bruin (verbleik)'),
-    (EN: 'Color distribution'; PL: 'Rozkład barw'; CS: 'Rozložení barev';
+    (EN: 'Colour distribution'; PL: 'Rozkład barw'; CS: 'Rozložení barev';
      FR: 'Répartition des couleurs'; DE: 'Farbverteilung'; IT: 'Distribuzione dei colori';
      ES: 'Distribución de colores'; PT: 'Distribuição de cores'; AF: 'Kleurverspreiding'),
-    (EN: 'Equalization'; PL: 'Wyrównanie'; CS: 'Vyrovnání';
+    (EN: 'Equalisation'; PL: 'Wyrównanie'; CS: 'Vyrovnání';
      FR: 'Égalisation'; DE: 'Entzerrung'; IT: 'Equalizzazione';
      ES: 'Ecualización'; PT: 'Equalização'; AF: 'Egalisering'),
-    (EN: 'No equalization'; PL: 'Bez wyrównania'; CS: 'Bez vyrovnání';
+    (EN: 'No equalisation'; PL: 'Bez wyrównania'; CS: 'Bez vyrovnání';
      FR: 'Sans égalisation'; DE: 'Keine Entzerrung'; IT: 'Nessuna equalizzazione';
      ES: 'Sin ecualización'; PT: 'Sem equalização'; AF: 'Geen egalisering'),
-    (EN: 'Equalize RGB channels'; PL: 'Wyrównaj kanały RGB'; CS: 'Vyrovnat kanály RGB';
+    (EN: 'Equalise RGB channels'; PL: 'Wyrównaj kanały RGB'; CS: 'Vyrovnat kanály RGB';
      FR: 'Égaliser les canaux RVB'; DE: 'RGB-Kanäle entzerren'; IT: 'Equalizza i canali RGB';
      ES: 'Ecualizar canales RGB'; PT: 'Equalizar canais RGB'; AF: 'Egaliseer RGB-kanale'),
-    (EN: 'Equalize brightness'; PL: 'Wyrównaj jasność'; CS: 'Vyrovnat jas';
+    (EN: 'Equalise brightness'; PL: 'Wyrównaj jasność'; CS: 'Vyrovnat jas';
      FR: 'Égaliser la luminosité'; DE: 'Helligkeit entzerren'; IT: 'Equalizza la luminosità';
      ES: 'Ecualizar el brillo'; PT: 'Equalizar a luminosidade'; AF: 'Egaliseer helderheid'),
     (EN: 'Swap A and B'; PL: 'Zamień A i B'; CS: 'Prohodit A a B';
@@ -3325,7 +3316,7 @@ const
     (EN: 'Raster CMYK'; PL: 'Raster CMYK'; CS: 'Rastr CMYK';
      FR: 'Trame CMJN'; DE: 'CMYK-Raster'; IT: 'Reticolo CMYK';
      ES: 'Trama CMYK'; PT: 'Retícula CMYK'; AF: 'CMYK-raster'),
-    (EN: 'MagicWB palette (8 colors)'; PL: 'Paleta MagicWB (8 kolorów)'; CS: 'MagicWB paleta (8 barev)';
+    (EN: 'MagicWB palette (8 colours)'; PL: 'Paleta MagicWB (8 kolorów)'; CS: 'MagicWB paleta (8 barev)';
      FR: 'Palette MagicWB (8 couleurs)'; DE: 'MagicWB-Palette (8 Farben)'; IT: 'Tavolozza MagicWB (8 colori)';
      ES: 'Paleta MagicWB (8 colores)'; PT: 'Paleta MagicWB (8 cores)'; AF: 'MagicWB-palet (8 kleure)'),
     (EN: 'Graphics card:'; PL: 'Karta graficzna:'; CS: 'Grafická karta:';
@@ -3358,7 +3349,7 @@ const
     (EN: 'Logo (PNG image)'; PL: 'Logo (obraz PNG)'; CS: 'Logo (obrázek PNG)';
      FR: 'Logo (image PNG)'; DE: 'Logo (PNG-Bild)'; IT: 'Logo (immagine PNG)';
      ES: 'Logotipo (imagen PNG)'; PT: 'Logótipo (imagem PNG)'; AF: 'Logo (PNG-beeld)'),
-    (EN: 'Text color...'; PL: 'Kolor tekstu...'; CS: 'Barva textu...';
+    (EN: 'Text colour...'; PL: 'Kolor tekstu...'; CS: 'Barva textu...';
      FR: 'Couleur du texte…'; DE: 'Textfarbe...'; IT: 'Colore del testo...';
      ES: 'Color del texto...'; PT: 'Cor do texto...'; AF: 'Tekskleur...'),
     (EN: 'Position:'; PL: 'Położenie:'; CS: 'Umístění:';
@@ -3376,19 +3367,19 @@ const
     (EN: 'The logo file could not be loaded.'; PL: 'Nie udało się wczytać pliku logo.'; CS: 'Soubor loga se nepodařilo načíst.';
      FR: 'Impossible de charger le fichier du logo.'; DE: 'Die Logodatei konnte nicht geladen werden.'; IT: 'Impossibile caricare il file del logo.';
      ES: 'No se pudo cargar el archivo del logotipo.'; PT: 'Não foi possível carregar o ficheiro do logótipo.'; AF: 'Die logo-lêer kon nie gelaai word nie.'),
-    (EN: 'Top center'; PL: 'Góra-środek'; CS: 'Nahoře uprostřed';
+    (EN: 'Top centre'; PL: 'Środek u góry'; CS: 'Nahoře uprostřed';
      FR: 'Haut centre'; DE: 'Oben Mitte'; IT: 'In alto al centro';
      ES: 'Arriba centro'; PT: 'Topo centro'; AF: 'Bo middel'),
-    (EN: 'Middle-left'; PL: 'Środek-lewo'; CS: 'Uprostřed vlevo';
+    (EN: 'Middle-left'; PL: 'Środek z lewej'; CS: 'Uprostřed vlevo';
      FR: 'Milieu gauche'; DE: 'Mitte links'; IT: 'Al centro a sinistra';
      ES: 'Centro izquierda'; PT: 'Centro esquerda'; AF: 'Middel links'),
-    (EN: 'Center'; PL: 'Środek'; CS: 'Uprostřed';
+    (EN: 'Centre'; PL: 'Środek'; CS: 'Uprostřed';
      FR: 'Centre'; DE: 'Mitte'; IT: 'Al centro';
      ES: 'Centro'; PT: 'Centro'; AF: 'Middel'),
-    (EN: 'Middle-right'; PL: 'Środek-prawo'; CS: 'Uprostřed vpravo';
+    (EN: 'Middle-right'; PL: 'Środek z prawej'; CS: 'Uprostřed vpravo';
      FR: 'Milieu droite'; DE: 'Mitte rechts'; IT: 'Al centro a destra';
      ES: 'Centro derecha'; PT: 'Centro direita'; AF: 'Middel regs'),
-    (EN: 'Bottom center'; PL: 'Dół-środek'; CS: 'Dole uprostřed';
+    (EN: 'Bottom centre'; PL: 'Środek u dołu'; CS: 'Dole uprostřed';
      FR: 'Bas centre'; DE: 'Unten Mitte'; IT: 'In basso al centro';
      ES: 'Abajo centro'; PT: 'Fundo centro'; AF: 'Onder middel'),
     (EN: 'Next photo'; PL: 'Następne zdjęcie'; CS: 'Další fotografie';
@@ -3436,10 +3427,10 @@ const
     (EN: 'Circle'; PL: 'Koło'; CS: 'Kruh';
      FR: 'Cercle'; DE: 'Kreis'; IT: 'Cerchio';
      ES: 'Círculo'; PT: 'Círculo'; AF: 'Sirkel'),
-    (EN: 'Remove red eye'; PL: 'Usuń czerwone oczy'; CS: 'Odstranit červené oči';
-     FR: 'Supprimer les yeux rouges'; DE: 'Rote Augen entfernen'; IT: 'Rimuovi occhi rossi';
-     ES: 'Eliminar ojos rojos'; PT: 'Remover olhos vermelhos'; AF: 'Verwyder rooi oë'),
-    (EN: 'Select the pupil first.'; PL: 'Najpierw zaznacz źrenicę.'; CS: 'Nejprve vyberte zornici.';
+    (EN: 'Red eye removal'; PL: 'Usuwanie czerwonych oczu'; CS: 'Odstranění červených očí';
+     FR: 'Suppression des yeux rouges'; DE: 'Rote Augen entfernen'; IT: 'Rimozione occhi rossi';
+     ES: 'Eliminación de ojos rojos'; PT: 'Remoção de olhos vermelhos'; AF: 'Verwyder rooi oë'),
+    (EN: 'Select the pupil first.'; PL: 'Najpierw należy zaznaczyć źrenicę.'; CS: 'Nejprve vyberte zornici.';
      FR: 'Sélectionnez d''abord la pupille.'; DE: 'Wählen Sie zuerst die Pupille aus.'; IT: 'Seleziona prima la pupilla.';
      ES: 'Selecciona primero la pupila.'; PT: 'Selecione primeiro a pupila.'; AF: 'Kies eers die pupil.'),
     (EN: 'Brightening (0-100):'; PL: 'Rozjaśnienie (0–100):'; CS: 'Zesvětlení (0-100):';
@@ -3451,10 +3442,10 @@ const
     (EN: 'Not enough memory - oldest undo steps removed: %d'; PL: 'Za mało pamięci — usunięte najstarsze kroki cofania: %d'; CS: 'Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d';
      FR: 'Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d'; DE: 'Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d'; IT: 'Memoria insufficiente – rimossi i passi Annulla più vecchi: %d';
      ES: 'Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d'; PT: 'Memória insuficiente – removidos os passos Anular mais antigos: %d'; AF: 'Te min geheue – oudste Ontdoen-stappe verwyder: %d'),
-    (EN: 'Compare two images...'; PL: 'Porównaj dwa obrazy...'; CS: 'Porovnat dva obrázky...';
+    (EN: 'Compare two images...'; PL: 'Porównanie dwóch obrazów...'; CS: 'Porovnat dva obrázky...';
      FR: 'Comparer deux images...'; DE: 'Zwei Bilder vergleichen...'; IT: 'Confronta due immagini...';
      ES: 'Comparar dos imágenes...'; PT: 'Comparar duas imagens...'; AF: 'Vergelyk twee beelde...'),
-    (EN: 'Compare two images'; PL: 'Porównaj dwa obrazy'; CS: 'Porovnat dva obrázky';
+    (EN: 'Compare two images'; PL: 'Porównanie dwóch obrazów'; CS: 'Porovnat dva obrázky';
      FR: 'Comparer deux images'; DE: 'Zwei Bilder vergleichen'; IT: 'Confronta due immagini';
      ES: 'Comparar dos imágenes'; PT: 'Comparar duas imagens'; AF: 'Vergelyk twee beelde'),
     (EN: 'Left image:'; PL: 'Lewy obraz:'; CS: 'Levý obrázek:';
@@ -3523,13 +3514,13 @@ const
     (EN: 'File name, size, number of colours and camera:'; PL: 'Nazwa pliku, rozmiar, liczba kolorów i aparat:'; CS: 'Název souboru, velikost, počet barev a fotoaparát:';
      FR: 'Nom du fichier, taille, nombre de couleurs et appareil photo :'; DE: 'Dateiname, Größe, Anzahl der Farben und Kamera:'; IT: 'Nome del file, dimensione, numero di colori e fotocamera:';
      ES: 'Nombre del archivo, tamaño, número de colores y cámara:'; PT: 'Nome do ficheiro, tamanho, número de cores e câmara:'; AF: 'Lêernaam, grootte, aantal kleure en kamera:'),
-    (EN: 'Remove haze...'; PL: 'Usuń mgłę...'; CS: 'Odstranit opar...';
-     FR: 'Supprimer le voile...'; DE: 'Dunst entfernen...'; IT: 'Rimuovi foschia...';
-     ES: 'Eliminar neblina...'; PT: 'Remover névoa...'; AF: 'Verwyder waas...'),
-    (EN: 'Remove haze'; PL: 'Usuń mgłę'; CS: 'Odstranit opar';
-     FR: 'Supprimer le voile'; DE: 'Dunst entfernen'; IT: 'Rimuovi foschia';
-     ES: 'Eliminar neblina'; PT: 'Remover névoa'; AF: 'Verwyder waas'),
-    (EN: 'Remove haze — restores blacks where glare has veiled the photo'; PL: 'Usuń mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata'; CS: 'Odstranit opar — vrací černou tam, kde snímek zahalil odlesk';
+    (EN: 'Haze removal...'; PL: 'Usuwanie mgły...'; CS: 'Odstranění oparu...';
+     FR: 'Suppression du voile…'; DE: 'Dunst entfernen...'; IT: 'Rimozione foschia...';
+     ES: 'Eliminación de neblina...'; PT: 'Remoção de névoa...'; AF: 'Verwyder waas...'),
+    (EN: 'Haze removal'; PL: 'Usuwanie mgły'; CS: 'Odstranění oparu';
+     FR: 'Suppression du voile'; DE: 'Dunst entfernen'; IT: 'Rimozione foschia';
+     ES: 'Eliminación de neblina'; PT: 'Remoção de névoa'; AF: 'Verwyder waas'),
+    (EN: 'Remove haze — restores blacks where glare has veiled the photo'; PL: 'Usuwa mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata'; CS: 'Odstranit opar — vrací černou tam, kde snímek zahalil odlesk';
      FR: 'Supprimer le voile — rétablit les noirs là où un reflet voile la photo'; DE: 'Dunst entfernen — stellt Schwarz dort wieder her, wo Streulicht das Foto verschleiert'; IT: 'Rimuovi foschia — ripristina i neri dove un riflesso vela la foto';
      ES: 'Eliminar neblina — recupera los negros donde un reflejo vela la foto'; PT: 'Remover névoa — recupera os pretos onde um reflexo vela a foto'; AF: 'Verwyder waas — herstel swart waar skittering die foto versluier'),
     (EN: 'One above the other'; PL: 'Jeden pod drugim'; CS: 'Pod sebou';
@@ -3868,9 +3859,9 @@ const
     (EN: 'Selection and protection mask panel (Z)'; PL: 'Panel Zaznaczenie i maska ochronna (Z)'; CS: 'Panel Výběr a ochranná maska (Z)';
      FR: 'Panneau Sélection et masque de protection (Z)'; DE: 'Bereich Auswahl und Schutzmaske (Z)'; IT: 'Pannello Selezione e maschera di protezione (Z)';
      ES: 'Panel Selección y máscara de protección (Z)'; PT: 'Painel Seleção e máscara de proteção (Z)'; AF: 'Paneel Seleksie en beskermingsmasker (Z)'),
-    (EN: 'Retouch panel — eraser and brushes (R)'; PL: 'Panel Retusz — gumka i pędzle (R)'; CS: 'Panel Retuš — guma a štětce (R)';
-     FR: 'Panneau Retouche — gomme et pinceaux (R)'; DE: 'Bereich Retusche — Radiergummi und Pinsel (R)'; IT: 'Pannello Ritocco — gomma e pennelli (R)';
-     ES: 'Panel Retoque — goma y pinceles (R)'; PT: 'Painel Retoque — borracha e pincéis (R)'; AF: 'Paneel Retouchering — uitveër en kwaste (R)'),
+    (EN: 'Retouch panel — brushes and tools (R)'; PL: 'Panel Retusz — pędzle i narzędzia (R)'; CS: 'Panel Retuš — štětce a nástroje (R)';
+     FR: 'Panneau Retouche — pinceaux et outils (R)'; DE: 'Bereich Retusche — Pinsel und Werkzeuge (R)'; IT: 'Pannello Ritocco — pennelli e strumenti (R)';
+     ES: 'Panel Retoque — pinceles y herramientas (R)'; PT: 'Painel Retoque — pincéis e ferramentas (R)'; AF: 'Paneel Retouchering — kwaste en gereedskap (R)'),
     (EN: 'Video or slideshow from a folder of photos'; PL: 'Film albo pokaz z folderu zdjęć'; CS: 'Video nebo prezentace ze složky fotografií';
      FR: 'Vidéo ou diaporama à partir d’un dossier de photos'; DE: 'Video oder Diashow aus einem Fotoordner'; IT: 'Video o presentazione da una cartella di foto';
      ES: 'Vídeo o presentación a partir de una carpeta de fotos'; PT: 'Vídeo ou apresentação a partir de uma pasta de fotografias'; AF: 'Video of skyfievertoning uit ''n gids foto''s'),
@@ -3880,13 +3871,13 @@ const
     (EN: 'Autostereogram from image brightness'; PL: 'Autostereogram z jasności obrazu'; CS: 'Autostereogram z jasu obrázku';
      FR: 'Autostéréogramme à partir de la luminosité de l’image'; DE: 'Autostereogramm aus der Bildhelligkeit'; IT: 'Autostereogramma dalla luminosità dell''immagine';
      ES: 'Autoestereograma a partir del brillo de la imagen'; PT: 'Autoestereograma a partir da luminosidade da imagem'; AF: 'Outostereogram uit die beeldhelderheid'),
-    (EN: 'Remove a background of similar colour from a corner'; PL: 'Usuń tło podobnego koloru od narożnika'; CS: 'Odstranit pozadí podobné barvy od rohu';
+    (EN: 'Remove a background of similar colour from a corner'; PL: 'Usuwa tło podobnego koloru od narożnika'; CS: 'Odstranit pozadí podobné barvy od rohu';
      FR: 'Supprimer un arrière-plan de couleur similaire à partir d’un coin'; DE: 'Hintergrund ähnlicher Farbe von einer Ecke aus entfernen'; IT: 'Rimuovi uno sfondo di colore simile a partire da un angolo';
      ES: 'Eliminar un fondo de color similar desde una esquina'; PT: 'Remover um fundo de cor semelhante a partir de um canto'; AF: 'Verwyder ''n agtergrond van soortgelyke kleur vanaf ''n hoek'),
-    (EN: 'Remove red eye in the selected pupil'; PL: 'Usuń czerwone oczy w zaznaczonej źrenicy'; CS: 'Odstranit červené oči ve vybrané zornici';
+    (EN: 'Remove red eye in the selected pupil'; PL: 'Usuwa czerwone oczy w zaznaczonej źrenicy'; CS: 'Odstranit červené oči ve vybrané zornici';
      FR: 'Supprimer les yeux rouges dans la pupille sélectionnée'; DE: 'Rote Augen in der ausgewählten Pupille entfernen'; IT: 'Rimuovi gli occhi rossi nella pupilla selezionata';
      ES: 'Eliminar los ojos rojos en la pupila seleccionada'; PT: 'Remover olhos vermelhos na pupila selecionada'; AF: 'Verwyder rooi oë in die gekose pupil'),
-    (EN: 'Sign the photo with text or a logo'; PL: 'Podpisz zdjęcie tekstem albo logo'; CS: 'Podepsat fotografii textem nebo logem';
+    (EN: 'Sign the photo with text or a logo'; PL: 'Podpisuje zdjęcie tekstem albo logo'; CS: 'Podepsat fotografii textem nebo logem';
      FR: 'Signer la photo avec un texte ou un logo'; DE: 'Foto mit Text oder Logo signieren'; IT: 'Firma la foto con un testo o un logo';
      ES: 'Firmar la foto con un texto o un logotipo'; PT: 'Assinar a fotografia com texto ou logótipo'; AF: 'Onderteken die foto met teks of ''n logo'),
     (EN: 'Two files side by side in one image'; PL: 'Dwa pliki obok siebie na jednym obrazie'; CS: 'Dva soubory vedle sebe v jednom obrázku';
@@ -3910,7 +3901,7 @@ const
     (EN: 'Selective colour'; PL: 'Korekcja wybranych barw'; CS: 'Korekce vybraných barev';
      FR: 'Correction sélective des couleurs'; DE: 'Selektive Farbkorrektur'; IT: 'Correzione colore selettiva';
      ES: 'Corrección de color selectiva'; PT: 'Correção seletiva de cores'; AF: 'Selektiewe kleurkorreksie'),
-    (EN: 'Change hue, saturation and lightness of one colour range'; PL: 'Zmień odcień, nasycenie i jasność jednego zakresu barw'; CS: 'Změnit odstín, sytost a světlost jednoho rozsahu barev';
+    (EN: 'Change hue, saturation and lightness of one colour range'; PL: 'Zmienia odcień, nasycenie i jasność jednego zakresu barw'; CS: 'Změnit odstín, sytost a světlost jednoho rozsahu barev';
      FR: 'Modifier la teinte, la saturation et la luminosité d’une plage de couleurs'; DE: 'Farbton, Sättigung und Luminanz eines Farbbereichs ändern'; IT: 'Modifica tonalità, saturazione e luminanza di una gamma di colori';
      ES: 'Cambiar el tono, la saturación y la luminancia de una gama de colores'; PT: 'Alterar a tonalidade, a saturação e a luminância de uma gama de cores'; AF: 'Verander die tint, versadiging en ligtheid van een kleurreeks'),
     (EN: 'Colour range:'; PL: 'Zakres barw:'; CS: 'Rozsah barev:';
@@ -3994,18 +3985,18 @@ const
     (EN: 'Shrink'; PL: 'Zmniejsz'; CS: 'Zmenšit';
      FR: 'Contracter'; DE: 'Verkleinern'; IT: 'Contrai';
      ES: 'Contraer'; PT: 'Contrair'; AF: 'Verklein'),
-    (EN: 'Feather edges'; PL: 'Wtapianie krawędzi'; CS: 'Prolnutí okrajů';
-     FR: 'Contour progressif'; DE: 'Weiche Kante'; IT: 'Sfumatura bordi';
-     ES: 'Calar bordes'; PT: 'Suavizar margens'; AF: 'Versag rande'),
+    (EN: 'No additional settings'; PL: 'Bez dodatkowych ustawień'; CS: 'Bez dalších nastavení';
+     FR: 'Aucun réglage supplémentaire'; DE: 'Keine weiteren Einstellungen'; IT: 'Nessuna impostazione aggiuntiva';
+     ES: 'Sin ajustes adicionales'; PT: 'Sem definições adicionais'; AF: 'Geen bykomende instellings nie'),
     (EN: 'Enlarges the selection by the given number of pixels and rounds the corners'; PL: 'Powiększa zaznaczenie o podaną liczbę pikseli i zaokrągla rogi'; CS: 'Zvětší výběr o zadaný počet pixelů a zaoblí rohy';
      FR: 'Agrandit la sélection du nombre de pixels indiqué et arrondit les coins'; DE: 'Erweitert die Auswahl um die angegebene Pixelzahl und rundet die Ecken ab'; IT: 'Ingrandisce la selezione del numero di pixel indicato e arrotonda gli angoli';
      ES: 'Amplía la selección en el número de píxeles indicado y redondea las esquinas'; PT: 'Aumenta a seleção no número de píxeis indicado e arredonda os cantos'; AF: 'Vergroot die seleksie met die aangegewe aantal piksels en rond die hoeke af'),
     (EN: 'Shrinks the selection by the given number of pixels'; PL: 'Zmniejsza zaznaczenie o podaną liczbę pikseli'; CS: 'Zmenší výběr o zadaný počet pixelů';
      FR: 'Réduit la sélection du nombre de pixels indiqué'; DE: 'Verkleinert die Auswahl um die angegebene Pixelzahl'; IT: 'Riduce la selezione del numero di pixel indicato';
      ES: 'Reduce la selección en el número de píxeles indicado'; PT: 'Reduz a seleção no número de píxeis indicado'; AF: 'Verklein die seleksie met die aangegewe aantal piksels'),
-    (EN: 'Applies to the next effect and to the Del key'; PL: 'Działa przy następnym efekcie i przy klawiszu Del'; CS: 'Platí pro další efekt a pro klávesu Del';
-     FR: 'Agit sur le prochain effet et sur la touche Suppr'; DE: 'Gilt für den nächsten Effekt und für die Taste Entf'; IT: 'Agisce sul prossimo effetto e sul tasto Canc';
-     ES: 'Afecta al siguiente efecto y a la tecla Supr'; PT: 'Aplica-se ao próximo efeito e à tecla Delete'; AF: 'Geld vir die volgende effek en vir die Del-sleutel'),
+    (EN: 'In pixels. Applies to the next effect and to the Del key'; PL: 'W pikselach. Działa przy następnym efekcie i przy klawiszu Del'; CS: 'V pixelech. Platí pro další efekt a pro klávesu Del';
+     FR: 'En pixels. Agit sur le prochain effet et sur la touche Suppr'; DE: 'In Pixeln. Gilt für den nächsten Effekt und für die Taste Entf'; IT: 'In pixel. Agisce sul prossimo effetto e sul tasto Canc';
+     ES: 'En píxeles. Afecta al siguiente efecto y a la tecla Supr'; PT: 'Em píxeis. Aplica-se ao próximo efeito e à tecla Delete'; AF: 'In piksels. Geld vir die volgende effek en vir die Del-sleutel'),
     (EN: 'Proportions'; PL: 'Proporcje'; CS: 'Poměr stran';
      FR: 'Proportions'; DE: 'Seitenverhältnis'; IT: 'Proporzioni';
      ES: 'Proporciones'; PT: 'Proporções'; AF: 'Verhoudings'),
@@ -4054,13 +4045,13 @@ const
     (EN: 'Output'; PL: 'Wyjście'; CS: 'Výstup';
      FR: 'Sortie'; DE: 'Ausgabe'; IT: 'Output';
      ES: 'Salida'; PT: 'Saída'; AF: 'Uitvoer'),
-    (EN: 'Grayscale with filters...'; PL: 'Szarość z filtrami...'; CS: 'Odstíny šedi s filtry...';
+    (EN: 'Greyscale with filters...'; PL: 'Szarość z filtrami...'; CS: 'Odstíny šedi s filtry...';
      FR: 'Niveaux de gris avec filtres…'; DE: 'Graustufen mit Filtern...'; IT: 'Scala di grigi con filtri...';
      ES: 'Escala de grises con filtros...'; PT: 'Escala de cinzentos com filtros...'; AF: 'Grysskaal met filters...'),
-    (EN: 'Grayscale with filters'; PL: 'Szarość z filtrami'; CS: 'Odstíny šedi s filtry';
+    (EN: 'Greyscale with filters'; PL: 'Szarość z filtrami'; CS: 'Odstíny šedi s filtry';
      FR: 'Niveaux de gris avec filtres'; DE: 'Graustufen mit Filtern'; IT: 'Scala di grigi con filtri';
      ES: 'Escala de grises con filtros'; PT: 'Escala de cinzentos com filtros'; AF: 'Grysskaal met filters'),
-    (EN: 'Grayscale with adjustable brightness of each colour, like colour filters on a lens'; PL: 'Szarość z regulacją jasności barw — jak filtry barwne na obiektywie'; CS: 'Odstíny šedi s nastavitelným jasem barev - jako barevné filtry na objektivu';
+    (EN: 'Greyscale with adjustable brightness of each colour, like colour filters on a lens'; PL: 'Szarość z regulacją jasności barw — jak filtry barwne na obiektywie'; CS: 'Odstíny šedi s nastavitelným jasem barev - jako barevné filtry na objektivu';
      FR: 'Niveaux de gris avec luminosité réglable par couleur - comme des filtres colorés sur l’objectif'; DE: 'Graustufen mit einstellbarer Helligkeit je Farbe - wie Farbfilter vor dem Objektiv'; IT: 'Scala di grigi con luminosità regolabile per colore - come filtri colorati sull’obiettivo';
      ES: 'Escala de grises con brillo ajustable por color: como filtros de color en el objetivo'; PT: 'Escala de cinzentos com brilho ajustável por cor - como filtros de cor na objetiva'; AF: 'Grysskaal met verstelbare helderheid per kleur - soos kleurfilters op die lens'),
     (EN: 'Filter'; PL: 'Filtr'; CS: 'Filtr';
@@ -4126,16 +4117,16 @@ const
     (EN: 'Automatic correction...'; PL: 'Automatyczna korekta...'; CS: 'Automatická korekce...';
      FR: 'Correction automatique…'; DE: 'Automatische Korrektur...'; IT: 'Correzione automatica...';
      ES: 'Corrección automática...'; PT: 'Correção automática...'; AF: 'Outomatiese korreksie...'),
-    (EN: 'Automatic tone, contrast or colour correction with preview'; PL: 'Automatyczna korekta tonów, kontrastu albo kolorów z podglądem'; CS: 'Automatická korekce tónů, kontrastu nebo barev s náhledem';
-     FR: 'Correction automatique des tons, du contraste ou des couleurs avec aperçu'; DE: 'Automatische Korrektur von Tonwert, Kontrast oder Farbe mit Vorschau'; IT: 'Correzione automatica di tono, contrasto o colore con anteprima';
-     ES: 'Corrección automática del tono, el contraste o el color con vista previa'; PT: 'Correção automática do tom, do contraste ou da cor com pré-visualização'; AF: 'Outomatiese korreksie van tone, kontras of kleure met voorskou'),
-    (EN: 'Canvas size...'; PL: 'Rozmiar płótna...'; CS: 'Velikost plátna...';
-     FR: 'Taille de la zone de travail…'; DE: 'Arbeitsfläche...'; IT: 'Dimensione quadro...';
-     ES: 'Tamaño del lienzo...'; PT: 'Tamanho da tela...'; AF: 'Doekgrootte...'),
-    (EN: 'Canvas size'; PL: 'Rozmiar płótna'; CS: 'Velikost plátna';
-     FR: 'Taille de la zone de travail'; DE: 'Arbeitsfläche'; IT: 'Dimensione quadro';
-     ES: 'Tamaño del lienzo'; PT: 'Tamanho da tela'; AF: 'Doekgrootte'),
-    (EN: 'Add a margin around the photo - frame and passe-partout'; PL: 'Dodaj margines wokół zdjęcia — ramka i passe-partout'; CS: 'Přidat okraj kolem fotografie - rámeček a pasparta';
+    (EN: 'Automatic tone, contrast, colour or brightness correction with preview'; PL: 'Automatyczna korekta tonów, kontrastu, kolorów albo jasności z podglądem'; CS: 'Automatická korekce tónů, kontrastu, barev nebo jasu s náhledem';
+     FR: 'Correction automatique des tons, du contraste, des couleurs ou de la luminosité avec aperçu'; DE: 'Automatische Korrektur von Tonwert, Kontrast, Farbe oder Helligkeit mit Vorschau'; IT: 'Correzione automatica di tono, contrasto, colore o luminosità con anteprima';
+     ES: 'Corrección automática del tono, el contraste, el color o el brillo con vista previa'; PT: 'Correção automática do tom, do contraste, da cor ou da luminosidade com pré-visualização'; AF: 'Outomatiese korreksie van tone, kontras, kleure of helderheid met voorskou'),
+    (EN: 'Frame and passe-partout...'; PL: 'Ramka i passe-partout...'; CS: 'Rámeček a pasparta...';
+     FR: 'Cadre et passe-partout…'; DE: 'Rahmen und Passepartout...'; IT: 'Cornice e passe-partout...';
+     ES: 'Marco y paspartú...'; PT: 'Moldura e passe-partout...'; AF: 'Raam en passe-partout...'),
+    (EN: 'Frame and passe-partout'; PL: 'Ramka i passe-partout'; CS: 'Rámeček a pasparta';
+     FR: 'Cadre et passe-partout'; DE: 'Rahmen und Passepartout'; IT: 'Cornice e passe-partout';
+     ES: 'Marco y paspartú'; PT: 'Moldura e passe-partout'; AF: 'Raam en passe-partout'),
+    (EN: 'Add a margin around the photo - frame and passe-partout'; PL: 'Dodaje margines wokół zdjęcia — ramka i passe-partout'; CS: 'Přidat okraj kolem fotografie - rámeček a pasparta';
      FR: 'Ajouter une marge autour de la photo - cadre et passe-partout'; DE: 'Rand um das Foto hinzufügen - Rahmen und Passepartout'; IT: 'Aggiungi un margine attorno alla foto - cornice e passe-partout';
      ES: 'Añadir un margen alrededor de la foto: marco y paspartú'; PT: 'Adicionar uma margem à volta da fotografia - moldura e passe-partout'; AF: 'Voeg ''n rand om die foto by - raam en passe-partout'),
     (EN: 'Margin'; PL: 'Margines'; CS: 'Okraj';
@@ -4153,7 +4144,7 @@ const
     (EN: 'Colour balance'; PL: 'Balans kolorów'; CS: 'Vyvážení barev';
      FR: 'Balance des couleurs'; DE: 'Farbbalance'; IT: 'Bilanciamento colore';
      ES: 'Equilibrio de color'; PT: 'Equilíbrio de cor'; AF: 'Kleurbalans'),
-    (EN: 'Shift the colour of shadows, midtones and highlights separately'; PL: 'Przesuń barwę cieni, półtonów i świateł osobno'; CS: 'Posunout barvu stínů, středních tónů a světel zvlášť';
+    (EN: 'Shift the colour of shadows, midtones and highlights separately'; PL: 'Przesuwa barwę cieni, półtonów i świateł osobno'; CS: 'Posunout barvu stínů, středních tónů a světel zvlášť';
      FR: 'Décaler séparément la couleur des ombres, des tons moyens et des hautes lumières'; DE: 'Farbe von Tiefen, Mitteltönen und Lichtern getrennt verschieben'; IT: 'Sposta separatamente il colore di ombre, toni medi e luci';
      ES: 'Desplazar por separado el color de sombras, medios tonos e iluminaciones'; PT: 'Deslocar separadamente a cor das sombras, meios-tons e realces'; AF: 'Skuif die kleur van skaduwees, middeltone en hooglige afsonderlik'),
     (EN: 'Shadows'; PL: 'Cienie'; CS: 'Stíny';
@@ -4243,9 +4234,9 @@ const
     (EN: 'SVG saving works only for black-and-white images. Use Linocut or Threshold first.'; PL: 'Zapis SVG działa tylko dla obrazów czarno-białych. Najpierw użyj Linorytu albo Progu.'; CS: 'Ukládání SVG funguje jen pro černobílé obrázky. Nejprve použijte Linoryt nebo Práh.';
      FR: 'L’enregistrement SVG ne fonctionne que pour les images en noir et blanc. Utilisez d’abord Linogravure ou Seuil.'; DE: 'Das Speichern als SVG funktioniert nur bei Schwarz-Weiß-Bildern. Verwenden Sie zuerst Linolschnitt oder Schwellwert.'; IT: 'Il salvataggio SVG funziona solo per immagini in bianco e nero. Applicare prima Linoleografia o Soglia.';
      ES: 'El guardado SVG solo funciona con imágenes en blanco y negro. Aplique primero Linograbado o Umbral.'; PT: 'A gravação SVG só funciona com imagens a preto e branco. Aplique primeiro Linogravura ou Limiar.'; AF: 'SVG-stoor werk slegs vir swart-wit beelde. Gebruik eers Linosnee of Drempel.'),
-    (EN: 'The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for a plotter and vector programs. Use Linocut first.'; PL: 'Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla plotera i programów wektorowych. Najpierw użyj Linorytu.'; CS: 'Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro plotr a vektorové programy příliš velký. Nejprve použijte Linoryt.';
-     FR: 'L’image contient trop de petits points (trame, tramage ou bruit après Seuil). Le fichier SVG serait trop volumineux pour un traceur et les logiciels vectoriels. Utilisez d’abord Linogravure.'; DE: 'Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für einen Plotter und Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.'; IT: 'L''immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per un plotter e per i programmi vettoriali. Applicare prima Linoleografia.';
-     ES: 'La imagen tiene demasiados puntos pequeños (trama, tramado o ruido tras Umbral). El archivo SVG sería demasiado grande para un plóter y para los programas vectoriales. Aplique primero Linograbado.'; PT: 'A imagem tem demasiados pontos pequenos (retícula, pontilhado ou ruído após Limiar). O ficheiro SVG seria demasiado grande para um plotter e para os programas vetoriais. Aplique primeiro Linogravura.'; AF: 'Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir ’n plotter en vektorprogramme. Gebruik eers Linosnee.'),
+    (EN: 'The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for vector programs. Use Linocut first.'; PL: 'Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla programów wektorowych. Najpierw użyj Linorytu.'; CS: 'Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro vektorové programy příliš velký. Nejprve použijte Linoryt.';
+     FR: 'L’image contient trop de petits points (trame, tramage ou bruit après Seuil). Le fichier SVG serait trop volumineux pour les logiciels vectoriels. Utilisez d’abord Linogravure.'; DE: 'Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.'; IT: 'L''immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per i programmi vettoriali. Applicare prima Linoleografia.';
+     ES: 'La imagen tiene demasiados puntos pequeños (trama, tramado o ruido tras Umbral). El archivo SVG sería demasiado grande para los programas vectoriales. Aplique primero Linograbado.'; PT: 'A imagem tem demasiados pontos pequenos (retícula, pontilhado ou ruído após Limiar). O ficheiro SVG seria demasiado grande para os programas vetoriais. Aplique primeiro Linogravura.'; AF: 'Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir vektorprogramme. Gebruik eers Linosnee.'),
     (EN: 'Raster graphics editor for Windows'; PL: 'Edytor grafik rastrowych dla Windows'; CS: 'Editor rastrové grafiky pro Windows';
      FR: 'Éditeur d’images matricielles pour Windows'; DE: 'Rastergrafik-Editor für Windows'; IT: 'Editor di grafica raster per Windows';
      ES: 'Editor de gráficos rasterizados para Windows'; PT: 'Editor de gráficos raster para Windows'; AF: 'Rastergrafiese redigeerder vir Windows'),
@@ -4315,10 +4306,10 @@ const
     (EN: 'Show or hide the protection mask hatching'; PL: 'Pokazuje lub chowa kreskowanie maski ochronnej'; CS: 'Zobrazí nebo skryje šrafování ochranné masky';
      FR: 'Affiche ou masque les hachures du masque de protection'; DE: 'Blendet die Schraffur der Schutzmaske ein oder aus'; IT: 'Mostra o nasconde il tratteggio della maschera di protezione';
      ES: 'Muestra u oculta el rayado de la máscara de protección'; PT: 'Mostra ou oculta o tracejado da máscara de proteção'; AF: 'Wys of versteek die arsering van die beskermingsmasker'),
-    (EN: 'Change DPI...'; PL: 'Zmień DPI...'; CS: 'Změnit DPI...';
+    (EN: 'Change DPI...'; PL: 'Zmiana DPI...'; CS: 'Změnit DPI...';
      FR: 'Modifier les DPI…'; DE: 'DPI ändern...'; IT: 'Cambia DPI...';
      ES: 'Cambiar DPI...'; PT: 'Alterar DPI...'; AF: 'Verander DPI...'),
-    (EN: 'Change DPI'; PL: 'Zmień DPI'; CS: 'Změnit DPI';
+    (EN: 'Change DPI'; PL: 'Zmiana DPI'; CS: 'Změnit DPI';
      FR: 'Modifier les DPI'; DE: 'DPI ändern'; IT: 'Cambia DPI';
      ES: 'Cambiar DPI'; PT: 'Alterar DPI'; AF: 'Verander DPI'),
     (EN: 'Changing DPI does not resample pixels; it only changes the print size.'; PL: 'Zmiana DPI nie przelicza pikseli, zmienia tylko wymiary w druku.'; CS: 'Změna DPI nepřepočítává pixely, mění jen tiskovou velikost.';
@@ -4441,10 +4432,10 @@ const
     (EN: 'Size in file'; PL: 'Wymiary w pliku'; CS: 'Rozměry v souboru';
      FR: 'Dimensions dans le fichier'; DE: 'Abmessungen in der Datei'; IT: 'Dimensioni nel file';
      ES: 'Dimensiones en el archivo'; PT: 'Dimensões no ficheiro'; AF: 'Afmetings in lêer'),
-    (EN: 'Assign colour profile...'; PL: 'Przypisz profil kolorów...'; CS: 'Přiřadit barevný profil...';
+    (EN: 'Assign colour profile...'; PL: 'Przypisanie profilu kolorów...'; CS: 'Přiřadit barevný profil...';
      FR: 'Attribuer un profil colorimétrique…'; DE: 'Farbprofil zuweisen...'; IT: 'Assegna profilo colore...';
      ES: 'Asignar perfil de color...'; PT: 'Atribuir perfil de cor...'; AF: 'Ken kleurprofiel toe...'),
-    (EN: 'Assign colour profile'; PL: 'Przypisz profil kolorów'; CS: 'Přiřadit barevný profil';
+    (EN: 'Assign colour profile'; PL: 'Przypisanie profilu kolorów'; CS: 'Přiřadit barevný profil';
      FR: 'Attribuer un profil colorimétrique'; DE: 'Farbprofil zuweisen'; IT: 'Assegna profilo colore';
      ES: 'Asignar perfil de color'; PT: 'Atribuir perfil de cor'; AF: 'Ken kleurprofiel toe'),
     (EN: 'Image saved in colour space'; PL: 'Obraz zapisano w przestrzeni'; CS: 'Obrázek byl uložen v prostoru';
@@ -4473,7 +4464,838 @@ const
      ES: 'Difuminado (transiciones tonales más suaves)'; PT: 'Reticulação (transições tonais mais suaves)'; AF: 'Dither (gladder toonoorgange)'),
     (EN: 'Applies to: JPEG, TIFF, WebP, PNG'; PL: 'Dotyczy: JPEG, TIFF, WebP, PNG'; CS: 'Platí pro: JPEG, TIFF, WebP, PNG';
      FR: 'S’applique à : JPEG, TIFF, WebP, PNG'; DE: 'Gilt für: JPEG, TIFF, WebP, PNG'; IT: 'Si applica a: JPEG, TIFF, WebP, PNG';
-     ES: 'Se aplica a: JPEG, TIFF, WebP, PNG'; PT: 'Aplica-se a: JPEG, TIFF, WebP, PNG'; AF: 'Geld vir: JPEG, TIFF, WebP, PNG')
+     ES: 'Se aplica a: JPEG, TIFF, WebP, PNG'; PT: 'Aplica-se a: JPEG, TIFF, WebP, PNG'; AF: 'Geld vir: JPEG, TIFF, WebP, PNG'),
+    (EN: 'Previous state (hold)'; PL: 'Poprzedni stan (przytrzymaj)'; CS: 'Předchozí stav (podržet)';
+     FR: 'État précédent (maintenir)'; DE: 'Vorheriger Zustand (gedrückt halten)'; IT: 'Stato precedente (tenere premuto)';
+     ES: 'Estado anterior (mantener pulsada)'; PT: 'Estado anterior (manter premida)'; AF: 'Vorige toestand (hou in)'),
+    (EN: 'Rotate by any angle...'; PL: 'Obrót o dowolny kąt...'; CS: 'Otočit o libovolný úhel...';
+     FR: 'Pivoter d’un angle quelconque…'; DE: 'Um beliebigen Winkel drehen...'; IT: 'Ruota di un angolo qualsiasi...';
+     ES: 'Girar un ángulo cualquiera...'; PT: 'Rodar por um ângulo qualquer...'; AF: 'Draai deur enige hoek...'),
+    (EN: 'Rotate by any angle'; PL: 'Obrót o dowolny kąt'; CS: 'Otočení o libovolný úhel';
+     FR: 'Rotation d’un angle quelconque'; DE: 'Drehen um beliebigen Winkel'; IT: 'Rotazione di un angolo qualsiasi';
+     ES: 'Giro de un ángulo cualquiera'; PT: 'Rotação por um ângulo qualquer'; AF: 'Draai deur enige hoek'),
+    (EN: 'Rotate by any angle; straighten along a line drawn on the preview'; PL: 'Obrót o dowolny kąt; prostowanie według linii narysowanej na podglądzie'; CS: 'Otočení o libovolný úhel; narovnání podle čáry nakreslené v náhledu';
+     FR: 'Rotation d’un angle quelconque ; redressement selon une ligne tracée sur l’aperçu'; DE: 'Drehen um beliebigen Winkel; Begradigen entlang einer in der Vorschau gezogenen Linie'; IT: 'Rotazione di un angolo qualsiasi; raddrizzamento lungo una linea tracciata nell''anteprima';
+     ES: 'Giro de un ángulo cualquiera; enderezado según una línea trazada en la vista previa'; PT: 'Rotação por um ângulo qualquer; endireitamento segundo uma linha traçada na pré-visualização'; AF: 'Draai deur enige hoek; maak reguit volgens ''n lyn wat op die voorskou getrek is'),
+    (EN: 'Crop to rectangle'; PL: 'Przytnij do prostokąta'; CS: 'Oříznout na obdélník';
+     FR: 'Rogner en rectangle'; DE: 'Auf Rechteck zuschneiden'; IT: 'Ritaglia a rettangolo';
+     ES: 'Recortar a rectángulo'; PT: 'Recortar em retângulo'; AF: 'Snoei tot reghoek'),
+    (EN: 'Whole image (transparent corners)'; PL: 'Cały obraz (rogi przezroczyste)'; CS: 'Celý obrázek (průhledné rohy)';
+     FR: 'Image entière (coins transparents)'; DE: 'Ganzes Bild (transparente Ecken)'; IT: 'Immagine intera (angoli trasparenti)';
+     ES: 'Imagen completa (esquinas transparentes)'; PT: 'Imagem completa (cantos transparentes)'; AF: 'Hele beeld (deursigtige hoeke)'),
+    (EN: 'Drag along a line that should be horizontal or vertical'; PL: 'Przeciągnij wzdłuż linii, która ma być pozioma albo pionowa'; CS: 'Táhněte podél čáry, která má být vodorovná nebo svislá';
+     FR: 'Faites glisser le long d’une ligne qui doit être horizontale ou verticale'; DE: 'Ziehen Sie entlang einer Linie, die waagerecht oder senkrecht sein soll'; IT: 'Trascina lungo una linea che deve essere orizzontale o verticale';
+     ES: 'Arrastre a lo largo de una línea que deba quedar horizontal o vertical'; PT: 'Arraste ao longo de uma linha que deva ficar horizontal ou vertical'; AF: 'Sleep langs ''n lyn wat horisontaal of vertikaal moet wees'),
+    (EN: 'Keep one colour...'; PL: 'Jeden kolor...'; CS: 'Ponechat jednu barvu...';
+     FR: 'Garder une seule couleur…'; DE: 'Eine Farbe behalten...'; IT: 'Mantieni un solo colore...';
+     ES: 'Conservar un solo color...'; PT: 'Manter uma só cor...'; AF: 'Hou een kleur...'),
+    (EN: 'Keep one colour'; PL: 'Jeden kolor'; CS: 'Ponechat jednu barvu';
+     FR: 'Garder une seule couleur'; DE: 'Eine Farbe behalten'; IT: 'Mantieni un solo colore';
+     ES: 'Conservar un solo color'; PT: 'Manter uma só cor'; AF: 'Hou een kleur'),
+    (EN: 'Keeps only the clicked colour; the rest of the photo turns grey or sepia'; PL: 'Zostawia tylko kliknięty kolor; reszta zdjęcia przechodzi w szarość albo sepię'; CS: 'Ponechá jen barvu, na kterou klepnete; zbytek fotografie zešedne nebo dostane sépiový tón';
+     FR: 'Garde uniquement la couleur cliquée ; le reste de la photo passe en gris ou en sépia'; DE: 'Behält nur die angeklickte Farbe; der Rest des Fotos wird grau oder sepiafarben'; IT: 'Mantiene solo il colore cliccato; il resto della foto diventa grigio o seppia';
+     ES: 'Conserva solo el color en el que se hace clic; el resto de la foto pasa a gris o sepia'; PT: 'Mantém apenas a cor clicada; o resto da fotografia passa a cinzento ou sépia'; AF: 'Hou net die kleur waarop geklik is; die res van die foto word grys of sepia'),
+    (EN: 'Only the area connected to the clicked spot'; PL: 'Tylko obszar połączony z klikniętym miejscem'; CS: 'Jen oblast spojená s místem klepnutí';
+     FR: 'Uniquement la zone reliée à l’endroit cliqué'; DE: 'Nur der mit der angeklickten Stelle verbundene Bereich'; IT: 'Solo l''area collegata al punto cliccato';
+     ES: 'Solo la zona conectada con el punto pulsado'; PT: 'Apenas a área ligada ao ponto clicado'; AF: 'Slegs die gebied wat aan die geklikte plek verbind is'),
+    (EN: 'Rest of the photo'; PL: 'Reszta zdjęcia'; CS: 'Zbytek fotografie';
+     FR: 'Reste de la photo'; DE: 'Rest des Fotos'; IT: 'Resto della foto';
+     ES: 'Resto de la foto'; PT: 'Resto da fotografia'; AF: 'Res van die foto'),
+    (EN: 'Rest saturation'; PL: 'Nasycenie reszty'; CS: 'Sytost zbytku';
+     FR: 'Saturation du reste'; DE: 'Sättigung des Rests'; IT: 'Saturazione del resto';
+     ES: 'Saturación del resto'; PT: 'Saturação do resto'; AF: 'Versadiging van die res'),
+    (EN: 'Click the colour to keep in the preview'; PL: 'Kliknij w podglądzie kolor, który ma zostać'; CS: 'Klepněte v náhledu na barvu, která má zůstat';
+     FR: 'Cliquez dans l’aperçu sur la couleur à conserver'; DE: 'Klicken Sie in der Vorschau auf die Farbe, die bleiben soll'; IT: 'Fai clic nell''anteprima sul colore da mantenere';
+     ES: 'Haga clic en la vista previa sobre el color que debe conservarse'; PT: 'Clique na pré-visualização sobre a cor a manter'; AF: 'Klik in die voorskou op die kleur wat moet bly'),
+    (EN: 'Star filter...'; PL: 'Filtr gwiazdkowy...'; CS: 'Hvězdicový filtr...';
+     FR: 'Filtre étoile…'; DE: 'Sternfilter...'; IT: 'Filtro stella...';
+     ES: 'Filtro de estrella...'; PT: 'Filtro de estrela...'; AF: 'Sterfilter...'),
+    (EN: 'Star filter'; PL: 'Filtr gwiazdkowy'; CS: 'Hvězdicový filtr';
+     FR: 'Filtre étoile'; DE: 'Sternfilter'; IT: 'Filtro stella';
+     ES: 'Filtro de estrella'; PT: 'Filtro de estrela'; AF: 'Sterfilter'),
+    (EN: 'Rays of light from bright spots such as street lamps, reflections and candles'; PL: 'Promienie światła od jasnych punktów: latarni, odbić, świec'; CS: 'Paprsky světla z jasných bodů, jako jsou lampy, odlesky a svíčky';
+     FR: 'Rayons de lumière partant des points lumineux : réverbères, reflets, bougies'; DE: 'Lichtstrahlen von hellen Punkten wie Straßenlaternen, Spiegelungen und Kerzen'; IT: 'Raggi di luce dai punti luminosi come lampioni, riflessi e candele';
+     ES: 'Rayos de luz desde puntos brillantes como farolas, reflejos y velas'; PT: 'Raios de luz a partir de pontos brilhantes, como candeeiros, reflexos e velas'; AF: 'Ligstrale uit helder kolle soos straatligte, weerkaatsings en kerse'),
+    (EN: 'Number of arms (4-16):'; PL: 'Liczba ramion (4–16):'; CS: 'Počet cípů (4-16):';
+     FR: 'Nombre de branches (4-16) :'; DE: 'Anzahl der Zacken (4-16):'; IT: 'Numero di punte (4-16):';
+     ES: 'Número de puntas (4-16):'; PT: 'Número de pontas (4-16):'; AF: 'Aantal punte (4-16):'),
+    (EN: 'Ray length (1-100):'; PL: 'Długość promieni (1–100):'; CS: 'Délka paprsků (1-100):';
+     FR: 'Longueur des rayons (1-100) :'; DE: 'Strahlenlänge (1-100):'; IT: 'Lunghezza dei raggi (1-100):';
+     ES: 'Longitud de los rayos (1-100):'; PT: 'Comprimento dos raios (1-100):'; AF: 'Straallengte (1-100):'),
+    (EN: 'Brightness threshold (1-100):'; PL: 'Próg jasności (1–100):'; CS: 'Práh jasu (1-100):';
+     FR: 'Seuil de luminosité (1-100) :'; DE: 'Helligkeitsschwelle (1-100):'; IT: 'Soglia di luminosità (1-100):';
+     ES: 'Umbral de brillo (1-100):'; PT: 'Limiar de brilho (1-100):'; AF: 'Helderheidsdrempel (1-100):'),
+    (EN: 'Ray brightness (1-100):'; PL: 'Jasność promieni (1–100):'; CS: 'Jas paprsků (1-100):';
+     FR: 'Luminosité des rayons (1-100) :'; DE: 'Strahlenhelligkeit (1-100):'; IT: 'Luminosità dei raggi (1-100):';
+     ES: 'Brillo de los rayos (1-100):'; PT: 'Brilho dos raios (1-100):'; AF: 'Straalhelderheid (1-100):'),
+    (EN: 'Star rotation (0-90°):'; PL: 'Kąt obrotu gwiazdek (0–90°):'; CS: 'Natočení hvězdiček (0-90°):';
+     FR: 'Rotation des étoiles (0-90°) :'; DE: 'Drehung der Sterne (0-90°):'; IT: 'Rotazione delle stelle (0-90°):';
+     ES: 'Rotación de las estrellas (0-90°):'; PT: 'Rotação das estrelas (0-90°):'; AF: 'Rotasie van die sterre (0-90°):'),
+    (EN: 'Radial blur...'; PL: 'Rozmycie promieniste...'; CS: 'Radiální rozmazání...';
+     FR: 'Flou radial…'; DE: 'Radialer Weichzeichner...'; IT: 'Sfocatura radiale...';
+     ES: 'Desenfoque radial...'; PT: 'Desfocagem radial...'; AF: 'Radiale vervaging...'),
+    (EN: 'Radial blur'; PL: 'Rozmycie promieniste'; CS: 'Radiální rozmazání';
+     FR: 'Flou radial'; DE: 'Radialer Weichzeichner'; IT: 'Sfocatura radiale';
+     ES: 'Desenfoque radial'; PT: 'Desfocagem radial'; AF: 'Radiale vervaging'),
+    (EN: 'Zoom burst or rotation around a point clicked in the preview'; PL: 'Najazd albo obrót wokół punktu klikniętego w podglądzie'; CS: 'Přiblížení nebo otočení kolem bodu, na který klepnete v náhledu';
+     FR: 'Zoom ou rotation autour d’un point cliqué dans l’aperçu'; DE: 'Zoom oder Drehung um einen in der Vorschau angeklickten Punkt'; IT: 'Zoom o rotazione attorno a un punto cliccato nell''anteprima';
+     ES: 'Zoom o giro alrededor de un punto en el que se hace clic en la vista previa'; PT: 'Zoom ou rotação em torno de um ponto clicado na pré-visualização'; AF: 'Zoem of rotasie om ''n punt waarop in die voorskou geklik is'),
+    (EN: 'Blur type'; PL: 'Rodzaj'; CS: 'Typ';
+     FR: 'Type'; DE: 'Art'; IT: 'Tipo';
+     ES: 'Tipo'; PT: 'Tipo'; AF: 'Soort'),
+    (EN: 'Zoom burst'; PL: 'Najazd'; CS: 'Přiblížení';
+     FR: 'Zoom'; DE: 'Zoom'; IT: 'Zoom';
+     ES: 'Zoom'; PT: 'Zoom'; AF: 'Zoem'),
+    (EN: 'Click the preview to set the centre.'; PL: 'Kliknij w podglądzie, żeby ustawić środek.'; CS: 'Klepnutím v náhledu nastavíte střed.';
+     FR: 'Cliquez dans l’aperçu pour placer le centre.'; DE: 'Klicken Sie in die Vorschau, um die Mitte festzulegen.'; IT: 'Fai clic nell''anteprima per impostare il centro.';
+     ES: 'Haga clic en la vista previa para fijar el centro.'; PT: 'Clique na pré-visualização para definir o centro.'; AF: 'Klik in die voorskou om die middelpunt te stel.'),
+    (EN: 'Motion blur...'; PL: 'Rozmycie ruchu...'; CS: 'Rozmazání pohybem...';
+     FR: 'Flou de mouvement…'; DE: 'Bewegungsunschärfe...'; IT: 'Sfocatura di movimento...';
+     ES: 'Desenfoque de movimiento...'; PT: 'Desfocagem de movimento...'; AF: 'Bewegingsvervaging...'),
+    (EN: 'Motion blur'; PL: 'Rozmycie ruchu'; CS: 'Rozmazání pohybem';
+     FR: 'Flou de mouvement'; DE: 'Bewegungsunschärfe'; IT: 'Sfocatura di movimento';
+     ES: 'Desenfoque de movimiento'; PT: 'Desfocagem de movimento'; AF: 'Bewegingsvervaging'),
+    (EN: 'Streaks in one direction, as if the camera or subject were moving'; PL: 'Smugi w jednym kierunku, jak przy poruszeniu aparatu albo obiektu'; CS: 'Šmouhy jedním směrem, jako by se pohnul fotoaparát nebo objekt';
+     FR: 'Traînées dans une seule direction, comme si l’appareil ou le sujet bougeait'; DE: 'Schlieren in eine Richtung, als hätten sich Kamera oder Motiv bewegt'; IT: 'Scie in una sola direzione, come se la fotocamera o il soggetto si muovessero';
+     ES: 'Estelas en una sola dirección, como si la cámara o el sujeto se movieran'; PT: 'Rastos numa só direção, como se a câmara ou o motivo se movessem'; AF: 'Strepe in een rigting, asof die kamera of onderwerp beweeg het'),
+    (EN: 'Angle (0-359°):'; PL: 'Kąt (0–359°):'; CS: 'Úhel (0-359°):';
+     FR: 'Angle (0-359°) :'; DE: 'Winkel (0-359°):'; IT: 'Angolo (0-359°):';
+     ES: 'Ángulo (0-359°):'; PT: 'Ângulo (0-359°):'; AF: 'Hoek (0-359°):'),
+    (EN: 'Length (1-100):'; PL: 'Długość (1–100):'; CS: 'Délka (1-100):';
+     FR: 'Longueur (1-100) :'; DE: 'Länge (1-100):'; IT: 'Lunghezza (1-100):';
+     ES: 'Longitud (1-100):'; PT: 'Comprimento (1-100):'; AF: 'Lengte (1-100):'),
+    (EN: 'Wind...'; PL: 'Wiatr...'; CS: 'Vítr...';
+     FR: 'Vent…'; DE: 'Wind...'; IT: 'Vento...';
+     ES: 'Viento...'; PT: 'Vento...'; AF: 'Wind...'),
+    (EN: 'Wind'; PL: 'Wiatr'; CS: 'Vítr';
+     FR: 'Vent'; DE: 'Wind'; IT: 'Vento';
+     ES: 'Viento'; PT: 'Vento'; AF: 'Wind'),
+    (EN: 'Streaks trailing from objects over the background in one direction'; PL: 'Smugi ciągnące się od przedmiotów po tle w jedną stronę'; CS: 'Šmouhy táhnoucí se od předmětů přes pozadí jedním směrem';
+     FR: 'Traînées partant des objets sur le fond dans une seule direction'; DE: 'Schlieren, die sich von Gegenständen über den Hintergrund in eine Richtung ziehen'; IT: 'Scie che partono dagli oggetti sullo sfondo in una sola direzione';
+     ES: 'Estelas que parten de los objetos sobre el fondo en una sola dirección'; PT: 'Rastos que partem dos objetos sobre o fundo numa só direção'; AF: 'Strepe wat in een rigting van voorwerpe af oor die agtergrond trek'),
+    (EN: 'Streak density (1-100):'; PL: 'Gęstość smug (1–100):'; CS: 'Hustota šmouh (1-100):';
+     FR: 'Densité des traînées (1-100) :'; DE: 'Schlierendichte (1-100):'; IT: 'Densità delle scie (1-100):';
+     ES: 'Densidad de las estelas (1-100):'; PT: 'Densidade dos rastos (1-100):'; AF: 'Streepdigtheid (1-100):'),
+    (EN: 'Mosaic with grout...'; PL: 'Mozaika z fugą...'; CS: 'Mozaika se spárami...';
+     FR: 'Mosaïque avec joints…'; DE: 'Mosaik mit Fugen...'; IT: 'Mosaico con fughe...';
+     ES: 'Mosaico con juntas...'; PT: 'Mosaico com juntas...'; AF: 'Mosaïek met voegsel...'),
+    (EN: 'Mosaic with grout'; PL: 'Mozaika z fugą'; CS: 'Mozaika se spárami';
+     FR: 'Mosaïque avec joints'; DE: 'Mosaik mit Fugen'; IT: 'Mosaico con fughe';
+     ES: 'Mosaico con juntas'; PT: 'Mosaico com juntas'; AF: 'Mosaïek met voegsel'),
+    (EN: 'Turns the photo into irregular tiles separated by grout'; PL: 'Zamienia zdjęcie w nieregularne płytki rozdzielone fugą'; CS: 'Promění fotografii v nepravidelné dlaždice oddělené spárami';
+     FR: 'Transforme la photo en carreaux irréguliers séparés par des joints'; DE: 'Verwandelt das Foto in unregelmäßige Fliesen mit Fugen dazwischen'; IT: 'Trasforma la foto in tessere irregolari separate da fughe';
+     ES: 'Convierte la foto en teselas irregulares separadas por juntas'; PT: 'Transforma a fotografia em ladrilhos irregulares separados por juntas'; AF: 'Verander die foto in onreëlmatige teëls met voegsel tussenin'),
+    (EN: 'Tile size (1-100):'; PL: 'Wielkość płytek (1–100):'; CS: 'Velikost dlaždic (1-100):';
+     FR: 'Taille des carreaux (1-100) :'; DE: 'Fliesengröße (1-100):'; IT: 'Dimensione delle tessere (1-100):';
+     ES: 'Tamaño de las teselas (1-100):'; PT: 'Tamanho dos ladrilhos (1-100):'; AF: 'Teëlgrootte (1-100):'),
+    (EN: 'Irregularity (0-100):'; PL: 'Nieregularność (0–100):'; CS: 'Nepravidelnost (0-100):';
+     FR: 'Irrégularité (0-100) :'; DE: 'Unregelmäßigkeit (0-100):'; IT: 'Irregolarità (0-100):';
+     ES: 'Irregularidad (0-100):'; PT: 'Irregularidade (0-100):'; AF: 'Onreëlmatigheid (0-100):'),
+    (EN: 'Grout width (0-100):'; PL: 'Szerokość fugi (0–100):'; CS: 'Šířka spár (0-100):';
+     FR: 'Largeur des joints (0-100) :'; DE: 'Fugenbreite (0-100):'; IT: 'Larghezza delle fughe (0-100):';
+     ES: 'Ancho de las juntas (0-100):'; PT: 'Largura das juntas (0-100):'; AF: 'Voegwydte (0-100):'),
+    (EN: 'Grout brightness (0-100):'; PL: 'Jasność fugi (0–100):'; CS: 'Jas spár (0-100):';
+     FR: 'Luminosité des joints (0-100) :'; DE: 'Fugenhelligkeit (0-100):'; IT: 'Luminosità delle fughe (0-100):';
+     ES: 'Brillo de las juntas (0-100):'; PT: 'Brilho das juntas (0-100):'; AF: 'Voeghelderheid (0-100):'),
+    (EN: 'Hidden message...'; PL: 'Ukrywanie wiadomości...'; CS: 'Skrytá zpráva...';
+     FR: 'Message caché…'; DE: 'Versteckte Nachricht...'; IT: 'Messaggio nascosto...';
+     ES: 'Mensaje oculto...'; PT: 'Mensagem oculta...'; AF: 'Versteekte boodskap...'),
+    (EN: 'Hide text in the image, invisible to the eye, or read it'; PL: 'Ukrywa w obrazie tekst niewidoczny dla oka albo go odczytuje'; CS: 'Skrýt v obrázku text neviditelný okem nebo ho přečíst';
+     FR: 'Cacher dans l’image un texte invisible à l’œil, ou le lire'; DE: 'Text unsichtbar im Bild verstecken oder lesen'; IT: 'Nascondi nell''immagine un testo invisibile all''occhio, o leggilo';
+     ES: 'Ocultar en la imagen un texto invisible a la vista, o leerlo'; PT: 'Ocultar na imagem um texto invisível a olho nu, ou lê-lo'; AF: 'Versteek teks in die beeld, onsigbaar vir die oog, of lees dit'),
+    (EN: 'Hide'; PL: 'Ukryj'; CS: 'Skrýt';
+     FR: 'Cacher'; DE: 'Verstecken'; IT: 'Nascondi';
+     ES: 'Ocultar'; PT: 'Ocultar'; AF: 'Versteek'),
+    (EN: 'Hidden message'; PL: 'Ukrywanie wiadomości'; CS: 'Skrytá zpráva';
+     FR: 'Message caché'; DE: 'Versteckte Nachricht'; IT: 'Messaggio nascosto';
+     ES: 'Mensaje oculto'; PT: 'Mensagem oculta'; AF: 'Versteekte boodskap'),
+    (EN: 'Message:'; PL: 'Wiadomość:'; CS: 'Zpráva:';
+     FR: 'Message :'; DE: 'Nachricht:'; IT: 'Messaggio:';
+     ES: 'Mensaje:'; PT: 'Mensagem:'; AF: 'Boodskap:'),
+    (EN: 'Password:'; PL: 'Hasło:'; CS: 'Heslo:';
+     FR: 'Mot de passe :'; DE: 'Passwort:'; IT: 'Password:';
+     ES: 'Contraseña:'; PT: 'Palavra-passe:'; AF: 'Wagwoord:'),
+    (EN: 'Remaining characters: %s'; PL: 'Pozostało znaków: %s'; CS: 'Zbývá znaků: %s';
+     FR: 'Caractères restants : %s'; DE: 'Verbleibende Zeichen: %s'; IT: 'Caratteri rimanenti: %s';
+     ES: 'Caracteres restantes: %s'; PT: 'Caracteres restantes: %s'; AF: 'Oorblywende karakters: %s'),
+    (EN: 'The message is too long for this image.'; PL: 'Wiadomość jest za długa na ten obraz.'; CS: 'Zpráva je pro tento obrázek příliš dlouhá.';
+     FR: 'Le message est trop long pour cette image.'; DE: 'Die Nachricht ist für dieses Bild zu lang.'; IT: 'Il messaggio è troppo lungo per questa immagine.';
+     ES: 'El mensaje es demasiado largo para esta imagen.'; PT: 'A mensagem é demasiado longa para esta imagem.'; AF: 'Die boodskap is te lank vir hierdie beeld.'),
+    (EN: 'Without a password, anyone with Fotografista can read the message.'; PL: 'Bez hasła wiadomość odczyta każdy, kto ma program Fotografista.'; CS: 'Bez hesla zprávu přečte každý, kdo má program Fotografista.';
+     FR: 'Sans mot de passe, toute personne disposant de Fotografista peut lire le message.'; DE: 'Ohne Passwort kann jeder mit Fotografista die Nachricht lesen.'; IT: 'Senza password, chiunque abbia Fotografista può leggere il messaggio.';
+     ES: 'Sin contraseña, cualquiera que tenga Fotografista puede leer el mensaje.'; PT: 'Sem palavra-passe, qualquer pessoa com o Fotografista pode ler a mensagem.'; AF: 'Sonder ''n wagwoord kan enigiemand met Fotografista die boodskap lees.'),
+    (EN: 'Save as PNG or BMP. JPEG and resizing destroy the message.'; PL: 'Zapisz jako PNG albo BMP. Zapis do JPEG i zmiana rozmiaru niszczą wiadomość.'; CS: 'Uložte jako PNG nebo BMP. Uložení do JPEG a změna velikosti zprávu zničí.';
+     FR: 'Enregistrez en PNG ou BMP. Le JPEG et le redimensionnement détruisent le message.'; DE: 'Als PNG oder BMP speichern. JPEG und Größenänderung zerstören die Nachricht.'; IT: 'Salva come PNG o BMP. Il JPEG e il ridimensionamento distruggono il messaggio.';
+     ES: 'Guarde como PNG o BMP. El JPEG y el cambio de tamaño destruyen el mensaje.'; PT: 'Guarde como PNG ou BMP. O JPEG e o redimensionamento destroem a mensagem.'; AF: 'Stoor as PNG of BMP. JPEG en grootteverandering vernietig die boodskap.'),
+    (EN: 'Read'; PL: 'Odczytaj'; CS: 'Přečíst';
+     FR: 'Lire'; DE: 'Lesen'; IT: 'Leggi';
+     ES: 'Leer'; PT: 'Ler'; AF: 'Lees'),
+    (EN: 'Hidden message found.'; PL: 'Znaleziono ukrytą wiadomość.'; CS: 'Skrytá zpráva nalezena.';
+     FR: 'Message caché trouvé.'; DE: 'Versteckte Nachricht gefunden.'; IT: 'Messaggio nascosto trovato.';
+     ES: 'Mensaje oculto encontrado.'; PT: 'Mensagem oculta encontrada.'; AF: 'Versteekte boodskap gevind.'),
+    (EN: 'No hidden message, or wrong password.'; PL: 'Brak ukrytej wiadomości albo złe hasło.'; CS: 'Žádná skrytá zpráva nebo špatné heslo.';
+     FR: 'Aucun message caché, ou mot de passe incorrect.'; DE: 'Keine versteckte Nachricht oder falsches Passwort.'; IT: 'Nessun messaggio nascosto o password errata.';
+     ES: 'No hay mensaje oculto o la contraseña es incorrecta.'; PT: 'Nenhuma mensagem oculta ou palavra-passe incorreta.'; AF: 'Geen versteekte boodskap nie, of verkeerde wagwoord.'),
+    (EN: 'Repeat'; PL: 'Powtórz'; CS: 'Opakovat';
+     FR: 'Répéter'; DE: 'Erneut anwenden'; IT: 'Ripeti';
+     ES: 'Repetir'; PT: 'Repetir'; AF: 'Herhaal'),
+    (EN: 'Apply the last effect again with the same settings'; PL: 'Nakłada ostatni efekt jeszcze raz z tymi samymi ustawieniami'; CS: 'Použije poslední efekt znovu se stejným nastavením';
+     FR: 'Applique de nouveau le dernier effet avec les mêmes réglages'; DE: 'Wendet den letzten Effekt mit denselben Einstellungen erneut an'; IT: 'Applica di nuovo l''ultimo effetto con le stesse impostazioni';
+     ES: 'Aplica de nuevo el último efecto con los mismos ajustes'; PT: 'Aplica novamente o último efeito com as mesmas definições'; AF: 'Pas die laaste effek weer toe met dieselfde instellings'),
+    (EN: 'EXIF data frame...'; PL: 'Ramka z danymi EXIF...'; CS: 'Rámeček s daty EXIF...';
+     FR: 'Cadre avec données EXIF...'; DE: 'Rahmen mit EXIF-Daten...'; IT: 'Cornice con dati EXIF...';
+     ES: 'Marco con datos EXIF...'; PT: 'Moldura com dados EXIF...'; AF: 'Raam met EXIF-data...'),
+    (EN: 'EXIF data frame'; PL: 'Ramka z danymi EXIF'; CS: 'Rámeček s daty EXIF';
+     FR: 'Cadre avec données EXIF'; DE: 'Rahmen mit EXIF-Daten'; IT: 'Cornice con dati EXIF';
+     ES: 'Marco con datos EXIF'; PT: 'Moldura com dados EXIF'; AF: 'Raam met EXIF-data'),
+    (EN: 'Frame with the camera, lens and exposure from EXIF under the photo'; PL: 'Ramka z aparatem, obiektywem i ekspozycją z EXIF pod zdjęciem'; CS: 'Rámeček s fotoaparátem, objektivem a expozicí z EXIF pod fotografií';
+     FR: 'Cadre avec l’appareil, l’objectif et l’exposition EXIF sous la photo'; DE: 'Rahmen mit Kamera, Objektiv und Belichtung aus EXIF unter dem Foto'; IT: 'Cornice con fotocamera, obiettivo ed esposizione da EXIF sotto la foto';
+     ES: 'Marco con la cámara, el objetivo y la exposición de EXIF bajo la foto'; PT: 'Moldura com a câmara, a objetiva e a exposição do EXIF sob a fotografia'; AF: 'Raam met die kamera, lens en beligting uit EXIF onder die foto'),
+    (EN: 'Text size'; PL: 'Wielkość napisu'; CS: 'Velikost textu';
+     FR: 'Taille du texte'; DE: 'Textgröße'; IT: 'Dimensione del testo';
+     ES: 'Tamaño del texto'; PT: 'Tamanho do texto'; AF: 'Teksgrootte'),
+    (EN: 'Frame colour'; PL: 'Kolor ramki'; CS: 'Barva rámečku';
+     FR: 'Couleur du cadre'; DE: 'Rahmenfarbe'; IT: 'Colore della cornice';
+     ES: 'Color del marco'; PT: 'Cor da moldura'; AF: 'Raamkleur'),
+    (EN: 'Image from letters...'; PL: 'Obraz z liter...'; CS: 'Obraz z písmen...';
+     FR: 'Image en lettres...'; DE: 'Bild aus Buchstaben...'; IT: 'Immagine di lettere...';
+     ES: 'Imagen de letras...'; PT: 'Imagem de letras...'; AF: 'Beeld van letters...'),
+    (EN: 'Image from letters'; PL: 'Obraz z liter'; CS: 'Obraz z písmen';
+     FR: 'Image en lettres'; DE: 'Bild aus Buchstaben'; IT: 'Immagine di lettere';
+     ES: 'Imagen de letras'; PT: 'Imagem de letras'; AF: 'Beeld van letters'),
+    (EN: 'The photo redrawn with letters and symbols'; PL: 'Zdjęcie przerysowane literami i symbolami'; CS: 'Fotografie překreslená písmeny a symboly';
+     FR: 'La photo redessinée avec des lettres et des symboles'; DE: 'Das Foto aus Buchstaben und Symbolen neu gezeichnet'; IT: 'La foto ridisegnata con lettere e simboli';
+     ES: 'La foto redibujada con letras y símbolos'; PT: 'A fotografia redesenhada com letras e símbolos'; AF: 'Die foto oorgeteken met letters en simbole'),
+    (EN: 'Character size'; PL: 'Wielkość znaku'; CS: 'Velikost znaku';
+     FR: 'Taille des caractères'; DE: 'Zeichengröße'; IT: 'Dimensione dei caratteri';
+     ES: 'Tamaño de carácter'; PT: 'Tamanho do carácter'; AF: 'Karaktergrootte'),
+    (EN: 'Characters'; PL: 'Znaki'; CS: 'Znaky';
+     FR: 'Caractères'; DE: 'Zeichen'; IT: 'Caratteri';
+     ES: 'Caracteres'; PT: 'Caracteres'; AF: 'Karakters'),
+    (EN: 'Colours'; PL: 'Kolory'; CS: 'Barvy';
+     FR: 'Couleurs'; DE: 'Farben'; IT: 'Colori';
+     ES: 'Colores'; PT: 'Cores'; AF: 'Kleure'),
+    (EN: 'Symbols'; PL: 'Symbole'; CS: 'Symboly';
+     FR: 'Symboles'; DE: 'Symbole'; IT: 'Simboli';
+     ES: 'Símbolos'; PT: 'Símbolos'; AF: 'Simbole'),
+    (EN: 'Letters and digits'; PL: 'Litery i cyfry'; CS: 'Písmena a číslice';
+     FR: 'Lettres et chiffres'; DE: 'Buchstaben und Ziffern'; IT: 'Lettere e cifre';
+     ES: 'Letras y dígitos'; PT: 'Letras e algarismos'; AF: 'Letters en syfers'),
+    (EN: 'Blocks'; PL: 'Bloki'; CS: 'Bloky';
+     FR: 'Blocs'; DE: 'Blöcke'; IT: 'Blocchi';
+     ES: 'Bloques'; PT: 'Blocos'; AF: 'Blokke'),
+    (EN: 'Black on white'; PL: 'Czarne na białym'; CS: 'Černé na bílém';
+     FR: 'Noir sur blanc'; DE: 'Schwarz auf Weiß'; IT: 'Nero su bianco';
+     ES: 'Negro sobre blanco'; PT: 'Preto sobre branco'; AF: 'Swart op wit'),
+    (EN: 'White on black'; PL: 'Białe na czarnym'; CS: 'Bílé na černém';
+     FR: 'Blanc sur noir'; DE: 'Weiß auf Schwarz'; IT: 'Bianco su nero';
+     ES: 'Blanco sobre negro'; PT: 'Branco sobre preto'; AF: 'Wit op swart'),
+    (EN: 'Photo colours on black'; PL: 'W kolorach zdjęcia na czarnym'; CS: 'V barvách fotografie na černém';
+     FR: 'Couleurs de la photo sur noir'; DE: 'In Fotofarben auf Schwarz'; IT: 'Colori della foto su nero';
+     ES: 'Colores de la foto sobre negro'; PT: 'Cores da fotografia sobre preto'; AF: 'Fotokleure op swart'),
+    (EN: 'Binary characters'; PL: 'Znaki binarne'; CS: 'Binární znaky';
+     FR: 'Caractères binaires'; DE: 'Binärzeichen'; IT: 'Caratteri binari';
+     ES: 'Caracteres binarios'; PT: 'Caracteres binários'; AF: 'Binêre karakters'),
+    (EN: 'Photo colours on white'; PL: 'W kolorach zdjęcia na białym'; CS: 'V barvách fotografie na bílém';
+     FR: 'Couleurs de la photo sur blanc'; DE: 'In Fotofarben auf Weiß'; IT: 'Colori della foto su bianco';
+     ES: 'Colores de la foto sobre blanco'; PT: 'Cores da fotografia sobre branco'; AF: 'Fotokleure op wit'),
+    (EN: 'Spotlight...'; PL: 'Reflektor...'; CS: 'Reflektor...';
+     FR: 'Projecteur…'; DE: 'Scheinwerfer...'; IT: 'Riflettore...';
+     ES: 'Foco...'; PT: 'Projetor...'; AF: 'Kollig...'),
+    (EN: 'Spotlight'; PL: 'Reflektor'; CS: 'Reflektor';
+     FR: 'Projecteur'; DE: 'Scheinwerfer'; IT: 'Riflettore';
+     ES: 'Foco'; PT: 'Projetor'; AF: 'Kollig'),
+    (EN: 'Light on a point clicked in the preview, the rest of the image darker'; PL: 'Światło na punkcie klikniętym w podglądzie, reszta zdjęcia ciemniejsza'; CS: 'Světlo na bodě, na který klepnete v náhledu, zbytek obrázku tmavší';
+     FR: 'Lumière sur un point cliqué dans l’aperçu, le reste de l’image plus sombre'; DE: 'Licht auf einem in der Vorschau angeklickten Punkt, der Rest des Bildes dunkler'; IT: 'Luce su un punto cliccato nell''anteprima, il resto dell''immagine più scuro';
+     ES: 'Luz sobre un punto en el que se hace clic en la vista previa, el resto de la imagen más oscuro'; PT: 'Luz num ponto clicado na pré-visualização, o resto da imagem mais escuro'; AF: 'Lig op ''n punt waarop in die voorskou geklik is, die res van die beeld donkerder'),
+    (EN: 'Exposure (0-200%):'; PL: 'Naświetlenie (0–200%):'; CS: 'Expozice (0-200%):';
+     FR: 'Exposition (0-200%) :'; DE: 'Belichtung (0-200%):'; IT: 'Esposizione (0-200%):';
+     ES: 'Exposición (0-200%):'; PT: 'Exposição (0-200%):'; AF: 'Beligting (0-200%):'),
+    (EN: 'Ambient light (0-100%):'; PL: 'Otoczenie (0–100%):'; CS: 'Okolní světlo (0-100%):';
+     FR: 'Lumière ambiante (0-100%) :'; DE: 'Umgebungslicht (0-100%):'; IT: 'Luce ambiente (0-100%):';
+     ES: 'Luz ambiental (0-100%):'; PT: 'Luz ambiente (0-100%):'; AF: 'Omgewingslig (0-100%):'),
+    (EN: 'Light (0-100%):'; PL: 'Światło (0–100%):'; CS: 'Světlo (0-100%):';
+     FR: 'Lumière (0-100%) :'; DE: 'Licht (0-100%):'; IT: 'Luce (0-100%):';
+     ES: 'Luz (0-100%):'; PT: 'Luz (0-100%):'; AF: 'Lig (0-100%):'),
+    (EN: 'Reach (1-100):'; PL: 'Zasięg (1–100):'; CS: 'Dosah (1-100):';
+     FR: 'Portée (1-100) :'; DE: 'Reichweite (1-100):'; IT: 'Portata (1-100):';
+     ES: 'Alcance (1-100):'; PT: 'Alcance (1-100):'; AF: 'Bereik (1-100):'),
+    (EN: 'Edge softness (0-100):'; PL: 'Miękkość brzegu (0–100):'; CS: 'Měkkost okraje (0-100):';
+     FR: 'Douceur du bord (0-100) :'; DE: 'Randweichheit (0-100):'; IT: 'Morbidezza del bordo (0-100):';
+     ES: 'Suavidad del borde (0-100):'; PT: 'Suavidade da margem (0-100):'; AF: 'Randsagtheid (0-100):'),
+    (EN: 'Lamp height (0-90°):'; PL: 'Wysokość lampy (0–90°):'; CS: 'Výška lampy (0-90°):';
+     FR: 'Hauteur de la lampe (0-90°) :'; DE: 'Lampenhöhe (0-90°):'; IT: 'Altezza della lampada (0-90°):';
+     ES: 'Altura de la lámpara (0-90°):'; PT: 'Altura da lâmpada (0-90°):'; AF: 'Lamphoogte (0-90°):'),
+    (EN: 'Light colour:'; PL: 'Kolor światła:'; CS: 'Barva světla:';
+     FR: 'Couleur de la lumière :'; DE: 'Lichtfarbe:'; IT: 'Colore della luce:';
+     ES: 'Color de la luz:'; PT: 'Cor da luz:'; AF: 'Ligkleur:'),
+    (EN: 'Ambient colour:'; PL: 'Kolor otoczenia:'; CS: 'Barva okolí:';
+     FR: 'Couleur ambiante :'; DE: 'Umgebungsfarbe:'; IT: 'Colore ambiente:';
+     ES: 'Color ambiental:'; PT: 'Cor ambiente:'; AF: 'Omgewingskleur:'),
+    (EN: 'Light bulb'; PL: 'Żarówka'; CS: 'Žárovka';
+     FR: 'Ampoule'; DE: 'Glühbirne'; IT: 'Lampadina';
+     ES: 'Bombilla'; PT: 'Lâmpada incandescente'; AF: 'Gloeilamp'),
+    (EN: 'Candle'; PL: 'Świeca'; CS: 'Svíčka';
+     FR: 'Bougie'; DE: 'Kerze'; IT: 'Candela';
+     ES: 'Vela'; PT: 'Vela'; AF: 'Kers'),
+    (EN: 'Cool'; PL: 'Chłodny'; CS: 'Studená';
+     FR: 'Froide'; DE: 'Kalt'; IT: 'Fredda';
+     ES: 'Fría'; PT: 'Fria'; AF: 'Koel'),
+    (EN: 'Beam spread (1-90°):'; PL: 'Rozwarcie snopa (1–90°):'; CS: 'Rozevření kužele (1-90°):';
+     FR: 'Ouverture du faisceau (1-90°) :'; DE: 'Abstrahlwinkel (1-90°):'; IT: 'Apertura del fascio (1-90°):';
+     ES: 'Apertura del haz (1-90°):'; PT: 'Abertura do feixe (1-90°):'; AF: 'Bundelwydte (1-90°):'),
+    (EN: 'Auto brightness'; PL: 'Automatyczna jasność'; CS: 'Automatický jas';
+     FR: 'Luminosité automatique'; DE: 'Auto-Helligkeit'; IT: 'Luminosità automatica';
+     ES: 'Brillo automático'; PT: 'Luminosidade automática'; AF: 'Outomatiese helderheid'),
+    (EN: 'Lightens or darkens the midtones, black, white and colours unchanged'; PL: 'Rozjaśnia albo przyciemnia półtony, czerń, biel i kolory bez zmian'; CS: 'Zesvětlí nebo ztmaví střední tóny, černá, bílá a barvy beze změny';
+     FR: 'Éclaircit ou assombrit les tons moyens, noir, blanc et couleurs inchangés'; DE: 'Hellt die Mitteltöne auf oder dunkelt sie ab, Schwarz, Weiß und Farben unverändert'; IT: 'Schiarisce o scurisce i toni medi, nero, bianco e colori invariati';
+     ES: 'Aclara u oscurece los medios tonos, negro, blanco y colores sin cambios'; PT: 'Clareia ou escurece os meios-tons, preto, branco e cores inalterados'; AF: 'Maak die middeltone ligter of donkerder, swart, wit en kleure onveranderd'),
+    (EN: 'Saturation brush'; PL: 'Pędzel nasycenia'; CS: 'Štětec sytosti';
+     FR: 'Pinceau de saturation'; DE: 'Sättigungspinsel'; IT: 'Pennello saturazione';
+     ES: 'Pincel de saturación'; PT: 'Pincel de saturação'; AF: 'Versadigingskwas'),
+    (EN: 'Saturate'; PL: 'Nasycanie'; CS: 'Sycení';
+     FR: 'Saturer'; DE: 'Sättigen'; IT: 'Satura';
+     ES: 'Saturar'; PT: 'Saturar'; AF: 'Versadig'),
+    (EN: 'Desaturate'; PL: 'Odbarwianie'; CS: 'Odbarvení';
+     FR: 'Désaturer'; DE: 'Entsättigen'; IT: 'Desatura';
+     ES: 'Desaturar'; PT: 'Dessaturar'; AF: 'Ontversadig'),
+    (EN: 'Clarity...'; PL: 'Przejrzystość...'; CS: 'Čistota...';
+     FR: 'Clarté…'; DE: 'Klarheit...'; IT: 'Chiarezza...';
+     ES: 'Claridad...'; PT: 'Claridade...'; AF: 'Duidelikheid...'),
+    (EN: 'Clarity'; PL: 'Przejrzystość'; CS: 'Čistota';
+     FR: 'Clarté'; DE: 'Klarheit'; IT: 'Chiarezza';
+     ES: 'Claridad'; PT: 'Claridade'; AF: 'Duidelikheid'),
+    (EN: 'Brings out texture and depth in the midtones'; PL: 'Wydobywa fakturę i bryłę w półtonach'; CS: 'Zvýrazní texturu a plasticitu ve středních tónech';
+     FR: 'Fait ressortir la texture et le relief dans les tons moyens'; DE: 'Hebt Struktur und Tiefe in den Mitteltönen hervor'; IT: 'Fa risaltare texture e profondità nei mezzitoni';
+     ES: 'Realza la textura y la profundidad en los medios tonos'; PT: 'Realça a textura e a profundidade nos meios-tons'; AF: 'Bring tekstuur en diepte in die middeltone na vore'),
+    (EN: 'Load from file...'; PL: 'Wczytaj z pliku...'; CS: 'Načíst ze souboru...';
+     FR: 'Charger depuis un fichier…'; DE: 'Aus Datei laden...'; IT: 'Carica da file...';
+     ES: 'Cargar desde archivo...'; PT: 'Carregar de ficheiro...'; AF: 'Laai uit lêer...'),
+    (EN: 'Save to file...'; PL: 'Zapisz do pliku...'; CS: 'Uložit do souboru...';
+     FR: 'Enregistrer dans un fichier…'; DE: 'In Datei speichern...'; IT: 'Salva su file...';
+     ES: 'Guardar en archivo...'; PT: 'Guardar num ficheiro...'; AF: 'Stoor na lêer...'),
+    (EN: 'Text files'; PL: 'Pliki tekstowe'; CS: 'Textové soubory';
+     FR: 'Fichiers texte'; DE: 'Textdateien'; IT: 'File di testo';
+     ES: 'Archivos de texto'; PT: 'Ficheiros de texto'; AF: 'Tekslêers'),
+    (EN: 'The file is too large for this image. File size: %s B, the image holds %s B.'; PL: 'Plik jest za duży dla tego obrazu. Rozmiar pliku: %s B, w obrazie mieści się %s B.'; CS: 'Soubor je pro tento obrázek příliš velký. Velikost souboru: %s B, obrázek pojme %s B.';
+     FR: 'Le fichier est trop volumineux pour cette image. Taille du fichier : %s o, capacité de l’image : %s o.'; DE: 'Die Datei ist für dieses Bild zu groß. Dateigröße: %s B, das Bild fasst %s B.'; IT: 'Il file è troppo grande per questa immagine. Dimensione del file: %s B, capacità dell''immagine: %s B.';
+     ES: 'El archivo es demasiado grande para esta imagen. Tamaño del archivo: %s B, capacidad de la imagen: %s B.'; PT: 'O ficheiro é demasiado grande para esta imagem. Tamanho do ficheiro: %s B, capacidade da imagem: %s B.'; AF: 'Die lêer is te groot vir hierdie beeld. Lêergrootte: %s B, die beeld hou %s B.'),
+    (EN: 'Smart lasso'; PL: 'Lasso magnetyczne'; CS: 'Magnetické laso';
+     FR: 'Lasso magnétique'; DE: 'Magnetisches Lasso'; IT: 'Lazo magnetico';
+     ES: 'Lazo magnético'; PT: 'Laço magnético'; AF: 'Magnetiese lasso'),
+    (EN: 'Edge range'; PL: 'Zasięg krawędzi'; CS: 'Dosah hrany';
+     FR: 'Portée des contours'; DE: 'Kantenreichweite'; IT: 'Raggio dei bordi';
+     ES: 'Alcance del borde'; PT: 'Alcance do contorno'; AF: 'Randbereik'),
+    (EN: 'Select by colour or tones...'; PL: 'Zaznaczanie koloru lub tonów...'; CS: 'Vybrat barvu nebo tóny...';
+     FR: 'Sélectionner une couleur ou des tons…'; DE: 'Farbe oder Tonwerte auswählen...'; IT: 'Seleziona colore o toni...';
+     ES: 'Seleccionar color o tonos...'; PT: 'Selecionar cor ou tons...'; AF: 'Kies kleur of tone...'),
+    (EN: 'Select by colour or tones'; PL: 'Zaznaczanie koloru lub tonów'; CS: 'Vybrat barvu nebo tóny';
+     FR: 'Sélectionner une couleur ou des tons'; DE: 'Farbe oder Tonwerte auswählen'; IT: 'Seleziona colore o toni';
+     ES: 'Seleccionar color o tonos'; PT: 'Selecionar cor ou tons'; AF: 'Kies kleur of tone'),
+    (EN: 'Mode'; PL: 'Tryb'; CS: 'Režim';
+     FR: 'Mode'; DE: 'Modus'; IT: 'Modalità';
+     ES: 'Modo'; PT: 'Modo'; AF: 'Modus'),
+    (EN: 'Dimmed photo'; PL: 'Przyciemnione zdjęcie'; CS: 'Ztmavená fotografie';
+     FR: 'Photo assombrie'; DE: 'Abgedunkeltes Foto'; IT: 'Foto scurita';
+     ES: 'Foto oscurecida'; PT: 'Fotografia escurecida'; AF: 'Verdonkerde foto'),
+    (EN: 'Click picks a colour, Shift adds, Alt subtracts'; PL: 'Kliknięcie wybiera kolor, z Shift dodaje, z Alt odejmuje'; CS: 'Klepnutí vybere barvu, se Shift přidá, s Alt odebere';
+     FR: 'Un clic choisit la couleur, avec Maj l’ajoute, avec Alt la retire'; DE: 'Klick wählt eine Farbe, mit Umschalt hinzufügen, mit Alt abziehen'; IT: 'Il clic sceglie un colore, con Maiusc lo aggiunge, con Alt lo sottrae';
+     ES: 'El clic elige un color, con Mayús lo añade, con Alt lo resta'; PT: 'O clique escolhe uma cor, com Shift adiciona, com Alt subtrai'; AF: 'Klik kies ''n kleur, met Shift word dit bygevoeg, met Alt afgetrek'),
+    (EN: 'Blemish removal'; PL: 'Usuwanie skaz'; CS: 'Odstranění vad';
+     FR: 'Suppression des défauts'; DE: 'Makel entfernen'; IT: 'Rimozione imperfezioni';
+     ES: 'Eliminación de defectos'; PT: 'Remoção de imperfeições'; AF: 'Verwyder letsels'),
+    (EN: 'Blemish removal...'; PL: 'Usuwanie skaz...'; CS: 'Odstranění vad...';
+     FR: 'Suppression des défauts…'; DE: 'Makel entfernen...'; IT: 'Rimozione imperfezioni...';
+     ES: 'Eliminación de defectos...'; PT: 'Remoção de imperfeições...'; AF: 'Verwyder letsels...'),
+    (EN: 'Click or paint over the whole blemish'; PL: 'Kliknąć albo zamalować całą skazę'; CS: 'Klepněte na vadu nebo ji celou přetřete';
+     FR: 'Cliquez sur le défaut ou peignez-le en entier'; DE: 'Auf den Makel klicken oder ihn ganz übermalen'; IT: 'Fare clic o dipingere su tutta l’imperfezione';
+     ES: 'Haga clic o pinte sobre todo el defecto'; PT: 'Clique ou pinte sobre toda a imperfeição'; AF: 'Klik of verf oor die hele letsel'),
+    (EN: 'Alt+click picks the source, dragging clones'; PL: 'Alt+kliknięcie wskazuje źródło, przeciąganie klonuje'; CS: 'Alt+klepnutí určí zdroj, tažení klonuje';
+     FR: 'Alt+clic choisit la source, le glissement clone'; DE: 'Alt+Klick wählt die Quelle, Ziehen klont'; IT: 'Alt+clic sceglie l’origine, il trascinamento clona';
+     ES: 'Alt+clic elige el origen, al arrastrar se clona'; PT: 'Alt+clique escolhe a origem, arrastar clona'; AF: 'Alt+klik kies die bron, sleep kloon'),
+    (EN: 'Remove spots, blemishes and scratches'; PL: 'Usuwa plamki, skazy i rysy'; CS: 'Odstranit skvrny, vady a škrábance';
+     FR: 'Supprimer les taches, les défauts et les rayures'; DE: 'Flecken, Makel und Kratzer entfernen'; IT: 'Rimuovi macchie, imperfezioni e graffi';
+     ES: 'Eliminar manchas, defectos y arañazos'; PT: 'Remover manchas, imperfeições e riscos'; AF: 'Verwyder vlekke, letsels en skrape'),
+    (EN: 'Spots and blemishes'; PL: 'Plamy i pryszcze'; CS: 'Skvrny a pupínky';
+     FR: 'Taches et boutons'; DE: 'Flecken und Pickel'; IT: 'Macchie e brufoli';
+     ES: 'Manchas y granos'; PT: 'Manchas e borbulhas'; AF: 'Vlekke en puisies'),
+    (EN: 'Scratches and cracks'; PL: 'Rysy i pęknięcia'; CS: 'Škrábance a praskliny';
+     FR: 'Rayures et craquelures'; DE: 'Kratzer und Risse'; IT: 'Graffi e crepe';
+     ES: 'Arañazos y grietas'; PT: 'Riscos e fissuras'; AF: 'Skrape en krake'),
+    (EN: 'New selection'; PL: 'Nowe'; CS: 'Nový výběr';
+     FR: 'Nouvelle sélection'; DE: 'Neue Auswahl'; IT: 'Nuova selezione';
+     ES: 'Nueva selección'; PT: 'Nova seleção'; AF: 'Nuwe seleksie'),
+    (EN: 'Add (A)'; PL: 'Dodaj (A)'; CS: 'Přidat (A)';
+     FR: 'Ajouter (A)'; DE: 'Hinzufügen (A)'; IT: 'Aggiungi (A)';
+     ES: 'Añadir (A)'; PT: 'Adicionar (A)'; AF: 'Voeg by (A)'),
+    (EN: 'Subtract (S)'; PL: 'Odejmij (S)'; CS: 'Odebrat (S)';
+     FR: 'Soustraire (S)'; DE: 'Abziehen (S)'; IT: 'Sottrai (S)';
+     ES: 'Restar (S)'; PT: 'Subtrair (S)'; AF: 'Trek af (S)'),
+    (EN: 'Edge softness'; PL: 'Miękkość krawędzi'; CS: 'Měkkost okraje';
+     FR: 'Douceur du bord'; DE: 'Randweichheit'; IT: 'Morbidezza del bordo';
+     ES: 'Suavidad del borde'; PT: 'Suavidade da margem'; AF: 'Randsagtheid'),
+    (EN: 'Temperature (cooler - warmer):'; PL: 'Temperatura (zimniej — cieplej):'; CS: 'Teplota (chladnější - teplejší):';
+     FR: 'Température (plus froid - plus chaud) :'; DE: 'Temperatur (kühler – wärmer):'; IT: 'Temperatura (più fredda - più calda):';
+     ES: 'Temperatura (más fría - más cálida):'; PT: 'Temperatura (mais fria - mais quente):'; AF: 'Temperatuur (koeler - warmer):'),
+    (EN: 'Tint (green - magenta):'; PL: 'Zabarwienie (zieleń — magenta):'; CS: 'Zabarvení (zelená - purpurová):';
+     FR: 'Dominante (vert - magenta) :'; DE: 'Tönung (Grün – Magenta):'; IT: 'Tinta (verde - magenta):';
+     ES: 'Matiz (verde - magenta):'; PT: 'Matiz (verde - magenta):'; AF: 'Kleursweem (groen - magenta):'),
+    (EN: 'Grain size (%):'; PL: 'Wielkość ziarna (%):'; CS: 'Velikost zrna (%):';
+     FR: 'Taille du grain (%) :'; DE: 'Korngröße (%):'; IT: 'Dimensione della grana (%):';
+     ES: 'Tamaño del grano (%):'; PT: 'Tamanho do grão (%):'; AF: 'Korrelgrootte (%):'),
+    (EN: 'Look from LUT file (.cube)...'; PL: 'Wygląd z pliku LUT (.cube)...'; CS: 'Vzhled ze souboru LUT (.cube)...';
+     FR: 'Rendu depuis un fichier LUT (.cube)…'; DE: 'Look aus LUT-Datei (.cube)...'; IT: 'Aspetto da file LUT (.cube)...';
+     ES: 'Aspecto desde archivo LUT (.cube)...'; PT: 'Aspeto a partir de ficheiro LUT (.cube)...'; AF: 'Voorkoms uit LUT-lêer (.cube)...'),
+    (EN: 'Look from LUT file (.cube)'; PL: 'Wygląd z pliku LUT (.cube)'; CS: 'Vzhled ze souboru LUT (.cube)';
+     FR: 'Rendu depuis un fichier LUT (.cube)'; DE: 'Look aus LUT-Datei (.cube)'; IT: 'Aspetto da file LUT (.cube)';
+     ES: 'Aspecto desde archivo LUT (.cube)'; PT: 'Aspeto a partir de ficheiro LUT (.cube)'; AF: 'Voorkoms uit LUT-lêer (.cube)'),
+    (EN: 'Apply a ready-made colour look from a .cube file'; PL: 'Nadaje zdjęciu gotowy wygląd kolorów z pliku .cube'; CS: 'Použít hotový barevný vzhled ze souboru .cube';
+     FR: 'Appliquer un rendu de couleurs prêt à l’emploi depuis un fichier .cube'; DE: 'Einen fertigen Farblook aus einer .cube-Datei anwenden'; IT: 'Applica un aspetto cromatico già pronto da un file .cube';
+     ES: 'Aplicar un aspecto de color ya preparado desde un archivo .cube'; PT: 'Aplicar um aspeto de cor já preparado a partir de um ficheiro .cube'; AF: 'Pas ''n klaargemaakte kleurvoorkoms uit ''n .cube-lêer toe'),
+    (EN: 'Note: this table strongly increases contrast (may be intended for Log video).'; PL: 'Uwaga: ta tablica mocno zwiększa kontrast (może być przeznaczona do filmów w profilu Log).'; CS: 'Upozornění: tato tabulka výrazně zvyšuje kontrast (může být určena pro video v profilu Log).';
+     FR: 'Remarque : cette table augmente fortement le contraste (elle est peut-être destinée à la vidéo Log).'; DE: 'Hinweis: Diese Tabelle erhöht den Kontrast stark (eventuell für Log-Videos bestimmt).'; IT: 'Nota: questa tabella aumenta molto il contrasto (potrebbe essere destinata a video Log).';
+     ES: 'Nota: esta tabla aumenta mucho el contraste (puede estar destinada a vídeo Log).'; PT: 'Nota: esta tabela aumenta muito o contraste (pode destinar-se a vídeo Log).'; AF: 'Let wel: hierdie tabel verhoog die kontras sterk (dalk vir Log-video bedoel).'),
+    (EN: 'This file contains both a 1D and a 3D table (unsupported).'; PL: 'Plik zawiera jednocześnie tablicę 1D i 3D (nieobsługiwane).'; CS: 'Soubor obsahuje současně tabulku 1D i 3D (nepodporováno).';
+     FR: 'Le fichier contient à la fois une table 1D et une table 3D (non pris en charge).'; DE: 'Die Datei enthält sowohl eine 1D- als auch eine 3D-Tabelle (nicht unterstützt).'; IT: 'Il file contiene sia una tabella 1D sia una 3D (non supportato).';
+     ES: 'El archivo contiene a la vez una tabla 1D y una 3D (no compatible).'; PT: 'O ficheiro contém simultaneamente uma tabela 1D e uma 3D (não suportado).'; AF: 'Die lêer bevat beide ''n 1D- en ''n 3D-tabel (nie ondersteun nie).'),
+    (EN: 'Unsupported table size (3D: 2-65, 1D: 2-65536).'; PL: 'Nieobsługiwana wielkość tablicy (3D: 2–65, 1D: 2–65536).'; CS: 'Nepodporovaná velikost tabulky (3D: 2–65, 1D: 2–65536).';
+     FR: 'Taille de table non prise en charge (3D : 2–65, 1D : 2–65536).'; DE: 'Nicht unterstützte Tabellengröße (3D: 2–65, 1D: 2–65536).'; IT: 'Dimensione della tabella non supportata (3D: 2–65, 1D: 2–65536).';
+     ES: 'Tamaño de tabla no compatible (3D: 2–65, 1D: 2–65536).'; PT: 'Tamanho de tabela não suportado (3D: 2–65, 1D: 2–65536).'; AF: 'Tabelgrootte word nie ondersteun nie (3D: 2–65, 1D: 2–65536).'),
+    (EN: 'Invalid .cube file: invalid input range.'; PL: 'Nieprawidłowy plik .cube: błędny zakres wejściowy.'; CS: 'Neplatný soubor .cube: chybný vstupní rozsah.';
+     FR: 'Fichier .cube invalide : plage d’entrée incorrecte.'; DE: 'Ungültige .cube-Datei: falscher Eingabebereich.'; IT: 'File .cube non valido: intervallo di ingresso errato.';
+     ES: 'Archivo .cube no válido: rango de entrada incorrecto.'; PT: 'Ficheiro .cube inválido: intervalo de entrada incorreto.'; AF: 'Ongeldige .cube-lêer: verkeerde invoerbereik.'),
+    (EN: 'Invalid .cube file: invalid number in colour table.'; PL: 'Nieprawidłowy plik .cube: błędna liczba w tablicy kolorów.'; CS: 'Neplatný soubor .cube: chybné číslo v tabulce barev.';
+     FR: 'Fichier .cube invalide : nombre incorrect dans la table de couleurs.'; DE: 'Ungültige .cube-Datei: ungültige Zahl in der Farbtabelle.'; IT: 'File .cube non valido: numero errato nella tabella dei colori.';
+     ES: 'Archivo .cube no válido: número incorrecto en la tabla de colores.'; PT: 'Ficheiro .cube inválido: número incorreto na tabela de cores.'; AF: 'Ongeldige .cube-lêer: ongeldige getal in die kleurtabel.'),
+    (EN: 'Invalid .cube file: missing LUT size.'; PL: 'Nieprawidłowy plik .cube: brak wielkości tablicy.'; CS: 'Neplatný soubor .cube: chybí velikost tabulky.';
+     FR: 'Fichier .cube invalide : taille de la table absente.'; DE: 'Ungültige .cube-Datei: Tabellengröße fehlt.'; IT: 'File .cube non valido: manca la dimensione della tabella.';
+     ES: 'Archivo .cube no válido: falta el tamaño de la tabla.'; PT: 'Ficheiro .cube inválido: falta o tamanho da tabela.'; AF: 'Ongeldige .cube-lêer: tabelgrootte ontbreek.'),
+    (EN: 'Invalid .cube file: wrong number of entries in the table.'; PL: 'Nieprawidłowy plik .cube: tablica ma za mało albo za dużo pozycji.'; CS: 'Neplatný soubor .cube: nesprávný počet položek v tabulce.';
+     FR: 'Fichier .cube invalide : nombre d’entrées de la table incorrect.'; DE: 'Ungültige .cube-Datei: falsche Anzahl von Einträgen in der Tabelle.'; IT: 'File .cube non valido: numero di voci della tabella errato.';
+     ES: 'Archivo .cube no válido: cantidad incorrecta de entradas en la tabla.'; PT: 'Ficheiro .cube inválido: quantidade incorreta de entradas na tabela.'; AF: 'Ongeldige .cube-lêer: verkeerde aantal inskrywings in die tabel.'),
+    (EN: 'Object removal'; PL: 'Usuwanie obiektów'; CS: 'Odstranění objektů';
+     FR: 'Suppression d’objets'; DE: 'Objekte entfernen'; IT: 'Rimozione oggetti';
+     ES: 'Eliminación de objetos'; PT: 'Remoção de objetos'; AF: 'Verwyder voorwerpe'),
+    (EN: 'Remove'; PL: 'Usuń'; CS: 'Odstranit';
+     FR: 'Supprimer'; DE: 'Entfernen'; IT: 'Rimuovi';
+     ES: 'Eliminar'; PT: 'Remover'; AF: 'Verwyder'),
+    (EN: 'Clear'; PL: 'Wyczyść'; CS: 'Vymazat';
+     FR: 'Effacer'; DE: 'Leeren'; IT: 'Cancella';
+     ES: 'Borrar'; PT: 'Limpar'; AF: 'Vee uit'),
+    (EN: 'Left button paints, right erases, Enter removes'; PL: 'Lewy przycisk maluje, prawy ściera, Enter usuwa'; CS: 'Levé tlačítko maluje, pravé maže, Enter odstraní';
+     FR: 'Le bouton gauche peint, le droit efface, Entrée supprime'; DE: 'Linke Taste malt, rechte radiert, Enter entfernt'; IT: 'Il pulsante sinistro dipinge, il destro cancella, Invio rimuove';
+     ES: 'El botón izquierdo pinta, el derecho borra, Intro elimina'; PT: 'O botão esquerdo pinta, o direito apaga, Enter remove'; AF: 'Linkerknoppie verf, regterknoppie vee uit, Enter verwyder'),
+    (EN: 'Too little background to fill the area.'; PL: 'Zbyt mało tła do wypełnienia obszaru.'; CS: 'Příliš málo pozadí k vyplnění oblasti.';
+     FR: 'Arrière-plan insuffisant pour remplir la zone.'; DE: 'Zu wenig Hintergrund, um den Bereich zu füllen.'; IT: 'Sfondo insufficiente per riempire l’area.';
+     ES: 'Fondo insuficiente para rellenar el área.'; PT: 'Fundo insuficiente para preencher a área.'; AF: 'Te min agtergrond om die area te vul.'),
+    (EN: 'The painted area is too large to process in 32-bit mode.'; PL: 'Zamalowany obszar jest zbyt duży dla wersji 32-bitowej.'; CS: 'Zamalovaná oblast je pro 32bitovou verzi příliš velká.';
+     FR: 'La zone peinte est trop grande pour la version 32 bits.'; DE: 'Der übermalte Bereich ist für die 32-Bit-Version zu groß.'; IT: 'L’area dipinta è troppo grande per la versione a 32 bit.';
+     ES: 'El área pintada es demasiado grande para la versión de 32 bits.'; PT: 'A área pintada é demasiado grande para a versão de 32 bits.'; AF: 'Die geverfde area is te groot vir die 32-bis-weergawe.'),
+    (EN: 'Restore old print...'; PL: 'Odnawianie starej odbitki...'; CS: 'Obnova staré fotografie...';
+     FR: 'Restaurer un ancien tirage…'; DE: 'Alten Abzug auffrischen...'; IT: 'Restauro di una vecchia stampa...';
+     ES: 'Restaurar copia antigua...'; PT: 'Restauro de fotografia antiga...'; AF: 'Herstel ou afdruk...'),
+    (EN: 'Restore old print'; PL: 'Odnawianie starej odbitki'; CS: 'Obnova staré fotografie';
+     FR: 'Restaurer un ancien tirage'; DE: 'Alten Abzug auffrischen'; IT: 'Restauro di una vecchia stampa';
+     ES: 'Restaurar copia antigua'; PT: 'Restauro de fotografia antiga'; AF: 'Herstel ou afdruk'),
+    (EN: 'Restores faded colours of an old print and matches a folded part'; PL: 'Przywraca wyblakłe kolory starej odbitki i wyrównuje zagiętą część'; CS: 'Obnoví vybledlé barvy staré papírové fotografie a vyrovná přehnutou část';
+     FR: 'Ravive les couleurs passées d’un ancien tirage et harmonise une partie pliée'; DE: 'Frischt verblasste Farben eines alten Abzugs auf und gleicht einen geknickten Teil an'; IT: 'Ravviva i colori sbiaditi di una vecchia stampa e uniforma una parte piegata';
+     ES: 'Recupera los colores desvaídos de una copia fotográfica antigua e iguala una parte doblada'; PT: 'Recupera as cores desbotadas de uma fotografia antiga em papel e uniformiza uma parte dobrada'; AF: 'Herstel verbleikte kleure van ’n ou afdruk en pas ’n gevoude deel aan'),
+    (EN: 'Colour restoration (0-100):'; PL: 'Odnowienie kolorów (0–100):'; CS: 'Obnova barev (0–100):';
+     FR: 'Restauration des couleurs (0-100) :'; DE: 'Farbauffrischung (0–100):'; IT: 'Recupero dei colori (0-100):';
+     ES: 'Recuperación del color (0-100):'; PT: 'Recuperação das cores (0-100):'; AF: 'Kleurherstel (0-100):'),
+    (EN: 'Folded part in a different colour: click a few points along the crease. Right button removes a point.'; PL: 'Zagięta część w innym kolorze: kliknąć kilka punktów wzdłuż załamania. Prawy przycisk usuwa punkt.'; CS: 'Přehnutá část v jiné barvě: klikněte na několik bodů podél přehybu. Pravé tlačítko bod odstraní.';
+     FR: 'Partie pliée d’une autre couleur : cliquer sur quelques points le long du pli. Le bouton droit supprime un point.'; DE: 'Geknickter Teil in anderer Farbe: einige Punkte entlang des Knicks anklicken. Rechte Taste entfernt einen Punkt.'; IT: 'Parte piegata di un altro colore: fare clic su alcuni punti lungo la piega. Il pulsante destro rimuove un punto.';
+     ES: 'Parte doblada de otro color: hacer clic en varios puntos a lo largo del pliegue. El botón derecho elimina un punto.'; PT: 'Parte dobrada com outra cor: clicar em alguns pontos ao longo da dobra. O botão direito remove um ponto.'; AF: 'Gevoude deel in ’n ander kleur: klik ’n paar punte langs die vou. Regterknoppie verwyder ’n punt.'),
+    (EN: 'Remove line'; PL: 'Usuń linię'; CS: 'Odstranit čáru';
+     FR: 'Supprimer la ligne'; DE: 'Linie entfernen'; IT: 'Rimuovi linea';
+     ES: 'Eliminar línea'; PT: 'Remover linha'; AF: 'Verwyder lyn'),
+    (EN: 'Object removal...'; PL: 'Usuwanie obiektów...'; CS: 'Odstranění objektů...';
+     FR: 'Suppression d’objets…'; DE: 'Objekte entfernen...'; IT: 'Rimozione oggetti...';
+     ES: 'Eliminación de objetos...'; PT: 'Remoção de objetos...'; AF: 'Verwyder voorwerpe...'),
+    (EN: 'Clone brush...'; PL: 'Pędzel klonowania...'; CS: 'Štětec klonování...';
+     FR: 'Pinceau de clonage…'; DE: 'Klonierpinsel...'; IT: 'Pennello clonazione...';
+     ES: 'Pincel de clonación...'; PT: 'Pincel de clonagem...'; AF: 'Kloonkwas...'),
+    (EN: 'Crease line'; PL: 'Linia zagięcia'; CS: 'Čára přehybu';
+     FR: 'Ligne de pli'; DE: 'Knicklinie'; IT: 'Linea di piega';
+     ES: 'Línea de pliegue'; PT: 'Linha da dobra'; AF: 'Voulyn'),
+    (EN: 'Places of the same colour'; PL: 'Miejsca o tym samym kolorze'; CS: 'Místa se stejnou barvou';
+     FR: 'Endroits de même couleur'; DE: 'Stellen gleicher Farbe'; IT: 'Punti dello stesso colore';
+     ES: 'Lugares del mismo color'; PT: 'Locais com a mesma cor'; AF: 'Plekke met dieselfde kleur'),
+    (EN: 'Click at least 6 places that should have the same colour, spread over the print. Right button removes a point.'; PL: 'Kliknąć co najmniej 6 miejsc, które powinny mieć ten sam kolor, na całej odbitce. Prawy przycisk usuwa punkt.'; CS: 'Klikněte alespoň na 6 míst, která mají mít stejnou barvu, po celé fotografii. Pravé tlačítko bod odstraní.';
+     FR: 'Cliquer sur au moins 6 endroits qui devraient avoir la même couleur, répartis sur tout le tirage. Le bouton droit supprime un point.'; DE: 'Mindestens 6 Stellen anklicken, die dieselbe Farbe haben sollten, über den ganzen Abzug verteilt. Rechte Taste entfernt einen Punkt.'; IT: 'Fare clic su almeno 6 punti che dovrebbero avere lo stesso colore, distribuiti su tutta la stampa. Il pulsante destro rimuove un punto.';
+     ES: 'Hacer clic en al menos 6 lugares que deberían tener el mismo color, repartidos por toda la copia. El botón derecho elimina un punto.'; PT: 'Clicar em pelo menos 6 locais que deveriam ter a mesma cor, distribuídos por toda a fotografia. O botão direito remove um ponto.'; AF: 'Klik minstens 6 plekke wat dieselfde kleur moet hê, oor die hele afdruk versprei. Regterknoppie verwyder ’n punt.'),
+    (EN: 'Remove points'; PL: 'Usuń punkty'; CS: 'Odstranit body';
+     FR: 'Supprimer les points'; DE: 'Punkte entfernen'; IT: 'Rimuovi punti';
+     ES: 'Eliminar puntos'; PT: 'Remover pontos'; AF: 'Verwyder punte'),
+    (EN: 'Brightness brush...'; PL: 'Pędzel jasności...'; CS: 'Štětec jasu...';
+     FR: 'Pinceau de luminosité…'; DE: 'Helligkeitspinsel...'; IT: 'Pennello luminosità...';
+     ES: 'Pincel de brillo...'; PT: 'Pincel de brilho...'; AF: 'Helderheidskwas...'),
+    (EN: 'Focus brush...'; PL: 'Pędzel ostrości...'; CS: 'Štětec ostrosti...';
+     FR: 'Pinceau de netteté…'; DE: 'Schärfepinsel...'; IT: 'Pennello nitidezza...';
+     ES: 'Pincel de nitidez...'; PT: 'Pincel de nitidez...'; AF: 'Skerptekwas...'),
+    (EN: 'Saturation brush...'; PL: 'Pędzel nasycenia...'; CS: 'Štětec sytosti...';
+     FR: 'Pinceau de saturation…'; DE: 'Sättigungspinsel...'; IT: 'Pennello saturazione...';
+     ES: 'Pincel de saturación...'; PT: 'Pincel de saturação...'; AF: 'Versadigingskwas...'),
+    (EN: 'Colour replacement brush...'; PL: 'Pędzel zamiany koloru...'; CS: 'Štětec náhrady barvy...';
+     FR: 'Pinceau de remplacement de couleur…'; DE: 'Farbersetzungspinsel...'; IT: 'Pennello sostituzione colore...';
+     ES: 'Pincel de reemplazo de color...'; PT: 'Pincel de substituição de cor...'; AF: 'Kleurvervangkwas...'),
+    (EN: 'Eraser...'; PL: 'Gumka...'; CS: 'Guma...';
+     FR: 'Gomme…'; DE: 'Radiergummi...'; IT: 'Gomma...';
+     ES: 'Goma...'; PT: 'Borracha...'; AF: 'Uitveër...'),
+    (EN: 'Bucket...'; PL: 'Zalewanie...'; CS: 'Kbelík...';
+     FR: 'Seau…'; DE: 'Farbeimer...'; IT: 'Secchiello...';
+     ES: 'Bote de pintura...'; PT: 'Balde...'; AF: 'Emmer...'),
+    (EN: 'Right button picks a colour from the photo'; PL: 'Prawy przycisk pobiera kolor ze zdjęcia'; CS: 'Pravé tlačítko nabere barvu z fotografie';
+     FR: 'Le bouton droit prélève une couleur sur la photo'; DE: 'Rechte Taste nimmt eine Farbe aus dem Foto auf'; IT: 'Il pulsante destro preleva un colore dalla foto';
+     ES: 'El botón derecho toma un color de la foto'; PT: 'O botão direito recolhe uma cor da fotografia'; AF: 'Regterknoppie neem ’n kleur uit die foto'),
+    (EN: 'Protection mask...'; PL: 'Maska ochronna...'; CS: 'Ochranná maska...';
+     FR: 'Masque de protection…'; DE: 'Schutzmaske...'; IT: 'Maschera di protezione...';
+     ES: 'Máscara de protección...'; PT: 'Máscara de proteção...'; AF: 'Beskermingsmasker...'),
+    (EN: 'Paints with the chosen colour'; PL: 'Maluje wybranym kolorem'; CS: 'Maluje zvolenou barvou';
+     FR: 'Peint avec la couleur choisie'; DE: 'Malt mit der gewählten Farbe'; IT: 'Dipinge con il colore scelto';
+     ES: 'Pinta con el color elegido'; PT: 'Pinta com a cor escolhida'; AF: 'Verf met die gekose kleur'),
+    (EN: 'Lightens or darkens the area under the brush'; PL: 'Rozjaśnia albo przyciemnia miejsca pod pędzlem'; CS: 'Zesvětluje nebo ztmavuje místa pod štětcem';
+     FR: 'Éclaircit ou assombrit la zone sous le pinceau'; DE: 'Hellt Stellen unter dem Pinsel auf oder dunkelt sie ab'; IT: 'Schiarisce o scurisce le zone sotto il pennello';
+     ES: 'Aclara u oscurece las zonas bajo el pincel'; PT: 'Clareia ou escurece as zonas sob o pincel'; AF: 'Maak dele onder die kwas ligter of donkerder'),
+    (EN: 'Sharpens or blurs the area under the brush'; PL: 'Wyostrza albo rozmywa miejsca pod pędzlem'; CS: 'Zaostřuje nebo rozostřuje místa pod štětcem';
+     FR: 'Accentue ou adoucit la netteté sous le pinceau'; DE: 'Schärft Stellen unter dem Pinsel oder zeichnet sie weich'; IT: 'Rende più nitide o sfoca le zone sotto il pennello';
+     ES: 'Enfoca o desenfoca las zonas bajo el pincel'; PT: 'Torna mais nítidas ou desfoca as zonas sob o pincel'; AF: 'Verskerp of verdof dele onder die kwas'),
+    (EN: 'Strengthens or weakens colours under the brush'; PL: 'Wzmacnia albo osłabia kolory pod pędzlem'; CS: 'Zesiluje nebo zeslabuje barvy pod štětcem';
+     FR: 'Renforce ou atténue les couleurs sous le pinceau'; DE: 'Verstärkt oder verringert die Farben unter dem Pinsel'; IT: 'Rafforza o attenua i colori sotto il pennello';
+     ES: 'Refuerza o atenúa los colores bajo el pincel'; PT: 'Reforça ou atenua as cores sob o pincel'; AF: 'Versterk of verswak kleure onder die kwas'),
+    (EN: 'Changes one colour into another under the brush'; PL: 'Zamienia pod pędzlem jeden kolor na inny'; CS: 'Nahrazuje pod štětcem jednu barvu jinou';
+     FR: 'Remplace une couleur par une autre sous le pinceau'; DE: 'Ersetzt unter dem Pinsel eine Farbe durch eine andere'; IT: 'Sostituisce un colore con un altro sotto il pennello';
+     ES: 'Reemplaza un color por otro bajo el pincel'; PT: 'Substitui uma cor por outra sob o pincel'; AF: 'Vervang een kleur met ’n ander onder die kwas'),
+    (EN: 'Erases to transparency or restores what was erased'; PL: 'Wymazuje do przezroczystości albo przywraca wymazane miejsca'; CS: 'Maže do průhlednosti nebo obnovuje smazaná místa';
+     FR: 'Efface jusqu’à la transparence ou restaure les zones effacées'; DE: 'Radiert bis zur Transparenz oder stellt Radiertes wieder her'; IT: 'Cancella fino alla trasparenza o ripristina le zone cancellate';
+     ES: 'Borra hasta la transparencia o restaura las zonas borradas'; PT: 'Apaga até à transparência ou restaura as zonas apagadas'; AF: 'Vee uit tot deursigtigheid of herstel uitgeveede dele'),
+    (EN: 'Fills an area similar to the clicked place with colour'; PL: 'Wypełnia kolorem obszar podobny do klikniętego miejsca'; CS: 'Vyplní barvou oblast podobnou místu kliknutí';
+     FR: 'Remplit de couleur une zone semblable à l’endroit cliqué'; DE: 'Füllt einen der angeklickten Stelle ähnlichen Bereich mit Farbe'; IT: 'Riempie di colore un’area simile al punto cliccato';
+     ES: 'Rellena de color un área similar al punto pulsado'; PT: 'Preenche com cor uma área semelhante ao local clicado'; AF: 'Vul ’n gebied soortgelyk aan die geklikte plek met kleur'),
+    (EN: 'Right button picks a colour from the photo, "Choose" opens the palette'; PL: 'Prawy przycisk pobiera kolor ze zdjęcia, „Wybierz” otwiera paletę'; CS: 'Pravé tlačítko nabere barvu z fotografie, „Vybrat“ otevře paletu';
+     FR: 'Le bouton droit prélève une couleur sur la photo, « Choisir » ouvre la palette'; DE: 'Rechte Taste nimmt eine Farbe aus dem Foto auf, „Wählen“ öffnet die Palette'; IT: 'Il pulsante destro preleva un colore dalla foto, «Scegli» apre la tavolozza';
+     ES: 'El botón derecho toma un color de la foto, «Elegir» abre la paleta'; PT: 'O botão direito recolhe uma cor da fotografia, «Escolher» abre a paleta'; AF: 'Regterknoppie neem ’n kleur uit die foto, "Kies" maak die palet oop'),
+    (EN: 'Covered areas stay unchanged when effects are applied'; PL: 'Zakryte miejsca nie zmieniają się przy nakładaniu efektów'; CS: 'Zakrytá místa se při použití efektů nemění';
+     FR: 'Les zones couvertes ne changent pas lors de l’application des effets'; DE: 'Abgedeckte Stellen bleiben beim Anwenden von Effekten unverändert'; IT: 'Le zone coperte non cambiano quando si applicano gli effetti';
+     ES: 'Las zonas cubiertas no cambian al aplicar efectos'; PT: 'As zonas cobertas não mudam ao aplicar efeitos'; AF: 'Bedekte dele verander nie wanneer effekte toegepas word nie'),
+    (EN: 'Undo will also remove "%s" from the macro being recorded.'; PL: 'Cofnięcie usunie także krok „%s” z nagrywanego makra.'; CS: 'Vrácení zpět odstraní také krok „%s“ z nahrávaného makra.';
+     FR: 'L’annulation supprimera aussi l’étape « %s » de la macro en cours d’enregistrement.'; DE: 'Rückgängig entfernt auch den Schritt „%s“ aus dem Makro, das gerade aufgenommen wird.'; IT: 'L’annullamento eliminerà anche il passaggio «%s» dalla macro in registrazione.';
+     ES: 'Al deshacer también se eliminará el paso «%s» de la macro que se está grabando.'; PT: 'Anular também eliminará o passo «%s» da macro que está a ser gravada.'; AF: 'Ontdoen sal ook die stap "%s" uit die makro verwyder wat opgeneem word.'),
+    (EN: 'Built-in looks'; PL: 'Wyglądy z programu'; CS: 'Vzhledy z programu';
+     FR: 'Rendus du programme'; DE: 'Looks aus dem Programm'; IT: 'Stili del programma';
+     ES: 'Estilos del programa'; PT: 'Estilos do programa'; AF: 'Voorkomste uit die program'),
+    (EN: 'Faded print'; PL: 'Wyblakła odbitka'; CS: 'Vybledlá fotografie';
+     FR: 'Tirage délavé'; DE: 'Verblichener Abzug'; IT: 'Stampa sbiadita';
+     ES: 'Copia descolorida'; PT: 'Impressão desbotada'; AF: 'Verbleikte afdruk'),
+    (EN: 'Muted film'; PL: 'Stonowany film'; CS: 'Tlumený film';
+     FR: 'Film discret'; DE: 'Gedämpfter Film'; IT: 'Pellicola tenue';
+     ES: 'Película apagada'; PT: 'Película suave'; AF: 'Gedempte film'),
+    (EN: 'Matte black'; PL: 'Matowa czerń'; CS: 'Matná černá';
+     FR: 'Noir mat'; DE: 'Mattes Schwarz'; IT: 'Nero opaco';
+     ES: 'Negro mate'; PT: 'Preto mate'; AF: 'Mat swart'),
+    (EN: 'Raw silver'; PL: 'Surowe srebro'; CS: 'Syrové stříbro';
+     FR: 'Argent brut'; DE: 'Rohes Silber'; IT: 'Argento grezzo';
+     ES: 'Plata cruda'; PT: 'Prata crua'; AF: 'Rou silwer'),
+    (EN: 'Vivid slide'; PL: 'Barwny slajd'; CS: 'Barevný diapozitiv';
+     FR: 'Diapositive vive'; DE: 'Farbkräftiges Dia'; IT: 'Diapositiva vivace';
+     ES: 'Diapositiva viva'; PT: 'Diapositivo vivo'; AF: 'Helder skyfie'),
+    (EN: 'Warm evening'; PL: 'Ciepły wieczór'; CS: 'Teplý večer';
+     FR: 'Soirée chaude'; DE: 'Warmer Abend'; IT: 'Sera calda';
+     ES: 'Tarde cálida'; PT: 'Fim de tarde quente'; AF: 'Warm aand'),
+    (EN: 'Cool morning'; PL: 'Chłodny poranek'; CS: 'Chladné ráno';
+     FR: 'Matin frais'; DE: 'Kühler Morgen'; IT: 'Mattino freddo';
+     ES: 'Mañana fría'; PT: 'Manhã fria'; AF: 'Koel oggend'),
+    (EN: 'Teal and orange'; PL: 'Turkus i pomarańcz'; CS: 'Tyrkysová a oranžová';
+     FR: 'Turquoise et orange'; DE: 'Türkis und Orange'; IT: 'Turchese e arancio';
+     ES: 'Turquesa y naranja'; PT: 'Turquesa e laranja'; AF: 'Turkoois en oranje'),
+    (EN: 'Golden autumn'; PL: 'Złota jesień'; CS: 'Zlatý podzim';
+     FR: 'Automne doré'; DE: 'Goldener Herbst'; IT: 'Autunno dorato';
+     ES: 'Otoño dorado'; PT: 'Outono dourado'; AF: 'Goue herfs'),
+    (EN: 'Pastels'; PL: 'Pastele'; CS: 'Pastely';
+     FR: 'Pastels'; DE: 'Pastelltöne'; IT: 'Pastelli';
+     ES: 'Tonos pastel'; PT: 'Tons pastel'; AF: 'Pastelkleure'),
+    (EN: 'Die size:'; PL: 'Wielkość kostki:'; CS: 'Velikost kostky:';
+     FR: 'Taille du dé :'; DE: 'Würfelgröße:'; IT: 'Dimensione del dado:';
+     ES: 'Tamaño del dado:'; PT: 'Tamanho do dado:'; AF: 'Dobbelsteengrootte:'),
+    (EN: 'That is a lot of dice to lay out. You can use larger dice or make the picture smaller.'; PL: 'Dużo kostek do ułożenia. Można wybrać większe kostki albo zmniejszyć obraz.'; CS: 'Hodně kostek na skládání. Lze zvolit větší kostky nebo zmenšit obraz.';
+     FR: 'Beaucoup de dés à poser. On peut choisir des dés plus grands ou réduire le tableau.'; DE: 'Sehr viele Würfel zum Legen. Größere Würfel oder ein kleineres Bild helfen.'; IT: 'Molti dadi da disporre. Si possono usare dadi più grandi o ridurre il quadro.';
+     ES: 'Muchos dados para colocar. Se pueden usar dados más grandes o reducir el cuadro.'; PT: 'Muitos dados para colocar. É possível usar dados maiores ou reduzir o quadro.'; AF: 'Baie dobbelstene om te lê. Groter dobbelstene of ’n kleiner prent sal help.'),
+    (EN: 'With so few dice, fine details will be lost. You can use smaller dice or make the picture larger.'; PL: 'Mało kostek, drobne szczegóły znikną. Można wybrać mniejsze kostki albo powiększyć obraz.'; CS: 'Málo kostek, drobné detaily zmizí. Lze zvolit menší kostky nebo zvětšit obraz.';
+     FR: 'Peu de dés, les petits détails disparaîtront. On peut choisir des dés plus petits ou agrandir le tableau.'; DE: 'Wenige Würfel, feine Details gehen verloren. Kleinere Würfel oder ein größeres Bild helfen.'; IT: 'Pochi dadi, i dettagli fini spariranno. Si possono usare dadi più piccoli o ingrandire il quadro.';
+     ES: 'Pocos dados, los detalles finos desaparecerán. Se pueden usar dados más pequeños o ampliar el cuadro.'; PT: 'Poucos dados, os pormenores finos desaparecerão. É possível usar dados menores ou aumentar o quadro.'; AF: 'Min dobbelstene, fyn besonderhede sal verdwyn. Kleiner dobbelstene of ’n groter prent sal help.'),
+    (EN: 'Longer side of the picture (30-200 cm):'; PL: 'Dłuższy bok obrazu (30–200 cm):'; CS: 'Delší strana obrazu (30–200 cm):';
+     FR: 'Grand côté du tableau (30–200 cm) :'; DE: 'Längere Bildseite (30–200 cm):'; IT: 'Lato lungo del quadro (30–200 cm):';
+     ES: 'Lado largo del cuadro (30–200 cm):'; PT: 'Lado maior do quadro (30–200 cm):'; AF: 'Langer sy van die prent (30–200 cm):'),
+    (EN: 'Black out the ones'; PL: 'Zamalowane jedynki'; CS: 'Zamalované jedničky';
+     FR: 'Uns peints en noir'; DE: 'Einsen schwarz übermalen'; IT: 'Uno anneriti';
+     ES: 'Unos pintados de negro'; PT: 'Uns pintados de preto'; AF: 'Ene swart geverf'),
+    (EN: 'Ones to black out: %d'; PL: 'Jedynki do zamalowania: %d'; CS: 'Jedničky k zamalování: %d';
+     FR: 'Uns à peindre en noir : %d'; DE: 'Zu übermalende Einsen: %d'; IT: 'Uno da annerire: %d';
+     ES: 'Unos para pintar de negro: %d'; PT: 'Uns a pintar de preto: %d'; AF: 'Ene om swart te verf: %d'),
+    (EN: 'Dice with the one painted over give true black in the darkest areas'; PL: 'Kostki z zamalowanym jednym oczkiem dają czerń w najciemniejszych miejscach'; CS: 'Kostky se zamalovaným jedním okem dávají v nejtmavších místech černou';
+     FR: 'Les dés dont le point du un est peint donnent un vrai noir dans les zones les plus sombres'; DE: 'Würfel mit übermalter Eins ergeben an den dunkelsten Stellen echtes Schwarz'; IT: 'I dadi con il punto dell’uno annerito danno un vero nero nelle zone più scure';
+     ES: 'Los dados con el punto del uno pintado dan negro puro en las zonas más oscuras'; PT: 'Os dados com o ponto do um pintado dão preto puro nas zonas mais escuras'; AF: 'Dobbelstene met die een-kolletjie oorgeverf gee ware swart in die donkerste dele'),
+    (EN: 'Recorded on a %d × %d px photo'; PL: 'Nagrane na zdjęciu %d × %d px'; CS: 'Nahráno na fotografii %d × %d px';
+     FR: 'Enregistrée sur une photo de %d × %d px'; DE: 'Aufgezeichnet an einem Foto mit %d × %d px'; IT: 'Registrata su una foto di %d × %d px';
+     ES: 'Grabada en una foto de %d × %d px'; PT: 'Gravada numa fotografia de %d × %d px'; AF: 'Opgeneem op ''n foto van %d × %d px'),
+    (EN: 'Overwrite'; PL: 'Nadpisz'; CS: 'Přepsat';
+     FR: 'Remplacer'; DE: 'Überschreiben'; IT: 'Sovrascrivi';
+     ES: 'Reemplazar'; PT: 'Substituir'; AF: 'Oorskryf'),
+    (EN: 'This macro uses an effect that is not available in this version of the program. Please update the program.'; PL: 'To makro używa efektu, którego nie ma w tej wersji programu. Proszę zaktualizować program.'; CS: 'Toto makro používá efekt, který v této verzi programu není. Aktualizujte prosím program.';
+     FR: 'Cette macro utilise un effet absent de cette version du programme. Veuillez mettre le programme à jour.'; DE: 'Dieses Makro verwendet einen Effekt, den es in dieser Programmversion nicht gibt. Bitte aktualisieren Sie das Programm.'; IT: 'Questa macro usa un effetto che non è presente in questa versione del programma. Aggiornare il programma.';
+     ES: 'Esta macro usa un efecto que no existe en esta versión del programa. Actualice el programa.'; PT: 'Esta macro usa um efeito que não existe nesta versão do programa. Atualize o programa.'; AF: 'Hierdie makro gebruik ''n effek wat nie in hierdie weergawe van die program is nie. Dateer asseblief die program op.'),
+    (EN: 'File "%s" was not found. Please locate it.'; PL: 'Nie znaleziono pliku „%s”. Proszę go wskazać.'; CS: 'Soubor „%s“ nebyl nalezen. Vyberte jej prosím.';
+     FR: 'Le fichier « %s » est introuvable. Veuillez indiquer son emplacement.'; DE: 'Die Datei „%s“ wurde nicht gefunden. Bitte wählen Sie sie aus.'; IT: 'Il file «%s» non è stato trovato. Indicarne la posizione.';
+     ES: 'No se encontró el archivo «%s». Indique dónde está.'; PT: 'O ficheiro «%s» não foi encontrado. Indique a sua localização.'; AF: 'Lêer "%s" is nie gevind nie. Dui asseblief aan waar dit is.'),
+    (EN: 'Built-in macros'; PL: 'Makra z programu'; CS: 'Makra z programu';
+     FR: 'Macros du programme'; DE: 'Makros aus dem Programm'; IT: 'Macro del programma';
+     ES: 'Macros del programa'; PT: 'Macros do programa'; AF: 'Makro''s uit die program'),
+    (EN: 'Boost for old smartphone photos'; PL: 'Podbicie starych zdjęć ze smartfona'; CS: 'Vylepšení starých fotek z mobilu';
+     FR: 'Amélioration d’anciennes photos de smartphone'; DE: 'Alte Smartphone-Fotos aufbessern'; IT: 'Miglioramento di vecchie foto da smartphone';
+     ES: 'Mejora de fotos antiguas de móvil'; PT: 'Melhoria de fotografias antigas de telemóvel'; AF: 'Verbetering van ou slimfoonfoto''s'),
+    (EN: 'Brings out detail in the shadows and removes the milky veil from photos taken with an older phone.'; PL: 'Wydobywa szczegóły z cieni i usuwa mleczną poświatę ze zdjęć zrobionych starszym telefonem.'; CS: 'Vytáhne detaily ze stínů a odstraní mléčný závoj z fotografií pořízených starším telefonem.';
+     FR: 'Fait ressortir les détails des ombres et supprime le voile laiteux des photos prises avec un ancien téléphone.'; DE: 'Holt Details aus den Schatten und entfernt den milchigen Schleier aus Fotos, die mit einem älteren Handy aufgenommen wurden.'; IT: 'Fa emergere i dettagli nelle ombre e rimuove il velo lattiginoso dalle foto scattate con un vecchio telefono.';
+     ES: 'Resalta los detalles de las sombras y elimina el velo lechoso de las fotos hechas con un teléfono antiguo.'; PT: 'Realça os pormenores nas sombras e remove o véu leitoso das fotografias tiradas com um telemóvel antigo.'; AF: 'Bring besonderhede in die skaduwees na vore en verwyder die melkerige waas uit foto''s wat met ''n ouer foon geneem is.'),
+    (EN: 'T-shirt print'; PL: 'Nadruk na koszulkę'; CS: 'Potisk trička';
+     FR: 'Impression sur t-shirt'; DE: 'T-Shirt-Druck'; IT: 'Stampa su maglietta';
+     ES: 'Estampado de camiseta'; PT: 'Estampagem em t-shirt'; AF: 'T-hempdruk'),
+    (EN: 'Six ink colours and a fine raster, as in screen printing on fabric.'; PL: 'Sześć kolorów farby i drobny raster, jak w sitodruku na tkaninie.'; CS: 'Šest barev a jemný rastr jako při sítotisku na látku.';
+     FR: 'Six couleurs d’encre et une trame fine, comme en sérigraphie sur tissu.'; DE: 'Sechs Druckfarben und ein feines Raster, wie beim Siebdruck auf Stoff.'; IT: 'Sei colori di inchiostro e un retino fine, come nella serigrafia su tessuto.';
+     ES: 'Seis colores de tinta y una trama fina, como en la serigrafía sobre tela.'; PT: 'Seis cores de tinta e uma trama fina, como na serigrafia em tecido.'; AF: 'Ses inkkleure en ''n fyn raster, soos by syskermdruk op materiaal.'),
+    (EN: 'Refresh an old print'; PL: 'Odświeżenie starej odbitki'; CS: 'Osvěžení staré fotografie';
+     FR: 'Rafraîchir un ancien tirage'; DE: 'Alten Abzug auffrischen'; IT: 'Rinnovare una vecchia stampa';
+     ES: 'Renovar una copia antigua'; PT: 'Renovar uma impressão antiga'; AF: 'Verfris ''n ou afdruk'),
+    (EN: 'Restores the colours and contrast of a faded scan, then gently brings out detail.'; PL: 'Przywraca kolory i kontrast wyblakłego skanu, potem lekko podkreśla szczegóły.'; CS: 'Obnoví barvy a kontrast vybledlého skenu a poté lehce zvýrazní detaily.';
+     FR: 'Restitue les couleurs et le contraste d’un scan délavé, puis accentue légèrement les détails.'; DE: 'Stellt Farben und Kontrast eines verblassten Scans wieder her und betont danach leicht die Details.'; IT: 'Ripristina i colori e il contrasto di una scansione sbiadita, poi accentua leggermente i dettagli.';
+     ES: 'Recupera los colores y el contraste de un escaneo descolorido y después realza ligeramente los detalles.'; PT: 'Recupera as cores e o contraste de uma digitalização desbotada e depois realça ligeiramente os pormenores.'; AF: 'Herstel die kleure en kontras van ''n verbleikte skandering en beklemtoon dan die besonderhede liggies.'),
+    (EN: 'Black and white print'; PL: 'Czarno-biała odbitka'; CS: 'Černobílá fotografie';
+     FR: 'Tirage noir et blanc'; DE: 'Schwarz-Weiß-Abzug'; IT: 'Stampa in bianco e nero';
+     ES: 'Copia en blanco y negro'; PT: 'Impressão a preto e branco'; AF: 'Swart-en-wit afdruk'),
+    (EN: 'Black and white through a yellow filter, with a darker sky and delicate grain.'; PL: 'Czerń i biel przez żółty filtr, z ciemniejszym niebem i delikatnym ziarnem.'; CS: 'Černobílý obraz přes žlutý filtr, s tmavší oblohou a jemným zrnem.';
+     FR: 'Noir et blanc à travers un filtre jaune, avec un ciel plus sombre et un grain délicat.'; DE: 'Schwarz-Weiß durch einen Gelbfilter, mit dunklerem Himmel und feinem Korn.'; IT: 'Bianco e nero attraverso un filtro giallo, con un cielo più scuro e una grana delicata.';
+     ES: 'Blanco y negro a través de un filtro amarillo, con un cielo más oscuro y un grano delicado.'; PT: 'Preto e branco através de um filtro amarelo, com um céu mais escuro e um grão delicado.'; AF: 'Swart en wit deur ''n geel filter, met ''n donkerder lug en fyn korrel.'),
+    (EN: 'Photo from an old album'; PL: 'Zdjęcie ze starego albumu'; CS: 'Fotografie ze starého alba';
+     FR: 'Photo d’un vieil album'; DE: 'Foto aus einem alten Album'; IT: 'Foto da un vecchio album';
+     ES: 'Foto de un álbum antiguo'; PT: 'Fotografia de um álbum antigo'; AF: 'Foto uit ''n ou album'),
+    (EN: 'Warm sepia, grain and darkened corners.'; PL: 'Ciepła sepia, ziarno i przyciemnione rogi.'; CS: 'Teplá sépie, zrno a ztmavené rohy.';
+     FR: 'Sépia chaud, grain et coins assombris.'; DE: 'Warmes Sepia, Korn und abgedunkelte Ecken.'; IT: 'Seppia calda, grana e angoli scuriti.';
+     ES: 'Sepia cálido, grano y esquinas oscurecidas.'; PT: 'Sépia quente, grão e cantos escurecidos.'; AF: 'Warm sepia, korrel en verdonkerde hoeke.'),
+    (EN: 'Landscape without haze'; PL: 'Krajobraz bez mgły'; CS: 'Krajina bez oparu';
+     FR: 'Paysage sans brume'; DE: 'Landschaft ohne Dunst'; IT: 'Paesaggio senza foschia';
+     ES: 'Paisaje sin neblina'; PT: 'Paisagem sem névoa'; AF: 'Landskap sonder waas'),
+    (EN: 'Removes haze in the distance and slightly strengthens the colours.'; PL: 'Usuwa zamglenie w oddali i lekko wzmacnia kolory.'; CS: 'Odstraní opar v dálce a mírně zesílí barvy.';
+     FR: 'Supprime la brume au loin et renforce légèrement les couleurs.'; DE: 'Entfernt Dunst in der Ferne und verstärkt leicht die Farben.'; IT: 'Rimuove la foschia in lontananza e rafforza leggermente i colori.';
+     ES: 'Elimina la neblina a lo lejos y refuerza ligeramente los colores.'; PT: 'Remove a névoa ao longe e reforça ligeiramente as cores.'; AF: 'Verwyder waas in die verte en versterk die kleure effens.'),
+    (EN: 'Holiday slide'; PL: 'Slajd z wakacji'; CS: 'Diapozitiv z dovolené';
+     FR: 'Diapositive de vacances'; DE: 'Urlaubsdia'; IT: 'Diapositiva delle vacanze';
+     ES: 'Diapositiva de vacaciones'; PT: 'Diapositivo de férias'; AF: 'Vakansieskyfie'),
+    (EN: 'The rich colours of a slide with fine grain.'; PL: 'Nasycone kolory slajdu z drobnym ziarnem.'; CS: 'Syté barvy diapozitivu s jemným zrnem.';
+     FR: 'Les couleurs saturées d’une diapositive avec un grain fin.'; DE: 'Die satten Farben eines Dias mit feinem Korn.'; IT: 'I colori intensi di una diapositiva con grana fine.';
+     ES: 'Los colores intensos de una diapositiva con grano fino.'; PT: 'As cores intensas de um diapositivo com grão fino.'; AF: 'Die ryk kleure van ''n skyfie met fyn korrel.'),
+    (EN: 'Photo for the wall'; PL: 'Zdjęcie do powieszenia'; CS: 'Fotografie na stěnu';
+     FR: 'Photo à accrocher'; DE: 'Foto für die Wand'; IT: 'Foto da appendere';
+     ES: 'Foto para colgar'; PT: 'Fotografia para pendurar'; AF: 'Foto vir die muur'),
+    (EN: 'A white margin like a passe-partout, wider at the bottom.'; PL: 'Biały margines jak passe-partout, szerszy na dole.'; CS: 'Bílý okraj jako pasparta, dole širší.';
+     FR: 'Marge blanche comme un passe-partout, plus large en bas.'; DE: 'Weißer Rand wie ein Passepartout, unten breiter.'; IT: 'Margine bianco come un passe-partout, più largo in basso.';
+     ES: 'Margen blanco como un paspartú, más ancho abajo.'; PT: 'Margem branca como um passe-partout, mais larga em baixo.'; AF: '''n Wit rand soos ''n passepartout, breër aan die onderkant.'),
+    (EN: 'This photo has no EXIF data, so the frame was not added.'; PL: 'To zdjęcie nie ma danych EXIF, więc ramka nie została dodana.'; CS: 'Tato fotografie neobsahuje údaje EXIF, proto rámeček nebyl přidán.';
+     FR: 'Cette photo ne contient pas de données EXIF, le cadre n’a donc pas été ajouté.'; DE: 'Dieses Foto enthält keine EXIF-Daten, daher wurde der Rahmen nicht hinzugefügt.'; IT: 'Questa foto non contiene dati EXIF, quindi la cornice non è stata aggiunta.';
+     ES: 'Esta foto no tiene datos EXIF, por lo que no se ha añadido el marco.'; PT: 'Esta fotografia não tem dados EXIF, por isso a moldura não foi adicionada.'; AF: 'Hierdie foto het geen EXIF-data nie, dus is die raam nie bygevoeg nie.'),
+    (EN: 'Photos without the frame (no EXIF data)'; PL: 'Zdjęcia bez ramki (brak danych EXIF)'; CS: 'Fotografie bez rámečku (chybí údaje EXIF)';
+     FR: 'Photos sans cadre (pas de données EXIF)'; DE: 'Fotos ohne Rahmen (keine EXIF-Daten)'; IT: 'Foto senza cornice (nessun dato EXIF)';
+     ES: 'Fotos sin marco (sin datos EXIF)'; PT: 'Fotografias sem moldura (sem dados EXIF)'; AF: 'Foto''s sonder die raam (geen EXIF-data nie)'),
+    (EN: 'The saved macros could not be read. The file has not been changed. Please try again in a moment.'; PL: 'Nie udało się odczytać zapisanych makr. Plik nie został zmieniony. Proszę spróbować ponownie za chwilę.'; CS: 'Uložená makra se nepodařilo načíst. Soubor nebyl změněn. Zkuste to prosím za chvíli znovu.';
+     FR: 'Impossible de lire les macros enregistrées. Le fichier n’a pas été modifié. Veuillez réessayer dans un instant.'; DE: 'Die gespeicherten Makros konnten nicht gelesen werden. Die Datei wurde nicht verändert. Bitte versuchen Sie es gleich noch einmal.'; IT: 'Impossibile leggere le macro salvate. Il file non è stato modificato. Riprovare tra qualche istante.';
+     ES: 'No se han podido leer las macros guardadas. El archivo no se ha modificado. Inténtelo de nuevo en unos instantes.'; PT: 'Não foi possível ler as macros guardadas. O ficheiro não foi alterado. Tente novamente dentro de momentos.'; AF: 'Die gestoorde makro''s kon nie gelees word nie. Die lêer is nie verander nie. Probeer asseblief oor ''n oomblik weer.'),
+    (EN: 'Export all...'; PL: 'Eksportuj wszystkie...'; CS: 'Exportovat vše...';
+     FR: 'Tout exporter…'; DE: 'Alle exportieren...'; IT: 'Esporta tutte...';
+     ES: 'Exportar todas...'; PT: 'Exportar todas...'; AF: 'Voer alles uit...'),
+    (EN: 'Imported macros'; PL: 'Zaimportowane makra'; CS: 'Importovaná makra';
+     FR: 'Macros importées'; DE: 'Importierte Makros'; IT: 'Macro importate';
+     ES: 'Macros importadas'; PT: 'Macros importadas'; AF: 'Ingevoerde makro''s'),
+    (EN: 'Skipped'; PL: 'Pominięte'; CS: 'Přeskočeno';
+     FR: 'Ignorées'; DE: 'Übersprungen'; IT: 'Ignorate';
+     ES: 'Omitidas'; PT: 'Ignoradas'; AF: 'Oorgeslaan'),
+    (EN: 'Skip'; PL: 'Pomiń'; CS: 'Přeskočit';
+     FR: 'Ignorer'; DE: 'Überspringen'; IT: 'Ignora';
+     ES: 'Omitir'; PT: 'Ignorar'; AF: 'Slaan oor'),
+    (EN: 'Keep both'; PL: 'Zachowaj oba'; CS: 'Ponechat obě';
+     FR: 'Garder les deux'; DE: 'Beide behalten'; IT: 'Mantieni entrambe';
+     ES: 'Conservar ambas'; PT: 'Manter ambas'; AF: 'Behou albei'),
+    (EN: 'Some of these macros already exist under the same names. What should be done with them?'; PL: 'Niektóre z tych makr już istnieją pod tymi samymi nazwami. Co z nimi zrobić?'; CS: 'Některá z těchto maker již existují pod stejnými názvy. Co s nimi udělat?';
+     FR: 'Certaines de ces macros existent déjà sous le même nom. Que faut-il en faire ?'; DE: 'Einige dieser Makros sind unter demselben Namen bereits vorhanden. Was soll mit ihnen geschehen?'; IT: 'Alcune di queste macro esistono già con lo stesso nome. Che cosa farne?';
+     ES: 'Algunas de estas macros ya existen con el mismo nombre. ¿Qué desea hacer con ellas?'; PT: 'Algumas destas macros já existem com o mesmo nome. O que pretende fazer com elas?'; AF: 'Sommige van hierdie makro''s bestaan reeds onder dieselfde name. Wat moet daarmee gedoen word?'),
+    (EN: 'History...'; PL: 'Historia...'; CS: 'Historie...';
+     FR: 'Historique...'; DE: 'Verlauf...'; IT: 'Cronologia...';
+     ES: 'Historial...'; PT: 'Histórico...'; AF: 'Geskiedenis...'),
+    (EN: 'History'; PL: 'Historia'; CS: 'Historie';
+     FR: 'Historique'; DE: 'Verlauf'; IT: 'Cronologia';
+     ES: 'Historial'; PT: 'Histórico'; AF: 'Geskiedenis'),
+    (EN: 'Returns to any earlier or undone step'; PL: 'Wraca do dowolnego wcześniejszego albo cofniętego kroku'; CS: 'Vrátí se k libovolnému dřívějšímu nebo vrácenému kroku';
+     FR: 'Revient à n’importe quelle étape antérieure ou annulée'; DE: 'Kehrt zu einem beliebigen früheren oder rückgängig gemachten Schritt zurück'; IT: 'Torna a un qualsiasi passaggio precedente o annullato';
+     ES: 'Vuelve a cualquier paso anterior o deshecho'; PT: 'Volta a qualquer passo anterior ou anulado'; AF: 'Keer terug na enige vroeëre of ontdane stap'),
+    (EN: 'Starting image'; PL: 'Obraz początkowy'; CS: 'Výchozí obrázek';
+     FR: 'Image de départ'; DE: 'Ausgangsbild'; IT: 'Immagine iniziale';
+     ES: 'Imagen inicial'; PT: 'Imagem inicial'; AF: 'Beginbeeld'),
+    (EN: 'Oldest state kept'; PL: 'Najstarszy zachowany stan'; CS: 'Nejstarší zachovaný stav';
+     FR: 'État le plus ancien conservé'; DE: 'Ältester erhaltener Zustand'; IT: 'Stato più vecchio conservato';
+     ES: 'Estado más antiguo conservado'; PT: 'Estado mais antigo conservado'; AF: 'Oudste bewaarde toestand'),
+    (EN: '(undone)'; PL: '(cofnięte)'; CS: '(vráceno zpět)';
+     FR: '(annulé)'; DE: '(rückgängig gemacht)'; IT: '(annullato)';
+     ES: '(deshecho)'; PT: '(anulado)'; AF: '(ontdaan)'),
+    (EN: '(current)'; PL: '(stan obecny)'; CS: '(aktuální stav)';
+     FR: '(état actuel)'; DE: '(aktueller Zustand)'; IT: '(stato attuale)';
+     ES: '(estado actual)'; PT: '(estado atual)'; AF: '(huidige toestand)'),
+    (EN: 'Steps: %d'; PL: 'Kroków: %d'; CS: 'Kroků: %d';
+     FR: 'Étapes : %d'; DE: 'Schritte: %d'; IT: 'Passaggi: %d';
+     ES: 'Pasos: %d'; PT: 'Passos: %d'; AF: 'Stappe: %d'),
+    (EN: 'Steps: %d of %d'; PL: 'Kroków: %d z %d'; CS: 'Kroků: %d z %d';
+     FR: 'Étapes : %d sur %d'; DE: 'Schritte: %d von %d'; IT: 'Passaggi: %d di %d';
+     ES: 'Pasos: %d de %d'; PT: 'Passos: %d de %d'; AF: 'Stappe: %d van %d'),
+    (EN: 'Going back will also remove steps from the macro being recorded. Number of steps: %d.'; PL: 'Powrót usunie także kroki z nagrywanego makra. Liczba kroków: %d.'; CS: 'Návrat odstraní také kroky z nahrávaného makra. Počet kroků: %d.';
+     FR: 'Le retour en arrière supprimera aussi des étapes de la macro en cours d’enregistrement. Nombre d’étapes : %d.'; DE: 'Beim Zurückgehen werden auch Schritte aus dem Makro entfernt, das gerade aufgenommen wird. Anzahl der Schritte: %d.'; IT: 'Tornando indietro verranno eliminati anche passaggi dalla macro in registrazione. Numero di passaggi: %d.';
+     ES: 'Al volver atrás también se eliminarán pasos de la macro que se está grabando. Número de pasos: %d.'; PT: 'Voltar atrás também eliminará passos da macro que está a ser gravada. Número de passos: %d.'; AF: 'Deur terug te gaan, sal ook stappe uit die makro verwyder word wat opgeneem word. Aantal stappe: %d.'),
+    (EN: '(codec from Microsoft Store)'; PL: '(kodek z Microsoft Store)'; CS: '(kodek z Microsoft Store)';
+     FR: '(codec du Microsoft Store)'; DE: '(Codec aus dem Microsoft Store)'; IT: '(codec da Microsoft Store)';
+     ES: '(códec de Microsoft Store)'; PT: '(codec da Microsoft Store)'; AF: '(kodek uit die Microsoft Store)'),
+    (EN: 'Open Microsoft Store'; PL: 'Otwórz Microsoft Store'; CS: 'Otevřít Microsoft Store';
+     FR: 'Ouvrir le Microsoft Store'; DE: 'Microsoft Store öffnen'; IT: 'Apri Microsoft Store';
+     ES: 'Abrir Microsoft Store'; PT: 'Abrir a Microsoft Store'; AF: 'Maak Microsoft Store oop'),
+    (EN: 'The installed codec does not support this file.'; PL: 'Zainstalowany kodek nie obsługuje tego pliku.'; CS: 'Nainstalovaný kodek tento soubor nepodporuje.';
+     FR: 'Le codec installé ne prend pas en charge ce fichier.'; DE: 'Der installierte Codec unterstützt diese Datei nicht.'; IT: 'Il codec installato non supporta questo file.';
+     ES: 'El códec instalado no admite este archivo.'; PT: 'O codec instalado não suporta este ficheiro.'; AF: 'Die geïnstalleerde kodek ondersteun nie hierdie lêer nie.'),
+    (EN: 'Camera'; PL: 'Aparat'; CS: 'Fotoaparát';
+     FR: 'Appareil photo'; DE: 'Kamera'; IT: 'Fotocamera';
+     ES: 'Cámara'; PT: 'Câmara'; AF: 'Kamera'),
+    (EN: 'Lens'; PL: 'Obiektyw'; CS: 'Objektiv';
+     FR: 'Objectif'; DE: 'Objektiv'; IT: 'Obiettivo';
+     ES: 'Objetivo'; PT: 'Objetiva'; AF: 'Lens'),
+    (EN: 'Date taken'; PL: 'Data wykonania'; CS: 'Datum pořízení';
+     FR: 'Date de prise de vue'; DE: 'Aufnahmedatum'; IT: 'Data di scatto';
+     ES: 'Fecha de captura'; PT: 'Data de captura'; AF: 'Datum geneem'),
+    (EN: 'Exposure time'; PL: 'Czas naświetlania'; CS: 'Doba expozice';
+     FR: 'Temps de pose'; DE: 'Belichtungszeit'; IT: 'Tempo di esposizione';
+     ES: 'Tiempo de exposición'; PT: 'Tempo de exposição'; AF: 'Beligtingstyd'),
+    (EN: 'Aperture'; PL: 'Przysłona'; CS: 'Clona';
+     FR: 'Ouverture'; DE: 'Blende'; IT: 'Diaframma';
+     ES: 'Apertura'; PT: 'Abertura'; AF: 'Diafragma'),
+    (EN: 'Sensitivity'; PL: 'Czułość'; CS: 'Citlivost';
+     FR: 'Sensibilité'; DE: 'Empfindlichkeit'; IT: 'Sensibilità';
+     ES: 'Sensibilidad'; PT: 'Sensibilidade'; AF: 'Sensitiwiteit'),
+    (EN: 'Focal length'; PL: 'Ogniskowa'; CS: 'Ohnisková vzdálenost';
+     FR: 'Distance focale'; DE: 'Brennweite'; IT: 'Lunghezza focale';
+     ES: 'Distancia focal'; PT: 'Distância focal'; AF: 'Brandpuntafstand'),
+    (EN: '%s mm (%d mm full-frame equivalent)'; PL: '%s mm (%d mm dla małego obrazka)'; CS: '%s mm (%d mm v přepočtu na kinofilm)';
+     FR: '%s mm (%d mm en équivalent 24 × 36)'; DE: '%s mm (%d mm bezogen auf Kleinbild)'; IT: '%s mm (%d mm equivalenti nel formato 35 mm)';
+     ES: '%s mm (%d mm equivalentes en formato de 35 mm)'; PT: '%s mm (%d mm equivalentes no formato de 35 mm)'; AF: '%s mm (%d mm volraam-ekwivalent)'),
+    (EN: 'Flash'; PL: 'Lampa błyskowa'; CS: 'Blesk';
+     FR: 'Flash'; DE: 'Blitz'; IT: 'Flash';
+     ES: 'Flash'; PT: 'Flash'; AF: 'Flits'),
+    (EN: 'Brightness:'; PL: 'Jasność:'; CS: 'Jas:';
+     FR: 'Luminosité :'; DE: 'Helligkeit:'; IT: 'Luminosità:';
+     ES: 'Brillo:'; PT: 'Luminosidade:'; AF: 'Helderheid:'),
+    (EN: 'Copy text'; PL: 'Kopiuj tekst'; CS: 'Kopírovat text';
+     FR: 'Copier le texte'; DE: 'Text kopieren'; IT: 'Copia testo';
+     ES: 'Copiar texto'; PT: 'Copiar texto'; AF: 'Kopieer teks'),
+    (EN: 'As in the original'; PL: 'Jak w oryginale'; CS: 'Jako v originálu';
+     FR: 'Comme l’original'; DE: 'Wie im Original'; IT: 'Come nell''originale';
+     ES: 'Como en el original'; PT: 'Como no original'; AF: 'Soos in die oorspronklike'),
+    (EN: 'Skipped RAW files (same photo in another format)'; PL: 'Pominięte pliki RAW (to samo zdjęcie w innym formacie)'; CS: 'Přeskočené soubory RAW (stejná fotografie v jiném formátu)';
+     FR: 'Fichiers RAW ignorés (même photo dans un autre format)'; DE: 'Übersprungene RAW-Dateien (gleiches Foto in anderem Format)'; IT: 'File RAW ignorati (stessa foto in un altro formato)';
+     ES: 'Archivos RAW omitidos (la misma foto en otro formato)'; PT: 'Ficheiros RAW ignorados (a mesma foto noutro formato)'; AF: 'RAW-lêers oorgeslaan (dieselfde foto in ''n ander formaat)'),
+    (EN: 'Show on map'; PL: 'Pokaż na mapie'; CS: 'Zobrazit na mapě';
+     FR: 'Afficher sur la carte'; DE: 'Auf der Karte anzeigen'; IT: 'Mostra sulla mappa';
+     ES: 'Mostrar en el mapa'; PT: 'Mostrar no mapa'; AF: 'Wys op kaart'),
+    (EN: 'Opens the place in a browser (OpenStreetMap)'; PL: 'Otwiera to miejsce w przeglądarce (OpenStreetMap)'; CS: 'Otevře místo v prohlížeči (OpenStreetMap)';
+     FR: 'Ouvre le lieu dans un navigateur (OpenStreetMap)'; DE: 'Öffnet den Ort im Browser (OpenStreetMap)'; IT: 'Apre il luogo nel browser (OpenStreetMap)';
+     ES: 'Abre el lugar en el navegador (OpenStreetMap)'; PT: 'Abre o local no navegador (OpenStreetMap)'; AF: 'Maak die plek in die blaaier oop (OpenStreetMap)'),
+    (EN: 'Shooting direction'; PL: 'Kierunek zdjęcia'; CS: 'Směr snímku';
+     FR: 'Direction de la prise de vue'; DE: 'Aufnahmerichtung'; IT: 'Direzione di scatto';
+     ES: 'Dirección de la toma'; PT: 'Direção da fotografia'; AF: 'Fotorigting'),
+    (EN: 'north'; PL: 'północ'; CS: 'sever';
+     FR: 'nord'; DE: 'Norden'; IT: 'nord';
+     ES: 'norte'; PT: 'norte'; AF: 'noord'),
+    (EN: 'north-east'; PL: 'północny wschód'; CS: 'severovýchod';
+     FR: 'nord-est'; DE: 'Nordosten'; IT: 'nord-est';
+     ES: 'noreste'; PT: 'nordeste'; AF: 'noordoos'),
+    (EN: 'east'; PL: 'wschód'; CS: 'východ';
+     FR: 'est'; DE: 'Osten'; IT: 'est';
+     ES: 'este'; PT: 'este'; AF: 'oos'),
+    (EN: 'south-east'; PL: 'południowy wschód'; CS: 'jihovýchod';
+     FR: 'sud-est'; DE: 'Südosten'; IT: 'sud-est';
+     ES: 'sureste'; PT: 'sudeste'; AF: 'suidoos'),
+    (EN: 'south'; PL: 'południe'; CS: 'jih';
+     FR: 'sud'; DE: 'Süden'; IT: 'sud';
+     ES: 'sur'; PT: 'sul'; AF: 'suid'),
+    (EN: 'south-west'; PL: 'południowy zachód'; CS: 'jihozápad';
+     FR: 'sud-ouest'; DE: 'Südwesten'; IT: 'sud-ovest';
+     ES: 'suroeste'; PT: 'sudoeste'; AF: 'suidwes'),
+    (EN: 'west'; PL: 'zachód'; CS: 'západ';
+     FR: 'ouest'; DE: 'Westen'; IT: 'ovest';
+     ES: 'oeste'; PT: 'oeste'; AF: 'wes'),
+    (EN: 'north-west'; PL: 'północny zachód'; CS: 'severozápad';
+     FR: 'nord-ouest'; DE: 'Nordwesten'; IT: 'nord-ovest';
+     ES: 'noroeste'; PT: 'noroeste'; AF: 'noordwes'),
+    (EN: 'Street view'; PL: 'Widok z ulicy'; CS: 'Pohled z ulice';
+     FR: 'Vue de la rue'; DE: 'Straßenansicht'; IT: 'Vista dalla strada';
+     ES: 'Vista de la calle'; PT: 'Vista da rua'; AF: 'Straataansig'),
+    (EN: 'Opens the place at street level in a browser (Google Maps)'; PL: 'Otwiera widok z ulicy w tym miejscu w przeglądarce (Google Maps)'; CS: 'Otevře pohled z ulice v tomto místě v prohlížeči (Google Maps)';
+     FR: 'Ouvre la vue de la rue à cet endroit dans un navigateur (Google Maps)'; DE: 'Öffnet die Straßenansicht dieses Ortes im Browser (Google Maps)'; IT: 'Apre la vista dalla strada di questo luogo nel browser (Google Maps)';
+     ES: 'Abre la vista de la calle de este lugar en el navegador (Google Maps)'; PT: 'Abre a vista da rua deste local no navegador (Google Maps)'; AF: 'Maak die straataansig van hierdie plek in die blaaier oop (Google Maps)'),
+    (EN: 'Street view is not available everywhere.\nIf the screen is black, zoom out with the mouse wheel and choose the nearest street.'; PL: 'Widok z ulicy nie wszędzie jest dostępny.\nGdy ekran jest czarny, wystarczy oddalić widok kółkiem myszy i wybrać najbliższą ulicę.'; CS: 'Pohled z ulice není dostupný všude.\nPokud je obrazovka černá, stačí pohled oddálit kolečkem myši a vybrat nejbližší ulici.';
+     FR: 'La vue de la rue n’est pas disponible partout.\nSi l’écran est noir, il suffit de faire un zoom arrière avec la molette de la souris et de choisir la rue la plus proche.'; DE: 'Die Straßenansicht ist nicht überall verfügbar.\nBleibt der Bildschirm schwarz, genügt es, mit dem Mausrad herauszuzoomen und die nächste Straße zu wählen.'; IT: 'La vista dalla strada non è disponibile ovunque.\nSe lo schermo è nero, basta ridurre lo zoom con la rotellina del mouse e scegliere la strada più vicina.';
+     ES: 'La vista de la calle no está disponible en todas partes.\nSi la pantalla está negra, basta con alejar la vista con la rueda del ratón y elegir la calle más cercana.'; PT: 'A vista da rua não está disponível em todo o lado.\nSe o ecrã estiver preto, basta afastar a vista com a roda do rato e escolher a rua mais próxima.'; AF: 'Straataansig is nie oral beskikbaar nie.\nAs die skerm swart is, zoem uit met die muiswiel en kies die naaste straat.'),
+    (EN: 'Could not open the web browser.'; PL: 'Nie udało się otworzyć przeglądarki.'; CS: 'Webový prohlížeč se nepodařilo otevřít.';
+     FR: 'Impossible d’ouvrir le navigateur.'; DE: 'Der Browser konnte nicht geöffnet werden.'; IT: 'Impossibile aprire il browser.';
+     ES: 'No se pudo abrir el navegador.'; PT: 'Não foi possível abrir o navegador.'; AF: 'Kon nie die webblaaier oopmaak nie.'),
+    (EN: 'Set as wallpaper'; PL: 'Ustaw jako tapetę'; CS: 'Nastavit jako tapetu';
+     FR: 'Définir comme fond d’écran'; DE: 'Als Desktophintergrund festlegen'; IT: 'Imposta come sfondo';
+     ES: 'Establecer como fondo de escritorio'; PT: 'Definir como fundo do ambiente de trabalho'; AF: 'Stel as muurpapier'),
+    (EN: 'Sets the image as the desktop wallpaper'; PL: 'Ustawia obraz jako tapetę pulpitu'; CS: 'Nastaví obrázek jako tapetu plochy';
+     FR: 'Définit l’image comme fond d’écran du bureau'; DE: 'Legt das Bild als Desktophintergrund fest'; IT: 'Imposta l''immagine come sfondo del desktop';
+     ES: 'Establece la imagen como fondo de escritorio'; PT: 'Define a imagem como fundo do ambiente de trabalho'; AF: 'Stel die beeld as muurpapier vir die lessenaar'),
+    (EN: 'Set this image as the desktop wallpaper?'; PL: 'Ustawić ten obraz jako tapetę pulpitu?'; CS: 'Nastavit tento obrázek jako tapetu plochy?';
+     FR: 'Définir cette image comme fond d’écran du bureau ?'; DE: 'Dieses Bild als Desktophintergrund festlegen?'; IT: 'Impostare questa immagine come sfondo del desktop?';
+     ES: '¿Establecer esta imagen como fondo de escritorio?'; PT: 'Definir esta imagem como fundo do ambiente de trabalho?'; AF: 'Stel hierdie beeld as muurpapier vir die lessenaar?'),
+    (EN: 'A copy will be saved in the Pictures folder: %s'; PL: 'Kopia zostanie zapisana w folderze Obrazy: %s'; CS: 'Kopie bude uložena do složky Obrázky: %s';
+     FR: 'Une copie sera enregistrée dans le dossier Images : %s'; DE: 'Eine Kopie wird im Ordner „Bilder“ gespeichert: %s'; IT: 'Una copia verrà salvata nella cartella Immagini: %s';
+     ES: 'Se guardará una copia en la carpeta Imágenes: %s'; PT: 'Será guardada uma cópia na pasta Imagens: %s'; AF: '''n Kopie sal in die Prente-lêergids gestoor word: %s'),
+    (EN: 'Wallpaper set'; PL: 'Ustawiono tapetę'; CS: 'Tapeta nastavena';
+     FR: 'Fond d’écran défini'; DE: 'Desktophintergrund festgelegt'; IT: 'Sfondo impostato';
+     ES: 'Fondo de escritorio establecido'; PT: 'Fundo do ambiente de trabalho definido'; AF: 'Muurpapier gestel'),
+    (EN: 'Could not set the wallpaper.'; PL: 'Nie udało się ustawić tapety.'; CS: 'Tapetu se nepodařilo nastavit.';
+     FR: 'Impossible de définir le fond d’écran.'; DE: 'Der Desktophintergrund konnte nicht festgelegt werden.'; IT: 'Impossibile impostare lo sfondo.';
+     ES: 'No se pudo establecer el fondo de escritorio.'; PT: 'Não foi possível definir o fundo do ambiente de trabalho.'; AF: 'Kon nie die muurpapier stel nie.'),
+    (EN: 'Autochrome'; PL: 'Autochrom'; CS: 'Autochrom';
+     FR: 'Autochrome'; DE: 'Autochrom'; IT: 'Autocromia';
+     ES: 'Autocromo'; PT: 'Autocromo'; AF: 'Outochroom'),
+    (EN: 'Autochrome...'; PL: 'Autochrom...'; CS: 'Autochrom...';
+     FR: 'Autochrome...'; DE: 'Autochrom...'; IT: 'Autocromia...';
+     ES: 'Autocromo...'; PT: 'Autocromo...'; AF: 'Outochroom...'),
+    (EN: 'Colour photo on a glass plate from the early 20th century'; PL: 'Barwne zdjęcie na szklanej płycie z początku XX wieku'; CS: 'Barevná fotografie na skleněné desce z počátku 20. století';
+     FR: 'Photo en couleurs sur plaque de verre du début du XXe siècle'; DE: 'Farbfoto auf einer Glasplatte aus dem frühen 20. Jahrhundert'; IT: 'Foto a colori su lastra di vetro dell’inizio del XX secolo';
+     ES: 'Foto en color sobre placa de vidrio de principios del siglo XX'; PT: 'Fotografia a cores em chapa de vidro do início do século XX'; AF: 'Kleurfoto op ’n glasplaat uit die vroeë 20ste eeu'),
+    (EN: 'Plate condition:'; PL: 'Stan płyty:'; CS: 'Stav desky:';
+     FR: 'État de la plaque :'; DE: 'Zustand der Platte:'; IT: 'Stato della lastra:';
+     ES: 'Estado de la placa:'; PT: 'Estado da chapa:'; AF: 'Toestand van die plaat:'),
+    (EN: 'Well preserved'; PL: 'Dobrze zachowana'; CS: 'Dobře zachovaná';
+     FR: 'Bien conservée'; DE: 'Gut erhalten'; IT: 'Ben conservata';
+     ES: 'Bien conservada'; PT: 'Bem conservada'; AF: 'Goed bewaar'),
+    (EN: 'Pink cast'; PL: 'Zaróżowiona'; CS: 'Narůžovělá';
+     FR: 'Dominante rose'; DE: 'Rosastich'; IT: 'Dominante rosa';
+     ES: 'Dominante rosada'; PT: 'Dominante rosada'; AF: 'Pienk tint'),
+    (EN: 'Greenish cast'; PL: 'Zazieleniona'; CS: 'Nazelenalá';
+     FR: 'Dominante verdâtre'; DE: 'Grünstich'; IT: 'Dominante verdastra';
+     ES: 'Dominante verdosa'; PT: 'Dominante esverdeada'; AF: 'Groenerige tint'),
+    (EN: 'Blue shadows'; PL: 'Niebieskie cienie'; CS: 'Modré stíny';
+     FR: 'Ombres bleues'; DE: 'Blaue Schatten'; IT: 'Ombre blu';
+     ES: 'Sombras azules'; PT: 'Sombras azuis'; AF: 'Blou skaduwees'),
+    (EN: 'JPEG XL files need Windows 11 24H2 or later.'; PL: 'Pliki JPEG XL wymagają systemu Windows 11 24H2 lub nowszego.'; CS: 'Soubory JPEG XL vyžadují systém Windows 11 24H2 nebo novější.';
+     FR: 'Les fichiers JPEG XL nécessitent Windows 11 24H2 ou une version ultérieure.'; DE: 'JPEG-XL-Dateien erfordern Windows 11 24H2 oder höher.'; IT: 'I file JPEG XL richiedono Windows 11 24H2 o versioni successive.';
+     ES: 'Los archivos JPEG XL requieren Windows 11 24H2 o una versión posterior.'; PT: 'Os ficheiros JPEG XL requerem o Windows 11 24H2 ou posterior.'; AF: 'JPEG XL-lêers vereis Windows 11 24H2 of later.'),
+    (EN: 'Hold P to see the photo without this effect'; PL: 'Przytrzymany klawisz P pokazuje zdjęcie bez tego efektu'; CS: 'Podržením klávesy P zobrazíte fotografii bez tohoto efektu';
+     FR: 'Maintenez la touche P pour voir la photo sans cet effet'; DE: 'Halten Sie die Taste P gedrückt, um das Foto ohne diesen Effekt zu sehen'; IT: 'Tenere premuto il tasto P per vedere la foto senza questo effetto';
+     ES: 'Mantenga pulsada la tecla P para ver la foto sin este efecto'; PT: 'Mantenha premida a tecla P para ver a fotografia sem este efeito'; AF: 'Hou P in om die foto sonder hierdie effek te sien')
   );
   // END GENERATED TEXTABLE
 type

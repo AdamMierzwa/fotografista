@@ -413,7 +413,9 @@ begin
   lblFilter.Left := M;
   lblFilter.Top := Y + (cbFilter.Height - TH) div 2;
   Y := StackBelow(cbFilter, CtrlGap * 2);
-  btnReset.Left := M + ColW - btnReset.Width;
+  // rowno z prawa krawedzia listy (jak Korekcja wybranych barw): rozwinieta
+  // lista zakrywa caly przycisk, wiec nie da sie go kliknac przez pomylke
+  btnReset.Left := cbFilter.Left + CbW - btnReset.Width;
   btnReset.Top := Y;
   Y := StackBelow(btnReset, SectionGap);
   BarH := TH + CtrlGap * 2;
@@ -445,13 +447,13 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     DestRect := PreviewDestRect;
     if DestRect.Width > 0 then
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
   end;
 end;
 

@@ -45,6 +45,42 @@
     Padding.Top = 8
     Padding.Right = 8
     Padding.Bottom = 8
+    object btnCopy: TButton
+      Left = 8
+      Top = 8
+      Width = 85
+      Height = 25
+      Align = alLeft
+      Caption = 'Copy text'
+      TabOrder = 0
+      OnClick = btnCopyClick
+    end
+    object btnMap: TButton
+      Left = 101
+      Top = 8
+      Width = 85
+      Height = 25
+      Align = alLeft
+      Caption = 'Show on map'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = btnMapClick
+    end
+    object btnStreet: TButton
+      Left = 194
+      Top = 8
+      Width = 85
+      Height = 25
+      Align = alLeft
+      Caption = 'Street view'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = btnStreetClick
+    end
     object btnClose: TButton
       Left = 607
       Top = 8
@@ -52,7 +88,7 @@
       Height = 25
       Align = alRight
       Caption = 'Close'
-      TabOrder = 0
+      TabOrder = 3
       OnClick = btnCloseClick
     end
   end

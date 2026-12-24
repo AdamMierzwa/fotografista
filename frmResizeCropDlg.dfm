@@ -59,10 +59,20 @@
       Left = 216
       Top = 7
       Width = 130
-      Height = 50
-      Caption = 'Full HD 1920×1080'
+      Height = 23
+      Caption = 'Full HD (1920 × 1080)'
       TabOrder = 2
       OnClick = btnFullHDClick
+      Constraints.MinWidth = 130
+    end
+    object btn4K: TButton
+      Left = 216
+      Top = 35
+      Width = 130
+      Height = 23
+      Caption = '4K (3840 × 2160)'
+      TabOrder = 3
+      OnClick = btn4KClick
       Constraints.MinWidth = 130
     end
   end

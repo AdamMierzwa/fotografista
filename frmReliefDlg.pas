@@ -66,7 +66,7 @@ const
   cReliefMaterials: array[0..4] of string = (
     'Plaster / white stone',
     'White marble',
-    'Gray stone',
+    'Grey stone',
     'Bronze / medal',
     'Sandstone');
 
@@ -457,12 +457,14 @@ procedure TReliefDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -498,12 +500,12 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       R := CursorRect;

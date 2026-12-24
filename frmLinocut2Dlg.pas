@@ -38,6 +38,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
+    FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
     FShapes: TLinocutShapes;
@@ -85,6 +86,12 @@ begin
     if Scale > 1.0 then Scale := 1.0;
     pw := Max(1, Round(Bitmap.Width * Scale));
     ph := Max(1, Round(Bitmap.Height * Scale));
+
+    Dlg.FOriginalPreview := TBitmap.Create;
+    Dlg.FOriginalPreview.PixelFormat := pf24bit;
+    Dlg.FOriginalPreview.SetSize(pw, ph);
+    SetStretchBltMode(Dlg.FOriginalPreview.Canvas.Handle, HALFTONE);
+    Dlg.FOriginalPreview.Canvas.StretchDraw(Rect(0, 0, pw, ph), Bitmap);
 
     Dlg.FWorkingPreview := TBitmap.Create;
     Dlg.FWorkingPreview.PixelFormat := pf24bit;
@@ -167,6 +174,7 @@ end;
 
 procedure TLinocut2Dlg.FormDestroy(Sender: TObject);
 begin
+  FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
 end;
@@ -280,12 +288,14 @@ procedure TLinocut2Dlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -295,12 +305,12 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FSourceBmp);
+    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.

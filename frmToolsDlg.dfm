@@ -106,6 +106,45 @@
     Caption = '100'
     StyleElements = [seClient, seBorder]
   end
+  object lblSoftness: TLabel
+    Left = 12
+    Top = 170
+    Width = 65
+    Height = 15
+    Caption = 'Edge softness'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbrSoftness: TTrackBar
+    Left = 12
+    Top = 188
+    Width = 170
+    Height = 25
+    Max = 100
+    Min = 0
+    Position = 0
+    TabOrder = 6
+    OnChange = tbrSoftnessChange
+  end
+  object lblSoftnessVal: TLabel
+    Left = 188
+    Top = 190
+    Width = 24
+    Height = 15
+    Alignment = taCenter
+    AutoSize = True
+    Caption = '0'
+    StyleElements = [seClient, seBorder]
+  end
+  object lblHint: TLabel
+    Left = 12
+    Top = 168
+    Width = 170
+    Height = 15
+    AutoSize = False
+    Visible = False
+    WordWrap = True
+    StyleElements = [seClient, seBorder]
+  end
   object lblTolerance: TLabel
     Left = 12
     Top = 168
@@ -121,7 +160,7 @@
     Height = 25
     Max = 100
     Position = 20
-    TabOrder = 6
+    TabOrder = 7
     OnChange = tbrToleranceChange
   end
   object lblToleranceVal: TLabel
@@ -139,7 +178,7 @@
     Top = 168
     Width = 51
     Height = 15
-    Caption = 'Fill color'
+    Caption = 'Fill colour'
     StyleElements = [seClient, seBorder]
   end
   object pboxColor: TShape
@@ -156,7 +195,7 @@
     Width = 90
     Height = 25
     Caption = 'Choose...'
-    TabOrder = 7
+    TabOrder = 8
     OnClick = btnColorChooseClick
   end
   object lblColor2: TLabel
@@ -164,7 +203,7 @@
     Top = 218
     Width = 109
     Height = 15
-    Caption = 'Replacement color'
+    Caption = 'Replacement colour'
     StyleElements = [seClient, seBorder]
   end
   object pboxColor2: TShape
@@ -181,7 +220,7 @@
     Width = 90
     Height = 25
     Caption = 'Choose...'
-    TabOrder = 8
+    TabOrder = 9
     OnClick = btnColorChoose2Click
   end
   object chkRetainShading: TCheckBox
@@ -191,7 +230,7 @@
     Height = 17
     Caption = 'Retain shading'
     Checked = True
-    TabOrder = 9
+    TabOrder = 10
     OnClick = chkRetainShadingClick
   end
   object chkShowProt: TCheckBox
@@ -200,7 +239,7 @@
     Width = 180
     Height = 17
     Caption = 'Show protection mask'
-    TabOrder = 11
+    TabOrder = 12
     OnClick = chkShowProtClick
   end
   object btnClearProt: TButton
@@ -209,7 +248,27 @@
     Width = 150
     Height = 25
     Caption = 'Clear protection mask'
-    TabOrder = 10
+    TabOrder = 11
     OnClick = btnClearProtClick
+  end
+  object btnObjRemove: TButton
+    Left = 12
+    Top = 76
+    Width = 85
+    Height = 25
+    Caption = 'Remove'
+    TabOrder = 13
+    Visible = False
+    OnClick = btnObjRemoveClick
+  end
+  object btnObjClear: TButton
+    Left = 104
+    Top = 76
+    Width = 85
+    Height = 25
+    Caption = 'Clear'
+    TabOrder = 14
+    Visible = False
+    OnClick = btnObjClearClick
   end
 end

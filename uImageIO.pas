@@ -19,6 +19,13 @@ type
   // (opcja wylaczona albo konwersja sie nie udala).
   TICCState = (icsNoProfile, icsConverted, icsNotApplied);
 
+  // Brak kodeka ze Sklepu Microsoft (HEIC, AVIF, JPEG XL, RAW). StoreId - produkt
+  // w Sklepie, ktory trzeba doinstalowac.
+  ENoCodec = class(Exception)
+  public
+    StoreId: string;
+  end;
+
 function LoadImageFile(const APath: string; AUseICM: Boolean): TBitmap; overload;
 function LoadImageFile(const APath: string; AUseICM: Boolean;
   out AICCState: TICCState): TBitmap; overload;
@@ -116,12 +123,16 @@ type
 // pliku (pola jak dalo sie ustalic z naglowka).
 function ReadFileImageInfo(const APath: string; out AInfo: TFileImageInfo): Boolean;
 
+// RAW z aparatu (DNG, CR2, NEF...) - odczyt kodekiem Windows, bez zapisu.
+function IsRawFile(const APath: string): Boolean;
+
 implementation
 
 uses
   System.ZLib, System.DateUtils, System.TimeSpan, System.RegularExpressions,
   Winapi.Wincodec,
-  Vcl.Controls, Vcl.Forms, uColorICM, uLinocut, uPcdPcx, uFormatDetails;
+  Vcl.Controls, Vcl.Forms, uColorICM, uLinocut, uPcdPcx, uFormatDetails,
+  uMediaFoundation;
 
 // Rozszerzenie pliku malymi literami, z aliasami sprowadzonymi do nazwy
 // glownej: .jpe i .jfif -> .jpg, .dib -> .bmp (2026-12-19). Dla zapisu,
@@ -966,6 +977,347 @@ begin
   end;
 end;
 
+// --- Kodeki ze Sklepu Microsoft -----------------------------------------------
+const
+  // wincodec.h GUID_ContainerFormatHeif i GUID_ContainerFormatRaw
+  // (brak w Winapi.Wincodec)
+  cContainerFormatHeif: TGUID = '{E1E62521-6787-405B-A339-500715B5763F}';
+  cContainerFormatRaw: TGUID = '{FE99CE60-F19C-433C-A3AE-00ACEFA9CA21}';
+  // JPEG XL - z zainstalowanego kodeka (2026-12-24)
+  cContainerFormatJxl: TGUID = '{FEC14E3F-427A-4736-AAE6-27ED84F69322}';
+
+function WicDecoderInstalled(const AFormat: TGUID): Boolean;
+
+  function Check: Boolean;
+  var
+    Factory: IWICImagingFactory;
+    Decoder: IWICBitmapDecoder;
+  begin
+    Result := Succeeded(CoCreateInstance(CLSID_WICImagingFactory, nil,
+      CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) and
+      Succeeded(Factory.CreateDecoder(AFormat, GUID_NULL, Decoder));
+  end;
+
+var
+  Hr: HRESULT;
+begin
+  // COM jak w TryDecodeWIC; interfejsy WIC zwalniane w Check
+  Hr := CoInitializeEx(nil, COINIT_APARTMENTTHREADED);
+  try
+    Result := Check;
+  finally
+    if Succeeded(Hr) then
+      CoUninitialize;
+  end;
+end;
+
+// Wyjatek dla pliku, ktorego kodek Windows nie odczytal. Brak kodeka - ENoCodec
+// z nazwa i numerem w Sklepie (sprawdzone 2026-12-23, wszystkie wydaje
+// Microsoft); kodek jest - plik jest przez niego nieobslugiwany (Sony A7 V).
+// HEIC wymaga dwoch kodekow: HEIF i HEVC, AVIF: HEIF i AV1. Gdy brakuje obu,
+// przycisk prowadzi do pierwszego, a przy nastepnej probie do drugiego.
+function CodecError(const APath: string): Exception;
+var
+  Names, Id, E: string;
+
+  procedure Missing(const AName, AStoreId: string);
+  begin
+    if Names = '' then
+    begin
+      Names := AName;
+      Id := AStoreId;
+    end
+    else
+      Names := Names + ', ' + AName;
+  end;
+
+begin
+  if not FileExists(APath) then
+    Exit(Exception.CreateFmt(T('Cannot load: %s'), [APath]));
+  E := ImageExt(APath);
+  // te rozszerzenia sa tylko w Sklepie Windows 10 i nowszych
+  if not (IsRawFile(APath) or (E = '.heic') or (E = '.heif') or (E = '.avif') or
+     (E = '.jxl')) or not TOSVersion.Check(10) then
+    Exit(Exception.Create(T('No codec to read the file.')));
+  // Sklep nie zainstaluje kodeka JPEG XL w starszym systemie - bez przycisku
+  if (E = '.jxl') and (TOSVersion.Build < 26100) and
+     not WicDecoderInstalled(cContainerFormatJxl) then
+    Exit(Exception.Create(T('JPEG XL files need Windows 11 24H2 or later.')));
+
+  Names := '';
+  Id := '';
+  if IsRawFile(APath) then
+  begin
+    if not WicDecoderInstalled(cContainerFormatRaw) then
+      Missing('RAW', '9NCTDW2W1BH8');
+  end
+  else if E = '.jxl' then
+  begin
+    if not WicDecoderInstalled(cContainerFormatJxl) then
+      Missing('JPEG XL', '9MZPRTH5C0TB');
+  end
+  else
+  begin
+    if not WicDecoderInstalled(cContainerFormatHeif) then
+      Missing('HEIF', '9PMMSR1CGPWG');
+    if E = '.avif' then
+    begin
+      if not VideoDecoderInstalled(MFVideoFormat_AV1) then
+        Missing('AV1', '9MVZQVXJBQ9V');
+    end
+    else if not VideoDecoderInstalled(MFVideoFormat_HEVC) then
+      Missing('HEVC', '9NMZLZ57R3T7');
+  end;
+
+  if Names = '' then
+    Exit(Exception.Create(T('The installed codec does not support this file.')));
+  Result := ENoCodec.CreateFmt(
+    T('A codec from Microsoft Store is needed to open this file: %s.'), [Names]);
+  ENoCodec(Result).StoreId := Id;
+end;
+
+// --- JPEG XL ------------------------------------------------------------------
+// Kodek ze Sklepu Microsoft (sprawdzony 2026-12-24, wersja 1.2.73, pliki
+// w tools\tmp\jxl). Obraca obraz sam i czyta EXIF oraz XMP, takze spakowane.
+// Zwykla droga przez klatke zawodzi przy plikach powyzej 8 bitow na kanal:
+// szare wychodza za jasne, a profil inny niz sRGB ginie. Dlatego piksele
+// 8-bitowe i profil bierzemy z IWICBitmapSourceTransform2 (Windows 11 24H2,
+// ten sam system, ktorego wymaga kodek).
+type
+  // wincodec.h; brak w Winapi.Wincodec
+  IWICBitmapSourceTransform2 = interface(IWICBitmapSourceTransform)
+    ['{C3373FDF-6D39-4E5F-8E79-BF40C0B7ED77}']
+    function GetColorContextsForPixelFormat(var pPixelFormat: WICPixelFormatGUID;
+      cCount: UINT; ppIColorContexts: PIWICColorContext;
+      var pcActualCount: UINT): HRESULT; stdcall;
+  end;
+
+function IsJxlFile(const APath: string): Boolean;
+begin
+  Result := ImageExt(APath) = '.jxl';
+end;
+
+// Format 8-bitowy, w ktorym kodek odda te klatke. False - inny kodek albo
+// nieznany format; wtedy zwykla droga przez klatke.
+function JxlFormat(const AFrame: IWICBitmapFrameDecode;
+  out ATransform: IWICBitmapSourceTransform2; out AFormat: TGUID): Boolean;
+begin
+  Result := False;
+  AFormat := GUID_WICPixelFormat32bppBGRA;
+  if not Supports(AFrame, IWICBitmapSourceTransform2, ATransform) then Exit;
+  if Failed(ATransform.GetClosestPixelFormat(AFormat)) then Exit;
+  if IsEqualGUID(AFormat, GUID_WICPixelFormat16bppGrayHalf) then
+  begin
+    AFormat := GUID_WICPixelFormat8bppGray;
+    if Failed(ATransform.GetClosestPixelFormat(AFormat)) then Exit;
+  end;
+  Result := IsEqualGUID(AFormat, GUID_WICPixelFormat8bppGray) or
+    IsEqualGUID(AFormat, GUID_WICPixelFormat24bppRGB) or
+    IsEqualGUID(AFormat, GUID_WICPixelFormat32bppBGR) or
+    IsEqualGUID(AFormat, GUID_WICPixelFormat32bppRGBA) or
+    IsEqualGUID(AFormat, GUID_WICPixelFormat32bppPBGRA);
+end;
+
+// Profil ICC pikseli z JxlSource; nil - brak.
+function JxlProfile(const AFactory: IWICImagingFactory;
+  const AFrame: IWICBitmapFrameDecode): TBytes;
+var
+  Transform: IWICBitmapSourceTransform2;
+  Fmt: TGUID;
+  Ctx: IWICColorContext;
+  Count, Size: UINT;
+begin
+  Result := nil;
+  if not JxlFormat(AFrame, Transform, Fmt) then Exit;
+  if Failed(AFactory.CreateColorContext(Ctx)) then Exit;
+  Count := 0;
+  if Failed(Transform.GetColorContextsForPixelFormat(Fmt, 1, @Ctx, Count)) or
+     (Count = 0) then Exit;
+  Size := 0;
+  if Failed(Ctx.GetProfileBytes(0, nil, Size)) or (Size = 0) then Exit;
+  SetLength(Result, Size);
+  if Failed(Ctx.GetProfileBytes(Size, @Result[0], Size)) then
+    Result := nil;
+end;
+
+// Cala klatka w 8 bitach na kanal; nil - nie udalo sie.
+// Powyzej 8 bitow z przezroczystoscia kodek oglasza piksele jako przemnozone
+// przez alfe (PBGRA), choc takie nie sa, i obraz ciemnieje. Kolor idzie wiec
+// z odczytu bez alfy (32bppBGR), a z PBGRA tylko sam kanal alfa.
+function JxlSource(const AFactory: IWICImagingFactory;
+  const AFrame: IWICBitmapFrameDecode; AWantAlpha: Boolean): IWICBitmapSource;
+var
+  Transform: IWICBitmapSourceTransform2;
+  Fmt, BmpFmt, ColorFmt: TGUID;
+  Bmp: IWICBitmap;
+  Lock: IWICBitmapLock;
+  W, H, Stride, Size: UINT;
+  R: WICRect;
+  Data: WICInProcPointer;
+  Alpha: TBytes;
+  Split: Boolean;
+  P: PByte;
+  X, Y: Integer;
+begin
+  Result := nil;
+  if not JxlFormat(AFrame, Transform, Fmt) then Exit;
+  W := 0;
+  H := 0;
+  if Failed(AFrame.GetSize(W, H)) or (W = 0) or (H = 0) then Exit;
+  Split := IsEqualGUID(Fmt, GUID_WICPixelFormat32bppPBGRA);
+  BmpFmt := Fmt;
+  ColorFmt := Fmt;
+  if Split then
+  begin
+    BmpFmt := GUID_WICPixelFormat32bppBGRA;
+    ColorFmt := GUID_WICPixelFormat32bppBGR;
+  end;
+  if Failed(AFactory.CreateBitmap(W, H, @BmpFmt, WICBitmapCacheOnLoad, Bmp)) then Exit;
+  R.X := 0;
+  R.Y := 0;
+  R.Width := Integer(W);
+  R.Height := Integer(H);
+  if Failed(Bmp.Lock(R, WICBitmapLockWrite, Lock)) then Exit;
+  Stride := 0;
+  Size := 0;
+  Data := nil;
+  if Failed(Lock.GetStride(Stride)) or Failed(Lock.GetDataPointer(Size, Data)) then Exit;
+  if Failed(Transform.CopyPixels(R, W, H, ColorFmt, WICBitmapTransformRotate0,
+    Stride, Size, PByte(Data))) then Exit;
+  if Split and AWantAlpha then
+  begin
+    SetLength(Alpha, Size);
+    if Failed(Transform.CopyPixels(R, W, H, Fmt, WICBitmapTransformRotate0,
+      Stride, Size, @Alpha[0])) then Exit;
+    for Y := 0 to Integer(H) - 1 do
+    begin
+      P := PByte(Data) + NativeInt(Y) * NativeInt(Stride) + 3;
+      for X := 0 to Integer(W) - 1 do
+      begin
+        P^ := Alpha[NativeInt(Y) * NativeInt(Stride) + X * 4 + 3];
+        Inc(P, 4);
+      end;
+    end;
+  end;
+  Lock := nil;   // koniec zapisu, dopiero teraz bitmape wolno czytac
+  Result := Bmp;
+end;
+
+// EXIF albo XMP z JPEG XL w formie malego JPEG w pamieci: blok przepisuje sam
+// Windows, wiec dalej idzie ta sama droga co przy innych formatach. nil - brak.
+function JxlMetaJpeg(const APath: string; AXmp: Boolean): TMemoryStream;
+
+  function Build(AStream: TStream): Boolean;
+  var
+    Factory: IWICImagingFactory;
+    Decoder: IWICBitmapDecoder;
+    Frame: IWICBitmapFrameDecode;
+    Reader: IWICMetadataQueryReader;
+    Enc: IWICBitmapEncoder;
+    FrameEnc: IWICBitmapFrameEncode;
+    Bag: IPropertyBag2;
+    Writer: IWICMetadataQueryWriter;
+    V: TPropVariant;
+    Fmt: WICPixelFormatGUID;
+    Src, Dst: string;
+    Pix: array[0..191] of Byte;   // 8x8, 24 bity
+  begin
+    Result := False;
+    if AXmp then
+    begin
+      Src := '/xmp';
+      Dst := '/xmp';
+    end
+    else
+    begin
+      Src := '/ifd';
+      Dst := '/app1/ifd';
+    end;
+    if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+      CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+    if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
+      GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
+    if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+    if Failed(Frame.GetMetadataQueryReader(Reader)) then Exit;
+    FillChar(V, SizeOf(V), 0);
+    if Failed(Reader.GetMetadataByName(PWideChar(Src), V)) then Exit;
+    try
+      if Failed(Factory.CreateEncoder(GUID_ContainerFormatJpeg, GUID_NULL, Enc)) then Exit;
+      if Failed(Enc.Initialize(TStreamAdapter.Create(AStream, soReference),
+        WICBitmapEncoderNoCache)) then Exit;
+      Bag := nil;
+      if Failed(Enc.CreateNewFrame(FrameEnc, Bag)) then Exit;
+      if Failed(FrameEnc.Initialize(Bag)) then Exit;
+      if Failed(FrameEnc.SetSize(8, 8)) then Exit;
+      Fmt := GUID_WICPixelFormat24bppBGR;
+      if Failed(FrameEnc.SetPixelFormat(Fmt)) then Exit;
+      if Failed(FrameEnc.GetMetadataQueryWriter(Writer)) then Exit;
+      if Failed(Writer.SetMetadataByName(PWideChar(Dst), V)) then Exit;
+      // puste miejsce dodane przez Windows; w oknie wlasciwosci bylby to
+      // nieznany znacznik. Brak = nic do usuniecia.
+      if not AXmp then
+        Writer.RemoveMetadataByName('/app1/ifd/PaddingSchema:Padding');
+      FillChar(Pix, SizeOf(Pix), 0);
+      if Failed(FrameEnc.WritePixels(8, 24, SizeOf(Pix), @Pix[0])) then Exit;
+      Result := Succeeded(FrameEnc.Commit) and Succeeded(Enc.Commit);
+    finally
+      PropVariantClear(V);
+    end;
+  end;
+
+var
+  Hr: HRESULT;
+  Ok: Boolean;
+begin
+  Result := TMemoryStream.Create;
+  // COM jak w TryDecodeWIC; interfejsy WIC zwalniane w Build
+  Hr := CoInitializeEx(nil, COINIT_APARTMENTTHREADED);
+  try
+    try
+      Ok := Build(Result) and (Result.Size > 0);
+    except
+      // metadane nieczytelne - obraz otwiera sie bez nich
+      Ok := False;
+    end;
+  finally
+    if Succeeded(Hr) then
+      CoUninitialize;
+  end;
+  if Ok then
+    Result.Position := 0
+  else
+    FreeAndNil(Result);
+end;
+
+// Obraz szary (R = G = B) z profilem GRAY do sRGB.
+function ApplyICCToBitmapGray(ABmp: TBitmap; const AProfile: TBytes): Boolean;
+var
+  Conv: TICMConverter;
+  Gray: TBytes;
+  Src: PByte;
+  X, Y: Integer;
+begin
+  Result := False;
+  Conv := TICMConverter.CreateFor(AProfile, iskGray, Prefs.ICCIntent, Prefs.ICCBPC);
+  if Conv = nil then Exit;
+  try
+    SetLength(Gray, ABmp.Width);
+    for Y := 0 to ABmp.Height - 1 do
+    begin
+      Src := ABmp.ScanLine[Y];
+      for X := 0 to ABmp.Width - 1 do
+      begin
+        Gray[X] := Src^;
+        Inc(Src, 3);
+      end;
+      if not Conv.ConvertRow(@Gray[0], ABmp.ScanLine[Y], ABmp.Width) then Exit;
+    end;
+    Result := True;
+  finally
+    Conv.Free;
+  end;
+end;
+
 function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
   out AProfileSpace: TICCProfileSpace; out AICMApplied: Boolean;
   out AAlpha: TBitmap): TBitmap;
@@ -975,7 +1327,7 @@ function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
     Factory: IWICImagingFactory;
     Decoder: IWICBitmapDecoder;
     Frame: IWICBitmapFrameDecode;
-    Src: IWICBitmapSource;
+    Base, Src: IWICBitmapSource;
     W, H, CtxCount: UINT;
     R: WICRect;
     Row: TBytes;
@@ -997,7 +1349,20 @@ function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
     CtxCount := 0;
     if Succeeded(Frame.GetColorContexts(0, nil, CtxCount)) and (CtxCount > 0) then
       AProfileSpace := ipsOther;
-    if Failed(WICConvertBitmapSource(GUID_WICPixelFormat32bppBGRA, Frame, Src)) then Exit;
+    Base := nil;
+    if IsJxlFile(APath) then
+    begin
+      Base := JxlSource(Factory, Frame, AWantAlpha);
+      if (Base <> nil) and (Length(ReadSourceProfile(APath)) > 0) then
+      begin
+        CtxCount := 1;
+        AProfileSpace := ipsOther;
+      end;
+    end;
+    if Base = nil then
+      Base := Frame;
+    if Failed(WICConvertBitmapSource(GUID_WICPixelFormat32bppBGRA, Base, Src)) then Exit;
+    Base := nil;
     W := 0;
     H := 0;
     if Failed(Src.GetSize(W, H)) or (W = 0) or (H = 0) then Exit;
@@ -1025,7 +1390,7 @@ function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
       begin
         R.Y := Y;
         if Failed(Src.CopyPixels(@R, W * 4, W * 4, @Row[0])) then
-          raise Exception.Create(T('No codec to read the file.'));
+          raise CodecError(APath);
         SrcRow := @Row[0];
         DstRow := Result.ScanLine[Y];
         MaskRow := nil;
@@ -1070,6 +1435,14 @@ function TryDecodeWIC(const APath: string; AUseICM, AWantAlpha: Boolean;
         AICMApplied := True;
         Exit;
       end;
+      // szary JPEG XL: ipsRGB, bo piksele sa juz w sRGB (stan "przeliczony")
+      if IsJxlFile(APath) and ProfileHasSpace(Profile, 'GRAY') and
+         ApplyICCToBitmapGray(Result, Profile) then
+      begin
+        AProfileSpace := ipsRGB;
+        AICMApplied := True;
+        Exit;
+      end;
       // 2) Fallback: stara sciezka GDI+ ICM przez PNG z iCCP.
       Png := TMemoryStream.Create;
       try
@@ -1109,7 +1482,7 @@ begin
     // interfejsy WIC zwalniane w Decode, przed CoUninitialize
     Result := Decode;
     // kodek Windows nie oddaje alfy AVIF/HEIC - maska z obrazu pomocniczego
-    if (Result <> nil) and AWantAlpha and (AAlpha = nil) then
+    if (Result <> nil) and AWantAlpha and (AAlpha = nil) and not IsJxlFile(APath) then
       AAlpha := ReadHeifAlphaMask(APath, Result.Width, Result.Height);
   finally
     if Succeeded(Hr) then
@@ -1145,8 +1518,7 @@ begin
     Result := TryDecodeWIC(APath, AUseICM, AWantAlpha, AProfileSpace,
       AICMApplied, AAlpha);
     if Result = nil then
-      raise Exception.Create(T('No codec to read the file.') + #13#10 +
-        T('Install the appropriate image extension from Microsoft Store.'));
+      raise CodecError(APath);
     Exit;
   end;
   Bytes := Img.Encode(TSkEncodedImageFormat.Png, 100);
@@ -1414,6 +1786,224 @@ begin
   end;
 end;
 
+// --- RAW z aparatu ------------------------------------------------------------
+// Tylko odczyt, kodekiem Windows ("Rozszerzenie obrazow RAW" ze Sklepu); bez
+// niego komunikat jak przy HEIC. Obraz wywoluje kodek - program dostaje gotowe
+// zdjecie 8-bitowe. Sprawdzone 2026-12-23 na plikach DNG, CR2, CR3, NEF, ORF,
+// RW2, RAF i PEF.
+const
+  cRawExts = '.dng.cr2.cr3.nef.arw.orf.rw2.raf.pef.';
+
+function IsRawFile(const APath: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(APath));
+  Result := (Length(E) > 1) and (Pos(E + '.', cRawExts) > 0);
+end;
+
+// Kodek RAW wskazany wprost: CreateDecoderFromFilename otwiera DNG wbudowanym
+// kodekiem Windows, ktory oddaje tylko miniature (iPhone XS: 852x640 zamiast
+// 4032x3024).
+function OpenRawDecoder(const AFactory: IWICImagingFactory; const APath: string;
+  out ADecoder: IWICBitmapDecoder): Boolean;
+var
+  Stream: IWICStream;
+begin
+  Result := False;
+  if Failed(AFactory.CreateDecoder(cContainerFormatRaw, GUID_NULL, ADecoder)) then Exit;
+  if Failed(AFactory.CreateStream(Stream)) then Exit;
+  if Failed(Stream.InitializeFromFilename(PWideChar(APath), GENERIC_READ)) then Exit;
+  Result := Succeeded(ADecoder.Initialize(Stream, WICDecodeMetadataCacheOnDemand));
+end;
+
+// Obrot z EXIF; kodek RAW nie obraca obrazu sam (Canon EOS 350D, obrot 8).
+function RawOrientation(const AFrame: IWICBitmapFrameDecode): Integer;
+var
+  Reader: IWICMetadataQueryReader;
+  V: TPropVariant;
+begin
+  Result := 1;
+  if Failed(AFrame.GetMetadataQueryReader(Reader)) then Exit;
+  FillChar(V, SizeOf(V), 0);
+  if Failed(Reader.GetMetadataByName('System.Photo.Orientation', V)) then Exit;
+  if (V.vt = VT_UI2) and (V.uiVal >= 1) and (V.uiVal <= 8) then
+    Result := V.uiVal;
+  PropVariantClear(V);
+end;
+
+// Obraz z kodeka do pf24bit, pasami po 64 wiersze. nil - kodek nie dal rady.
+function WicTo24bit(const ASource: IWICBitmapSource): TBitmap;
+const
+  cBand = 64;
+var
+  Src: IWICBitmapSource;
+  W, H: UINT;
+  R: WICRect;
+  Buf: TBytes;
+  Stride, Y, I: Integer;
+begin
+  Result := nil;
+  if Failed(WICConvertBitmapSource(GUID_WICPixelFormat24bppBGR, ASource, Src)) then Exit;
+  W := 0;
+  H := 0;
+  if Failed(Src.GetSize(W, H)) or (W = 0) or (H = 0) then Exit;
+  Stride := ((Integer(W) * 3 + 3) div 4) * 4;
+  SetLength(Buf, Stride * cBand);
+  Result := TBitmap.Create;
+  try
+    Result.PixelFormat := pf24bit;
+    Result.SetSize(Integer(W), Integer(H));
+    R.X := 0;
+    R.Width := Integer(W);
+    Y := 0;
+    while Y < Integer(H) do
+    begin
+      R.Y := Y;
+      R.Height := Min(cBand, Integer(H) - Y);
+      if Failed(Src.CopyPixels(@R, Stride, Stride * R.Height, @Buf[0])) then
+      begin
+        FreeAndNil(Result);
+        Exit;
+      end;
+      for I := 0 to R.Height - 1 do
+        Move(Buf[I * Stride], Result.ScanLine[Y + I]^, Integer(W) * 3);
+      Inc(Y, cBand);
+    end;
+  except
+    FreeAndNil(Result);
+    raise;
+  end;
+end;
+
+type
+  TRawGrid = array[0..1023] of Double;   // jasnosc obrazu w siatce 32x32
+
+function RawGridOf(ABmp: TBitmap): TRawGrid;
+var
+  W, H, X, Y, C: Integer;
+  P: PByte;
+  Cnt: array[0..1023] of Integer;
+begin
+  W := ABmp.Width;
+  H := ABmp.Height;
+  FillChar(Result, SizeOf(Result), 0);
+  FillChar(Cnt, SizeOf(Cnt), 0);
+  for Y := 0 to H - 1 do
+  begin
+    P := ABmp.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      C := Integer(Int64(Y) * 32 div H) * 32 + Integer(Int64(X) * 32 div W);
+      Result[C] := Result[C] + P[0] * 0.114 + P[1] * 0.587 + P[2] * 0.299;
+      Inc(Cnt[C]);
+      Inc(P, 3);
+    end;
+  end;
+  for C := 0 to 1023 do
+    if Cnt[C] > 0 then
+      Result[C] := Result[C] / Cnt[C];
+end;
+
+// Nowe, nieznane kodekowi odmiany zapisu wychodza czasem jako kolorowe pasy bez
+// zadnego bledu (Nikon Z5 II). Taki obraz nie przypomina podgladu zapisanego
+// w pliku przez aparat: zgodnosc jasnosci -0,42, przy dobrych zdjeciach od 0,88.
+function RawMatchesPreview(ABmp, APreview: TBitmap): Boolean;
+var
+  A, B: TRawGrid;
+  I: Integer;
+  MA, MB, DA, DB, SAA, SBB, SAB: Double;
+begin
+  A := RawGridOf(ABmp);
+  B := RawGridOf(APreview);
+  MA := 0;
+  MB := 0;
+  for I := 0 to 1023 do
+  begin
+    MA := MA + A[I] / 1024;
+    MB := MB + B[I] / 1024;
+  end;
+  SAA := 0;
+  SBB := 0;
+  SAB := 0;
+  for I := 0 to 1023 do
+  begin
+    DA := A[I] - MA;
+    DB := B[I] - MB;
+    SAA := SAA + DA * DA;
+    SBB := SBB + DB * DB;
+    SAB := SAB + DA * DB;
+  end;
+  // podglad prawie jednolity (mgla, sciana): nie ma czego porownywac
+  if SBB < 1024 * 64 then Exit(True);
+  Result := (SAA > 0) and (SAB / Sqrt(SAA * SBB) >= 0.5);
+end;
+
+function LoadRawImage(const APath: string): TBitmap;
+
+  function Decode: TBitmap;
+  var
+    Factory: IWICImagingFactory;
+    Decoder: IWICBitmapDecoder;
+    Frame: IWICBitmapFrameDecode;
+    PreviewSrc: IWICBitmapSource;
+    Preview, Turned: TBitmap;
+    Orientation: Integer;
+  begin
+    Result := nil;
+    if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
+      CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
+    if not OpenRawDecoder(Factory, APath, Decoder) then Exit;
+    if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+    Orientation := RawOrientation(Frame);
+    Result := WicTo24bit(Frame);
+    if Result = nil then Exit;
+    Preview := nil;
+    try
+      if Succeeded(Decoder.GetPreview(PreviewSrc)) then
+        Preview := WicTo24bit(PreviewSrc);
+      if (Preview <> nil) and not RawMatchesPreview(Result, Preview) then
+      begin
+        // zdjecie zapisane w pliku przez aparat, jesli ma pelny rozmiar;
+        // mniejszego nie podstawiac po cichu
+        if Preview.Width < Result.Width * 0.9 then
+          FreeAndNil(Result)
+        else
+        begin
+          Result.Free;
+          Result := Preview;
+          Preview := nil;
+        end;
+      end;
+      if (Result <> nil) and (Orientation > 1) then
+      begin
+        Turned := OrientBitmap(Result, Orientation);
+        Result.Free;
+        Result := Turned;
+      end;
+    except
+      Preview.Free;
+      Result.Free;
+      raise;
+    end;
+    Preview.Free;
+  end;
+
+var
+  Hr: HRESULT;
+begin
+  // COM jak w TryDecodeWIC; interfejsy WIC zwalniane w Decode
+  Hr := CoInitializeEx(nil, COINIT_APARTMENTTHREADED);
+  try
+    Result := Decode;
+  finally
+    if Succeeded(Hr) then
+      CoUninitialize;
+  end;
+  if Result <> nil then Exit;
+  raise CodecError(APath);
+end;
+
 // Przelicza pf24bit BGR w miejscu profilem ICC -> sRGB (BR-15: intent/BPC z Prefs).
 // Uzywane dla RGB po dekodowaniu surowym (bez ICM dekodera), zeby nie bylo
 // podwojnej konwersji. False = brak profilu/konwertera/blad - wolajacy robi fallback.
@@ -1621,7 +2211,8 @@ begin
 
   Ext := LowerCase(ExtractFileExt(APath));
 
-  if (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') then
+  if (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or
+     (Ext = '.jxl') then
   begin
     Bmp := TryDecodeSkia(APath, AUseICM, Space, ICMApplied, AWantAlpha, AAlpha);
     if Bmp = nil then
@@ -1633,6 +2224,13 @@ begin
     else
       AICCState := icsNotApplied;
     Exit(Bmp);
+  end;
+
+  if IsRawFile(APath) then
+  begin
+    AICCState := icsNoProfile;  // kodek oddaje obraz gotowy, bez profilu
+    Result := LoadRawImage(APath);
+    Exit;
   end;
 
   if (Ext = '.iff') or (Ext = '.ilbm') or (Ext = '.lbm') then
@@ -2243,6 +2841,7 @@ type
 var
   FS: TFileStream;
   FileLen: Int64;
+  Base: Int64;          // poczatek bloku TIFF w pliku (CR3: bloki CMT)
   BE: Boolean;
 
   // czytane sa tylko katalogi i wartosci, nie caly plik: duzy TIFF nie miescil
@@ -2251,8 +2850,41 @@ var
   function ReadAt(AOff: Int64; ALen: Integer): TBytes;
   begin
     SetLength(Result, ALen);
-    FS.Position := AOff;
+    FS.Position := Base + AOff;
     FS.ReadBuffer(Result[0], ALen);
+  end;
+
+  // CR3 (Canon): EXIF w osobnych blokach TIFF: CMT1 (aparat), CMT2 (EXIF),
+  // CMT4 (GPS), wszystkie w naglowku pliku. AStart - poczatek bloku.
+  function FindCmt(const AHeader: TBytes; ADigit: Char; out AStart: Int64): Boolean;
+  var
+    K: Integer;
+  begin
+    Result := False;
+    for K := 4 to Length(AHeader) - 12 do
+      if (AHeader[K] = Ord('C')) and (AHeader[K + 1] = Ord('M')) and
+         (AHeader[K + 2] = Ord('T')) and (AHeader[K + 3] = Ord(ADigit)) and
+         IsTiffHeader(AHeader, K + 4) then
+      begin
+        AStart := K + 4;
+        Exit(True);
+      end;
+  end;
+
+  // Olympus i Panasonic maja w naglowku TIFF wlasny znak zamiast 42
+  procedure FixRawHeader(var H: TBytes);
+  begin
+    if (H[0] = $49) and (H[1] = $49) and (((H[2] = $52) and
+       ((H[3] = $4F) or (H[3] = $53))) or ((H[2] = $55) and (H[3] = 0))) then
+    begin
+      H[2] := $2A;
+      H[3] := 0;
+    end
+    else if (H[0] = $4D) and (H[1] = $4D) and (H[2] = $4F) and (H[3] = $52) then
+    begin
+      H[2] := 0;
+      H[3] := $2A;
+    end;
   end;
 
   function RD16(const D: TBytes; P: Integer): Word;
@@ -2423,19 +3055,30 @@ var
   end;
 
 var
-  Head: TBytes;
+  Head, Cr3: TBytes;
+  Raw: Boolean;
   Main0, Main, Ex, Gps: TEnts;
   ExOff, GpsOff, Dummy1, Dummy2: Cardinal;
   K, MainAt, ExAt, GpsAt, ValBase: Integer;
   Vals: TMemoryStream;
 begin
   Result := nil;
+  Raw := IsRawFile(APath);
   try
     FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyWrite);
     try
       FileLen := FS.Size;
       if FileLen < 16 then Exit;
+      Base := 0;
+      Cr3 := nil;
+      if SameText(ExtractFileExt(APath), '.cr3') then
+      begin
+        Cr3 := ReadAt(0, Integer(Min(Int64(262144), FileLen)));
+        if not FindCmt(Cr3, '1', Base) then Exit;
+      end;
       Head := ReadAt(0, 8);
+      if Raw then
+        FixRawHeader(Head);
       if not IsTiffHeader(Head, 0) then Exit;
       BE := Head[0] = $4D;
       if not ReadIfd(RD32(Head, 4), Main0, ExOff, GpsOff) then Exit;
@@ -2445,6 +3088,13 @@ begin
         ReadIfd(ExOff, Ex, Dummy1, Dummy2);
       if GpsOff <> 0 then
         ReadIfd(GpsOff, Gps, Dummy1, Dummy2);
+      if Cr3 <> nil then
+      begin
+        if FindCmt(Cr3, '2', Base) then
+          ReadIfd(RD32(ReadAt(4, 4), 0), Ex, Dummy1, Dummy2);
+        if FindCmt(Cr3, '4', Base) then
+          ReadIfd(RD32(ReadAt(4, 4), 0), Gps, Dummy1, Dummy2);
+      end;
     finally
       FS.Free;
     end;
@@ -2452,6 +3102,17 @@ begin
     // IFD0 bez danych obrazu i duzych blokow; znaczniki EXIF do IFD EXIF
     Main := nil;
     for K := 0 to High(Main0) do
+    begin
+      // RAW: katalog glowny opisuje miniature i dane wywolania - z niego tylko
+      // aparat, opis, data, obrot i rozdzielczosc
+      if Raw then
+        case Main0[K].Tag of
+          $010E, $010F, $0110, $0112, $011A, $011B, $0128, $0131, $0132,
+          $013B, $8298, $829A, $829D, $8822..$8830, $9000..$A4FF:
+            ;
+        else
+          Continue;
+        end;
       case Main0[K].Tag of
         $0111, $0117, $0144, $0145, $014A,   // paski, kafelki, podkatalogi
         $02BC, $83BB, $8649, $8773:          // XMP, IPTC, Photoshop, ICC
@@ -2462,6 +3123,7 @@ begin
       else
         Main := Main + [Main0[K]];
       end;
+    end;
     // MakerNote (wewnetrzne przesuniecia) i wskaznik Interoperability - bez nich
     for K := High(Ex) downto 0 do
       if (Ex[K].Tag = $927C) or (Ex[K].Tag = $A005) then
@@ -2570,7 +3232,37 @@ begin
   Result.Position := 0;
 end;
 
-// EXIF WebP/HEIC/AVIF/PNG w formie malego JPEG z APP1 - do odczytu wlasciwosci
+// RAF (Fujifilm): naglowek wskazuje zdjecie JPEG zapisane przez aparat, z pelnym
+// EXIF (polozenie i dlugosc od bajtu 84, big-endian). nil - brak.
+function RafJpegStream(const APath: string): TMemoryStream;
+var
+  FS: TFileStream;
+  H: array[0..7] of Byte;
+  Off, Len: Int64;
+begin
+  Result := nil;
+  try
+    FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyWrite);
+    try
+      if FS.Size < 92 then Exit;
+      FS.Position := 84;
+      FS.ReadBuffer(H, SizeOf(H));
+      Off := (Int64(H[0]) shl 24) or (Int64(H[1]) shl 16) or (Int64(H[2]) shl 8) or H[3];
+      Len := (Int64(H[4]) shl 24) or (Int64(H[5]) shl 16) or (Int64(H[6]) shl 8) or H[7];
+      if (Off < 92) or (Len < 4) or (Off + Len > FS.Size) then Exit;
+      Result := TMemoryStream.Create;
+      FS.Position := Off;
+      Result.CopyFrom(FS, Len);
+      Result.Position := 0;
+    finally
+      FS.Free;
+    end;
+  except
+    FreeAndNil(Result);
+  end;
+end;
+
+// EXIF WebP/HEIC/AVIF/JPEG XL/PNG w formie malego JPEG z APP1 - do odczytu wlasciwosci
 // przez GDI+ (okno informacji). nil, gdy plik nie ma EXIF.
 function ReadExifTiffStream(const APath: string): TMemoryStream;
 var
@@ -2585,7 +3277,13 @@ begin
   else if (Ext = '.tif') or (Ext = '.tiff') then
     Result := JpegWithExifTiff(TiffExifTiff(APath))
   else if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') then
-    Result := JpegWithExifTiff(HeicExifTiff(APath));
+    Result := JpegWithExifTiff(HeicExifTiff(APath))
+  else if Ext = '.jxl' then
+    Result := JxlMetaJpeg(APath, False)
+  else if Ext = '.raf' then
+    Result := RafJpegStream(APath)
+  else if IsRawFile(APath) then
+    Result := JpegWithExifTiff(TiffExifTiff(APath));
 end;
 
 // Okno informacji pokazuje wymiary pliku, nie bitmapy w programie (ta bywa
@@ -2602,7 +3300,11 @@ function ReadImageSize(const APath: string; out AW, AH: Integer): Boolean;
     Result := False;
     if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
       CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
-    if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
+    if IsRawFile(APath) then
+    begin
+      if not OpenRawDecoder(Factory, APath, Decoder) then Exit;
+    end
+    else if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
       GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
     if Failed(Decoder.GetFrame(0, Frame)) then Exit;
     W := 0;
@@ -2610,6 +3312,12 @@ function ReadImageSize(const APath: string; out AW, AH: Integer): Boolean;
     if Failed(Frame.GetSize(W, H)) or (W = 0) or (H = 0) then Exit;
     AW := Integer(W);
     AH := Integer(H);
+    // zdjecie pionowe: program obraca RAW przy odczycie
+    if IsRawFile(APath) and (RawOrientation(Frame) >= 5) then
+    begin
+      AW := Integer(H);
+      AH := Integer(W);
+    end;
     Result := True;
   end;
 
@@ -2678,9 +3386,12 @@ begin
   // PNG ma ten sam blok TIFF w chunku eXIf (2026-12-08); TIFF - GDI+ nie
   // widzi w nim podkatalogow EXIF i GPS (2026-12-08, TiffExifTiff)
   if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or
-     (Ext = '.webp') or (Ext = '.png') or (Ext = '.tif') or (Ext = '.tiff') then
+     (Ext = '.webp') or (Ext = '.png') or (Ext = '.tif') or (Ext = '.tiff') or
+     (Ext = '.jxl') or IsRawFile(ASrc) then
   begin
-    if Ext = '.webp' then
+    if IsRawFile(ASrc) or (Ext = '.jxl') then
+      MS := ReadExifTiffStream(ASrc)
+    else if Ext = '.webp' then
       MS := JpegWithExifTiff(WebPExifTiff(ASrc))
     else if Ext = '.png' then
       MS := JpegWithExifTiff(PngExifTiff(ASrc))
@@ -2777,11 +3488,14 @@ begin
   Ext := ImageExt(ASrc);
   R := 0;
   try
-    if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or (Ext = '.webp') then
+    if (Ext = '.heic') or (Ext = '.heif') or (Ext = '.avif') or (Ext = '.webp') or
+      (Ext = '.jxl') or IsRawFile(ASrc) then
     begin
       // tylko EXIF - maly JPEG z blokiem ma wlasny naglowek JFIF bez jednostki;
       // AVIF ma ten sam kontener co HEIC (HeicExifTiff)
-      if Ext = '.webp' then
+      if IsRawFile(ASrc) or (Ext = '.jxl') then
+        MS := ReadExifTiffStream(ASrc)
+      else if Ext = '.webp' then
         MS := JpegWithExifTiff(WebPExifTiff(ASrc))
       else
         MS := JpegWithExifTiff(HeicExifTiff(ASrc));
@@ -3983,11 +4697,18 @@ function ReadSourceProfile(const APath: string): TBytes;
     Count, Size: UINT;
   begin
     Result := nil;
+    // RAW: kodek oddaje obraz gotowy; profil miniatury z DNG go nie dotyczy
+    if IsRawFile(APath) then Exit;
     if Failed(CoCreateInstance(CLSID_WICImagingFactory, nil,
       CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, Factory)) then Exit;
     if Failed(Factory.CreateDecoderFromFilename(PWideChar(APath), GUID_NULL,
       GENERIC_READ, WICDecodeMetadataCacheOnDemand, Decoder)) then Exit;
     if Failed(Decoder.GetFrame(0, Frame)) then Exit;
+    if IsJxlFile(APath) then
+    begin
+      Result := JxlProfile(Factory, Frame);
+      if Result <> nil then Exit;
+    end;
     if Failed(Factory.CreateColorContext(Ctx)) then Exit;
     Count := 0;
     if Failed(Frame.GetColorContexts(1, @Ctx, Count)) or (Count = 0) then Exit;
@@ -4216,9 +4937,16 @@ begin
   Ext := UpperCase(Copy(ExtractFileExt(APath), 2, MaxInt));
   if Ext = 'JPG' then Ext := 'JPEG'
   else if Ext = 'TIF' then Ext := 'TIFF'
-  else if Ext = 'HEIF' then Ext := 'HEIC';
+  else if Ext = 'HEIF' then Ext := 'HEIC'
+  else if Ext = 'JXL' then Ext := 'JPEG XL';
   AInfo.FormatName := Ext;
   if (APath = '') or not FileExists(APath) then Exit;
+  // RAW: sama nazwa; WIC opisalby obraz wywolany, a DNG jako miniature
+  if IsRawFile(APath) then
+  begin
+    AInfo.FormatName := 'RAW (' + Ext + ')';
+    Exit;
+  end;
   // PCX i Photo CD: WIC ich nie zna - z naglowka (uPcdPcx), bez profilu ICC
   if ReadPcdPcxHeader(APath, PcHdr) then
   begin
@@ -4326,7 +5054,10 @@ begin
         AInfo.Mode := fcmRGB;
         // 32bppBGR (np. kodek HEIF): czwarty bajt to wypelnienie
         if (Bpp = 32) and (Ch = 3) then
-          AInfo.BitDepth := 24;
+          AInfo.BitDepth := 24
+        // to samo w JPEG XL powyzej 8 bitow na kanal (64bppRGBHalf)
+        else if (Bpp = 64) and (Ch = 3) then
+          AInfo.BitDepth := 48;
       end;
     end;
   end;
@@ -4443,7 +5174,7 @@ end;
 // rozszerzeniu). Brak bloku albo blad - nil.
 procedure ReadXmpIptc(const ASrc: string; out AXmp, AIptc: TBytes);
 var
-  FS: TFileStream;
+  FS: TStream;
   Len: Int64;
   H: array[0..15] of Byte;
   IsHeif: Boolean;
@@ -4663,7 +5394,12 @@ begin
   if (ASrc = '') or not FileExists(ASrc) then Exit;
   IsHeif := False;
   try
-    FS := TFileStream.Create(ASrc, fmOpenRead or fmShareDenyWrite);
+    // JPEG XL: XMP przepisany do malego JPEG w pamieci, dalej jak JPEG
+    if IsJxlFile(ASrc) then
+      FS := JxlMetaJpeg(ASrc, True)
+    else
+      FS := TFileStream.Create(ASrc, fmOpenRead or fmShareDenyWrite);
+    if FS = nil then Exit;
     try
       Len := FS.Size;
       if Len < 16 then Exit;
@@ -5780,15 +6516,20 @@ begin
 end;
 
 function GetImageFilter: string;
+const
+  // te same rozszerzenia co cRawExts
+  cRawMask = '*.dng;*.cr2;*.cr3;*.nef;*.arw;*.orf;*.rw2;*.raf;*.pef';
 begin
   Result :=
     // grupy (2026-12-19, autor): zdjecia; TIFF/TGA/GIF - stare, ale w uzyciu;
     // BMP/PCX - stare, nieuzywane; Photo CD osobno; retro na koncu
     T('All supported') + '|*.bmp;*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.tif;*.tiff;' +
-    '*.webp;*.heic;*.heif;*.avif;*.svg;*.tga;*.pcd;*.pcx;*.pcc;*.dib;' +
+    '*.webp;*.heic;*.heif;*.avif;*.jxl;' + cRawMask + ';*.svg;*.tga;*.pcd;*.pcx;*.pcc;*.dib;' +
     '*.iff;*.ilbm;*.lbm;*.scr;*.koa;*.pi1;*.neo|' +
     'JPEG, PNG, WebP|*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.webp|' +
-    'HEIC, HEIF, AVIF|*.heic;*.heif;*.avif|' +
+    'HEIC, HEIF, AVIF, JPEG XL ' + T('(codec from Microsoft Store)') +
+    '|*.heic;*.heif;*.avif;*.jxl|' +
+    'RAW ' + T('(codec from Microsoft Store)') + '|' + cRawMask + '|' +
     'Kodak Photo CD|*.pcd|' +
     'TIFF, TGA, GIF|*.tif;*.tiff;*.tga;*.gif|' +
     'BMP, PCX|*.bmp;*.dib;*.pcx;*.pcc|' +

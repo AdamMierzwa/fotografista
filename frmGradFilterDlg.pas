@@ -83,7 +83,8 @@ procedure DoGradFilter(Bitmap: TBitmap; Strength, Softness, Direction: Integer;
 implementation
 
 uses
-  uI18n, uMacros, uEffectScale, uPrefs, uColorPicker;
+  Winapi.GDIPAPI, Winapi.GDIPOBJ, uI18n, uMacros, uEffectScale, uPrefs,
+  uColorPicker;
 
 {$R *.dfm}
 
@@ -447,17 +448,21 @@ var
   Cx, Cy, L, LineW: Integer;
   Ang, Lx, Ly: Double;
   DC: Integer;
+  Gfx: TGPGraphics;
+  LinePen: TGPPen;
+  FillBr: TGPSolidBrush;
+  X1, Y1, X2, Y2: Single;
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     if FWorkingPreview = nil then Exit;
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     R := DestRect;
     if (R.Width <= 0) or (R.Height <= 0) then Exit;
-    StretchDraw(R, ClipMarkedPreview(FWorkingPreview));
+    StretchDraw(R, ClipMarkedPreview(BeforeView(FWorkingPreview, FOriginalPreview)));
 
     // linia przejscia: przez punkt (FPosX, FPosY), prostopadla do kierunku
     Cx := R.Left + Round(FPosX * R.Width);
@@ -476,29 +481,44 @@ begin
       // linia widoczna na kazdym tle: szersza czarna pod spodem, na niej biala
       // (grubosc z czcionki, zeby rosla razem z interfejsem)
       LineW := Max(2, CtrlGap div 2);
-      Pen.Style := psSolid;
-      Brush.Style := bsClear;
-      Pen.Color := clBlack;
-      Pen.Width := LineW + 2;
-      MoveTo(Cx - Round(Lx * L), Cy - Round(Ly * L));
-      LineTo(Cx + Round(Lx * L), Cy + Round(Ly * L));
-      Pen.Color := clWhite;
-      Pen.Width := LineW;
-      MoveTo(Cx - Round(Lx * L), Cy - Round(Ly * L));
-      LineTo(Cx + Round(Lx * L), Cy + Round(Ly * L));
-      // uchwyt: czerwona kropka z biala obwodka
-      Pen.Color := clWhite;
-      Pen.Width := 2;
-      Brush.Style := bsSolid;
-      Brush.Color := clRed;
-      Ellipse(Cx - CtrlGap, Cy - CtrlGap, Cx + CtrlGap + 1, Cy + CtrlGap + 1);
-      Pen.Width := 1;
+      X1 := Cx - Lx * L;
+      Y1 := Cy - Ly * L;
+      X2 := Cx + Lx * L;
+      Y2 := Cy + Ly * L;
+      // GDI+ z wygladzaniem krawedzi: skosna linia i kolko bez schodkow
+      // (GDI+ z uchwytu DC przejmuje przyciecie z IntersectClipRect)
+      Gfx := TGPGraphics.Create(Handle);
+      try
+        Gfx.SetSmoothingMode(SmoothingModeAntiAlias);
+        LinePen := TGPPen.Create(MakeColor(0, 0, 0), LineW + 2);
+        try
+          Gfx.DrawLine(LinePen, X1, Y1, X2, Y2);
+          LinePen.SetColor(MakeColor(255, 255, 255));
+          LinePen.SetWidth(LineW);
+          Gfx.DrawLine(LinePen, X1, Y1, X2, Y2);
+          // uchwyt: czerwona kropka z biala obwodka
+          FillBr := TGPSolidBrush.Create(MakeColor(255, 0, 0));
+          try
+            Gfx.FillEllipse(FillBr, Cx - CtrlGap, Cy - CtrlGap,
+              2 * CtrlGap, 2 * CtrlGap);
+          finally
+            FillBr.Free;
+          end;
+          LinePen.SetWidth(2);
+          Gfx.DrawEllipse(LinePen, Cx - CtrlGap, Cy - CtrlGap,
+            2 * CtrlGap, 2 * CtrlGap);
+        finally
+          LinePen.Free;
+        end;
+      finally
+        Gfx.Free;
+      end;
     finally
       RestoreDC(Handle, DC);
       // TCanvas nie wie o RestoreDC: niech pioro/pedzel wybierze od nowa
       pboxPreview.Canvas.Refresh;
     end;
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
   end;
 end;
 

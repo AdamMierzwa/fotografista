@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Remove haze'
+  Caption = 'Haze removal'
   ClientHeight = 488
   ClientWidth = 430
   Color = clBtnFace

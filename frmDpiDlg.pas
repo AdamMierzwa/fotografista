@@ -80,16 +80,14 @@ end;
 procedure TDpiDlg.UpdatePrintSize;
 var
   Dpi: Integer;
-  FS: TFormatSettings;
 begin
-  // separator jak w Informacji o obrazie (wymiary w druku)
-  FS := TFormatSettings.Create;
-  FS.DecimalSeparator := '.';
+  // separator dziesietny z ustawien Windows, jak w innych oknach (globalne
+  // FormatSettings; do 2026-12-23 stala kropka)
   lblDimsVal.Caption := Format('%d × %d px', [FImgW, FImgH]);
   Dpi := CurrentDpi;
   if Dpi > 0 then
-    lblPrintVal.Caption := FormatFloat('0.0', FImgW / Dpi * 25.4, FS) + ' × ' +
-      FormatFloat('0.0', FImgH / Dpi * 25.4, FS) + ' mm'
+    lblPrintVal.Caption := FormatFloat('0.0', FImgW / Dpi * 25.4) + ' × ' +
+      FormatFloat('0.0', FImgH / Dpi * 25.4) + ' mm'
   else
     lblPrintVal.Caption := '—';
   btnOK.Enabled := Dpi > 0;

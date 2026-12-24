@@ -27,7 +27,7 @@
       Top = 20
       Width = 171
       Height = 15
-      Caption = 'JPEG compression quality (0-100):'
+      Caption = 'Quality (1-100):'
       StyleElements = [seClient, seBorder]
     end
     object tbJPGQuality: TTrackBar
@@ -63,7 +63,7 @@
       Top = 20
       Width = 177
       Height = 15
-      Caption = 'WebP compression quality (0-100):'
+      Caption = 'Quality (1-100):'
       StyleElements = [seClient, seBorder]
     end
     object tbWebPQuality: TTrackBar
@@ -118,7 +118,7 @@
       Top = 16
       Width = 85
       Height = 15
-      Caption = 'TIFF compression:'
+      Caption = 'Compression:'
       StyleElements = [seClient, seBorder]
     end
     object rbLZW: TRadioButton
@@ -155,7 +155,7 @@
       Top = 108
       Width = 121
       Height = 15
-      Caption = 'JPEG quality in TIFF:'
+      Caption = 'JPEG quality:'
       StyleElements = [seClient, seBorder]
       Enabled = False
     end

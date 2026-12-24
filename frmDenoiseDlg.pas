@@ -882,12 +882,12 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // ramka obszaru podgladu 100%
@@ -1018,21 +1018,22 @@ procedure TDenoiseDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
     begin
       if FZoomFactor = 1 then
-        Draw(0, 0, FZoomBmp)
+        Draw(0, 0, BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY))
       else
       begin
         // piksel na 2x2 piksele, bez wygladzania - szum i bloki JPEG widac
         // takie, jakie sa
         SetStretchBltMode(Handle, COLORONCOLOR);
         StretchBlt(Handle, 0, 0, ZoomSrcW * FZoomFactor, ZoomSrcH * FZoomFactor,
-          FZoomBmp.Canvas.Handle, 0, 0, ZoomSrcW, ZoomSrcH, SRCCOPY);
+          BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY).Canvas.Handle,
+          0, 0, ZoomSrcW, ZoomSrcH, SRCCOPY);
       end;
     end;
   end;

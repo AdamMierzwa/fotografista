@@ -1290,14 +1290,15 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     if chkZoom.Checked then
     begin
       if (FZoomBmp = nil) or (FZoomBmp.Width = 0) then Exit;
       EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
       Draw((pboxPreview.Width - FZoomBmp.Width) div 2,
-        (pboxPreview.Height - FZoomBmp.Height) div 2, FZoomBmp);
+        (pboxPreview.Height - FZoomBmp.Height) div 2,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY));
     end
     else
     begin
@@ -1305,7 +1306,7 @@ begin
       // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
       EffectMaskPreview(FWorkingPreview, FOriginalPreview);
       R := Rect(0, 0, pboxPreview.Width, pboxPreview.Height);
-      StretchDraw(R, FWorkingPreview);
+      StretchDraw(R, BeforeView(FWorkingPreview, FOriginalPreview));
       // ramka miejsca podgladu 100%
       if FSourceBmp.Width > FZoomBmp.Width then
       begin

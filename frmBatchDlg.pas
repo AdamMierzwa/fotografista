@@ -9,6 +9,9 @@ uses
   uMacros, uI18n, uTitleBar;
 
 type
+  // format plikow wynikowych; kolejnosc = kolejnosc na liscie cbFormat
+  TBatchFormat = (bfOriginal, bfJpeg, bfPng, bfTiff, bfWebP);
+
   TBatchOptions = record
     SrcDir: string;
     DstDir: string;
@@ -19,6 +22,7 @@ type
     Prefix: string;       // dopisek na poczatku nazwy pliku wynikowego
     Suffix: string;       // i na koncu (przed rozszerzeniem)
     CopyOnly: Boolean;    // kopia bajt w bajt pod nowa nazwa
+    OutFormat: TBatchFormat;   // przy CopyOnly zawsze bfOriginal
   end;
 
   TBatchDlg = class(TFotoForm)
@@ -33,6 +37,8 @@ type
     chkNoMacro: TCheckBox;
     chkScale: TCheckBox;
     edEdge: TEdit;
+    lblFormat: TLabel;
+    cbFormat: TComboBox;
     lblPrefix: TLabel;
     edPrefix: TEdit;
     lblSuffix: TLabel;
@@ -72,12 +78,20 @@ begin
   Result := False;
   Dlg := TBatchDlg.Create(Application);
   try
-    for i := 0 to MacrosCount - 1 do
+    for i := 0 to MacrosTotal - 1 do
       Dlg.cbMacro.Items.Add(MacrosGet(i).Name);
     if Dlg.cbMacro.Items.Count > 0 then
-      Dlg.cbMacro.ItemIndex := 0
-    else
-      Dlg.chkNoMacro.Checked := True;   // brak makr: przebieg bez makra
+      Dlg.cbMacro.ItemIndex := 0;
+    // brak wlasnych makr: przebieg bez makra (makro z programu wybiera uzytkownik)
+    if MacrosCount = 0 then
+      Dlg.chkNoMacro.Checked := True;
+    Dlg.lblFormat.Caption := Trim(T('Format') + LabelColon);
+    Dlg.cbFormat.Items.Add(T('As in the original'));
+    Dlg.cbFormat.Items.Add('JPEG');
+    Dlg.cbFormat.Items.Add('PNG');
+    Dlg.cbFormat.Items.Add('TIFF');
+    Dlg.cbFormat.Items.Add('WebP');
+    Dlg.cbFormat.ItemIndex := 0;
     Dlg.edEdge.Text := '1920';
     Dlg.chkScaleClick(nil);
     Dlg.UpdateExample;
@@ -159,13 +173,24 @@ begin
   cbMacro.Enabled := Usable;
   chkNoMacro.Enabled := Usable;
   chkScale.Enabled := Usable;
+  // kopia nie zmienia formatu: lista nieczynna, wybor zostaje na pozniej
+  lblFormat.Enabled := Usable;
+  cbFormat.Enabled := Usable;
   chkScaleClick(nil);
+  UpdateExample;
 end;
 
 procedure TBatchDlg.UpdateExample;
+const
+  cExt: array[TBatchFormat] of string = ('.jpg', '.jpg', '.png', '.tif', '.webp');
+var
+  Ext: string;
 begin
+  Ext := cExt[bfOriginal];
+  if (cbFormat.ItemIndex > 0) and not chkCopyOnly.Checked then
+    Ext := cExt[TBatchFormat(cbFormat.ItemIndex)];
   lblExample.Caption := T('Example') + LabelColon + edPrefix.Text + 'IMG_0001' +
-    edSuffix.Text + '.jpg';
+    edSuffix.Text + Ext;
 end;
 
 procedure TBatchDlg.NamePartChange(Sender: TObject);
@@ -241,8 +266,10 @@ begin
   FOpts.Prefix := edPrefix.Text;
   FOpts.Suffix := edSuffix.Text;
   FOpts.CopyOnly := chkCopyOnly.Checked;
+  FOpts.OutFormat := TBatchFormat(Max(0, cbFormat.ItemIndex));
   if FOpts.CopyOnly then
   begin
+    FOpts.OutFormat := bfOriginal;
     FOpts.NoMacro := True;
     FOpts.Scale := False;
   end;
@@ -288,7 +315,7 @@ end;
 // kontrolek, odstepy z czcionki.
 procedure TBatchDlg.RefitButtons;
 var
-  Margin, X1, Y, RowH, TH, Check, EdW: Integer;
+  Margin, X1, Y, RowH, TH, Check, EdW, CbW, I: Integer;
 
   procedure PlaceLabel(L: TLabel; RowTop, RowHeight: Integer);
   begin
@@ -307,7 +334,7 @@ begin
   X1 := Margin + Max(Canvas.TextWidth(lblSrc.Caption),
     Max(Canvas.TextWidth(lblDst.Caption), Canvas.TextWidth(lblMacro.Caption)));
   X1 := Max(X1, Margin + Max(Canvas.TextWidth(lblPrefix.Caption),
-    Canvas.TextWidth(lblSuffix.Caption))) + SectionGap;
+    Max(Canvas.TextWidth(lblSuffix.Caption), Canvas.TextWidth(lblFormat.Caption)))) + SectionGap;
   EdW := Canvas.TextWidth('0') * 40;   // sciezka ok. 40 znakow
   RowH := Max(edSrc.Height, btnSrc.Height);
 
@@ -338,7 +365,16 @@ begin
   edEdge.SetBounds(chkScale.Left + chkScale.Width + CtrlGap * 2,
     Y + (RowH - edEdge.Height) div 2, Canvas.TextWidth('00000') + CtrlGap * 4,
     edEdge.Height);
-  Inc(Y, RowH + SectionGap);
+  Inc(Y, RowH + RowGap * 2);
+
+  // Format plikow wynikowych
+  CbW := 0;
+  for I := 0 to cbFormat.Items.Count - 1 do
+    CbW := Max(CbW, Canvas.TextWidth(cbFormat.Items[I]));
+  cbFormat.SetBounds(X1, Y, CbW + GetSystemMetrics(SM_CXVSCROLL) + CtrlGap * 4,
+    cbFormat.Height);
+  PlaceLabel(lblFormat, Y, cbFormat.Height);
+  Inc(Y, cbFormat.Height + SectionGap);
 
   // Nazwy plikow wynikowych: dopiski, przyklad, samo kopiowanie
   edPrefix.SetBounds(X1, Y, EdW div 2, edPrefix.Height);

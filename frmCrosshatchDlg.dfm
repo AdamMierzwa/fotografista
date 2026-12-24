@@ -36,7 +36,7 @@
     Top = 331
     Width = 137
     Height = 15
-    Caption = 'Cell size (4-16 px):'
+    Caption = 'Cell size (px):'
     StyleElements = [seClient, seBorder]
   end
   object tbCell: TTrackBar
@@ -65,7 +65,7 @@
     Top = 403
     Width = 151
     Height = 15
-    Caption = 'Maximum line thickness (1-8):'
+    Caption = 'Maximum line thickness (px):'
     StyleElements = [seClient, seBorder]
   end
   object tbThick: TTrackBar

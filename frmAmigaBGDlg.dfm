@@ -36,7 +36,7 @@
     Top = 65
     Width = 142
     Height = 15
-    Caption = 'Background color (MagicWB palette):'
+    Caption = 'Background colour (MagicWB palette):'
     StyleElements = [seClient, seBorder]
   end
   object cbColor: TComboBox
@@ -52,7 +52,7 @@
     Top = 115
     Width = 110
     Height = 25
-    Caption = 'Other color...'
+    Caption = 'Other colour...'
     TabOrder = 2
     OnClick = btnCustomColorClick
   end

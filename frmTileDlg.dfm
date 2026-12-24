@@ -59,10 +59,19 @@
       Left = 216
       Top = 5
       Width = 130
-      Height = 51
-      Caption = 'Full HD 1920×1080'
+      Height = 23
+      Caption = 'Full HD (1920 × 1080)'
       TabOrder = 2
       OnClick = btnFullHDClick
+    end
+    object btn4K: TButton
+      Left = 216
+      Top = 33
+      Width = 130
+      Height = 23
+      Caption = '4K (3840 × 2160)'
+      TabOrder = 3
+      OnClick = btn4KClick
     end
     object grpTile: TGroupBox
       Left = 14
@@ -70,7 +79,7 @@
       Width = 220
       Height = 100
       Caption = 'Tile size'
-      TabOrder = 3
+      TabOrder = 4
       object rbTileOrig: TRadioButton
         Left = 8
         Top = 20

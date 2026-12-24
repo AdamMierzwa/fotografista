@@ -494,7 +494,7 @@ begin
     Region.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
       Rect(X0, Y0, X1, Y1));
     DoChromaAberR(Region, tbLevel.Position, ActiveColors, Rr);
-    FZoomBmp.Canvas.Brush.Color := clBtnFace;
+    FZoomBmp.Canvas.Brush.Color := ThemeFace;
     FZoomBmp.Canvas.FillRect(Rect(0, 0, FZoomBmp.Width, FZoomBmp.Height));
     FZoomBmp.Canvas.CopyRect(
       Rect(0, 0, Min(FZoomW, FSourceBmp.Width - FZoomX), Min(FZoomH, FSourceBmp.Height - FZoomY)),
@@ -569,11 +569,11 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // ramka obszaru podgladu 100%
@@ -594,7 +594,7 @@ procedure TChromaAberDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
@@ -602,7 +602,8 @@ begin
       // bez wygladzania: piksel zdjecia = kwadrat 4 x 4
       SetStretchBltMode(Handle, COLORONCOLOR);
       StretchBlt(Handle, 0, 0, FZoomW * ZoomFactor, FZoomH * ZoomFactor,
-        FZoomBmp.Canvas.Handle, 0, 0, FZoomW, FZoomH, SRCCOPY);
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY).Canvas.Handle,
+        0, 0, FZoomW, FZoomH, SRCCOPY);
     end;
   end;
 end;
@@ -653,7 +654,7 @@ begin
   with pboxSamples.Canvas do
   begin
     Brush.Style := bsSolid;
-    Brush.Color := StyleServices.GetSystemColor(clBtnFace);
+    Brush.Color := ThemeFace;
     FillRect(pboxSamples.ClientRect);
     for I := 0 to High(cSamples) do
     begin
@@ -698,7 +699,7 @@ begin
   with pboxPicked.Canvas do
   begin
     Brush.Style := bsSolid;
-    Brush.Color := StyleServices.GetSystemColor(clBtnFace);
+    Brush.Color := ThemeFace;
     FillRect(pboxPicked.ClientRect);
     Pen.Width := 1;
     Pen.Color := StyleServices.GetSystemColor(clWindowText);

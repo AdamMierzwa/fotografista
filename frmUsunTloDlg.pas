@@ -764,7 +764,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     if Assigned(FWorkingPreview) then
     begin
@@ -779,7 +779,7 @@ begin
       DestRect := Rect(
         (TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
       // ramka w miejscu probki, dwukolorowa - widoczna na kazdym tle
       if chkSample.Checked then
       begin

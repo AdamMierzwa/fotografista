@@ -36,7 +36,7 @@
     Top = 251
     Width = 163
     Height = 15
-    Caption = 'Dot sub-cell size (3-8 px):'
+    Caption = 'Dot sub-cell size (px):'
     StyleElements = [seClient, seBorder]
   end
   object tbDot: TTrackBar

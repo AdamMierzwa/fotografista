@@ -32,12 +32,16 @@ type
     FZoomW, FZoomH: Integer;
     FZoomX, FZoomY: Integer;
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
     FEffBmp: TBitmap;
     FEffX, FEffY, FEffW, FEffH: Integer;
     FEffValid: Boolean;
     FZoomTimer: TTimer;
     FZoomDirty: Boolean;
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
     procedure ApplyFull;
     procedure RenderFragment;
     procedure RebuildZoom(X, Y: Integer);
@@ -81,7 +85,8 @@ end;
 // siatka zakotwiczona w (0,0). Cell jest absolutny, a nie liczony z szerokosci
 // przekazanej bitmapy — wycinek z tym samym Cell i przyciety do wielokrotnosci
 // Cell ma identyczna faze siatki jak pelny obraz.
-procedure ApplyPixelate(Bitmap: TBitmap; Cell: Integer);
+// OrgX/OrgY: polozenie bitmapy w calym zdjeciu (siatka od rogu zdjecia).
+procedure ApplyPixelate(Bitmap: TBitmap; Cell, OrgX, OrgY: Integer);
 var
   GPX, GPY, XS, YS: Integer;
   W, H, X, Y, BX, BY, MaxX, MaxY, Count: Integer;
@@ -94,8 +99,8 @@ begin
   if (W = 0) or (H = 0) then Exit;
   if Cell < 1 then Cell := 1;
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  GPX := EffectOrgX(W) mod Cell;
-  GPY := EffectOrgY(H) mod Cell;
+  GPX := OrgX mod Cell;
+  GPY := OrgY mod Cell;
 
   // ScanLine czytany jako 3 bajty/piksel (PRGBTripleArray) — wymus pf24bit.
   if Bitmap.PixelFormat <> pf24bit then
@@ -162,7 +167,8 @@ procedure DoPixelate(Bitmap: TBitmap; Pct: Integer);
 begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
   Pct := Max(1, Min(100, Pct));
-  ApplyPixelate(Bitmap, Max(2, ScaledRadius(Pct div 2, Bitmap.Width)));
+  ApplyPixelate(Bitmap, Max(2, ScaledRadius(Pct div 2, Bitmap.Width)),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
 end;
 
 function ShowPixelateDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -226,7 +232,9 @@ begin
     Dlg.pboxZoom.Width := Dlg.FZoomW;
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -263,6 +271,10 @@ procedure TPixelateDlg.FormCreate(Sender: TObject);
 begin
   // Bufor ekranu formy — bez tego podglądy (TPaintBox) migoczą przy każdej zmianie.
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
   FZoomTimer := TTimer.Create(Self);
   FZoomTimer.Interval := 60;
   FZoomTimer.Enabled := False;
@@ -278,6 +290,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
   FEffBmp.Free;
 end;
 
@@ -290,12 +303,40 @@ end;
 procedure TPixelateDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoPixelate(FWorkingPreview, tbAmount.Position);
   FEffValid := False;   // zmiana parametrów — region podglądu 100% do przeliczenia
   RenderFragment;
-  pboxPreview.Invalidate;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TPixelateDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// gotowy obraz pomniejszony do okienka.
+procedure TPixelateDlg.RebuildNav;
+var
+  Work: TBitmap;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Work := TBitmap.Create;
+  try
+    Work.Assign(FNavSrc);
+    DoPixelate(Work, tbAmount.Position);
+    ShrinkToPreview(Work, FWorkingPreview);
+  finally
+    Work.Free;
+  end;
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
+  pboxPreview.Invalidate;
 end;
 
 procedure TPixelateDlg.ApplyFull;
@@ -309,12 +350,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.
@@ -396,7 +435,7 @@ end;
 // pełnym obrazem. Region (z zapasem) cache'owany w FEffBmp.
 procedure TPixelateDlg.RenderFragment;
 var
-  Cell, Margin, X0, Y0, X1, Y1, CW, CH, dstX, dstY: Integer;
+  Cell, Margin, OX, OY, X0, Y0, X1, Y1, CW, CH, dstX, dstY: Integer;
 begin
   if (FZoomBmp = nil) or (FSourceBmp = nil) then Exit;
   Cell := Max(2, ScaledRadius(tbAmount.Position div 2, FSourceBmp.Width));
@@ -410,12 +449,13 @@ begin
     // Lewy/górny brzeg regionu przycięty do wielokrotności Cell — inaczej faza
     // siatki w wycinku rozjechałaby się z pełnym obrazem. Prawy/dolny brzeg ma
     // zapas >= 2*Cell, więc częściowe komórki przy nim są poza oknem podglądu.
-    X0 := FZoomX - Margin;
-    if X0 < 0 then X0 := 0;
-    X0 := (X0 div Cell) * Cell;
-    Y0 := FZoomY - Margin;
-    if Y0 < 0 then Y0 := 0;
-    Y0 := (Y0 div Cell) * Cell;
+    // Przy zaznaczeniu siatka liczy sie od rogu calego zdjecia (OX, OY).
+    OX := EffectOrgX(FSourceBmp.Width);
+    OY := EffectOrgY(FSourceBmp.Height);
+    X0 := Max(0, FZoomX - Margin);
+    X0 := Max(0, ((X0 + OX) div Cell) * Cell - OX);
+    Y0 := Max(0, FZoomY - Margin);
+    Y0 := Max(0, ((Y0 + OY) div Cell) * Cell - OY);
     X1 := FZoomX + FZoomW + Margin;
     if X1 > FSourceBmp.Width - 1 then X1 := FSourceBmp.Width - 1;
     Y1 := FZoomY + FZoomH + Margin;
@@ -429,7 +469,7 @@ begin
     FEffBmp.SetSize(CW, CH);
     FEffBmp.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
       Rect(X0, Y0, X1 + 1, Y1 + 1));
-    ApplyPixelate(FEffBmp, Cell);
+    ApplyPixelate(FEffBmp, Cell, X0 + OX, Y0 + OY);
     FEffX := X0;
     FEffY := Y0;
     FEffW := CW;
@@ -468,12 +508,14 @@ procedure TPixelateDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 

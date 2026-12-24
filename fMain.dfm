@@ -64,6 +64,7 @@
       Width = 900
       Height = 578
       OnMouseDown = PaintBoxMouseDown
+      OnMouseLeave = PaintBoxMouseLeave
       OnMouseMove = PaintBoxMouseMove
       OnMouseUp = PaintBoxMouseUp
       OnPaint = PaintBoxPaint
@@ -115,6 +116,11 @@
         Hint = 'Export image comparison '#8212' side-by-side with original'
         OnClick = mnuFileExportComparisonClick
       end
+      object mnuFileWallpaper: TMenuItem
+        Caption = 'Set as wallpaper'
+        Hint = 'Sets the image as the desktop wallpaper'
+        OnClick = mnuFileWallpaperClick
+      end
       object N2: TMenuItem
         Caption = '-'
       end
@@ -157,6 +163,13 @@
         ShortCut = 16473
         OnClick = mnuEditRedoClick
       end
+      object mnuEditRepeat: TMenuItem
+        Caption = 'Repeat'
+        Enabled = False
+        Hint = 'Apply the last effect again with the same settings'
+        ShortCut = 16454
+        OnClick = mnuEditRepeatClick
+      end
       object N5: TMenuItem
         Caption = '-'
       end
@@ -179,6 +192,11 @@
         Caption = 'Revert to original'
         Hint = 'Returns to the image from the file or the clipboard; can be undone'
         OnClick = mnuEditRevertClick
+      end
+      object mnuEditHistory: TMenuItem
+        Caption = 'History...'
+        Hint = 'Returns to any earlier or undone step'
+        OnClick = mnuEditHistoryClick
       end
       object mnuEditClearHistory: TMenuItem
         Caption = 'Clear history'
@@ -342,11 +360,11 @@
           Hint = 'Rotate image 180 degrees'
           OnClick = mnuRotate180Click
         end
-      end
-      object mnuStraighten: TMenuItem
-        Caption = 'Straighten scan...'
-        Hint = 'Straighten scan - rotate up to +/- 10 degrees with auto-crop'
-        OnClick = mnuStraightenClick
+        object mnuStraighten: TMenuItem
+          Caption = 'Rotate by any angle...'
+          Hint = 'Rotate by any angle; straighten along a line drawn on the preview'
+          OnClick = mnuStraightenClick
+        end
       end
       object mnuPerspective: TMenuItem
         Caption = 'Perspective correction...'
@@ -358,12 +376,12 @@
       end
       object mnuHistogram: TMenuItem
         Caption = 'Histogram...'
-        Hint = 'Show color histogram'
+        Hint = 'Show colour histogram'
         OnClick = mnuHistogramClick
       end
       object mnuAutoCorrect: TMenuItem
         Caption = 'Automatic correction...'
-        Hint = 'Automatic tone, contrast or colour correction with preview'
+        Hint = 'Automatic tone, contrast, colour or brightness correction with preview'
         OnClick = mnuAutoCorrectClick
       end
       object N10: TMenuItem
@@ -405,7 +423,7 @@
         OnClick = mnuEmergoClick
       end
       object mnuRemoveHaze: TMenuItem
-        Caption = 'Remove haze...'
+        Caption = 'Haze removal...'
         Hint = 'Remove haze '#8212' restores blacks where glare has veiled the photo'
         OnClick = mnuRemoveHazeClick
       end
@@ -414,17 +432,12 @@
         Hint = 'Photo enhancement (Multiply)'
         OnClick = mnuHDR2Click
       end
-      object mnuGradFilter: TMenuItem
-        Caption = 'Graduated filter...'
-        Hint = 'Graduated filter - darken or tint part of the photo'
-        OnClick = mnuGradFilterClick
-      end
       object N11: TMenuItem
         Caption = '-'
       end
       object mnuWB: TMenuItem
         Caption = 'White balance...'
-        Hint = 'White balance - color temperature correction'
+        Hint = 'White balance - colour temperature correction'
         OnClick = mnuWBClick
       end
       object mnuHSB: TMenuItem
@@ -451,11 +464,6 @@
         Caption = 'Assign colour profile...'
         OnClick = mnuAssignProfileClick
       end
-      object mnuChromaAber: TMenuItem
-        Caption = 'Chromatic aberration correction...'
-        Hint = 'Removes coloured fringes on the edges of objects'
-        OnClick = mnuChromaAberClick
-      end
       object mnuAutoSep: TMenuItem
         Caption = '-'
       end
@@ -468,6 +476,16 @@
         Caption = 'Sharpen...'
         Hint = 'Sharpen image'
         OnClick = mnuSharpenClick
+      end
+      object mnuClarity: TMenuItem
+        Caption = 'Clarity...'
+        Hint = 'Brings out texture and depth in the midtones'
+        OnClick = mnuClarityClick
+      end
+      object mnuChromaAber: TMenuItem
+        Caption = 'Chromatic aberration correction...'
+        Hint = 'Removes coloured fringes on the edges of objects'
+        OnClick = mnuChromaAberClick
       end
       object N13: TMenuItem
         Caption = '-'
@@ -482,201 +500,357 @@
         Hint = 'Scale image to target size, cropping excess'
         OnClick = mnuResizeCropClick
       end
-      object mnuCanvasSize: TMenuItem
-        Caption = 'Canvas size...'
-        Hint = 'Add a margin around the photo - frame and passe-partout'
-        OnClick = mnuCanvasSizeClick
-      end
       object mnuChangeDpi: TMenuItem
         Caption = 'Change DPI...'
         Hint = 'Changing DPI does not resample pixels; it only changes the print size.'
         OnClick = mnuChangeDpiClick
       end
     end
+    object mnuRetouch: TMenuItem
+      Caption = 'Retouch'
+      object mnuBlemishRemoval: TMenuItem
+        Caption = 'Blemish removal...'
+        Hint = 'Remove spots, blemishes and scratches'
+        OnClick = mnuBlemishRemovalClick
+      end
+      object mnuObjectRemoval: TMenuItem
+        Caption = 'Object removal...'
+        Hint = 'Left button paints, right erases, Enter removes'
+        OnClick = mnuObjectRemovalClick
+      end
+      object mnuRemoveRedEye: TMenuItem
+        Caption = 'Red eye removal'
+        Hint = 'Remove red eye in the selected pupil'
+        OnClick = mnuRemoveRedEyeClick
+      end
+      object mnuOldPrint: TMenuItem
+        Caption = 'Restore old print...'
+        Hint = 'Restores faded colours of an old print and matches a folded part'
+        OnClick = mnuOldPrintClick
+      end
+      object N23: TMenuItem
+        Caption = '-'
+      end
+      object mnuRemoveBackground: TMenuItem
+        Caption = 'Background removal...'
+        Hint = 'Remove a background of similar colour from a corner'
+        OnClick = mnuRemoveBackgroundClick
+      end
+      object mnuEraser: TMenuItem
+        Caption = 'Eraser...'
+        Hint = 'Erases to transparency or restores what was erased'
+        OnClick = mnuRetouchToolClick
+      end
+      object N28: TMenuItem
+        Caption = '-'
+      end
+      object mnuCloneBrush: TMenuItem
+        Caption = 'Clone brush...'
+        Hint = 'Alt+click picks the source, dragging clones'
+        OnClick = mnuCloneBrushClick
+      end
+      object mnuPaintBrush: TMenuItem
+        Caption = 'Paint brush...'
+        Hint = 'Paints with the chosen colour'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuBrightBrush: TMenuItem
+        Caption = 'Brightness brush...'
+        Hint = 'Lightens or darkens the area under the brush'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuFocusBrush: TMenuItem
+        Caption = 'Focus brush...'
+        Hint = 'Sharpens or blurs the area under the brush'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuSatBrush: TMenuItem
+        Caption = 'Saturation brush...'
+        Hint = 'Strengthens or weakens colours under the brush'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuReplaceBrush: TMenuItem
+        Caption = 'Colour replacement brush...'
+        Hint = 'Changes one colour into another under the brush'
+        OnClick = mnuRetouchToolClick
+      end
+      object N40: TMenuItem
+        Caption = '-'
+      end
+      object mnuBucket: TMenuItem
+        Caption = 'Bucket...'
+        Hint = 'Fills an area similar to the clicked place with colour'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuProtectBrush: TMenuItem
+        Caption = 'Protection mask...'
+        Hint = 'Covered areas stay unchanged when effects are applied'
+        OnClick = mnuRetouchToolClick
+      end
+    end
+    object mnuPhotography: TMenuItem
+      Caption = 'Photography'
+      object mnuGray: TMenuItem
+        Caption = 'Greyscale'
+        Hint = 'Convert to greyscale'
+        OnClick = mnuGrayClick
+      end
+      object mnuGrayMix: TMenuItem
+        Caption = 'Greyscale with filters...'
+        Hint = 'Greyscale with adjustable brightness of each colour, like colour filters on a lens'
+        OnClick = mnuGrayMixClick
+      end
+      object mnuColorKey: TMenuItem
+        Caption = 'Keep one colour...'
+        Hint = 'Keeps only the clicked colour; the rest of the photo turns grey or sepia'
+        OnClick = mnuColorKeyClick
+      end
+      object N15: TMenuItem
+        Caption = '-'
+      end
+      object mnuTint: TMenuItem
+        Caption = 'Colourise...'
+        Hint = 'Tint image with selected colour'
+        OnClick = mnuTintClick
+      end
+      object mnuDuotone: TMenuItem
+        Caption = 'Duotone...'
+        Hint = 'Two-colour effect - shadows and highlights'
+        OnClick = mnuDuotoneClick
+      end
+      object mnuTritone: TMenuItem
+        Caption = 'Tritone...'
+        Hint = 'Tritone'
+        OnClick = mnuTritoneClick
+      end
+      object mnuQuadtone: TMenuItem
+        Caption = 'Quad-tone...'
+        Hint = 'Quad-tone'
+        OnClick = mnuQuadtoneClick
+      end
+      object N16: TMenuItem
+        Caption = '-'
+      end
+      object mnuSepia: TMenuItem
+        Caption = 'Sepia...'
+        Hint = 'Sepia - warm brown monochrome'
+        OnClick = mnuSepiaClick
+      end
+      object mnuCyanotype: TMenuItem
+        Caption = 'Cyanotype'
+        Hint = 'Cyanotype - blue monochrome'
+        OnClick = mnuCyanotypeClick
+      end
+      object mnuSaltprint: TMenuItem
+        Caption = 'Salt print'
+        Hint = 'Salt print - warm brown'
+        OnClick = mnuSaltprintClick
+      end
+      object mnuAutochrome: TMenuItem
+        Caption = 'Autochrome...'
+        Hint = 'Colour photo on a glass plate from the early 20th century'
+        OnClick = mnuAutochromeClick
+      end
+      object mnuSolarize: TMenuItem
+        Caption = 'Solarise...'
+        Hint = 'Solarise - invert bright tones'
+        OnClick = mnuSolarizeClick
+      end
+      object mnuCrossProcess: TMenuItem
+        Caption = 'Incorrect development...'
+        Hint = 'Incorrect development '#8212' E-6/C-41 simulation'
+        OnClick = mnuCrossProcessClick
+      end
+      object mnuInvert: TMenuItem
+        Caption = 'Negative'
+        Hint = 'Invert colours - negative'
+        OnClick = mnuInvertClick
+      end
+      object mnuOrton: TMenuItem
+        Caption = 'Orton'
+        Hint = 'Orton - blurred glow, dreamy mood'
+        OnClick = mnuOrtonClick
+      end
+      object mnuLut: TMenuItem
+        Caption = 'Look from LUT file (.cube)...'
+        Hint = 'Apply a ready-made colour look from a .cube file'
+        OnClick = mnuLutClick
+      end
+      object mnuFilmGrain: TMenuItem
+        Caption = 'Film grain...'
+        Hint = 'Add film grain - random noise'
+        OnClick = mnuFilmGrainClick
+      end
+      object N17: TMenuItem
+        Caption = '-'
+      end
+      object mnuVignette: TMenuItem
+        Caption = 'Vignette...'
+        Hint = 'Vignette - darken edges'
+        OnClick = mnuVignetteClick
+      end
+      object mnuSpotlight: TMenuItem
+        Caption = 'Spotlight...'
+        Hint = 'Light on a point clicked in the preview, the rest of the image darker'
+        OnClick = mnuSpotlightClick
+      end
+      object mnuGlow: TMenuItem
+        Caption = 'Glow...'
+        Hint = 'Glow '#8212' bright areas of the image radiate light'
+        OnClick = mnuGlowClick
+      end
+      object mnuGradFilter: TMenuItem
+        Caption = 'Graduated filter...'
+        Hint = 'Graduated filter - darken or tint part of the photo'
+        OnClick = mnuGradFilterClick
+      end
+      object mnuStarFilter: TMenuItem
+        Caption = 'Star filter...'
+        Hint = 'Rays of light from bright spots such as street lamps, reflections and candles'
+        OnClick = mnuStarFilterClick
+      end
+      object N18: TMenuItem
+        Caption = '-'
+      end
+      object mnuBlur: TMenuItem
+        Caption = 'Blur...'
+        Hint = 'Blur image'
+        OnClick = mnuBlurClick
+      end
+      object mnuRadialBlur: TMenuItem
+        Caption = 'Radial blur...'
+        Hint = 'Zoom burst or rotation around a point clicked in the preview'
+        OnClick = mnuRadialBlurClick
+      end
+      object mnuMotionBlur: TMenuItem
+        Caption = 'Motion blur...'
+        Hint = 'Streaks in one direction, as if the camera or subject were moving'
+        OnClick = mnuMotionBlurClick
+      end
+      object mnuBokeh: TMenuItem
+        Caption = 'Fake bokeh...'
+        Hint = 'Artificial bokeh'
+        OnClick = mnuBokehClick
+      end
+      object mnuMakieta: TMenuItem
+        Caption = 'Tilt-shift (miniature)...'
+        Hint = 'Graduated blur'
+        OnClick = mnuMakietaClick
+      end
+    end
     object mnuEffects: TMenuItem
       Caption = 'Effects'
-      object mnuProcesy: TMenuItem
-        Caption = 'Photographic processes'
-        object mnuTint: TMenuItem
-          Caption = 'Colorize...'
-          Hint = 'Tint image with selected color'
-          OnClick = mnuTintClick
-        end
-        object mnuDuotone: TMenuItem
-          Caption = 'Duotone...'
-          Hint = 'Two-color effect - shadows and highlights'
-          OnClick = mnuDuotoneClick
-        end
-        object mnuTritone: TMenuItem
-          Caption = 'Tritone...'
-          Hint = 'Tritone'
-          OnClick = mnuTritoneClick
-        end
-        object mnuQuadtone: TMenuItem
-          Caption = 'Quad-tone...'
-          Hint = 'Quad-tone'
-          OnClick = mnuQuadtoneClick
-        end
-        object mnuSepia: TMenuItem
-          Caption = 'Sepia...'
-          Hint = 'Sepia - warm brown monochrome'
-          OnClick = mnuSepiaClick
-        end
-        object mnuCyanotype: TMenuItem
-          Caption = 'Cyanotype'
-          Hint = 'Cyanotype - blue monochrome'
-          OnClick = mnuCyanotypeClick
-        end
-        object mnuSaltprint: TMenuItem
-          Caption = 'Salt print'
-          Hint = 'Salt print - warm brown'
-          OnClick = mnuSaltprintClick
-        end
-        object mnuXray: TMenuItem
-          Caption = 'X-Ray'
-          Hint = 'X-Ray - inverted colors'
-          OnClick = mnuXrayClick
-        end
-        object mnuFalseIR: TMenuItem
-          Caption = 'False-color infrared'
-          Hint = 'False-color IR - channel swap, red plants, blue sky'
-          OnClick = mnuFalseIRClick
-        end
-        object mnuNightVision: TMenuItem
-          Caption = 'Night vision'
-          Hint = 'Night vision - grayscale + green phosphor'
-          OnClick = mnuNightVisionClick
-        end
-        object mnuThermal: TMenuItem
-          Caption = 'Thermal'
-          Hint = 'Thermal - false-color view'
-          OnClick = mnuThermalClick
-        end
-        object mnuCrossProcess: TMenuItem
-          Caption = 'Incorrect development...'
-          Hint = 'Incorrect development '#8212' E-6/C-41 simulation'
-          OnClick = mnuCrossProcessClick
-        end
-        object mnuOrton: TMenuItem
-          Caption = 'Orton'
-          Hint = 'Orton - blurred glow, dreamy mood'
-          OnClick = mnuOrtonClick
-        end
-        object mnuFilmGrain: TMenuItem
-          Caption = 'Film grain...'
-          Hint = 'Add film grain - random noise'
-          OnClick = mnuFilmGrainClick
-        end
-        object mnuSolarize: TMenuItem
-          Caption = 'Solarize...'
-          Hint = 'Solarize - invert bright tones'
-          OnClick = mnuSolarizeClick
-        end
-        object mnuGray: TMenuItem
-          Caption = 'Grayscale'
-          Hint = 'Convert to grayscale'
-          OnClick = mnuGrayClick
-        end
-        object mnuGrayMix: TMenuItem
-          Caption = 'Grayscale with filters...'
-          Hint = 'Grayscale with adjustable brightness of each colour, like colour filters on a lens'
-          OnClick = mnuGrayMixClick
-        end
-        object mnuInvert: TMenuItem
-          Caption = 'Negative'
-          Hint = 'Invert colors - negative'
-          OnClick = mnuInvertClick
-        end
+      object mnuOleo: TMenuItem
+        Caption = 'Oil paint...'
+        Hint = 'Oil paint - brush simulation'
+        OnClick = mnuOleoClick
       end
-      object mnuArtystyczne: TMenuItem
-        Caption = 'Artistic'
-        object mnuBW: TMenuItem
-          Caption = 'Black & white...'
-          Hint = 'Convert to B&W with dither option'
-          OnClick = mnuBWClick
-        end
-        object mnuLinocut: TMenuItem
-          Caption = 'Threshold...'
-          Hint = 'Threshold - sharp B&W contrast'
-          OnClick = mnuLinocutClick
-        end
-        object mnuOleo: TMenuItem
-          Caption = 'Oil paint...'
-          Hint = 'Oil paint - brush simulation'
-          OnClick = mnuOleoClick
-        end
-        object mnuCharcoal: TMenuItem
-          Caption = 'Charcoal...'
-          Hint = 'Charcoal - charcoal drawing simulation'
-          OnClick = mnuCharcoalClick
-        end
-        object mnuComic: TMenuItem
-          Caption = 'Comic...'
-          Hint = 'Comic - posterised colours with bold outlines'
-          OnClick = mnuComicClick
-        end
-        object mnuObrys: TMenuItem
-          Caption = 'Outline...'
-          Hint = 'Outline'
-          OnClick = mnuObrysClick
-        end
-        object mnuEdge: TMenuItem
-          Caption = 'Edge detection...'
-          Hint = 'Edge detection - sketch effect'
-          OnClick = mnuEdgeClick
-        end
-        object mnuBlur: TMenuItem
-          Caption = 'Blur...'
-          Hint = 'Blur image'
-          OnClick = mnuBlurClick
-        end
-        object mnuEmboss: TMenuItem
-          Caption = 'Emboss...'
-          Hint = 'Emboss - relief'
-          OnClick = mnuEmbossClick
-        end
-        object mnuRelief: TMenuItem
-          Caption = 'Relief...'
-          Hint = 'Material bas-relief from image luminance'
-          OnClick = mnuReliefClick
-        end
-        object mnuGlow: TMenuItem
-          Caption = 'Glow...'
-          Hint = 'Glow '#8212' bright areas of the image radiate light'
-          OnClick = mnuGlowClick
-        end
-        object mnuQuantize: TMenuItem
-          Caption = 'Posterize...'
-          Hint = 'Posterize - reduce color count'
-          OnClick = mnuQuantizeClick
-        end
-        object mnuPixelate: TMenuItem
-          Caption = 'Pixelate...'
-          Hint = 'Pixelate - mosaic effect'
-          OnClick = mnuPixelateClick
-        end
-        object mnuVignette: TMenuItem
-          Caption = 'Vignette...'
-          Hint = 'Vignette - darken edges'
-          OnClick = mnuVignetteClick
-        end
-        object mnuBokeh: TMenuItem
-          Caption = 'Fake bokeh...'
-          Hint = 'Artificial bokeh'
-          OnClick = mnuBokehClick
-        end
-        object mnuMakieta: TMenuItem
-          Caption = 'Tilt-shift (miniature)...'
-          Hint = 'Graduated blur'
-          OnClick = mnuMakietaClick
-        end
-        object mnuGlitch: TMenuItem
-          Caption = 'Glitch...'
-          Hint = 
-            'Digital image distortion '#8212' RGB shift, noise, horizontal slice sh' +
-            'ift'
-          OnClick = mnuGlitchClick
-        end
+      object mnuCharcoal: TMenuItem
+        Caption = 'Charcoal...'
+        Hint = 'Charcoal - charcoal drawing simulation'
+        OnClick = mnuCharcoalClick
+      end
+      object mnuComic: TMenuItem
+        Caption = 'Comic...'
+        Hint = 'Comic - posterised colours with bold outlines'
+        OnClick = mnuComicClick
+      end
+      object mnuMosaic: TMenuItem
+        Caption = 'Mosaic with grout...'
+        Hint = 'Turns the photo into irregular tiles separated by grout'
+        OnClick = mnuMosaicClick
+      end
+      object mnuAsciiArt: TMenuItem
+        Caption = 'Image from letters...'
+        Hint = 'The photo redrawn with letters and symbols'
+        OnClick = mnuAsciiArtClick
+      end
+      object N19: TMenuItem
+        Caption = '-'
+      end
+      object mnuObrys: TMenuItem
+        Caption = 'Outline...'
+        Hint = 'Outline'
+        OnClick = mnuObrysClick
+      end
+      object mnuEdge: TMenuItem
+        Caption = 'Edge detection...'
+        Hint = 'Edge detection - sketch effect'
+        OnClick = mnuEdgeClick
+      end
+      object mnuEmboss: TMenuItem
+        Caption = 'Emboss...'
+        Hint = 'Emboss - relief'
+        OnClick = mnuEmbossClick
+      end
+      object mnuRelief: TMenuItem
+        Caption = 'Relief...'
+        Hint = 'Material bas-relief from image luminance'
+        OnClick = mnuReliefClick
+      end
+      object N24: TMenuItem
+        Caption = '-'
+      end
+      object mnuBW: TMenuItem
+        Caption = 'Black & white...'
+        Hint = 'Convert to B&W with dither option'
+        OnClick = mnuBWClick
+      end
+      object mnuLinocut: TMenuItem
+        Caption = 'Threshold...'
+        Hint = 'Threshold - sharp B&W contrast'
+        OnClick = mnuLinocutClick
+      end
+      object mnuQuantize: TMenuItem
+        Caption = 'Posterise...'
+        Hint = 'Posterise - reduce colour count'
+        OnClick = mnuQuantizeClick
+      end
+      object mnuPixelate: TMenuItem
+        Caption = 'Pixelate...'
+        Hint = 'Pixelate - mosaic effect'
+        OnClick = mnuPixelateClick
+      end
+      object N30: TMenuItem
+        Caption = '-'
+      end
+      object mnuFalseIR: TMenuItem
+        Caption = 'False-colour infrared'
+        Hint = 'False-colour IR - channel swap, red plants, blue sky'
+        OnClick = mnuFalseIRClick
+      end
+      object mnuNightVision: TMenuItem
+        Caption = 'Night vision'
+        Hint = 'Night vision - greyscale + green phosphor'
+        OnClick = mnuNightVisionClick
+      end
+      object mnuThermal: TMenuItem
+        Caption = 'Thermal'
+        Hint = 'Thermal - false-colour view'
+        OnClick = mnuThermalClick
+      end
+      object mnuXray: TMenuItem
+        Caption = 'X-Ray'
+        Hint = 'X-Ray - inverted colours'
+        OnClick = mnuXrayClick
+      end
+      object N31: TMenuItem
+        Caption = '-'
+      end
+      object mnuWind: TMenuItem
+        Caption = 'Wind...'
+        Hint = 'Streaks trailing from objects over the background in one direction'
+        OnClick = mnuWindClick
+      end
+      object mnuGlitch: TMenuItem
+        Caption = 'Glitch...'
+        Hint = 
+          'Digital image distortion '#8212' RGB shift, noise, horizontal slice sh' +
+          'ift'
+        OnClick = mnuGlitchClick
+      end
+      object N32: TMenuItem
+        Caption = '-'
       end
       object mnuDistort: TMenuItem
         Caption = 'Distortions'
@@ -711,7 +885,98 @@
           OnClick = mnuFisheyeClick
         end
       end
-      object N15: TMenuItem
+      object mnuAmiga: TMenuItem
+        Caption = 'Amiga'
+        object mnuWB1: TMenuItem
+          Caption = 'Workbench 1.x palette (OCS)'
+          Hint = '4-colour palette - Workbench 1.x (OCS)'
+          OnClick = mnuWB1Click
+        end
+        object mnuWB2: TMenuItem
+          Caption = 'Workbench 2.x/3.x palette'
+          Hint = '4-colour palette - Workbench 2.x/3.x'
+          OnClick = mnuWB2Click
+        end
+        object mnuOCS32: TMenuItem
+          Caption = 'OCS 32-colour palette...'
+          Hint = '32-colour palette (4x4x2) - OCS'
+          OnClick = mnuOCS32Click
+        end
+        object mnuEHB: TMenuItem
+          Caption = 'EHB 64-colour palette...'
+          Hint = '64-colour palette (4x4x4) - EHB'
+          OnClick = mnuEHBClick
+        end
+        object mnuAGA256: TMenuItem
+          Caption = 'AGA 256-colour palette...'
+          Hint = '256-colour palette - AGA'
+          OnClick = mnuAGA256Click
+        end
+        object mnuWB256: TMenuItem
+          Caption = 'Workbench 256-colour palette...'
+          Hint = '256-colour palette - Workbench 3.x'
+          OnClick = mnuWB256Click
+        end
+        object mnuMagicWB: TMenuItem
+          Caption = 'MagicWB palette (8 colours)...'
+          Hint = '8-colour palette - MagicWB (MUI)'
+          OnClick = mnuMagicWBClick
+        end
+        object mnuHAM6: TMenuItem
+          Caption = 'HAM6 - 16 colours + Hold-Modify'
+          Hint = 'HAM6 simulation (16 base colours with hold-modify modes)'
+          OnClick = mnuHAM6Click
+        end
+        object mnuHAM8: TMenuItem
+          Caption = 'HAM8 - 64 colours + Hold-Modify'
+          Hint = 'HAM8 simulation (64 base colours with hold-modify modes)'
+          OnClick = mnuHAM8Click
+        end
+        object mnuAmigaGradient: TMenuItem
+          Caption = 'Copper...'
+          Hint = 'Coloured horizontal bands blended into the image'
+          OnClick = mnuAmigaGradientClick
+        end
+        object mnuAmigaGradientAgony: TMenuItem
+          Caption = 'Agony (gradient)...'
+          Hint = 'Gradient modelled on the background in the game Agony'
+          OnClick = mnuAmigaGradientAgonyClick
+        end
+        object mnuAmigaBG: TMenuItem
+          Caption = 'Amiga Background...'
+          Hint = 'Image as a Workbench background in Amiga resolution'
+          OnClick = mnuAmigaBGClick
+        end
+        object mnuAmigaBGS: TMenuItem
+          Caption = 'Amiga Background (stretched, MagicWB)...'
+          Hint = 'Scale image to Amiga resolution with stretched edge fill'
+          OnClick = mnuAmigaBGSClick
+        end
+      end
+      object mnuRetro: TMenuItem
+        Caption = 'Other retro computers'
+        object mnuC64: TMenuItem
+          Caption = 'C64 '#8212' Pepto / Colodore...'
+          Hint = 'Map to Commodore 64 palette with dithering'
+          OnClick = mnuC64Click
+        end
+        object mnuZXSpectrum: TMenuItem
+          Caption = 'ZX Spectrum...'
+          Hint = 'Map to ZX Spectrum palette with dithering'
+          OnClick = mnuZXSpectrumClick
+        end
+        object mnuGameBoy: TMenuItem
+          Caption = 'Game Boy '#8212' DMG / Pocket...'
+          Hint = 'Map to Game Boy palette with dithering'
+          OnClick = mnuGameBoyClick
+        end
+        object mnuNES: TMenuItem
+          Caption = 'NES (Nestopia)...'
+          Hint = 'Map to NES Nestopia palette with dithering'
+          OnClick = mnuNESClick
+        end
+      end
+      object N33: TMenuItem
         Caption = '-'
       end
       object mnuBlend: TMenuItem
@@ -722,29 +987,10 @@
     end
     object mnuPrint: TMenuItem
       Caption = 'Print'
-      object mnuCMYK: TMenuItem
-        Caption = 'CMYK misregistration...'
-        Hint = 'CMYK misregistration'
-        OnClick = mnuCMYKClick
-      end
-      object N16: TMenuItem
-        Caption = '-'
-      end
-      object mnuLinocut2: TMenuItem
-        Caption = 'Linocut...'
-        Hint = 'Linocut - large shapes with smooth cut edges'
-        OnClick = mnuLinocut2Click
-      end
-      object N17: TMenuItem
-        Caption = '-'
-      end
-      object mnuStencil: TMenuItem
-        Caption = 'Mimeograph...'
-        Hint = 'Mimeograph '#8212' ink edges on white background'
-        OnClick = mnuStencilClick
-      end
-      object N18: TMenuItem
-        Caption = '-'
+      object mnuRasterPunktowy: TMenuItem
+        Caption = 'Dot raster...'
+        Hint = 'Dot raster - rotated dot screen with tone curve'
+        OnClick = mnuRasterPunktowyClick
       end
       object mnuLineRaster: TMenuItem
         Caption = 'Line raster...'
@@ -756,14 +1002,17 @@
         Hint = 'Cross raster - two line sets at adjustable angles'
         OnClick = mnuRasterKrzyzowyClick
       end
-      object mnuRasterPunktowy: TMenuItem
-        Caption = 'Dot raster...'
-        Hint = 'Dot raster - rotated dot screen with tone curve'
-        OnClick = mnuRasterPunktowyClick
+      object mnuRastrCMYK: TMenuItem
+        Caption = 'Raster CMYK...'
+        Hint = 'Raster CMYK '#8212' four-colour printing screens'
+        OnClick = mnuRastrCMYKClick
+      end
+      object N34: TMenuItem
+        Caption = '-'
       end
       object mnuPoisson: TMenuItem
-        Caption = 'Dotted raster...'
-        Hint = 'Dotted raster - scattered dots using Poisson distribution'
+        Caption = 'Poisson raster...'
+        Hint = 'Poisson raster - scattered dots using Poisson distribution'
         OnClick = mnuPoissonClick
       end
       object mnuPatternRasters: TMenuItem
@@ -794,12 +1043,22 @@
           OnClick = mnuDiceClick
         end
       end
-      object N19: TMenuItem
+      object N35: TMenuItem
         Caption = '-'
+      end
+      object mnuLinocut2: TMenuItem
+        Caption = 'Linocut...'
+        Hint = 'Linocut - large shapes with smooth cut edges'
+        OnClick = mnuLinocut2Click
+      end
+      object mnuStencil: TMenuItem
+        Caption = 'Mimeograph...'
+        Hint = 'Mimeograph '#8212' ink edges on white background'
+        OnClick = mnuStencilClick
       end
       object mnuScreenPrint: TMenuItem
         Caption = 'Screen print...'
-        Hint = 'Single-color screen print - grayscale + halftone on background'
+        Hint = 'Single-colour screen print - greyscale + halftone on background'
         OnClick = mnuScreenPrintClick
       end
       object mnuRiso: TMenuItem
@@ -817,15 +1076,98 @@
         Hint = 'Risograph '#8212' spot inks printed layer by layer'
         OnClick = mnuDuplicatorClick
       end
+      object N36: TMenuItem
+        Caption = '-'
+      end
+      object mnuCMYK: TMenuItem
+        Caption = 'CMYK misregistration...'
+        Hint = 'CMYK misregistration'
+        OnClick = mnuCMYKClick
+      end
       object mnuTshirt: TMenuItem
         Caption = 'T-Shirt Design...'
         Hint = 'T-shirt design '#8212' image split into ink areas for screen printing'
         OnClick = mnuTshirtClick
       end
-      object mnuRastrCMYK: TMenuItem
-        Caption = 'Raster CMYK...'
-        Hint = 'Raster CMYK '#8212' four-colour printing screens'
-        OnClick = mnuRastrCMYKClick
+    end
+    object mnuTools: TMenuItem
+      Caption = 'Tools'
+      OnClick = mnuToolsClick
+      object mnuSelPanel: TMenuItem
+        Caption = 'Selection...'
+        Hint = 'Selection and protection mask panel (Z)'
+        ShortCut = 90
+        OnClick = mnuSelPanelClick
+      end
+      object mnuSelColorRange: TMenuItem
+        Caption = 'Select by colour or tones...'
+        OnClick = mnuSelColorRangeClick
+      end
+      object mnuSelSize: TMenuItem
+        Caption = 'Selection size...'
+        Hint = 'Selection size'
+        ShortCut = 24658
+        OnClick = mnuSelSizeClick
+      end
+      object mnuCropToSel: TMenuItem
+        Caption = 'Crop to selection'
+        Hint = 'Crop to selection'
+        ShortCut = 67
+        OnClick = mnuCropToSelClick
+      end
+      object N37: TMenuItem
+        Caption = '-'
+      end
+      object mnuCanvasSize: TMenuItem
+        Caption = 'Frame and passe-partout...'
+        Hint = 'Add a margin around the photo - frame and passe-partout'
+        OnClick = mnuCanvasSizeClick
+      end
+      object mnuExifFrame: TMenuItem
+        Caption = 'EXIF data frame...'
+        Hint = 'Frame with the camera, lens and exposure from EXIF under the photo'
+        OnClick = mnuExifFrameClick
+      end
+      object mnuWatermark: TMenuItem
+        Caption = 'Watermark...'
+        Hint = 'Sign the photo with text or a logo'
+        OnClick = mnuWatermarkClick
+      end
+      object N38: TMenuItem
+        Caption = '-'
+      end
+      object mnuTimelapse: TMenuItem
+        Caption = 'Timelapse...'
+        Hint = 'Video or slideshow from a folder of photos'
+        OnClick = mnuTimelapseClick
+      end
+      object mnuTiles: TMenuItem
+        Caption = 'Tiling...'
+        Hint = 'Tile image to fill target dimensions'
+        OnClick = mnuTilesClick
+      end
+      object mnuImageFromDice: TMenuItem
+        Caption = 'Image from dice...'
+        Hint = 'Mosaic of dice, with the number of dice needed'
+        OnClick = mnuImageFromDiceClick
+      end
+      object mnuStereogram: TMenuItem
+        Caption = 'Stereogram...'
+        Hint = 'Autostereogram from image brightness'
+        OnClick = mnuStereogramClick
+      end
+      object mnuCompareTwoImages: TMenuItem
+        Caption = 'Compare two images...'
+        Hint = 'Two files side by side in one image'
+        OnClick = mnuCompareTwoImagesClick
+      end
+      object N39: TMenuItem
+        Caption = '-'
+      end
+      object mnuHideMessage: TMenuItem
+        Caption = 'Hidden message...'
+        Hint = 'Hide text in the image, invisible to the eye, or read it'
+        OnClick = mnuHideMessageClick
       end
     end
     object mnuMacro: TMenuItem
@@ -859,170 +1201,6 @@
         Caption = 'Manage macros...'
         Hint = 'Play, rename or delete macros'
         OnClick = mnuMacroManageClick
-      end
-    end
-    object mnuTools: TMenuItem
-      Caption = 'Tools'
-      object mnuSelPanel: TMenuItem
-        Caption = 'Selection...'
-        Hint = 'Selection and protection mask panel (Z)'
-        ShortCut = 90
-        OnClick = mnuSelPanelClick
-      end
-      object mnuToolsPanel: TMenuItem
-        Caption = 'Retouch...'
-        Hint = 'Retouch panel '#8212' eraser and brushes (R)'
-        ShortCut = 82
-        OnClick = mnuToolsPanelClick
-      end
-      object N24: TMenuItem
-        Caption = '-'
-      end
-      object mnuSelSize: TMenuItem
-        Caption = 'Selection size...'
-        Hint = 'Selection size'
-        ShortCut = 24658
-        OnClick = mnuSelSizeClick
-      end
-      object mnuCropToSel: TMenuItem
-        Caption = 'Crop to selection'
-        Hint = 'Crop to selection'
-        ShortCut = 16472
-        OnClick = mnuCropToSelClick
-      end
-      object N23: TMenuItem
-        Caption = '-'
-      end
-      object mnuTimelapse: TMenuItem
-        Caption = 'Timelapse...'
-        Hint = 'Video or slideshow from a folder of photos'
-        OnClick = mnuTimelapseClick
-      end
-      object mnuTiles: TMenuItem
-        Caption = 'Tiling...'
-        Hint = 'Tile image to fill target dimensions'
-        OnClick = mnuTilesClick
-      end
-      object mnuImageFromDice: TMenuItem
-        Caption = 'Image from dice...'
-        Hint = 'Mosaic of dice, with the number of dice needed'
-        OnClick = mnuImageFromDiceClick
-      end
-      object mnuStereogram: TMenuItem
-        Caption = 'Stereogram...'
-        Hint = 'Autostereogram from image brightness'
-        OnClick = mnuStereogramClick
-      end
-      object mnuRemoveBackground: TMenuItem
-        Caption = 'Remove background...'
-        Hint = 'Remove a background of similar colour from a corner'
-        OnClick = mnuRemoveBackgroundClick
-      end
-      object mnuRemoveRedEye: TMenuItem
-        Caption = 'Remove red eye'
-        Hint = 'Remove red eye in the selected pupil'
-        OnClick = mnuRemoveRedEyeClick
-      end
-      object mnuWatermark: TMenuItem
-        Caption = 'Watermark...'
-        Hint = 'Sign the photo with text or a logo'
-        OnClick = mnuWatermarkClick
-      end
-      object mnuCompareTwoImages: TMenuItem
-        Caption = 'Compare two images...'
-        Hint = 'Two files side by side in one image'
-        OnClick = mnuCompareTwoImagesClick
-      end
-    end
-    object mnuAmiga: TMenuItem
-      Caption = 'Amiga'
-      object mnuWB1: TMenuItem
-        Caption = 'Workbench 1.x palette (OCS)'
-        Hint = '4-color palette - Workbench 1.x (OCS)'
-        OnClick = mnuWB1Click
-      end
-      object mnuWB2: TMenuItem
-        Caption = 'Workbench 2.x/3.x palette'
-        Hint = '4-color palette - Workbench 2.x/3.x'
-        OnClick = mnuWB2Click
-      end
-      object mnuOCS32: TMenuItem
-        Caption = 'OCS 32-color palette...'
-        Hint = '32-color palette (4x4x2) - OCS'
-        OnClick = mnuOCS32Click
-      end
-      object mnuEHB: TMenuItem
-        Caption = 'EHB 64-color palette...'
-        Hint = '64-color palette (4x4x4) - EHB'
-        OnClick = mnuEHBClick
-      end
-      object mnuAGA256: TMenuItem
-        Caption = 'AGA 256-color palette...'
-        Hint = '256-color palette - AGA'
-        OnClick = mnuAGA256Click
-      end
-      object mnuWB256: TMenuItem
-        Caption = 'Workbench 256-color palette...'
-        Hint = '256-color palette - Workbench 3.x'
-        OnClick = mnuWB256Click
-      end
-      object mnuMagicWB: TMenuItem
-        Caption = 'MagicWB palette (8 colors)...'
-        Hint = '8-color palette - MagicWB (MUI)'
-        OnClick = mnuMagicWBClick
-      end
-      object mnuHAM6: TMenuItem
-        Caption = 'HAM6 - 16 colors + Hold-Modify'
-        Hint = 'HAM6 simulation (16 base colors with hold-modify modes)'
-        OnClick = mnuHAM6Click
-      end
-      object mnuHAM8: TMenuItem
-        Caption = 'HAM8 - 64 colors + Hold-Modify'
-        Hint = 'HAM8 simulation (64 base colors with hold-modify modes)'
-        OnClick = mnuHAM8Click
-      end
-      object mnuAmigaGradient: TMenuItem
-        Caption = 'Copper...'
-        Hint = 'Coloured horizontal bands blended into the image'
-        OnClick = mnuAmigaGradientClick
-      end
-      object mnuAmigaGradientAgony: TMenuItem
-        Caption = 'Agony (gradient)...'
-        Hint = 'Gradient modelled on the background in the game Agony'
-        OnClick = mnuAmigaGradientAgonyClick
-      end
-      object mnuAmigaBG: TMenuItem
-        Caption = 'Amiga Background...'
-        Hint = 'Image as a Workbench background in Amiga resolution'
-        OnClick = mnuAmigaBGClick
-      end
-      object mnuAmigaBGS: TMenuItem
-        Caption = 'Amiga Background (stretched, MagicWB)...'
-        Hint = 'Scale image to Amiga resolution with stretched edge fill'
-        OnClick = mnuAmigaBGSClick
-      end
-    end
-    object mnuRetro: TMenuItem
-      Caption = 'Other retro computers'
-      object mnuC64: TMenuItem
-        Caption = 'C64 '#8212' Pepto / Colodore...'
-        Hint = 'Map to Commodore 64 palette with dithering'
-        OnClick = mnuC64Click
-      end
-      object mnuZXSpectrum: TMenuItem
-        Caption = 'ZX Spectrum...'
-        Hint = 'Map to ZX Spectrum palette with dithering'
-        OnClick = mnuZXSpectrumClick
-      end
-      object mnuGameBoy: TMenuItem
-        Caption = 'Game Boy '#8212' DMG / Pocket...'
-        Hint = 'Map to Game Boy palette with dithering'
-        OnClick = mnuGameBoyClick
-      end
-      object mnuNES: TMenuItem
-        Caption = 'NES (Nestopia)...'
-        Hint = 'Map to NES Nestopia palette with dithering'
-        OnClick = mnuNESClick
       end
     end
     object mnuSettings: TMenuItem
@@ -1061,11 +1239,26 @@
         Hint = 'Show keyboard shortcuts'
         OnClick = mnuHelpShortcutsClick
       end
+      object N29: TMenuItem
+        Caption = '-'
+      end
       object mnuLauncher: TMenuItem
         Caption = 'Launcher'
         Hint = 'Quick action launcher'
         ShortCut = 87
         OnClick = mnuLauncherClick
+      end
+      object mnuHelpSelection: TMenuItem
+        Caption = 'Selection'
+        Hint = 'Selection and protection mask panel (Z)'
+        ShortCut = 90
+        OnClick = mnuSelPanelClick
+      end
+      object mnuToolsPanel: TMenuItem
+        Caption = 'Retouch'
+        Hint = 'Retouch panel '#8212' brushes and tools (R)'
+        ShortCut = 82
+        OnClick = mnuToolsPanelClick
       end
       object N25: TMenuItem
         Caption = '-'

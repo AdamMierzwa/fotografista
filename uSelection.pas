@@ -14,14 +14,17 @@ type
     hhTL, hhTM, hhTR,
     hhML, hhMR,
     hhBL, hhBM, hhBR,
-    hhMove
+    hhMove,
+    hhNode,      // wezel wielokata / lassa, indeks: HitNode
+    hhSegment    // krawedz segmentu prostego, indeks: HitSegment, punkt: HitSegPt
   );
 
   THitShape = (
     hsRect,
     hsEllipse,
     hsLasso,
-    hsWand
+    hsWand,
+    hsSmartLasso
   );
 
   // Tryb wyświetlania zaznaczenia: obrys (marching ants) albo podgląd jak
@@ -32,17 +35,45 @@ type
     svMask
   );
 
+  // Nowe zaznaczenie, dodawanie do obecnego albo odejmowanie od niego.
+  TSelectionOp = (soNew, soAdd, soSub);
+
+  // Rodzaj segmentu miedzy kolejnymi wezlami zaznaczenia.
+  TSegmentKind = (
+    skStraight,
+    skFreehand,
+    skSmart
+  );
+
+  // Pojedynczy segment sciezki: wezel poczatkowy, rodzaj i punkty posrednie.
+  TPathSegment = record
+    Anchor: TPoint;
+    Kind: TSegmentKind;
+    MidPts: TArray<TPoint>;
+  end;
+
+  // Kopia sasiednich segmentow na czas przeciagania wezla.
+  TDragBackup = record
+    PrevIdx: Integer;
+    PrevSeg: TPathSegment;
+    CurrSeg: TPathSegment;
+  end;
+
   TSelection = class
   private
     FActive: Boolean;
-    FShape: THitShape;
+    FShape: THitShape;             // ksztalt z listy - dla nastepnego zaznaczenia
+    FActiveShape: THitShape;       // ksztalt obecnej ramki: hsRect albo hsEllipse
     FView: TSelectionView;
     FX1, FY1, FX2, FY2: Double;
     FDashOffset: Integer;
     FTimer: TTimer;
     FOnChanged: TNotifyEvent;
     FOnRepaintReq: TNotifyEvent;
-    FRegion: TBitmap;              // hsLasso/hsWand: 1 B/px, <>0 = zaznaczone
+    FOnCleared: TNotifyEvent;
+    // 1 B/px: krycie 0..255; ksztalt (obrys, trafienie, maska 0/1) od 128
+    FRegion: TBitmap;
+    FSoftRegion: Boolean;          // w FRegion sa wartosci 1..254
     FRegionPts: TArray<TPoint>;    // bieżąca ścieżka lassa (koord. obrazu)
     FMoveActive: Boolean;          // trwa przesuwanie regionu (podgląd)
     FMoveDx, FMoveDy: Integer;     // bieżąca delta przesuwania (koord. obrazu)
@@ -72,6 +103,26 @@ type
     FScaleActive: Boolean;
     FScaleSX1, FScaleSX2, FScaleSY1, FScaleSY2: Double;
     FScaleHandle: THitHandle;
+    // Wezly (2026-12-20): sciezka FRegionPts edytowana przeciaganiem wierzcholkow.
+    // Na razie czworokat z prostokata (Ctrl + narozny uchwyt). W trakcie
+    // przeciagania zmienia sie tylko sciezka; FRegion przy CommitNodeDrag.
+    FNodeEdit: Boolean;
+    FNodeDrag: Boolean;
+    FNodeIdx: Integer;
+    FNodeSave: TPoint;
+    FNodeGrabX, FNodeGrabY: Double;  // miejsce chwycenia (koord. obrazu)
+    FNodeGrabZoom: Double;
+    FNodeMoved: Boolean;             // przekroczony prog ruchu
+    FHitNode: Integer;
+    FSegments: TArray<TPathSegment>; // lista segmentow dla zaznaczen z wezlami
+    FDragBackup: TDragBackup;        // kopia sasiednich segmentow podczas ruchu wezla
+    FHitSegment: Integer;            // indeks segmentu trafionego w HitTest
+    FHitSegPt: TPoint;               // punkt rzutu na krawedz z HitTest
+    FSmartRange: Integer;            // promien pasa szukania krawedzi (5..40 px)
+    procedure BoundsFromPts;
+    procedure RebuildPtsFromSegments;
+    function HitTestSegment(Px, Py: Double; Zoom: Double;
+      out SegIdx: Integer; out HitPt: TPoint): Boolean;
     procedure TimerTick(Sender: TObject);
     function ScaledRegionPts: TArray<TPoint>;
     function RegionAt(Px, Py: Double): Boolean;
@@ -88,6 +139,7 @@ type
     function GetTop: Double;
     function GetRight: Double;
     function GetBottom: Double;
+    function GetHitSegmentKind: TSegmentKind;
   public
     constructor Create;
     destructor Destroy; override;
@@ -97,6 +149,7 @@ type
     procedure NoteResizeStart;
     // po SetRect / ResizeHandle: ramka wg Aspect, w granicach obrazu
     procedure KeepAspect(Handle: THitHandle; ImgW, ImgH: Integer);
+    procedure KeepAspectRect(var X1, Y1, X2, Y2: Double; ImgW, ImgH: Integer);
     // po zmianie Aspect (wybor z listy): ramka pozioma o tym samym polu i srodku
     // co zaznaczenie uzytkownika, przy "dowolne" przywrocone
     procedure ApplyAspect(ImgW, ImgH: Integer);
@@ -109,18 +162,32 @@ type
     function ClampedRect(ImgW, ImgH: Integer): TRect;
     function IsValid: Boolean;
     procedure SetRegionFromPolygon(const Pts: array of TPoint; ImgW, ImgH: Integer);
+    // Ustawia region ze sciezki segmentow i wlacza edycje wezlow.
+    procedure SetRegionFromSegments(const Segs: TArray<TPathSegment>;
+      ImgW, ImgH: Integer);
     procedure ClearRegion;
     function HasRegion: Boolean;
+    // region z miekkim kryciem (Zaznacz kolor lub tony)
+    function HasSoftRegion: Boolean;
     // przynaleznosc wiersza Y (kolumny X0..X1) do zaznaczenia: Dst[X - X0] = 1/0,
     // jak Contains(X + 0.5, Y + 0.5), ale wiersz regionu pobierany raz
     procedure RowMask(Y, X0, X1: Integer; Dst: PByte);
     procedure SetRegionFromSeed(Bitmap: TBitmap; X, Y, Tolerance: Integer);
-    // region z maski 1 B/px (<> 0 = zaznaczone), np. z maski ochronnej
+    // region z maski 1 B/px (krycie 0..255), np. z maski ochronnej
     procedure SetRegionFromMask(const Mask: TBitmap);
+    // dodanie / odjecie kawalka (soAdd, soSub); soNew = nowe zaznaczenie
+    procedure CombineWithMask(const Mask: TBitmap; Op: TSelectionOp);
+    procedure CombineWithRect(X1, Y1, X2, Y2: Double; Shape: THitShape;
+      ImgW, ImgH: Integer; Op: TSelectionOp);
+    procedure CombineWithPolygon(const Pts: TArray<TPoint>;
+      ImgW, ImgH: Integer; Op: TSelectionOp);
+    procedure CombineWithSeed(Bitmap: TBitmap; X, Y, Tolerance: Integer;
+      Op: TSelectionOp);
+    function ExtractComponentRects: TArray<TRect>;
     // prostokat, na ktory dziala efekt: zaznaczenie poszerzone o Feather
     function EffectRect(ImgW, ImgH: Integer): TRect;
     // krycie 0..255 dla prostokata R (krawedzie wlacznie), wiersz po wierszu;
-    // Feather = 0 daje tylko 0 i 255
+    // Feather = 0 daje tylko 0 i 255, chyba ze HasSoftRegion
     function AlphaMap(const R: TRect; ImgW, ImgH: Integer): TBytes;
     // False = nic by nie zostalo, zaznaczenie bez zmian
     function Invert(ImgW, ImgH: Integer): Boolean;
@@ -137,13 +204,42 @@ type
     procedure PreviewRegionScale(Nx, Ny: Double);
     procedure CommitRegionScale;
     procedure CancelRegionScale;
+    // zaznaczenie z przesuwalnymi wezlami zamiast 8 uchwytow ramki
+    function HasNodes: Boolean;
+    // 4 wezly i 4 odcinki proste -> rogi TL, TR, BR, BL (Kadruj, Korekta
+    // perspektywy); kolejnosc z polozenia, nie z kierunku rysowania
+    function TryGetQuadPoints(out Pts: TArray<TPoint>): Boolean;
+    // prostokat -> czworokat o 4 wezlach (TL, TR, BR, BL); False = nie prostokat
+    function MakeQuad(ImgW, ImgH: Integer): Boolean;
+    // indeks wezla czworokata dla naroznego uchwytu prostokata
+    function CornerNode(Handle: THitHandle): Integer;
+    // Px, Py = miejsce chwycenia; wezel rusza dopiero po 4 px ekranu, wiec
+    // samo klikniecie go nie przestawia
+    procedure BeginNodeDrag(Index: Integer; Px, Py, Zoom: Double);
+    procedure PreviewNodeDrag(Nx, Ny: Double);
+    procedure CommitNodeDrag(Bitmap: TBitmap = nil);
+    procedure CancelNodeDrag;
+    // Wstawia nowy wezel na odcinku prostym SegIdx; zwraca jego indeks lub -1.
+    function InsertNodeOnSegment(SegIdx: Integer; const Pt: TPoint): Integer;
+    // Usuwa wezel Index (zostaja co najmniej 3); sasiednie odcinki lacza sie
+    // w jeden. Bitmap potrzebny do przeliczenia odcinka magnetycznego.
+    function DeleteNode(Index: Integer; Bitmap: TBitmap = nil): Boolean;
+    // Zamienia segment odreczny SegIdx na serie wezlow (RDP, dokladnosc EpsPx).
+    function ConvertFreehandToNodes(SegIdx: Integer; EpsPx: Double;
+      ImgW, ImgH: Integer): Boolean;
     procedure Draw(Canvas: TCanvas; Zoom: Double; OffsetX, OffsetY: Integer;
       ShowHandles: Boolean; ImgW: Integer = 0; ImgH: Integer = 0;
       Target: TBitmap = nil);
     property Active: Boolean read FActive write FActive;
     property Shape: THitShape read FShape write FShape;
+    property ActiveShape: THitShape read FActiveShape write FActiveShape;
     property View: TSelectionView read FView write FView;
+    property HitNode: Integer read FHitNode;
+    property HitSegment: Integer read FHitSegment;
+    property HitSegPt: TPoint read FHitSegPt;
+    property HitSegmentKind: TSegmentKind read GetHitSegmentKind;
     property Feather: Integer read FFeather write FFeather;
+    property SmartRange: Integer read FSmartRange write FSmartRange;
     property Aspect: Double read FAspect write FAspect;
     property X1: Double read FX1;
     property Y1: Double read FY1;
@@ -153,9 +249,21 @@ type
     property H: Double read GetH;
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
     property OnRepaintReq: TNotifyEvent read FOnRepaintReq write FOnRepaintReq;
+    property OnCleared: TNotifyEvent read FOnCleared write FOnCleared;
   end;
 
 function SelectionCrop(Bitmap: TBitmap; const Sel: TSelection): TBitmap;
+
+procedure MarchingAntsRect(Canvas: TCanvas; const R: TRect; Offset: Integer);
+procedure MarchingAntsEllipse(Canvas: TCanvas; const R: TRect; Offset: Integer);
+
+// Liczy najkrotsza droge po krawedziach obrazu (Dijkstra, Sobel RGB) w pasie BandRadius.
+function ComputeSmartPath(Bitmap: TBitmap; const StartPt, EndPt: TPoint;
+  BandRadius: Integer): TArray<TPoint>;
+// Bok ramki na najblizszej granicy miedzy pikselami: ramka pokazuje dokladnie
+// te piksele, ktore obejmie efekt. Floor(V + 0.5), nie Round (Round daje
+// parzysta przy polowce - przesuwana ramka zmienialaby rozmiar o 1 px).
+function SnapToPixelEdge(V: Double): Integer;
 
 var
   // Siatka kompozycyjna w ramce zaznaczenia (panel Zaznaczenie, 2026-12-16):
@@ -380,11 +488,86 @@ begin
   if InDash then Canvas.LineTo(PrevX, PrevY);
 end;
 
+// Punkty sciezki to numery pikseli, a piksel skrajny tez nalezy do zaznaczenia.
+// Obrys idzie wiec po zewnetrznej krawedzi: z prawej i na dole o 1 dalej niz
+// numer piksela, z lewej i u gory rowno z nim - jak ramka prostokata. Strone
+// wyznacza kierunek "na zewnatrz" z obu odcinkow przy punkcie; wzdluz osi, na
+// ktorej punkt nie jest skrajny, zostaje srodek piksela.
+function EdgePath(const Pts: array of TPoint): TArray<TPointF>;
+var
+  I, N, Next: Integer;
+  Area, Len, Dx, Dy, Sx, Sy, PrevNx, PrevNy: Double;
+  Nx, Ny: TArray<Double>;
+begin
+  N := Length(Pts);
+  SetLength(Result, N);
+  if N = 0 then Exit;
+  SetLength(Nx, N);
+  SetLength(Ny, N);
+  Area := 0;
+  for I := 0 to N - 1 do
+  begin
+    Next := (I + 1) mod N;
+    Area := Area + 1.0 * Pts[I].X * Pts[Next].Y - 1.0 * Pts[Next].X * Pts[I].Y;
+  end;
+  // normalne odcinkow, skierowane na zewnatrz
+  for I := 0 to N - 1 do
+  begin
+    Next := (I + 1) mod N;
+    Dx := Pts[Next].X - Pts[I].X;
+    Dy := Pts[Next].Y - Pts[I].Y;
+    Len := Hypot(Dx, Dy);
+    if (Len > 0) and (Area <> 0) then
+    begin
+      Nx[I] := Dy / Len * Sign(Area);
+      Ny[I] := -Dx / Len * Sign(Area);
+    end
+    else
+    begin
+      Nx[I] := 0;
+      Ny[I] := 0;
+    end;
+  end;
+  // poprzedni odcinek o niezerowej dlugosci (punkt moze byc powtorzony)
+  PrevNx := 0;
+  PrevNy := 0;
+  for I := 0 to N - 1 do
+    if (Nx[I] <> 0) or (Ny[I] <> 0) then
+    begin
+      PrevNx := Nx[I];
+      PrevNy := Ny[I];
+    end;
+  for I := 0 to N - 1 do
+  begin
+    if (Nx[I] = 0) and (Ny[I] = 0) then
+    begin
+      Sx := PrevNx;
+      Sy := PrevNy;
+    end
+    else
+    begin
+      Sx := PrevNx + Nx[I];
+      Sy := PrevNy + Ny[I];
+      PrevNx := Nx[I];
+      PrevNy := Ny[I];
+    end;
+    Len := Hypot(Sx, Sy);
+    if Len > 1e-6 then
+    begin
+      Sx := Sx / Len;
+      Sy := Sy / Len;
+    end;
+    Result[I].X := Pts[I].X + 0.5 + 0.5 * Max(-1.0, Min(1.0, 4 * Sx));
+    Result[I].Y := Pts[I].Y + 0.5 + 0.5 * Max(-1.0, Min(1.0, 4 * Sy));
+  end;
+end;
+
 procedure MarchingAntsPolyline
 (Canvas: TCanvas; const Pts: array of TPoint;
   Zoom: Double; OffsetX, OffsetY, DashOffset, PtDx, PtDy: Integer);
 var
   DashLen, N, I, J, K, Px, Py, PrevX, PrevY: Integer;
+  EP: TArray<TPointF>;
   SP: TArray<TPoint>;
   SegLen, S: Double;
   On, InDash: Boolean;
@@ -395,11 +578,18 @@ begin
   DashLen := 6;
   V := AntsView(Canvas);
 
+  EP := EdgePath(Pts);
   SetLength(SP, N + 1);
   for I := 0 to N - 1 do
+  begin
     SP[I] := System.Types.Point(
-      OffsetX + Round((Pts[I].X + PtDx) * Zoom),
-      OffsetY + Round((Pts[I].Y + PtDy) * Zoom));
+      OffsetX + Round((EP[I].X + PtDx) * Zoom),
+      OffsetY + Round((EP[I].Y + PtDy) * Zoom));
+    // prawa i dolna krawedz: ostatni piksel ekranu w srodku zaznaczenia, jak
+    // w MarchingAntsRect (inaczej linia przy brzegu zdjecia bylaby za obrazem)
+    if EP[I].X - Pts[I].X > 0.5 then Dec(SP[I].X);
+    if EP[I].Y - Pts[I].Y > 0.5 then Dec(SP[I].Y);
+  end;
   SP[N] := SP[0];
 
   Canvas.Pen.Width := 1;
@@ -618,6 +808,315 @@ begin
   end;
 end;
 
+// Tworzy gleboka kopie tablicy segmentow (z kopia MidPts).
+function CloneSegments(const Segs: TArray<TPathSegment>): TArray<TPathSegment>;
+var
+  I: Integer;
+begin
+  SetLength(Result, Length(Segs));
+  for I := 0 to High(Segs) do
+  begin
+    Result[I].Anchor := Segs[I].Anchor;
+    Result[I].Kind := Segs[I].Kind;
+    Result[I].MidPts := Copy(Segs[I].MidPts);
+  end;
+end;
+
+// Sklada plaska tablice punktow z listy segmentow.
+function FlattenSegments(const Segs: TArray<TPathSegment>): TArray<TPoint>;
+var
+  I, J, Total, Pos: Integer;
+begin
+  Total := 0;
+  for I := 0 to High(Segs) do
+    Inc(Total, 1 + Length(Segs[I].MidPts));
+  SetLength(Result, Total);
+  Pos := 0;
+  for I := 0 to High(Segs) do
+  begin
+    Result[Pos] := Segs[I].Anchor;
+    Inc(Pos);
+    for J := 0 to High(Segs[I].MidPts) do
+    begin
+      Result[Pos] := Segs[I].MidPts[J];
+      Inc(Pos);
+    end;
+  end;
+end;
+
+// Przeksztalca punkty posrednie segmentu odrecznego przy zmianie jego koncow
+// (przesuniecie, obrot i rownomierna skala bez znieksztalcania proporcji).
+procedure TransformFreehandPts(const SrcPts: TArray<TPoint>;
+  var DstPts: TArray<TPoint>; const OldA, OldB, NewA, NewB: TPoint);
+var
+  I: Integer;
+  Vx, Vy, NVx, NVy, LenSq, Dx, Dy, U, W: Double;
+begin
+  SetLength(DstPts, Length(SrcPts));
+  if Length(SrcPts) = 0 then Exit;
+  Vx := OldB.X - OldA.X;
+  Vy := OldB.Y - OldA.Y;
+  LenSq := Vx * Vx + Vy * Vy;
+  if LenSq < 1e-6 then
+  begin
+    for I := 0 to High(SrcPts) do
+      DstPts[I] := Point(SrcPts[I].X + (NewA.X - OldA.X),
+        SrcPts[I].Y + (NewA.Y - OldA.Y));
+    Exit;
+  end;
+  NVx := NewB.X - NewA.X;
+  NVy := NewB.Y - NewA.Y;
+  for I := 0 to High(SrcPts) do
+  begin
+    Dx := SrcPts[I].X - OldA.X;
+    Dy := SrcPts[I].Y - OldA.Y;
+    U := (Dx * Vx + Dy * Vy) / LenSq;
+    W := (Dx * Vy - Dy * Vx) / LenSq;
+    DstPts[I].X := Round(NewA.X + U * NVx + W * NVy);
+    DstPts[I].Y := Round(NewA.Y + U * NVy - W * NVx);
+  end;
+end;
+
+// Zwraca kwadrat odleglosci punktu (Px, Py) od odcinka AB oraz punkt rzutu Proj.
+function DistSqPointToSegment(Px, Py: Double; const A, B: TPoint;
+  out Proj: TPoint): Double;
+var
+  Vx, Vy, LenSq, T, Rx, Ry: Double;
+begin
+  Vx := B.X - A.X;
+  Vy := B.Y - A.Y;
+  LenSq := Vx * Vx + Vy * Vy;
+  if LenSq < 1e-6 then
+  begin
+    Proj := A;
+    Result := Sqr(Px - A.X) + Sqr(Py - A.Y);
+    Exit;
+  end;
+  T := EnsureRange(((Px - A.X) * Vx + (Py - A.Y) * Vy) / LenSq, 0.0, 1.0);
+  Rx := A.X + T * Vx;
+  Ry := A.Y + T * Vy;
+  Proj := Point(Round(Rx), Round(Ry));
+  Result := Sqr(Px - Rx) + Sqr(Py - Ry);
+end;
+
+// Rekurencyjny rdzen algorytmu Ramer-Douglas-Peucker oznaczajacy punkty do zachowania.
+procedure RDPMark(const Pts: TArray<TPoint>; First, Last: Integer;
+  EpsSq: Double; var Keep: TArray<Boolean>);
+var
+  I, MaxIdx: Integer;
+  MaxD2, D2: Double;
+  Dummy: TPoint;
+begin
+  if Last <= First + 1 then Exit;
+  MaxD2 := -1.0;
+  MaxIdx := First;
+  for I := First + 1 to Last - 1 do
+  begin
+    D2 := DistSqPointToSegment(Pts[I].X, Pts[I].Y, Pts[First], Pts[Last], Dummy);
+    if D2 > MaxD2 then
+    begin
+      MaxD2 := D2;
+      MaxIdx := I;
+    end;
+  end;
+  if MaxD2 > EpsSq then
+  begin
+    Keep[MaxIdx] := True;
+    RDPMark(Pts, First, MaxIdx, EpsSq, Keep);
+    RDPMark(Pts, MaxIdx, Last, EpsSq, Keep);
+  end;
+end;
+
+type
+  TRGBTripleRow = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
+  PRGBTripleRow = ^TRGBTripleRow;
+
+  THeapItem = record
+    Idx: Integer;
+    Dist: Single;
+  end;
+
+// Liczy najkrotsza droge po krawedziach obrazu (Dijkstra, Sobel max RGB)
+// w pasie o promieniu BandRadius wokol odcinka [StartPt, EndPt].
+function ComputeSmartPath(Bitmap: TBitmap; const StartPt, EndPt: TPoint;
+  BandRadius: Integer): TArray<TPoint>;
+const
+  DX: array[0..7] of Integer = (-1, 0, 1, -1, 1, -1, 0, 1);
+  DY: array[0..7] of Integer = (-1, -1, -1, 0, 0, 1, 1, 1);
+  StepLen: array[0..7] of Single = (1.4142, 1.0, 1.4142, 1.0, 1.0, 1.4142, 1.0, 1.4142);
+var
+  MinX, MinY, MaxX, MaxY, RW, RH, I, X, Y, Cur, Nxt, NX, NY, Dir: Integer;
+  StartIdx, EndIdx, HeapSize, Parent, Child, BestChild, Cnt: Integer;
+  Grad, Dist: TArray<Single>;
+  Prev: TArray<Integer>;
+  Allowed: TArray<Byte>;
+  Heap: TArray<THeapItem>;
+  Rows: TArray<PRGBTripleRow>;
+  MaxG, InvMaxG, Cost, NewDist: Single;
+  Tmp: THeapItem;
+  P, Dummy: TPoint;
+  RadSq: Double;
+  Gx, Gy, Gr, Gg, Gb, Gv: Integer;
+  RevPath: TArray<TPoint>;
+
+  procedure HeapPush(AIdx: Integer; ADist: Single);
+  var
+    Pos, Par: Integer;
+  begin
+    if HeapSize >= Length(Heap) then
+      SetLength(Heap, Max(256, Length(Heap) * 2));
+    Pos := HeapSize;
+    Inc(HeapSize);
+    Heap[Pos].Idx := AIdx;
+    Heap[Pos].Dist := ADist;
+    while Pos > 0 do
+    begin
+      Par := (Pos - 1) shr 1;
+      if Heap[Par].Dist <= Heap[Pos].Dist then Break;
+      Tmp := Heap[Par]; Heap[Par] := Heap[Pos]; Heap[Pos] := Tmp;
+      Pos := Par;
+    end;
+  end;
+
+begin
+  Result := nil;
+  if (Bitmap = nil) or (Bitmap.PixelFormat <> pf24bit) or
+     (Bitmap.Width < 3) or (Bitmap.Height < 3) then Exit;
+  if (StartPt.X = EndPt.X) and (StartPt.Y = EndPt.Y) then Exit;
+  // Bezpiecznik plynnosci przy bardzo dlugim odcinku na skanach 100 Mpx
+  if Hypot(EndPt.X - StartPt.X, EndPt.Y - StartPt.Y) > 1200 then Exit;
+  BandRadius := EnsureRange(BandRadius, 5, 40);
+
+  MinX := Max(1, Min(StartPt.X, EndPt.X) - BandRadius);
+  MinY := Max(1, Min(StartPt.Y, EndPt.Y) - BandRadius);
+  MaxX := Min(Bitmap.Width - 2, Max(StartPt.X, EndPt.X) + BandRadius);
+  MaxY := Min(Bitmap.Height - 2, Max(StartPt.Y, EndPt.Y) + BandRadius);
+  RW := MaxX - MinX + 1;
+  RH := MaxY - MinY + 1;
+  if (RW <= 0) or (RH <= 0) then Exit;
+
+  SetLength(Allowed, RW * RH);
+  SetLength(Grad, RW * RH);
+  SetLength(Rows, Bitmap.Height);
+  for Y := MinY - 1 to MaxY + 1 do
+    Rows[Y] := Bitmap.ScanLine[Y];
+
+  RadSq := Sqr(BandRadius);
+  MaxG := 1.0;
+  for Y := 0 to RH - 1 do
+    for X := 0 to RW - 1 do
+    begin
+      P := Point(MinX + X, MinY + Y);
+      if DistSqPointToSegment(P.X, P.Y, StartPt, EndPt, Dummy) > RadSq then
+        Continue;
+      Allowed[Y * RW + X] := 1;
+
+      Gx := -Rows[P.Y-1][P.X-1].rgbtRed + Rows[P.Y-1][P.X+1].rgbtRed
+            -2*Rows[P.Y][P.X-1].rgbtRed + 2*Rows[P.Y][P.X+1].rgbtRed
+            -Rows[P.Y+1][P.X-1].rgbtRed + Rows[P.Y+1][P.X+1].rgbtRed;
+      Gy := -Rows[P.Y-1][P.X-1].rgbtRed - 2*Rows[P.Y-1][P.X].rgbtRed - Rows[P.Y-1][P.X+1].rgbtRed
+            +Rows[P.Y+1][P.X-1].rgbtRed + 2*Rows[P.Y+1][P.X].rgbtRed + Rows[P.Y+1][P.X+1].rgbtRed;
+      Gr := Abs(Gx) + Abs(Gy);
+
+      Gx := -Rows[P.Y-1][P.X-1].rgbtGreen + Rows[P.Y-1][P.X+1].rgbtGreen
+            -2*Rows[P.Y][P.X-1].rgbtGreen + 2*Rows[P.Y][P.X+1].rgbtGreen
+            -Rows[P.Y+1][P.X-1].rgbtGreen + Rows[P.Y+1][P.X+1].rgbtGreen;
+      Gy := -Rows[P.Y-1][P.X-1].rgbtGreen - 2*Rows[P.Y-1][P.X].rgbtGreen - Rows[P.Y-1][P.X+1].rgbtGreen
+            +Rows[P.Y+1][P.X-1].rgbtGreen + 2*Rows[P.Y+1][P.X].rgbtGreen + Rows[P.Y+1][P.X+1].rgbtGreen;
+      Gg := Abs(Gx) + Abs(Gy);
+
+      Gx := -Rows[P.Y-1][P.X-1].rgbtBlue + Rows[P.Y-1][P.X+1].rgbtBlue
+            -2*Rows[P.Y][P.X-1].rgbtBlue + 2*Rows[P.Y][P.X+1].rgbtBlue
+            -Rows[P.Y+1][P.X-1].rgbtBlue + Rows[P.Y+1][P.X+1].rgbtBlue;
+      Gy := -Rows[P.Y-1][P.X-1].rgbtBlue - 2*Rows[P.Y-1][P.X].rgbtBlue - Rows[P.Y-1][P.X+1].rgbtBlue
+            +Rows[P.Y+1][P.X-1].rgbtBlue + 2*Rows[P.Y+1][P.X].rgbtBlue + Rows[P.Y+1][P.X+1].rgbtBlue;
+      Gb := Abs(Gx) + Abs(Gy);
+
+      Gv := Max(Gr, Max(Gg, Gb));
+      Grad[Y * RW + X] := Gv;
+      if Gv > MaxG then MaxG := Gv;
+    end;
+
+  StartIdx := EnsureRange(StartPt.Y - MinY, 0, RH - 1) * RW +
+    EnsureRange(StartPt.X - MinX, 0, RW - 1);
+  EndIdx := EnsureRange(EndPt.Y - MinY, 0, RH - 1) * RW +
+    EnsureRange(EndPt.X - MinX, 0, RW - 1);
+  Allowed[StartIdx] := 1;
+  Allowed[EndIdx] := 1;
+
+  SetLength(Dist, RW * RH);
+  SetLength(Prev, RW * RH);
+  for I := 0 to RW * RH - 1 do
+  begin
+    Dist[I] := 1e30;
+    Prev[I] := -1;
+  end;
+
+  InvMaxG := 0.92 / MaxG;
+  Dist[StartIdx] := 0.0;
+  HeapSize := 0;
+  HeapPush(StartIdx, 0.0);
+
+  while HeapSize > 0 do
+  begin
+    Cur := Heap[0].Idx;
+    NewDist := Heap[0].Dist;
+    Dec(HeapSize);
+    if HeapSize > 0 then
+    begin
+      Heap[0] := Heap[HeapSize];
+      Parent := 0;
+      while True do
+      begin
+        Child := (Parent shl 1) + 1;
+        if Child >= HeapSize then Break;
+        BestChild := Child;
+        if (Child + 1 < HeapSize) and (Heap[Child + 1].Dist < Heap[Child].Dist) then
+          BestChild := Child + 1;
+        if Heap[Parent].Dist <= Heap[BestChild].Dist then Break;
+        Tmp := Heap[Parent]; Heap[Parent] := Heap[BestChild]; Heap[BestChild] := Tmp;
+        Parent := BestChild;
+      end;
+    end;
+
+    if Cur = EndIdx then Break;
+    if NewDist > Dist[Cur] then Continue;
+
+    X := Cur mod RW;
+    Y := Cur div RW;
+    for Dir := 0 to 7 do
+    begin
+      NX := X + DX[Dir];
+      NY := Y + DY[Dir];
+      if (NX < 0) or (NX >= RW) or (NY < 0) or (NY >= RH) then Continue;
+      Nxt := NY * RW + NX;
+      if Allowed[Nxt] = 0 then Continue;
+      Cost := StepLen[Dir] * (1.0 - Grad[Nxt] * InvMaxG);
+      if NewDist + Cost < Dist[Nxt] then
+      begin
+        Dist[Nxt] := NewDist + Cost;
+        Prev[Nxt] := Cur;
+        HeapPush(Nxt, Dist[Nxt]);
+      end;
+    end;
+  end;
+
+  if Prev[EndIdx] < 0 then Exit;
+  Cnt := 0;
+  Cur := Prev[EndIdx];
+  while (Cur >= 0) and (Cur <> StartIdx) do
+  begin
+    if Cnt >= Length(RevPath) then
+      SetLength(RevPath, Max(64, Length(RevPath) * 2));
+    RevPath[Cnt] := Point(MinX + (Cur mod RW), MinY + (Cur div RW));
+    Inc(Cnt);
+    Cur := Prev[Cur];
+  end;
+  SetLength(Result, Cnt);
+  for I := 0 to Cnt - 1 do
+    Result[I] := RevPath[Cnt - 1 - I];
+end;
+
 { TSelection }
 
 constructor TSelection.Create;
@@ -629,7 +1128,9 @@ begin
   FTimer.OnTimer := TimerTick;
   FDashOffset := 0;
   FShape := hsRect;
+  FActiveShape := hsRect;
   FView := svOutline;
+  FSmartRange := 15;
   Clear;
 end;
 
@@ -659,12 +1160,18 @@ begin
   FSeedX := -1; FSeedY := -1;
   FDoneW := -1;
   if FTimer <> nil then FTimer.Enabled := False;
+  if Assigned(FOnCleared) then FOnCleared(Self);
+end;
+
+function SnapToPixelEdge(V: Double): Integer;
+begin
+  Result := Floor(V + 0.5);
 end;
 
 procedure TSelection.SetRect(X1, Y1, X2, Y2: Double);
 begin
-  FX1 := X1; FY1 := Y1;
-  FX2 := X2; FY2 := Y2;
+  FX1 := SnapToPixelEdge(X1); FY1 := SnapToPixelEdge(Y1);
+  FX2 := SnapToPixelEdge(X2); FY2 := SnapToPixelEdge(Y2);
   if (GetW > 0) and (GetH > 0) then
     FTimer.Enabled := FActive;
 end;
@@ -746,6 +1253,33 @@ begin
   end;
 end;
 
+// KeepAspect dla ramki rysowanego kawalka (naroznik X1, Y1 stoi).
+procedure TSelection.KeepAspectRect(var X1, Y1, X2, Y2: Double; ImgW, ImgH: Integer);
+var
+  A, Ratio, Len: Double;
+  AX, AY, SX, SY, NW, NH: Integer;
+begin
+  A := AspectValue(ImgW, ImgH);
+  if A = 0 then Exit;
+  AX := EnsureRange(Round(X1), 0, ImgW);
+  AY := EnsureRange(Round(Y1), 0, ImgH);
+  if X2 >= AX then SX := 1 else SX := -1;
+  if Y2 >= AY then SY := 1 else SY := -1;
+  if (FAspect < 0) or (Abs(X2 - AX) >= Abs(Y2 - AY)) then Ratio := A
+  else Ratio := 1 / A;
+  Len := Max(Abs(X2 - AX), Abs(Y2 - AY) * Ratio);
+  if SX > 0 then Len := Min(Len, 1.0 * (ImgW - AX))
+  else Len := Min(Len, 1.0 * AX);
+  if SY > 0 then Len := Min(Len, (ImgH - AY) * Ratio)
+  else Len := Min(Len, AY * Ratio);
+  NW := Round(Len);
+  NH := Round(NW / Ratio);
+  X1 := AX;
+  Y1 := AY;
+  X2 := AX + SX * NW;
+  Y2 := AY + SY * NH;
+end;
+
 procedure TSelection.ApplyAspect(ImgW, ImgH: Integer);
 var
   A, W, H, CX, CY, Area, Fit: Double;
@@ -805,10 +1339,57 @@ begin
   Result := FActive and (GetW > 0) and (GetH > 0);
 end;
 
+// Sprawdza trafienie w krawedz segmentu prostego lub odrecznego (prog 5 px ekranu).
+function TSelection.HitTestSegment(Px, Py: Double; Zoom: Double;
+  out SegIdx: Integer; out HitPt: TPoint): Boolean;
+var
+  I, J, N, K, Next: Integer;
+  BestSq, D2, Vx, Vy, LenSq, U: Double;
+  Pts: TArray<TPoint>;
+  EP: TArray<TPointF>;
+begin
+  Result := False;
+  SegIdx := -1;
+  HitPt := Point(0, 0);
+  N := Length(FSegments);
+  if not HasNodes or (N < 1) then Exit;
+  BestSq := Sqr(5.0 / Max(Zoom, 0.01));
+  // odleglosc od narysowanego obrysu (EdgePath), a punkt nowego wezla w tym
+  // samym miejscu odcinka, ale na sciezce pikseli
+  Pts := FlattenSegments(FSegments);
+  EP := EdgePath(Pts);
+  K := 0;
+  for I := 0 to N - 1 do
+    for J := 0 to Length(FSegments[I].MidPts) do
+    begin
+      Next := (K + 1) mod Length(Pts);
+      Vx := EP[Next].X - EP[K].X;
+      Vy := EP[Next].Y - EP[K].Y;
+      LenSq := Vx * Vx + Vy * Vy;
+      U := 0;
+      if LenSq > 1e-6 then
+        U := Max(0.0, Min(1.0,
+          ((Px - EP[K].X) * Vx + (Py - EP[K].Y) * Vy) / LenSq));
+      D2 := Sqr(Px - EP[K].X - U * Vx) + Sqr(Py - EP[K].Y - U * Vy);
+      if D2 <= BestSq then
+      begin
+        BestSq := D2;
+        SegIdx := I;
+        HitPt := Point(
+          Round(Pts[K].X + U * (Pts[Next].X - Pts[K].X)),
+          Round(Pts[K].Y + U * (Pts[Next].Y - Pts[K].Y)));
+        Result := True;
+      end;
+      Inc(K);
+    end;
+end;
+
 function TSelection.HitTest(Px, Py: Double; Zoom: Double): THitHandle;
 var
   L, T, R, B, MidX, MidY: Double;
   Thr: Double;
+  I, Pos: Integer;
+  EP: TArray<TPointF>;
 begin
   Result := hhNone;
   if not FActive then Exit;
@@ -817,6 +1398,27 @@ begin
   MidX := (L + R) / 2;
   MidY := (T + B) / 2;
   Thr := 6.0 / Zoom;
+
+  // wielokat / lasso z wezlami: wezly -> krawedz prosta -> wnetrze
+  if HasNodes then
+  begin
+    // wezly tam, gdzie sa narysowane (DrawNodes)
+    EP := EdgePath(FlattenSegments(FSegments));
+    Pos := 0;
+    for I := 0 to High(FSegments) do
+    begin
+      if (Abs(Px - EP[Pos].X) <= Thr) and (Abs(Py - EP[Pos].Y) <= Thr) then
+      begin
+        FHitNode := I;
+        Exit(hhNode);
+      end;
+      Inc(Pos, 1 + Length(FSegments[I].MidPts));
+    end;
+    if HitTestSegment(Px, Py, Zoom, FHitSegment, FHitSegPt) then
+      Exit(hhSegment);
+    if Contains(Px, Py) then Exit(hhMove);
+    Exit;
+  end;
 
   // corners
   if (Abs(Px - L) <= Thr) and (Abs(Py - T) <= Thr) then Exit(hhTL);
@@ -830,7 +1432,7 @@ begin
   if (Abs(Px - R) <= Thr) and (Abs(Py - MidY) <= Thr) then Exit(hhMR);
   // body — dla elipsy i regionu tylko wnętrze (prostokąt bounding box
   // pozostaje dla uchwytów)
-  if (FRegion <> nil) or (FShape = hsEllipse) then
+  if (FRegion <> nil) or (FActiveShape = hsEllipse) then
   begin
     if Contains(Px, Py) then Exit(hhMove);
   end
@@ -850,6 +1452,8 @@ begin
     hhBM: Result := crSizeNS;
     hhBR: Result := crSizeNWSE;
     hhMove: Result := crSizeAll;
+    hhNode: Result := crHandPoint;
+    hhSegment: Result := crCross;
   else
     Result := crDefault;
   end;
@@ -857,18 +1461,22 @@ end;
 
 procedure TSelection.SetSizeKeepTopLeft(W, H: Double; ImgW, ImgH: Integer);
 begin
-  if FX1 < 0 then FX1 := Max(0.0, (ImgW - W) / 2.0);
-  if FY1 < 0 then FY1 := Max(0.0, (ImgH - H) / 2.0);
-  FX2 := FX1 + W; FY2 := FY1 + H;
+  if FX1 < 0 then FX1 := SnapToPixelEdge(Max(0.0, (ImgW - W) / 2.0));
+  if FY1 < 0 then FY1 := SnapToPixelEdge(Max(0.0, (ImgH - H) / 2.0));
+  FX2 := SnapToPixelEdge(FX1 + W); FY2 := SnapToPixelEdge(FY1 + H);
   FActive := True;
   FTimer.Enabled := True;
 end;
 
 procedure TSelection.SetSizeCentered(W, H: Double; ImgW, ImgH: Integer);
 begin
-  FX1 := Max(0.0, (ImgW - W) / 2.0);
-  FY1 := Max(0.0, (ImgH - H) / 2.0);
-  FX2 := FX1 + W; FY2 := FY1 + H;
+  if FShape in [hsRect, hsEllipse] then
+    FActiveShape := FShape
+  else
+    FActiveShape := hsRect;
+  FX1 := SnapToPixelEdge(Max(0.0, (ImgW - W) / 2.0));
+  FY1 := SnapToPixelEdge(Max(0.0, (ImgH - H) / 2.0));
+  FX2 := SnapToPixelEdge(FX1 + W); FY2 := SnapToPixelEdge(FY1 + H);
   FActive := True;
   FTimer.Enabled := True;
 end;
@@ -879,6 +1487,8 @@ var
 begin
   L := GetLeft; T := GetTop;
   R := GetRight; B := GetBottom;
+  Nx := SnapToPixelEdge(Nx);
+  Ny := SnapToPixelEdge(Ny);
 
   case Handle of
     hhTL: begin FX1 := R; FY1 := B; FX2 := Nx; FY2 := Ny; end;
@@ -911,7 +1521,7 @@ begin
     Result := RegionAt(Px, Py);
     Exit;
   end;
-  if FShape = hsEllipse then
+  if FActiveShape = hsEllipse then
   begin
     Rx := GetW / 2;
     Ry := GetH / 2;
@@ -964,12 +1574,22 @@ begin
   FRegion.Free;
   FRegion := nil;
   SetLength(FRegionPts, 0);
+  SetLength(FSegments, 0);
+  FHitSegment := -1;
+  FNodeEdit := False;
+  FNodeDrag := False;
+  FSoftRegion := False;
   Inc(FRegionVer);
 end;
 
 function TSelection.HasRegion: Boolean;
 begin
   Result := FRegion <> nil;
+end;
+
+function TSelection.HasSoftRegion: Boolean;
+begin
+  Result := (FRegion <> nil) and FSoftRegion;
 end;
 
 function TSelection.RegionAt(Px, Py: Double): Boolean;
@@ -988,7 +1608,8 @@ begin
   X := Floor(Px);
   Y := Floor(Py);
   if (X < 0) or (Y < 0) or (X >= FRegion.Width) or (Y >= FRegion.Height) then Exit;
-  Result := PByte(FRegion.ScanLine[Y])[X] <> 0;
+  // prog 128 = widoczny obrys; maska twarda ma tylko 0 i 255
+  Result := PByte(FRegion.ScanLine[Y])[X] >= 128;
 end;
 
 procedure TSelection.RowMask(Y, X0, X1: Integer; Dst: PByte);
@@ -1010,7 +1631,7 @@ begin
     begin
       RX := X;
       if FMoveActive then RX := X - FMoveDx;
-      if (RX >= 0) and (RX < FRegion.Width) and (Row[RX] <> 0) then
+      if (RX >= 0) and (RX < FRegion.Width) and (Row[RX] >= 128) then
         Dst[X - X0] := 1;
     end;
     Exit;
@@ -1049,7 +1670,9 @@ end;
 procedure TSelection.CommitRegionMove;
 var
   Pts: TArray<TPoint>;
-  I, ImgW, ImgH: Integer;
+  Segs: TArray<TPathSegment>;
+  I, J, ImgW, ImgH: Integer;
+  Keep: Boolean;
 begin
   if not FMoveActive then Exit;
   FMoveActive := False;
@@ -1070,6 +1693,26 @@ begin
     FMoveDy := 0;
     Exit;
   end;
+  Keep := FNodeEdit;
+  if Length(FSegments) > 0 then
+  begin
+    Segs := CloneSegments(FSegments);
+    for I := 0 to High(Segs) do
+    begin
+      Inc(Segs[I].Anchor.X, FMoveDx);
+      Inc(Segs[I].Anchor.Y, FMoveDy);
+      for J := 0 to High(Segs[I].MidPts) do
+      begin
+        Inc(Segs[I].MidPts[J].X, FMoveDx);
+        Inc(Segs[I].MidPts[J].Y, FMoveDy);
+      end;
+    end;
+    FMoveDx := 0;
+    FMoveDy := 0;
+    SetRegionFromSegments(Segs, ImgW, ImgH);
+    FNodeEdit := Keep and FActive and (Length(FSegments) > 0);
+    Exit;
+  end;
   SetLength(Pts, Length(FRegionPts));
   for I := 0 to High(FRegionPts) do
   begin
@@ -1082,6 +1725,7 @@ begin
     SetRegionFromPolygon(Pts, ImgW, ImgH)
   else
     Clear;
+  FNodeEdit := Keep and FActive;
 end;
 
 procedure TSelection.CancelRegionMove;
@@ -1131,6 +1775,8 @@ end;
 procedure TSelection.PreviewRegionScale(Nx, Ny: Double);
 begin
   if not FScaleActive then Exit;
+  Nx := SnapToPixelEdge(Nx);
+  Ny := SnapToPixelEdge(Ny);
   case FScaleHandle of
     hhTL, hhTR, hhBL, hhBR:
       begin
@@ -1182,7 +1828,7 @@ begin
     SetRegionFromPolygon(ScaledRegionPts, ImgW, ImgH);
     Exit;
   end;
-  // region bez sciezki: najblizszy sasiad, bez wartosci posrednich (0 / 255)
+  // region bez sciezki: najblizszy sasiad, krycie przepisane bez zmian
   KX := (FScaleSX2 - FScaleSX1) / (FX2 - FX1);
   KY := (FScaleSY2 - FScaleSY1) / (FY2 - FY1);
   NL := Max(0, Floor(Min(FX1, FX2)));
@@ -1210,7 +1856,7 @@ begin
         SX := Cols[X - NL];
         if (SX >= 0) and (SX < ImgW) and (SrcRow[SX] <> 0) then
         begin
-          DstRow[X] := 255;
+          DstRow[X] := SrcRow[SX];
           if X < X1r then X1r := X;
           if X > X2r then X2r := X;
           if Y < Y1r then Y1r := Y;
@@ -1242,6 +1888,476 @@ begin
   FX1 := Min(FScaleSX1, FScaleSX2); FX2 := Max(FScaleSX1, FScaleSX2);
   FY1 := Min(FScaleSY1, FScaleSY2); FY2 := Max(FScaleSY1, FScaleSY2);
   FScaleActive := False;
+end;
+
+{ --- Wezly (czworokat z prostokata, 2026-12-20) --- }
+
+function TSelection.HasNodes: Boolean;
+begin
+  Result := FNodeEdit and (FRegion <> nil) and (Length(FSegments) >= 1) and
+    (Length(FRegionPts) >= 3);
+end;
+
+// Gorna para = dwa wezly o najmniejszym Y, w niej lewy/prawy po X; tak samo
+// dolna. Czworokat narysowany lassem w odwrotnej kolejnosci nie obraca wtedy
+// obrazu do gory nogami ani w lustrze.
+function TSelection.TryGetQuadPoints(out Pts: TArray<TPoint>): Boolean;
+var
+  I, J, N, Prv, Nxt: Integer;
+  P: TPoint;
+  Cr, Len: Double;
+  Removed: Boolean;
+begin
+  Pts := nil;
+  Result := False;
+  N := Length(FSegments);
+  if not HasNodes or (N < 4) then Exit;
+  for I := 0 to N - 1 do
+    if FSegments[I].Kind <> skStraight then Exit;
+  SetLength(Pts, N);
+  for I := 0 to N - 1 do
+    Pts[I] := FSegments[I].Anchor;
+  // Klikniecie w krawedz zamiast w wezel wstawia nowy wezel na prostej:
+  // wezly lezace na odcinku miedzy sasiadami (do 2 px) nie sa rogami.
+  repeat
+    Removed := False;
+    N := Length(Pts);
+    if N <= 4 then Break;
+    for I := 0 to N - 1 do
+    begin
+      Prv := (I - 1 + N) mod N;
+      Nxt := (I + 1) mod N;
+      Len := Sqrt(Sqr(Pts[Nxt].X - Pts[Prv].X) + Sqr(Pts[Nxt].Y - Pts[Prv].Y));
+      Cr := (Pts[Nxt].X - Pts[Prv].X) * (Pts[I].Y - Pts[Prv].Y)
+          - (Pts[Nxt].Y - Pts[Prv].Y) * (Pts[I].X - Pts[Prv].X);
+      if (Len < 1) or (Abs(Cr) <= 2 * Len) then
+      begin
+        Delete(Pts, I, 1);
+        Removed := True;
+        Break;
+      end;
+    end;
+  until not Removed;
+  if Length(Pts) <> 4 then
+  begin
+    Pts := nil;
+    Exit;
+  end;
+  // po Y, przy rownym Y po X
+  for I := 1 to 3 do
+  begin
+    P := Pts[I];
+    J := I - 1;
+    while (J >= 0) and ((Pts[J].Y > P.Y) or
+      ((Pts[J].Y = P.Y) and (Pts[J].X > P.X))) do
+    begin
+      Pts[J + 1] := Pts[J];
+      Dec(J);
+    end;
+    Pts[J + 1] := P;
+  end;
+  // [0] [1] = gora (lewy, prawy); [2] [3] = dol -> BR, BL
+  if Pts[0].X > Pts[1].X then
+  begin
+    P := Pts[0]; Pts[0] := Pts[1]; Pts[1] := P;
+  end;
+  if Pts[2].X < Pts[3].X then
+  begin
+    P := Pts[2]; Pts[2] := Pts[3]; Pts[3] := P;
+  end;
+  Result := True;
+end;
+
+// Sklada FRegionPts z FSegments i przelicza ramke FX1..FY2.
+procedure TSelection.RebuildPtsFromSegments;
+begin
+  FRegionPts := FlattenSegments(FSegments);
+  BoundsFromPts;
+end;
+
+// Rasteryzuje sciezke z segmentow, zapisuje FSegments i wlacza edycje wezlow.
+procedure TSelection.SetRegionFromSegments(const Segs: TArray<TPathSegment>;
+  ImgW, ImgH: Integer);
+var
+  Pts: TArray<TPoint>;
+begin
+  Pts := FlattenSegments(Segs);
+  SetRegionFromPolygon(Pts, ImgW, ImgH);
+  if FActive and (Length(Segs) >= 1) then
+  begin
+    FSegments := CloneSegments(Segs);
+    FNodeEdit := True;
+  end;
+end;
+
+// Wierzcholki na srodkach skrajnych pikseli prostokata (Right / Bottom to
+// krawedz za ostatnim pikselem) - wypelniony wielokat GDI daje wtedy
+// dokladnie te same piksele co prostokat.
+function TSelection.MakeQuad(ImgW, ImgH: Integer): Boolean;
+var
+  Segs: TArray<TPathSegment>;
+  L, T, R, B: Integer;
+begin
+  Result := False;
+  if not IsValid or (FRegion <> nil) or (FActiveShape <> hsRect) then Exit;
+  L := Round(GetLeft);
+  T := Round(GetTop);
+  R := Round(GetRight) - 1;
+  B := Round(GetBottom) - 1;
+  if (R <= L) or (B <= T) then Exit;
+  SetLength(Segs, 4);
+  Segs[0].Anchor := Point(L, T); Segs[0].Kind := skStraight; Segs[0].MidPts := nil;
+  Segs[1].Anchor := Point(R, T); Segs[1].Kind := skStraight; Segs[1].MidPts := nil;
+  Segs[2].Anchor := Point(R, B); Segs[2].Kind := skStraight; Segs[2].MidPts := nil;
+  Segs[3].Anchor := Point(L, B); Segs[3].Kind := skStraight; Segs[3].MidPts := nil;
+  SetRegionFromSegments(Segs, ImgW, ImgH);
+  Result := HasNodes;
+end;
+
+function TSelection.CornerNode(Handle: THitHandle): Integer;
+begin
+  case Handle of
+    hhTL: Result := 0;
+    hhTR: Result := 1;
+    hhBR: Result := 2;
+    hhBL: Result := 3;
+  else
+    Result := -1;
+  end;
+end;
+
+procedure TSelection.BoundsFromPts;
+var
+  I: Integer;
+begin
+  if Length(FRegionPts) = 0 then Exit;
+  FX1 := FRegionPts[0].X; FX2 := FX1;
+  FY1 := FRegionPts[0].Y; FY2 := FY1;
+  for I := 1 to High(FRegionPts) do
+  begin
+    FX1 := Min(FX1, 1.0 * FRegionPts[I].X);
+    FX2 := Max(FX2, 1.0 * FRegionPts[I].X);
+    FY1 := Min(FY1, 1.0 * FRegionPts[I].Y);
+    FY2 := Max(FY2, 1.0 * FRegionPts[I].Y);
+  end;
+  FX2 := FX2 + 1;
+  FY2 := FY2 + 1;
+end;
+
+procedure TSelection.BeginNodeDrag(Index: Integer; Px, Py, Zoom: Double);
+var
+  N: Integer;
+begin
+  N := Length(FSegments);
+  if not HasNodes or (Index < 0) or (Index >= N) then Exit;
+  FNodeIdx := Index;
+  FNodeSave := FSegments[Index].Anchor;
+  FNodeGrabX := Px;
+  FNodeGrabY := Py;
+  FNodeGrabZoom := Zoom;
+  FNodeMoved := False;
+  FDragBackup.PrevIdx := (Index - 1 + N) mod N;
+  FDragBackup.PrevSeg.Anchor := FSegments[FDragBackup.PrevIdx].Anchor;
+  FDragBackup.PrevSeg.Kind := FSegments[FDragBackup.PrevIdx].Kind;
+  FDragBackup.PrevSeg.MidPts := Copy(FSegments[FDragBackup.PrevIdx].MidPts);
+  FDragBackup.CurrSeg.Anchor := FSegments[Index].Anchor;
+  FDragBackup.CurrSeg.Kind := FSegments[Index].Kind;
+  FDragBackup.CurrSeg.MidPts := Copy(FSegments[Index].MidPts);
+  // ramka z rasteryzacji - wraca, gdy wezel zostanie na miejscu
+  FMoveBaseX1 := FX1; FMoveBaseY1 := FY1;
+  FMoveBaseX2 := FX2; FMoveBaseY2 := FY2;
+  FNodeDrag := True;
+end;
+
+procedure TSelection.PreviewNodeDrag(Nx, Ny: Double);
+var
+  N, PrevIdx, NextIdx: Integer;
+  NewPt: TPoint;
+begin
+  if not FNodeDrag then Exit;
+  N := Length(FSegments);
+  if (FNodeIdx < 0) or (FNodeIdx >= N) then Exit;
+  if not FNodeMoved then
+  begin
+    if Hypot(Nx - FNodeGrabX, Ny - FNodeGrabY) * FNodeGrabZoom < 4 then Exit;
+    FNodeMoved := True;
+  end;
+  // przesuniecie od miejsca chwycenia - wezel nie skacze pod kursor
+  NewPt := Point(FNodeSave.X + Round(Nx - FNodeGrabX),
+    FNodeSave.Y + Round(Ny - FNodeGrabY));
+  PrevIdx := FDragBackup.PrevIdx;
+  NextIdx := (FNodeIdx + 1) mod N;
+  FSegments[FNodeIdx].Anchor := NewPt;
+
+  if N = 1 then
+  begin
+    RebuildPtsFromSegments;
+    Exit;
+  end;
+
+  if FSegments[PrevIdx].Kind in [skFreehand, skSmart] then
+    TransformFreehandPts(FDragBackup.PrevSeg.MidPts, FSegments[PrevIdx].MidPts,
+      FDragBackup.PrevSeg.Anchor, FDragBackup.CurrSeg.Anchor,
+      FSegments[PrevIdx].Anchor, NewPt);
+
+  if FSegments[FNodeIdx].Kind in [skFreehand, skSmart] then
+    TransformFreehandPts(FDragBackup.CurrSeg.MidPts, FSegments[FNodeIdx].MidPts,
+      FDragBackup.CurrSeg.Anchor, FSegments[NextIdx].Anchor,
+      NewPt, FSegments[NextIdx].Anchor);
+
+  RebuildPtsFromSegments;
+end;
+
+procedure TSelection.CommitNodeDrag(Bitmap: TBitmap = nil);
+var
+  Segs: TArray<TPathSegment>;
+  ImgW, ImgH, N, PrevIdx, NextIdx: Integer;
+begin
+  if not FNodeDrag then Exit;
+  FNodeDrag := False;
+  if (FSegments[FNodeIdx].Anchor.X = FNodeSave.X) and
+     (FSegments[FNodeIdx].Anchor.Y = FNodeSave.Y) then
+  begin
+    FX1 := FMoveBaseX1; FY1 := FMoveBaseY1;
+    FX2 := FMoveBaseX2; FY2 := FMoveBaseY2;
+    Exit;
+  end;
+  ImgW := FRegion.Width;
+  ImgH := FRegion.Height;
+  Segs := CloneSegments(FSegments);
+
+  // Przeliczenie sasiednich segmentow skSmart po krawedziach obrazu
+  N := Length(Segs);
+  if (Bitmap <> nil) and (N >= 2) then
+  begin
+    PrevIdx := (FNodeIdx - 1 + N) mod N;
+    NextIdx := (FNodeIdx + 1) mod N;
+    if Segs[PrevIdx].Kind = skSmart then
+      Segs[PrevIdx].MidPts := ComputeSmartPath(Bitmap,
+        Segs[PrevIdx].Anchor, Segs[FNodeIdx].Anchor, FSmartRange);
+    if Segs[FNodeIdx].Kind = skSmart then
+      Segs[FNodeIdx].MidPts := ComputeSmartPath(Bitmap,
+        Segs[FNodeIdx].Anchor, Segs[NextIdx].Anchor, FSmartRange);
+  end;
+
+  SetRegionFromSegments(Segs, ImgW, ImgH);
+  // wezel przeciagniety tak, ze nic nie zostalo: poprzedni ksztalt
+  if not FActive then
+  begin
+    Segs[FDragBackup.PrevIdx].Anchor := FDragBackup.PrevSeg.Anchor;
+    Segs[FDragBackup.PrevIdx].Kind := FDragBackup.PrevSeg.Kind;
+    Segs[FDragBackup.PrevIdx].MidPts := Copy(FDragBackup.PrevSeg.MidPts);
+    Segs[FNodeIdx].Anchor := FDragBackup.CurrSeg.Anchor;
+    Segs[FNodeIdx].Kind := FDragBackup.CurrSeg.Kind;
+    Segs[FNodeIdx].MidPts := Copy(FDragBackup.CurrSeg.MidPts);
+    SetRegionFromSegments(Segs, ImgW, ImgH);
+  end;
+end;
+
+procedure TSelection.CancelNodeDrag;
+begin
+  if not FNodeDrag then Exit;
+  FNodeDrag := False;
+  FSegments[FDragBackup.PrevIdx].Anchor := FDragBackup.PrevSeg.Anchor;
+  FSegments[FDragBackup.PrevIdx].Kind := FDragBackup.PrevSeg.Kind;
+  FSegments[FDragBackup.PrevIdx].MidPts := Copy(FDragBackup.PrevSeg.MidPts);
+  FSegments[FNodeIdx].Anchor := FDragBackup.CurrSeg.Anchor;
+  FSegments[FNodeIdx].Kind := FDragBackup.CurrSeg.Kind;
+  FSegments[FNodeIdx].MidPts := Copy(FDragBackup.CurrSeg.MidPts);
+  RebuildPtsFromSegments;
+  FX1 := FMoveBaseX1; FY1 := FMoveBaseY1;
+  FX2 := FMoveBaseX2; FY2 := FMoveBaseY2;
+end;
+
+// Odcinek do usuwanego wezla i odcinek od niego staja sie jednym: oba proste
+// -> prosty; ktorys magnetyczny -> magnetyczny, przeliczony po krawedziach;
+// inaczej odreczny z punktami obu (ksztalt zostaje, znika tylko wezel).
+function TSelection.DeleteNode(Index: Integer; Bitmap: TBitmap = nil): Boolean;
+var
+  Segs, Old: TArray<TPathSegment>;
+  N, PrevIdx, I, J: Integer;
+  ImgW, ImgH: Integer;
+  Merged: TPathSegment;
+begin
+  Result := False;
+  N := Length(FSegments);
+  if not HasNodes or FNodeDrag or (N <= 3) or (Index < 0) or (Index >= N) then
+    Exit;
+  ImgW := FRegion.Width;
+  ImgH := FRegion.Height;
+  PrevIdx := (Index - 1 + N) mod N;
+  Old := CloneSegments(FSegments);
+
+  Merged.Anchor := FSegments[PrevIdx].Anchor;
+  if (FSegments[PrevIdx].Kind = skStraight) and
+     (FSegments[Index].Kind = skStraight) then
+  begin
+    Merged.Kind := skStraight;
+    Merged.MidPts := nil;
+  end
+  else if ((FSegments[PrevIdx].Kind = skSmart) or
+           (FSegments[Index].Kind = skSmart)) and (Bitmap <> nil) then
+  begin
+    Merged.Kind := skSmart;
+    Merged.MidPts := ComputeSmartPath(Bitmap, FSegments[PrevIdx].Anchor,
+      FSegments[(Index + 1) mod N].Anchor, FSmartRange);
+  end
+  else
+  begin
+    Merged.Kind := skFreehand;
+    Merged.MidPts := Copy(FSegments[PrevIdx].MidPts);
+    J := Length(Merged.MidPts);
+    SetLength(Merged.MidPts, J + 1 + Length(FSegments[Index].MidPts));
+    Merged.MidPts[J] := FSegments[Index].Anchor;
+    for I := 0 to High(FSegments[Index].MidPts) do
+      Merged.MidPts[J + 1 + I] := FSegments[Index].MidPts[I];
+  end;
+
+  SetLength(Segs, 0);
+  for I := 0 to N - 1 do
+    if I = PrevIdx then
+    begin
+      SetLength(Segs, Length(Segs) + 1);
+      Segs[High(Segs)] := Merged;
+    end
+    else if I <> Index then
+    begin
+      SetLength(Segs, Length(Segs) + 1);
+      Segs[High(Segs)].Anchor := FSegments[I].Anchor;
+      Segs[High(Segs)].Kind := FSegments[I].Kind;
+      Segs[High(Segs)].MidPts := Copy(FSegments[I].MidPts);
+    end;
+
+  SetRegionFromSegments(Segs, ImgW, ImgH);
+  // nic by nie zostalo (np. trojkat w linie): poprzedni ksztalt
+  if not FActive then
+  begin
+    SetRegionFromSegments(Old, ImgW, ImgH);
+    Exit;
+  end;
+  Result := True;
+end;
+
+// Wstawia nowy wezel na odcinku prostym SegIdx bez ponownej rasteryzacji maski.
+function TSelection.InsertNodeOnSegment(SegIdx: Integer;
+  const Pt: TPoint): Integer;
+var
+  I, N, SplitIdx, OldLen: Integer;
+  BestD2, D2: Double;
+  OldMid: TArray<TPoint>;
+begin
+  Result := -1;
+  N := Length(FSegments);
+  if not HasNodes or (SegIdx < 0) or (SegIdx >= N) then Exit;
+  if not (FSegments[SegIdx].Kind in [skStraight, skSmart]) then Exit;
+
+  SetLength(FSegments, N + 1);
+  for I := N downto SegIdx + 2 do
+    FSegments[I] := FSegments[I - 1];
+
+  if FSegments[SegIdx].Kind = skSmart then
+  begin
+    OldMid := FSegments[SegIdx].MidPts;
+    OldLen := Length(OldMid);
+    SplitIdx := 0;
+    BestD2 := 1e30;
+    for I := 0 to OldLen - 1 do
+    begin
+      D2 := Sqr(OldMid[I].X - Pt.X) + Sqr(OldMid[I].Y - Pt.Y);
+      if D2 < BestD2 then
+      begin
+        BestD2 := D2;
+        SplitIdx := I;
+      end;
+    end;
+    FSegments[SegIdx].MidPts := Copy(OldMid, 0, SplitIdx);
+    FSegments[SegIdx + 1].Anchor := Pt;
+    FSegments[SegIdx + 1].Kind := skSmart;
+    if SplitIdx + 1 < OldLen then
+      FSegments[SegIdx + 1].MidPts := Copy(OldMid, SplitIdx + 1, OldLen - SplitIdx - 1)
+    else
+      FSegments[SegIdx + 1].MidPts := nil;
+  end
+  else
+  begin
+    FSegments[SegIdx + 1].Anchor := Pt;
+    FSegments[SegIdx + 1].Kind := skStraight;
+    FSegments[SegIdx + 1].MidPts := nil;
+  end;
+
+  RebuildPtsFromSegments;
+  Result := SegIdx + 1;
+end;
+
+// Zwraca rodzaj segmentu trafionego w ostatnim HitTest.
+function TSelection.GetHitSegmentKind: TSegmentKind;
+begin
+  if (FHitSegment >= 0) and (FHitSegment < Length(FSegments)) then
+    Result := FSegments[FHitSegment].Kind
+  else
+    Result := skStraight;
+end;
+
+// Zamienia segment odreczny SegIdx na serie prostych segmentow (RDP, EpsPx).
+function TSelection.ConvertFreehandToNodes(SegIdx: Integer; EpsPx: Double;
+  ImgW, ImgH: Integer): Boolean;
+var
+  N, I, K, NewCount: Integer;
+  Chain: TArray<TPoint>;
+  Keep: TArray<Boolean>;
+  OldSegs, NewSegs: TArray<TPathSegment>;
+begin
+  Result := False;
+  N := Length(FSegments);
+  if not HasNodes or (SegIdx < 0) or (SegIdx >= N) then Exit;
+  if FSegments[SegIdx].Kind <> skFreehand then Exit;
+
+  // Pelna lamana: Anchor -> MidPts -> nastepny Anchor
+  SetLength(Chain, Length(FSegments[SegIdx].MidPts) + 2);
+  Chain[0] := FSegments[SegIdx].Anchor;
+  for I := 0 to High(FSegments[SegIdx].MidPts) do
+    Chain[I + 1] := FSegments[SegIdx].MidPts[I];
+  Chain[High(Chain)] := FSegments[(SegIdx + 1) mod N].Anchor;
+
+  SetLength(Keep, Length(Chain));
+  Keep[0] := True;
+  Keep[High(Chain)] := True;
+  RDPMark(Chain, 0, High(Chain), Sqr(EpsPx), Keep);
+
+  NewCount := 0;
+  for I := 0 to High(Chain) - 1 do
+    if Keep[I] then Inc(NewCount);
+
+  OldSegs := CloneSegments(FSegments);
+  SetLength(NewSegs, N - 1 + NewCount);
+  K := 0;
+  for I := 0 to SegIdx - 1 do
+  begin
+    NewSegs[K] := OldSegs[I];
+    Inc(K);
+  end;
+  for I := 0 to High(Chain) - 1 do
+    if Keep[I] then
+    begin
+      NewSegs[K].Anchor := Chain[I];
+      NewSegs[K].Kind := skStraight;
+      NewSegs[K].MidPts := nil;
+      Inc(K);
+    end;
+  for I := SegIdx + 1 to N - 1 do
+  begin
+    NewSegs[K] := OldSegs[I];
+    Inc(K);
+  end;
+
+  SetRegionFromSegments(NewSegs, ImgW, ImgH);
+  // Gdyby po uproszczeniu i rasteryzacji nic nie zostalo: poprzedni ksztalt
+  if not FActive then
+  begin
+    SetRegionFromSegments(OldSegs, ImgW, ImgH);
+    Exit;
+  end;
+  Result := True;
 end;
 
 procedure TSelection.SetRegionFromPolygon(const Pts: array of TPoint; ImgW, ImgH: Integer);
@@ -1374,6 +2490,8 @@ procedure TSelection.SetRegionFromMask(const Mask: TBitmap);
 var
   W, H, X, Y, X1r, Y1r, X2r, Y2r: Integer;
   SrcRow, DstRow: PByte;
+  V: Byte;
+  HasPartial: Boolean;
 begin
   if Mask = nil then Exit;
   W := Mask.Width;
@@ -1388,27 +2506,33 @@ begin
     FRegion.SetSize(W, H);
   end;
   X1r := W; Y1r := H; X2r := -1; Y2r := -1;
+  HasPartial := False;
   for Y := 0 to H - 1 do
   begin
     SrcRow := Mask.ScanLine[Y];
     DstRow := FRegion.ScanLine[Y];
     for X := 0 to W - 1 do
-      if SrcRow[X] <> 0 then
+    begin
+      V := SrcRow[X];
+      DstRow[X] := V;
+      if V <> 0 then
       begin
-        DstRow[X] := 255;
+        if V < 255 then
+          HasPartial := True;
         if X < X1r then X1r := X;
         if X > X2r then X2r := X;
         if Y < Y1r then Y1r := Y;
         Y2r := Y;
-      end
-      else
-        DstRow[X] := 0;
+      end;
+    end;
   end;
   if X2r < X1r then
   begin
     Clear;
     Exit;
   end;
+  FSoftRegion := HasPartial;
+  Inc(FRegionVer);
   SetLength(FRegionPts, 0);
   FX1 := X1r;
   FY1 := Y1r;
@@ -1419,6 +2543,330 @@ begin
   FTimer.Enabled := False;
   if Assigned(FOnChanged) then FOnChanged(Self);
   if Assigned(FOnRepaintReq) then FOnRepaintReq(Self);
+end;
+
+// Dodawanie i odejmowanie zaznaczen (2026-12-22, klawisze A i S jak
+// w PhotoImpakcie 12, s. 137): dodaj = wieksze krycie z obu, odejmij =
+// roznica krycia. Wynik to region bez wezlow, z 8 uchwytami wspolnej ramki.
+procedure TSelection.CombineWithMask(const Mask: TBitmap; Op: TSelectionOp);
+var
+  W, H, X, Y, X1r, Y1r, X2r, Y2r, Val: Integer;
+  SrcRow, DstRow: PByte;
+  NewReg: TBitmap;
+  RowBuf: TBytes;
+  V, B: Byte;
+  HasPartial, Shaped: Boolean;
+  C: TRect;
+begin
+  if Mask = nil then Exit;
+  W := Mask.Width;
+  H := Mask.Height;
+  if (W <= 0) or (H <= 0) then Exit;
+
+  if (Op = soNew) or (not FActive) then
+  begin
+    if Op = soSub then Exit;
+    SetRegionFromMask(Mask);
+    Exit;
+  end;
+
+  // Prostokat / elipsa -> region, wiersz po wierszu, piksele jak w HardMap
+  // (ClampedRect): samo Contains dawalo przy powiekszeniu krawedz o 1 px inna.
+  // Stary FRegion zwalniany dopiero po udanym utworzeniu nowego.
+  if (FRegion = nil) or (FRegion.Width <> W) or (FRegion.Height <> H) then
+  begin
+    NewReg := TBitmap.Create;
+    try
+      NewReg.PixelFormat := pf8bit;
+      NewReg.SetSize(W, H);
+      SetLength(RowBuf, W);
+      C := ClampedRect(W, H);
+      Shaped := (FRegion <> nil) or (FActiveShape = hsEllipse);
+      for Y := 0 to H - 1 do
+      begin
+        DstRow := NewReg.ScanLine[Y];
+        FillChar(DstRow^, W, 0);
+        if (Y < C.Top) or (Y > C.Bottom) then Continue;
+        if Shaped then
+        begin
+          RowMask(Y, C.Left, C.Right, @RowBuf[0]);
+          for X := C.Left to C.Right do
+            if RowBuf[X - C.Left] <> 0 then
+              DstRow[X] := 255;
+        end
+        else
+          FillChar(DstRow[C.Left], C.Right - C.Left + 1, 255);
+      end;
+    except
+      NewReg.Free;
+      raise;
+    end;
+    FRegion.Free;
+    FRegion := NewReg;
+    FSoftRegion := False;
+  end;
+
+  X1r := W; Y1r := H; X2r := -1; Y2r := -1;
+  HasPartial := False;
+  for Y := 0 to H - 1 do
+  begin
+    SrcRow := Mask.ScanLine[Y];
+    DstRow := FRegion.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      V := DstRow[X];
+      B := SrcRow[X];
+      if Op = soAdd then
+      begin
+        if B > V then V := B;
+      end
+      else
+      begin
+        Val := Integer(V) - Integer(B);
+        if Val < 0 then V := 0 else V := Byte(Val);
+      end;
+      DstRow[X] := V;
+      if V <> 0 then
+      begin
+        if V < 255 then HasPartial := True;
+        if X < X1r then X1r := X;
+        if X > X2r then X2r := X;
+        if Y < Y1r then Y1r := Y;
+        Y2r := Y;
+      end;
+    end;
+  end;
+
+  if X2r < X1r then
+  begin
+    Clear;
+    if Assigned(FOnChanged) then FOnChanged(Self);
+    if Assigned(FOnRepaintReq) then FOnRepaintReq(Self);
+    Exit;
+  end;
+
+  FSoftRegion := HasPartial;
+  SetLength(FRegionPts, 0);
+  SetLength(FSegments, 0);
+  FHitSegment := -1;
+  FNodeEdit := False;
+  FNodeDrag := False;
+  FSeedX := -1;
+  FSeedY := -1;
+  Inc(FRegionVer);
+  FX1 := X1r;
+  FY1 := Y1r;
+  FX2 := X2r + 1;
+  FY2 := Y2r + 1;
+  FActive := True;
+  FMoveActive := False;
+  FTimer.Enabled := False;
+  if Assigned(FOnChanged) then FOnChanged(Self);
+  if Assigned(FOnRepaintReq) then FOnRepaintReq(Self);
+end;
+
+procedure TSelection.CombineWithRect(X1, Y1, X2, Y2: Double; Shape: THitShape;
+  ImgW, ImgH: Integer; Op: TSelectionOp);
+var
+  Mask: TBitmap;
+  L, T, R, B, Cx, Cy, Rx, Ry, Dx, Dy: Double;
+  X0, Y0, X1i, Y1i, X, Y: Integer;
+  Row: PByte;
+begin
+  if (ImgW <= 0) or (ImgH <= 0) then Exit;
+  L := Min(X1, X2); R := Max(X1, X2);
+  T := Min(Y1, Y2); B := Max(Y1, Y2);
+  if (Round(R - L) <= 2) or (Round(B - T) <= 2) then Exit;
+
+  // Zaokraglenie identyczne z ClampedRect
+  X0 := Max(0, Round(L));
+  Y0 := Max(0, Round(T));
+  X1i := Min(ImgW - 1, Round(R) - 1);
+  Y1i := Min(ImgH - 1, Round(B) - 1);
+  if (X1i < X0) or (Y1i < Y0) then Exit;
+
+  Mask := TBitmap.Create;
+  try
+    Mask.PixelFormat := pf8bit;
+    Mask.SetSize(ImgW, ImgH);
+    for Y := 0 to ImgH - 1 do
+      FillChar(Mask.ScanLine[Y]^, ImgW, 0);
+
+    if Shape = hsEllipse then
+    begin
+      Cx := (L + R) * 0.5;
+      Cy := (T + B) * 0.5;
+      Rx := (R - L) * 0.5;
+      Ry := (B - T) * 0.5;
+      if (Rx > 0) and (Ry > 0) then
+        for Y := Y0 to Y1i do
+        begin
+          Row := Mask.ScanLine[Y];
+          Dy := (Y + 0.5 - Cy) / Ry;
+          for X := X0 to X1i do
+          begin
+            Dx := (X + 0.5 - Cx) / Rx;
+            if Dx * Dx + Dy * Dy <= 1.0 then
+              Row[X] := 255;
+          end;
+        end;
+    end
+    else
+    begin
+      for Y := Y0 to Y1i do
+      begin
+        Row := Mask.ScanLine[Y];
+        FillChar(Row[X0], X1i - X0 + 1, 255);
+      end;
+    end;
+
+    CombineWithMask(Mask, Op);
+  finally
+    Mask.Free;
+  end;
+end;
+
+procedure TSelection.CombineWithPolygon(const Pts: TArray<TPoint>;
+  ImgW, ImgH: Integer; Op: TSelectionOp);
+var
+  Mask, TempBmp: TBitmap;
+  Y, X: Integer;
+  SrcRow, DstRow: PByte;
+begin
+  if (Length(Pts) < 3) or (ImgW <= 0) or (ImgH <= 0) then Exit;
+  Mask := TBitmap.Create;
+  try
+    Mask.PixelFormat := pf8bit;
+    Mask.SetSize(ImgW, ImgH);
+    TempBmp := TBitmap.Create;
+    try
+      TempBmp.PixelFormat := pf24bit;
+      TempBmp.SetSize(ImgW, ImgH);
+      TempBmp.Canvas.Brush.Color := clBlack;
+      TempBmp.Canvas.FillRect(Rect(0, 0, ImgW, ImgH));
+      TempBmp.Canvas.Brush.Color := clWhite;
+      TempBmp.Canvas.Pen.Color := clWhite;
+      TempBmp.Canvas.Polygon(Pts);
+
+      for Y := 0 to ImgH - 1 do
+      begin
+        SrcRow := TempBmp.ScanLine[Y];
+        DstRow := Mask.ScanLine[Y];
+        for X := 0 to ImgW - 1 do
+          if SrcRow[X * 3] <> 0 then
+            DstRow[X] := 255
+          else
+            DstRow[X] := 0;
+      end;
+    finally
+      TempBmp.Free;   // przed laczeniem - przy 100 Mpx to ok. 300 MB
+    end;
+
+    CombineWithMask(Mask, Op);
+  finally
+    Mask.Free;
+  end;
+end;
+
+procedure TSelection.CombineWithSeed(Bitmap: TBitmap; X, Y, Tolerance: Integer;
+  Op: TSelectionOp);
+var
+  Mask: TBitmap;
+  X1r, Y1r, X2r, Y2r: Integer;
+begin
+  if (Bitmap = nil) or (Tolerance < 0) then Exit;
+  if (Op = soNew) or (not FActive) then
+  begin
+    if Op = soSub then Exit;
+    SetRegionFromSeed(Bitmap, X, Y, Tolerance);
+    Exit;
+  end;
+  Mask := TBitmap.Create;
+  try
+    Mask.PixelFormat := pf8bit;
+    Mask.SetSize(Bitmap.Width, Bitmap.Height);
+    if BuildFillRegion(Bitmap, Mask, X, Y, Tolerance, X1r, Y1r, X2r, Y2r) and
+       (X2r >= X1r) and (Y2r >= Y1r) then
+      CombineWithMask(Mask, Op);
+  finally
+    Mask.Free;
+  end;
+end;
+
+// Ramki spojnych plam regionu (krawedzie wlacznie), np. dwoje oczu osobno.
+function TSelection.ExtractComponentRects: TArray<TRect>;
+var
+  W, H, X, Y, Cur, CX, CY, SP, Cnt: Integer;
+  MinX, MinY, MaxX, MaxY: Integer;
+  Visited: TBytes;
+  Rows: array of PByte;
+  Stack: TArray<Integer>;
+begin
+  Result := nil;
+  if (not FActive) or (FRegion = nil) then Exit;
+  W := FRegion.Width;
+  H := FRegion.Height;
+  if (W <= 0) or (H <= 0) then Exit;
+
+  SetLength(Rows, H);
+  for Y := 0 to H - 1 do
+    Rows[Y] := FRegion.ScanLine[Y];
+
+  SetLength(Visited, W * H);
+  SetLength(Stack, 4096);
+  Cnt := 0;
+
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+    begin
+      if (Rows[Y][X] < 128) or (Visited[Y * W + X] <> 0) then Continue;
+      MinX := X; MaxX := X;
+      MinY := Y; MaxY := Y;
+      Visited[Y * W + X] := 1;
+      Stack[0] := Y * W + X;
+      SP := 1;
+      while SP > 0 do
+      begin
+        Dec(SP);
+        Cur := Stack[SP];
+        CY := Cur div W;
+        CX := Cur - CY * W;
+        if CX < MinX then MinX := CX;
+        if CX > MaxX then MaxX := CX;
+        if CY < MinY then MinY := CY;
+        if CY > MaxY then MaxY := CY;
+
+        // 4-spojnosc
+        if (CX > 0) and (Visited[Cur - 1] = 0) and (Rows[CY][CX - 1] >= 128) then
+        begin
+          Visited[Cur - 1] := 1;
+          if SP = Length(Stack) then SetLength(Stack, Length(Stack) * 2);
+          Stack[SP] := Cur - 1; Inc(SP);
+        end;
+        if (CX < W - 1) and (Visited[Cur + 1] = 0) and (Rows[CY][CX + 1] >= 128) then
+        begin
+          Visited[Cur + 1] := 1;
+          if SP = Length(Stack) then SetLength(Stack, Length(Stack) * 2);
+          Stack[SP] := Cur + 1; Inc(SP);
+        end;
+        if (CY > 0) and (Visited[Cur - W] = 0) and (Rows[CY - 1][CX] >= 128) then
+        begin
+          Visited[Cur - W] := 1;
+          if SP = Length(Stack) then SetLength(Stack, Length(Stack) * 2);
+          Stack[SP] := Cur - W; Inc(SP);
+        end;
+        if (CY < H - 1) and (Visited[Cur + W] = 0) and (Rows[CY + 1][CX] >= 128) then
+        begin
+          Visited[Cur + W] := 1;
+          if SP = Length(Stack) then SetLength(Stack, Length(Stack) * 2);
+          Stack[SP] := Cur + W; Inc(SP);
+        end;
+      end;
+
+      SetLength(Result, Cnt + 1);
+      Result[Cnt] := Rect(MinX, MinY, MaxX, MaxY);
+      Inc(Cnt);
+    end;
 end;
 
 // Przesuniecie regionu bez sciezki lassa (z maski / rozdzki) o Dx, Dy: piksele
@@ -1480,7 +2928,7 @@ begin
   X0 := Max(R.Left, C.Left);
   X1 := Min(R.Right, C.Right);
   if X1 < X0 then Exit;
-  Shaped := (FRegion <> nil) or (FShape = hsEllipse);
+  Shaped := (FRegion <> nil) or (FActiveShape = hsEllipse);
   for Y := Max(R.Top, C.Top) to Min(R.Bottom, C.Bottom) do
     if Shaped then
       RowMask(Y, X0, X1, @Result[(Y - R.Top) * W + X0 - R.Left])
@@ -1503,7 +2951,8 @@ function TSelection.AlphaMap(const R: TRect; ImgW, ImgH: Integer): TBytes;
 var
   S: TRect;
   Src: TBytes;
-  W, H, SW, SH, I, Y: Integer;
+  W, H, SW, SH, I, X, Y, RX, RY: Integer;
+  Row: PByte;
 begin
   Result := nil;
   W := R.Right - R.Left + 1;
@@ -1515,16 +2964,38 @@ begin
     Min(ImgW - 1, R.Right + FFeather), Min(ImgH - 1, R.Bottom + FFeather));
   SW := S.Right - S.Left + 1;
   SH := S.Bottom - S.Top + 1;
-  Src := HardMap(S, ImgW, ImgH);
-  for I := 0 to High(Src) do
-    if Src[I] <> 0 then Src[I] := 255;
+  if HasSoftRegion then
+  begin
+    // miekka maska: krycie wprost z regionu, Feather rozmywa je dodatkowo
+    SetLength(Src, SW * SH);   // zera
+    for Y := 0 to SH - 1 do
+    begin
+      RY := S.Top + Y;
+      if FMoveActive then RY := RY - FMoveDy;
+      if (RY < 0) or (RY >= FRegion.Height) then Continue;
+      Row := FRegion.ScanLine[RY];
+      for X := 0 to SW - 1 do
+      begin
+        RX := S.Left + X;
+        if FMoveActive then RX := RX - FMoveDx;
+        if (RX >= 0) and (RX < FRegion.Width) then
+          Src[Y * SW + X] := Row[RX];
+      end;
+    end;
+  end
+  else
+  begin
+    Src := HardMap(S, ImgW, ImgH);
+    for I := 0 to High(Src) do
+      if Src[I] <> 0 then Src[I] := 255;
+  end;
   BlurMap(Src, SW, SH, FFeather);
   SetLength(Result, W * H);
   for Y := 0 to H - 1 do
     Move(Src[(Y + R.Top - S.Top) * SW + R.Left - S.Left], Result[Y * W], W);
 end;
 
-// Mapa 0/1 prostokata R staje sie regionem zaznaczenia (reszta obrazu = 0).
+// Mapa 0/255 prostokata R staje sie regionem zaznaczenia (reszta obrazu = 0).
 function TSelection.ApplyMap(const Map: TBytes; const R: TRect;
   ImgW, ImgH: Integer): Boolean;
 var
@@ -1562,15 +3033,116 @@ function TSelection.Invert(ImgW, ImgH: Integer): Boolean;
 var
   R: TRect;
   Map: TBytes;
-  I: Integer;
+  Mask: TBitmap;
+  I, X, Y: Integer;
+  SrcRow, DstRow: PByte;
 begin
   Result := False;
   if (not IsValid) or (ImgW <= 0) or (ImgH <= 0) then Exit;
+  if HasSoftRegion and (FRegion.Width = ImgW) and (FRegion.Height = ImgH) then
+  begin
+    Mask := TBitmap.Create;
+    try
+      Mask.PixelFormat := pf8bit;
+      Mask.SetSize(ImgW, ImgH);
+      for Y := 0 to ImgH - 1 do
+      begin
+        SrcRow := FRegion.ScanLine[Y];
+        DstRow := Mask.ScanLine[Y];
+        for X := 0 to ImgW - 1 do
+          DstRow[X] := 255 - SrcRow[X];
+      end;
+      SetRegionFromMask(Mask);
+      Result := IsValid;
+    finally
+      Mask.Free;
+    end;
+    Exit;
+  end;
   R := Rect(0, 0, ImgW - 1, ImgH - 1);
   Map := HardMap(R, ImgW, ImgH);
   for I := 0 to High(Map) do
-    Map[I] := Ord(Map[I] = 0);
+    if Map[I] = 0 then Map[I] := 255 else Map[I] := 0;
   Result := ApplyMap(Map, R, ImgW, ImgH);
+end;
+
+// Maksimum albo minimum w oknie 2 * Radius + 1 wzdluz jednego wiersza lub
+// kolumny (van Herk / Gil-Werman): czas nie zalezy od promienia. Poza obrazem
+// wartosc obojetna (0 dla maksimum, 255 dla minimum) - krawedz obrazu nie
+// zjada zaznaczenia przy zmniejszaniu, tak samo jak w masce twardej.
+procedure Filter1DMinMax(const Src: TBytes; Len, Radius: Integer;
+  IsMax: Boolean; var Buf, Prefix, Suffix, Dst: TBytes);
+var
+  K, PadLen, I, WinEnd: Integer;
+  V, Pad: Byte;
+begin
+  K := 2 * Radius + 1;
+  PadLen := Len + 2 * Radius;
+  if Length(Buf) < PadLen then
+  begin
+    SetLength(Buf, PadLen);
+    SetLength(Prefix, PadLen);
+    SetLength(Suffix, PadLen);
+  end;
+  if IsMax then Pad := 0 else Pad := 255;
+  FillChar(Buf[0], Radius, Pad);
+  Move(Src[0], Buf[Radius], Len);
+  FillChar(Buf[Radius + Len], Radius, Pad);
+
+  if IsMax then
+  begin
+    for I := 0 to PadLen - 1 do
+      if (I mod K) = 0 then
+        Prefix[I] := Buf[I]
+      else
+      begin
+        V := Prefix[I - 1];
+        if Buf[I] > V then Prefix[I] := Buf[I] else Prefix[I] := V;
+      end;
+    for I := PadLen - 1 downto 0 do
+      if (I = PadLen - 1) or (((I + 1) mod K) = 0) then
+        Suffix[I] := Buf[I]
+      else
+      begin
+        V := Suffix[I + 1];
+        if Buf[I] > V then Suffix[I] := Buf[I] else Suffix[I] := V;
+      end;
+    for I := 0 to Len - 1 do
+    begin
+      WinEnd := I + K - 1;
+      if Suffix[I] > Prefix[WinEnd] then
+        Dst[I] := Suffix[I]
+      else
+        Dst[I] := Prefix[WinEnd];
+    end;
+  end
+  else
+  begin
+    for I := 0 to PadLen - 1 do
+      if (I mod K) = 0 then
+        Prefix[I] := Buf[I]
+      else
+      begin
+        V := Prefix[I - 1];
+        if Buf[I] < V then Prefix[I] := Buf[I] else Prefix[I] := V;
+      end;
+    for I := PadLen - 1 downto 0 do
+      if (I = PadLen - 1) or (((I + 1) mod K) = 0) then
+        Suffix[I] := Buf[I]
+      else
+      begin
+        V := Suffix[I + 1];
+        if Buf[I] < V then Suffix[I] := Buf[I] else Suffix[I] := V;
+      end;
+    for I := 0 to Len - 1 do
+    begin
+      WinEnd := I + K - 1;
+      if Suffix[I] < Prefix[WinEnd] then
+        Dst[I] := Suffix[I]
+      else
+        Dst[I] := Prefix[WinEnd];
+    end;
+  end;
 end;
 
 function TSelection.Grow(Delta, ImgW, ImgH: Integer): Boolean;
@@ -1580,15 +3152,61 @@ var
   W, H, N, Margin, X, Y, Reach: Integer;
   Target: Byte;
   // Dist: Word, nie Integer - odleglosc nie przekracza N + 1 (N najwyzej
-  // TfrmMain.SelectionPxMax, ponizej 65535); przy 12000 x 8000 to 192 MB zamiast 384 MB
+  // cEditPxMax z frmSelDlg, ponizej 65535); przy 12000 x 8000 to 192 MB zamiast 384 MB
   // (przeglad Neona, porcja 4)
   Dist: TArray<Word>;
   Half: TArray<Integer>;
   Near: TBytes;
+  Mask: TBitmap;
+  Rows: array of PByte;
+  LineIn, LineOut, Buf, Prefix, Suffix: TBytes;
+  IsMax, HasAny: Boolean;
 begin
   Result := False;
   N := Min(Abs(Delta), High(Word) - 1);   // Dist to Word
   if (not IsValid) or (N = 0) or (ImgW <= 0) or (ImgH <= 0) then Exit;
+
+  // miekka maska zostaje miekka: maksimum / minimum krycia w kwadracie o boku
+  // 2 * N + 1, najpierw wiersze, potem kolumny
+  if HasSoftRegion and (FRegion.Width = ImgW) and (FRegion.Height = ImgH) then
+  begin
+    IsMax := Delta > 0;
+    Mask := TBitmap.Create;
+    try
+      Mask.PixelFormat := pf8bit;
+      Mask.SetSize(ImgW, ImgH);
+      SetLength(Rows, ImgH);
+      SetLength(LineIn, Max(ImgW, ImgH));
+      SetLength(LineOut, Max(ImgW, ImgH));
+      for Y := 0 to ImgH - 1 do
+      begin
+        Rows[Y] := Mask.ScanLine[Y];
+        Move(FRegion.ScanLine[Y]^, LineIn[0], ImgW);
+        Filter1DMinMax(LineIn, ImgW, N, IsMax, Buf, Prefix, Suffix, LineOut);
+        Move(LineOut[0], Rows[Y]^, ImgW);
+      end;
+      HasAny := False;
+      for X := 0 to ImgW - 1 do
+      begin
+        for Y := 0 to ImgH - 1 do
+          LineIn[Y] := Rows[Y][X];
+        Filter1DMinMax(LineIn, ImgH, N, IsMax, Buf, Prefix, Suffix, LineOut);
+        for Y := 0 to ImgH - 1 do
+        begin
+          Rows[Y][X] := LineOut[Y];
+          if LineOut[Y] <> 0 then
+            HasAny := True;
+        end;
+      end;
+      if not HasAny then Exit;
+      SetRegionFromMask(Mask);
+      Result := IsValid;
+    finally
+      Mask.Free;
+    end;
+    Exit;
+  end;
+
   R := ClampedRect(ImgW, ImgH);
   if (R.Right < R.Left) or (R.Bottom < R.Top) then Exit;
   if Delta > 0 then Margin := N else Margin := 1;
@@ -1644,6 +3262,11 @@ begin
       if Near[X] <> 0 then
         Map[Y * W + X] := Target;
   end;
+  // SetRegionFromMask bierze krycie 0..255
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+      if Map[Y * W + X] <> 0 then
+        Map[Y * W + X] := 255;
   Result := ApplyMap(Map, R, ImgW, ImgH);
 end;
 
@@ -1698,7 +3321,7 @@ var
     end;
     Src := FRegion.ScanLine[AImgY];
     for J := 0 to VW + 1 do
-      if (ColOf[J] >= 0) and (Src[ColOf[J]] <> 0) then
+      if (ColOf[J] >= 0) and (Src[ColOf[J]] >= 128) then
         ADst[J] := 1
       else
         ADst[J] := 0;
@@ -1795,7 +3418,7 @@ begin
   OW := Max(1, Round(RW * K));
   OH := Max(1, Round(RH * K));
   Key := Format('%g %g %g %g %d %d %d %d %d %d %d %d %d', [FX1, FY1, FX2, FY2,
-    FFeather, Ord(FShape), FRegionVer, OW, OH, Ord(FMoveActive), FMoveDx,
+    FFeather, Ord(FActiveShape), FRegionVer, OW, OH, Ord(FMoveActive), FMoveDx,
     FMoveDy, ImgW]);
   if (FOverlay = nil) or (Key <> FOverlayKey) then
   begin
@@ -1826,11 +3449,11 @@ begin
           begin
             RX := R.Left + Cols[X];
             if FMoveActive then RX := RX - FMoveDx;
-            if (RX >= 0) and (RX < FRegion.Width) and (RP[RX] <> 0) then
-              Map[Y * OW + X] := 255;
+            if (RX >= 0) and (RX < FRegion.Width) then
+              Map[Y * OW + X] := RP[RX];
           end;
         end
-        else if FShape = hsEllipse then
+        else if FActiveShape = hsEllipse then
         begin
           for X := 0 to OW - 1 do
             if Contains(R.Left + Cols[X] + 0.5, SY + 0.5) then
@@ -1908,6 +3531,23 @@ var
     DrawHandle(Canvas, vx + vw, vy + vh, 8);// BR
   end;
 
+  // wezly wielokata: na obrysie, jak mrowki (EdgePath)
+  procedure DrawNodes;
+  var
+    I, Pos: Integer;
+    EP: TArray<TPointF>;
+  begin
+    EP := EdgePath(FlattenSegments(FSegments));
+    Pos := 0;
+    for I := 0 to High(FSegments) do
+    begin
+      DrawHandle(Canvas,
+        OffsetX + Round(EP[Pos].X * Zoom),
+        OffsetY + Round(EP[Pos].Y * Zoom), 7);
+      Inc(Pos, 1 + Length(FSegments[I].MidPts));
+    end;
+  end;
+
 begin
   L := Round(GetLeft * Zoom);
   T := Round(GetTop * Zoom);
@@ -1920,7 +3560,7 @@ begin
   if (vw <= 0) or (vh <= 0) then Exit;
 
   // skalowany region nie jest jeszcze przeliczony - wtedy sam obrys
-  if (FView = svMask) and not (FScaleActive and (FRegion <> nil)) then
+  if (FView = svMask) and not (FScaleActive and (FRegion <> nil)) and not FNodeDrag then
     DrawMaskOverlay(Canvas, Zoom, OffsetX, OffsetY, ImgW, ImgH);
 
   // Lasso/różdżka: dowolny region.
@@ -1964,12 +3604,17 @@ begin
         DrawRegionOutline(Target, Zoom, OffsetX, OffsetY);
     end;
     if ShowHandles and not FMoveActive then
-      DrawHandles;
+    begin
+      if HasNodes then
+        DrawNodes
+      else
+        DrawHandles;
+    end;
     Exit;
   end;
 
   // marching ants
-  if FShape = hsEllipse then
+  if FActiveShape = hsEllipse then
     MarchingAntsEllipse(Canvas, Rect(vx, vy, vx + vw, vy + vh), FDashOffset)
   else
     MarchingAntsRect(Canvas, Rect(vx, vy, vx + vw, vy + vh), FDashOffset);

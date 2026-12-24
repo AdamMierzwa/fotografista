@@ -36,11 +36,26 @@ function UndoCurrentICCState: Integer;
 function UndoCanUndo: Boolean;
 // liczba zatwierdzonych krokow Cofnij (bez kroku wstepnego otwartego okna efektu)
 function UndoDepth: Integer;
+// Numer biezacego kroku liczony od otwarcia programu: jak UndoDepth, ale z krokami
+// usunietymi z poczatku historii (limit, brak pamieci, Wyczysc historie) - do
+// porownan "przed / po kroku", ktorych usuwanie krokow nie moze przestawic.
+function UndoPos: Integer;
 function UndoCanRedo: Boolean;
+// Obraz sprzed ostatniego zatwierdzonego kroku, tylko do odczytu (nil gdy
+// brak); dla podgladu poprzedniego stanu (klawisz P w fMain), bez zmiany stosu.
+function UndoPeekTop: TBitmap;
 // Nazwa operacji, ktora cofnie Cofnij / przywroci Ponow ('' gdy brak).
 function UndoTopName: string;
 function RedoTopName: string;
-procedure UndoClear;
+// Nazwy do okna Historia: kroki Cofnij od najstarszego, kroki Ponow od tego,
+// ktory wroci pierwszy.
+function UndoStepNames: TArray<string>;
+function RedoStepNames: TArray<string>;
+// True, gdy najstarszy zachowany stan nie jest obrazem poczatkowym (limit, brak
+// pamieci, Wyczysc historie).
+function UndoHistoryCut: Boolean;
+// AKeepImage = True: Wyczysc historie, obraz zostaje; False: nowy obraz.
+procedure UndoClear(AKeepImage: Boolean = False);
 // Limit krokow z ustawien (0 = bez limitu) - do wyswietlenia n/limit.
 function UndoGetLimit: Integer;
 // Bezpiecznik pamieci (2026-11-28): ile pamieci program moze jeszcze dostac -
@@ -78,6 +93,10 @@ var
   UndoPending: Boolean;
   // kroki usuniete przez bezpiecznik przy ostatnim zapisie (UndoDroppedForMemory)
   LastDropped: Integer;
+  // wszystkie kroki usuniete z poczatku historii (UndoPos)
+  DroppedTotal: Integer;
+  // poczatek historii biezacego obrazu usuniety (UndoHistoryCut)
+  HistoryCut: Boolean;
 
 procedure UndoClearRedo; forward;
 
@@ -143,6 +162,8 @@ begin
     Delete(UndoDpis, 0, 1);
     Delete(UndoIccs, 0, 1);
     Inc(LastDropped);
+    Inc(DroppedTotal);
+    HistoryCut := True;
   end;
 end;
 
@@ -184,6 +205,8 @@ begin
     Delete(UndoNames, 0, 1);
     Delete(UndoDpis, 0, 1);
     Delete(UndoIccs, 0, 1);
+    Inc(DroppedTotal);
+    HistoryCut := True;
   end;
 end;
 
@@ -535,6 +558,21 @@ begin
   Result := Length(UndoStack) - Ord(UndoPending);
 end;
 
+function UndoPos: Integer;
+begin
+  Result := DroppedTotal + UndoDepth;
+end;
+
+function UndoPeekTop: TBitmap;
+var
+  Idx: Integer;
+begin
+  Result := nil;
+  Idx := High(UndoStack) - Ord(UndoPending);
+  if Idx >= 0 then
+    Result := UndoStack[Idx];
+end;
+
 function UndoCanRedo: Boolean;
 begin
   Result := Length(RedoStack) > 0;
@@ -556,10 +594,32 @@ begin
     Result := '';
 end;
 
-procedure UndoClear;
+function UndoStepNames: TArray<string>;
+begin
+  Result := Copy(UndoNames, 0, UndoDepth);
+end;
+
+function RedoStepNames: TArray<string>;
 var
   I: Integer;
 begin
+  SetLength(Result, Length(RedoNames));
+  for I := 0 to High(RedoNames) do
+    Result[I] := RedoNames[High(RedoNames) - I];
+end;
+
+function UndoHistoryCut: Boolean;
+begin
+  Result := HistoryCut;
+end;
+
+procedure UndoClear(AKeepImage: Boolean);
+var
+  I: Integer;
+begin
+  HistoryCut := AKeepImage and (HistoryCut or (UndoDepth > 0));
+  LastDropped := 0;
+  Inc(DroppedTotal, UndoDepth);
   for I := 0 to High(UndoStack) do
     UndoStack[I].Free;
   SetLength(UndoStack, 0);

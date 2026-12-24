@@ -2,9 +2,9 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Straighten scan'
-  ClientHeight = 370
-  ClientWidth = 420
+  Caption = 'Rotate by any angle'
+  ClientHeight = 460
+  ClientWidth = 720
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -14,62 +14,94 @@
   ParentFont = True
   Position = poMainFormCenter
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
-  object imgPreview: TImage
-    Left = 10
-    Top = 10
+  object pboxPreview: TPaintBox
+    Left = 300
+    Top = 15
     Width = 400
     Height = 300
-    Center = True
+    Cursor = crCross
+    OnMouseDown = pboxPreviewMouseDown
+    OnMouseMove = pboxPreviewMouseMove
+    OnMouseUp = pboxPreviewMouseUp
+    OnPaint = pboxPreviewPaint
+  end
+  object lblHint: TLabel
+    Left = 300
+    Top = 325
+    Width = 280
+    Height = 15
+    Caption = 'Drag along a line that should be horizontal or vertical'
+    StyleElements = [seClient, seBorder]
   end
   object lblAngle: TLabel
-    Left = 10
-    Top = 320
-    Width = 210
+    Left = 15
+    Top = 15
+    Width = 34
     Height = 15
-    Caption = 'Straightening angle (-10 to +10 degrees):'
+    Caption = 'Angle'
     StyleElements = [seClient, seBorder]
   end
   object tbAngle: TTrackBar
-    Left = 10
-    Top = 340
-    Width = 400
+    Left = 15
+    Top = 35
+    Width = 200
     Height = 33
-    Max = 100
-    Min = -100
-    Frequency = 20
+    Max = 1800
+    Min = -1800
+    Frequency = 300
     Position = 0
     TabOrder = 0
     OnChange = tbAngleChange
   end
-  object lblAngleValue: TLabel
-    Left = 160
-    Top = 376
-    Width = 100
-    Height = 18
-    Alignment = taCenter
-    AutoSize = False
-    Caption = '0°'
-    StyleElements = [seClient, seBorder]
+  object edAngle: TEdit
+    Left = 220
+    Top = 38
+    Width = 60
+    Height = 23
+    TabOrder = 1
+    Text = '0,0'
+    OnChange = edAngleChange
+  end
+  object rbCrop: TRadioButton
+    Left = 15
+    Top = 85
+    Width = 260
+    Height = 20
+    Caption = 'Crop to rectangle'
+    Checked = True
+    TabOrder = 2
+    TabStop = True
+    OnClick = rbCornersClick
+  end
+  object rbExpand: TRadioButton
+    Left = 15
+    Top = 110
+    Width = 260
+    Height = 20
+    Caption = 'Whole image (transparent corners)'
+    TabOrder = 3
+    OnClick = rbCornersClick
   end
   object btnOK: TButton
-    Left = 214
-    Top = 400
+    Left = 520
+    Top = 410
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 1
+    TabOrder = 4
   end
   object btnCancel: TButton
-    Left = 308
-    Top = 400
+    Left = 614
+    Top = 410
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 2
+    TabOrder = 5
   end
 end

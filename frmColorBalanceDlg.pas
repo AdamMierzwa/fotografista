@@ -408,7 +408,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     if FWorkingPreview = nil then Exit;
     SrcW := FWorkingPreview.Width;
@@ -420,7 +420,8 @@ begin
     NewW := Round(SrcW * Sc);
     NewH := Round(SrcH * Sc);
     StretchDraw(Rect((TW - NewW) div 2, (TH - NewH) div 2,
-      (TW - NewW) div 2 + NewW, (TH - NewH) div 2 + NewH), FWorkingPreview);
+      (TW - NewW) div 2 + NewW, (TH - NewH) div 2 + NewH),
+      BeforeView(FWorkingPreview, FOriginalPreview));
   end;
 end;
 

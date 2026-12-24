@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Solarize'
+  Caption = 'Solarise'
   ClientHeight = 430
   ClientWidth = 430
   Color = clBtnFace

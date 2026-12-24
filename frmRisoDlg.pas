@@ -410,13 +410,15 @@ procedure TRisoDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
   end;
   // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
   EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
   if Assigned(FZoomBmp) then
-    DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+    DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
 end;
 
 // Pole 200%: zrodlo podgladu = polowa pola, fragment rysowany dwukrotnie
@@ -450,7 +452,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -475,7 +477,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
 
     if (FSourceBmp <> nil) and (FZoomBmp <> nil) and (FPrevW > 0) then

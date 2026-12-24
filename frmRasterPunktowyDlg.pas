@@ -6,6 +6,9 @@
 // Linie/krawedzie punktow wygladzane (suwak), linie liczone per piksel,
 // wiec punkty przechodza przez granice komorek bez artefaktow.
 // Stary Halftone (frmHalftoneDlg) pozostaje bez zmian.
+// Okno liczy DoDotRaster (2.0, krok RASTERPUNKT2): ton ze sredniej komorki,
+// krycie zgodne z tonem az do pelnej czerni. DoRasterPunktowy zostaje dla makr
+// z krokiem RASTERPUNKT.
 
 interface
 
@@ -15,6 +18,12 @@ uses
   Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uPreviewFit;
 
 type
+  // Jasnosc komorek obroconej siatki; I0/J0 - numer pierwszej kolumny i wiersza.
+  TDotMap = record
+    Tone: TBytes;
+    I0, J0, Cols: Integer;
+  end;
+
   TRasterPunktowyDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     pboxZoom: TPaintBox;
@@ -48,7 +57,11 @@ type
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
     FSrcCopy: TBitmap;
+    FDotMap: TDotMap;        // jasnosc komorek do podgladu 100%
+    FMapCell, FMapAngle: Integer;
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
     FCell: Integer;
     FAngle: Integer;
     FRad: Integer;
@@ -57,6 +70,8 @@ type
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
     procedure ApplyFull;
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
@@ -67,6 +82,8 @@ type
   end;
 
 function ShowRasterPunktowyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
+procedure DoDotRaster(Bitmap: TBitmap; CellSize, AngleDeg, RadPct, GammaPct, SoftTenths: Integer);
+// Dawny sposob liczenia - tylko dla makr z krokiem RASTERPUNKT.
 procedure DoRasterPunktowy(Bitmap: TBitmap; CellSize, AngleDeg, RadPct, GammaPct, SoftTenths: Integer);
 
 implementation
@@ -189,6 +206,177 @@ begin
   end;
 end;
 
+type
+  TDotParams = record
+    Cell, C, S, Soft: Double;
+    Radius: array[0..255] of Double;   // promien punktu (px) dla jasnosci komorki
+  end;
+
+// Czesc komorki o boku 1 zakryta przez punkt o promieniu R. Powyzej 0,5 punkt
+// wychodzi poza boki i odcinki kola wystajace za nie odpadaja.
+function DotArea(R: Double): Double;
+begin
+  Result := Pi * Sqr(R);
+  if R > 0.5 then
+    Result := Result - 4 * (Sqr(R) * ArcCos(0.5 / R) - 0.5 * Sqrt(Sqr(R) - 0.25));
+end;
+
+// Promien dajacy krycie D (0..1); odwrotnosc DotArea przez polowienie.
+function DotRadius(D: Double): Double;
+var
+  A, B: Double;
+  I: Integer;
+begin
+  A := 0;
+  B := Sqrt(0.5);
+  for I := 1 to 24 do
+  begin
+    Result := (A + B) / 2;
+    if DotArea(Result) < D then A := Result else B := Result;
+  end;
+  Result := (A + B) / 2;
+end;
+
+// Najjasniejsze 6% zostaje biale, najciemniejsze 8% jest czarne. RadPct
+// zmniejsza gotowy promien, wiec ponizej 100% cienie zachowuja biale przerwy.
+function MakeDotParams(CellSize, AngleDeg, RadPct, GammaPct, SoftTenths: Integer): TDotParams;
+const
+  cWhite = 0.06;
+  cRange = 0.86;
+  cMinInk = 0.02;
+  cFullInk = 0.995;
+var
+  I: Integer;
+  D: Double;
+begin
+  Result.Cell := Max(1, CellSize);
+  Result.C := Cos(DegToRad(AngleDeg));
+  Result.S := Sin(DegToRad(AngleDeg));
+  Result.Soft := SoftTenths / 10.0;
+  for I := 0 to 255 do
+  begin
+    D := EnsureRange((1 - I / 255 - cWhite) / cRange, 0.0, 1.0);
+    if D > 0 then
+      D := Power(D, GammaPct / 100.0);
+    if D <= cMinInk then
+      Result.Radius[I] := -Result.Cell - Result.Soft          // brak punktu
+    else if (D >= cFullInk) and (RadPct >= 100) then
+      Result.Radius[I] := Result.Cell + Result.Soft           // pelna czern, takze w rogach
+    else
+      Result.Radius[I] := DotRadius(D) * Result.Cell * RadPct / 100.0;
+  end;
+end;
+
+// Srednia jasnosc kwadratu Cell x Cell wokol srodka kazdej komorki. OX/OY: rog
+// bitmapy w calym zdjeciu - siatka liczona od rogu zdjecia (uEffectScale).
+function BuildDotMap(Src: TBitmap; Cell, AngleDeg, OX, OY: Integer): TDotMap;
+var
+  Lines: array of PRGBTripleArray;
+  W, H, I, J, K, X, Y, CX, CY, RowCount, Sum, Cnt: Integer;
+  Cs, Sn, U, V, UMin, UMax, VMin, VMax, XC, YC: Double;
+begin
+  W := Src.Width;
+  H := Src.Height;
+  Cs := Cos(DegToRad(AngleDeg));
+  Sn := Sin(DegToRad(AngleDeg));
+  SetLength(Lines, H);
+  for Y := 0 to H - 1 do
+    Lines[Y] := Src.ScanLine[Y];
+  // zakres numerow komorek z czterech rogow bitmapy
+  UMin := MaxDouble;
+  VMin := MaxDouble;
+  UMax := -MaxDouble;
+  VMax := -MaxDouble;
+  for K := 0 to 3 do
+  begin
+    XC := OX + (K and 1) * W;
+    YC := OY + (K shr 1) * H;
+    U := XC * Cs + YC * Sn;
+    V := -XC * Sn + YC * Cs;
+    if U < UMin then UMin := U;
+    if U > UMax then UMax := U;
+    if V < VMin then VMin := V;
+    if V > VMax then VMax := V;
+  end;
+  Result.I0 := Floor(UMin / Cell) - 1;
+  Result.J0 := Floor(VMin / Cell) - 1;
+  Result.Cols := Floor(UMax / Cell) - Result.I0 + 2;
+  RowCount := Floor(VMax / Cell) - Result.J0 + 2;
+  SetLength(Result.Tone, Result.Cols * RowCount);
+  for J := 0 to RowCount - 1 do
+    for I := 0 to Result.Cols - 1 do
+    begin
+      U := (Result.I0 + I + 0.5) * Cell;
+      V := (Result.J0 + J + 0.5) * Cell;
+      CX := Floor(U * Cs - V * Sn) - OX;
+      CY := Floor(U * Sn + V * Cs) - OY;
+      Result.Tone[J * Result.Cols + I] := 255;
+      // komorka obrocona siega najwyzej 0,71 boku od srodka - dalsze niepotrzebne
+      if (CX < -Cell) or (CX > W + Cell) or (CY < -Cell) or (CY > H + Cell) then Continue;
+      CX := EnsureRange(CX, 0, W - 1) - Cell div 2;
+      CY := EnsureRange(CY, 0, H - 1) - Cell div 2;
+      Sum := 0;
+      Cnt := 0;
+      for Y := Max(0, CY) to Min(H, CY + Cell) - 1 do
+        for X := Max(0, CX) to Min(W, CX + Cell) - 1 do
+        begin
+          Inc(Sum, (Lines[Y][X].R * 299 + Lines[Y][X].G * 587 + Lines[Y][X].B * 114) div 1000);
+          Inc(Cnt);
+        end;
+      if Cnt > 0 then
+        Result.Tone[J * Result.Cols + I] := (Sum + Cnt div 2) div Cnt;
+    end;
+end;
+
+// Piksel wyniku; gx/gy - wspolrzedne w calym zdjeciu.
+function DotPixel(const Pr: TDotParams; const Map: TDotMap; gx, gy: Integer): Byte;
+var
+  U, V, R, Dist: Double;
+  I, J: Integer;
+begin
+  U := (gx + 0.5) * Pr.C + (gy + 0.5) * Pr.S;
+  V := -(gx + 0.5) * Pr.S + (gy + 0.5) * Pr.C;
+  I := Floor(U / Pr.Cell);
+  J := Floor(V / Pr.Cell);
+  R := Pr.Radius[Map.Tone[(J - Map.J0) * Map.Cols + I - Map.I0]];
+  Dist := Sqrt(Sqr(U - (I + 0.5) * Pr.Cell) + Sqr(V - (J + 0.5) * Pr.Cell));
+  if Pr.Soft > 0 then
+    Result := Round(255 * (1.0 - EnsureRange(0.5 + (R - Dist) / Pr.Soft, 0.0, 1.0)))
+  else if Dist <= R then
+    Result := 0
+  else
+    Result := 255;
+end;
+
+procedure DoDotRaster(Bitmap: TBitmap; CellSize, AngleDeg, RadPct, GammaPct, SoftTenths: Integer);
+var
+  W, H, X, Y, GOX, GOY: Integer;
+  Pr: TDotParams;
+  Map: TDotMap;
+  Line: PRGBTripleArray;
+  C: Byte;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  Bitmap.PixelFormat := pf24bit;
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
+  Pr := MakeDotParams(CellSize, AngleDeg, RadPct, GammaPct, SoftTenths);
+  Map := BuildDotMap(Bitmap, Max(1, CellSize), AngleDeg, GOX, GOY);
+  for Y := 0 to H - 1 do
+  begin
+    Line := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      C := DotPixel(Pr, Map, X + GOX, Y + GOY);
+      Line[X].R := C;
+      Line[X].G := C;
+      Line[X].B := C;
+    end;
+  end;
+end;
+
 function ShowRasterPunktowyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 var
   Dlg: TRasterPunktowyDlg;
@@ -257,13 +445,15 @@ begin
     Dlg.FRad := Dlg.tbRad.Position;
     Dlg.FGamma := Dlg.tbGamma.Position;
     Dlg.FSoft := Dlg.tbSoft.Position;
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
       SW := TStopwatch.StartNew;
       Dlg.ApplyFull;
-      gMacroPending.Code := 'RASTERPUNKT';
+      gMacroPending.Code := 'RASTERPUNKT2';
       gMacroPending.Params := IntToStr(Dlg.FCell) + '|' + IntToStr(Dlg.FAngle) + '|' +
         IntToStr(Dlg.FRad) + '|' + IntToStr(Dlg.FGamma) + '|' + IntToStr(Dlg.FSoft);
       ElapsedSec := SW.Elapsed.TotalSeconds;
@@ -279,9 +469,13 @@ end;
 procedure TRasterPunktowyDlg.FormCreate(Sender: TObject);
 begin
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
   tbCell.Position := 8;
   tbAngle.Position := 45;
-  tbRad.Position := 70;
+  tbRad.Position := 100;
   tbGamma.Position := 100;
   tbSoft.Position := 10;
   tbParamChange(Sender);
@@ -307,6 +501,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
   FSrcCopy.Free;
 end;
 
@@ -330,16 +525,44 @@ end;
 procedure TRasterPunktowyDlg.ApplyPreview;
 begin
   if FSourceBmp = nil then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoRasterPunktowy(FWorkingPreview, FCell, FAngle, FRad, FGamma, FSoft);
   RenderFragment;
-  pboxPreview.Invalidate;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TRasterPunktowyDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// gotowy obraz pomniejszony do okienka.
+procedure TRasterPunktowyDlg.RebuildNav;
+var
+  Work: TBitmap;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Work := TBitmap.Create;
+  try
+    Work.Assign(FNavSrc);
+    DoDotRaster(Work, FCell, FAngle, FRad, FGamma, FSoft);
+    ShrinkToPreview(Work, FWorkingPreview);
+  finally
+    Work.Free;
+  end;
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
+  pboxPreview.Invalidate;
 end;
 
 procedure TRasterPunktowyDlg.ApplyFull;
 begin
-  DoRasterPunktowy(FSourceBmp, FCell, FAngle, FRad, FGamma, FSoft);
+  DoDotRaster(FSourceBmp, FCell, FAngle, FRad, FGamma, FSoft);
 end;
 
 // Pozycja ramki podgladu 100% w pikselach nawigatora.
@@ -396,41 +619,42 @@ begin
   pboxZoom.Invalidate;
 end;
 
-// Fragment FZoomBmp (1:1) z offsetem FZoomX/FZoomY, ton z pelnego obrazu (FSrcCopy).
+// Fragment FZoomBmp (1:1) z offsetem FZoomX/FZoomY. Jasnosc komorek z pelnego
+// obrazu (FSrcCopy), liczona od nowa tylko po zmianie komorki albo kata.
 // Poza obrazem - bialo.
 procedure TRasterPunktowyDlg.RenderFragment;
 var
-  Pr: TPunktParams;
-  W, H, X, Y, gx, gy, SW, SH: Integer;
+  Pr: TDotParams;
+  X, Y, gx, gy, SrcW, SrcH, OrgX, OrgY: Integer;
   C: Byte;
-  srcLines: array of PRGBTripleArray;
-  outLines: array of PRGBTripleArray;
+  Line: PRGBTripleArray;
 begin
   if (FZoomBmp = nil) or (FSrcCopy = nil) then Exit;
-  Pr := MakePunktParams(FCell, FAngle, FRad, FGamma, FSoft);
-  W := FZoomBmp.Width;
-  H := FZoomBmp.Height;
-  SW := FSrcCopy.Width;
-  SH := FSrcCopy.Height;
-  SetLength(srcLines, SH);
-  for Y := 0 to SH - 1 do
-    srcLines[Y] := FSrcCopy.ScanLine[Y];
-  SetLength(outLines, H);
-  for Y := 0 to H - 1 do
-    outLines[Y] := FZoomBmp.ScanLine[Y];
-  for Y := 0 to H - 1 do
+  SrcW := FSrcCopy.Width;
+  SrcH := FSrcCopy.Height;
+  OrgX := EffectOrgX(SrcW);
+  OrgY := EffectOrgY(SrcH);
+  if (FDotMap.Tone = nil) or (FMapCell <> FCell) or (FMapAngle <> FAngle) then
   begin
+    FDotMap := BuildDotMap(FSrcCopy, FCell, FAngle, OrgX, OrgY);
+    FMapCell := FCell;
+    FMapAngle := FAngle;
+  end;
+  Pr := MakeDotParams(FCell, FAngle, FRad, FGamma, FSoft);
+  for Y := 0 to FZoomBmp.Height - 1 do
+  begin
+    Line := FZoomBmp.ScanLine[Y];
     gy := FZoomY + Y;
-    for X := 0 to W - 1 do
+    for X := 0 to FZoomBmp.Width - 1 do
     begin
       gx := FZoomX + X;
-      if (gx < 0) or (gx >= SW) or (gy < 0) or (gy >= SH) then
+      if (gx < 0) or (gx >= SrcW) or (gy < 0) or (gy >= SrcH) then
         C := 255
       else
-        C := PunktPixel(Pr, srcLines, SW, SH, gx, gy, EffectOrgX(SW), EffectOrgY(SH));
-      outLines[Y][X].R := C;
-      outLines[Y][X].G := C;
-      outLines[Y][X].B := C;
+        C := DotPixel(Pr, FDotMap, gx + OrgX, gy + OrgY);
+      Line[X].R := C;
+      Line[X].G := C;
+      Line[X].B := C;
     end;
   end;
 end;
@@ -448,12 +672,14 @@ procedure TRasterPunktowyDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -463,12 +689,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       R := CursorRect;

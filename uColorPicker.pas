@@ -458,7 +458,7 @@ begin
   inherited CreateNew(nil);
   Font.Assign(Application.DefaultFont);
   ParentFont := True;
-  Caption := T('Select color');
+  Caption := T('Select colour');
   BorderStyle := bsDialog;
   BorderIcons := [biSystemMenu];
   Position := poMainFormCenter;
@@ -845,7 +845,7 @@ var
 begin
   Cv := Box.Canvas;
   // tlo z motywu - samo Color daje jasny clBtnFace systemu w ciemnym motywie
-  Cv.Brush.Color := StyleServices.GetSystemColor(clBtnFace);
+  Cv.Brush.Color := ThemeFace;
   Cv.FillRect(Box.ClientRect);
   Cv.Pen.Width := 1;
   Sel := -1;
@@ -1017,7 +1017,7 @@ var
   R: TRect;
 begin
   Cv := pbCustom.Canvas;
-  Cv.Brush.Color := StyleServices.GetSystemColor(clBtnFace);
+  Cv.Brush.Color := ThemeFace;
   Cv.FillRect(pbCustom.ClientRect);
   Cv.Pen.Width := 1;
   Cv.Pen.Color := clGray;

@@ -1,8 +1,8 @@
 ﻿unit frmPoissonDlg;
 
-// EKSPERYMENT: Poisson o zmiennym promieniu (uPoissonStipple).
-// Wersja 1: podglad i okno 100% liczone w watku roboczym (TPoissonWorker). Interfejs nie czeka na wynik.
-// Podglad: nawigator 400 px (srednica kropki w podgladzie minimum 3 px, tylko wyswietlanie).
+// Raster Poissona (uPoissonStipple.DoPoissonDots).
+// Okno 100% liczone w watku roboczym (TPoissonWorker). Interfejs nie czeka na wynik.
+// Lewy podglad: liczony w tle na zdjeciu do Full HD i pomniejszany (TNavBackground, uPreviewFit).
 // Okno 100%: fragment obrazu 1:1 z pelna srednica kropki.
 // Wynik na pelnym obrazie przy OK liczony w watku TPoissonFullWorker (anulowanie przez Terminated).
 
@@ -14,16 +14,14 @@ uses
   Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uPreviewFit;
 
 type
-  // Watek roboczy: liczy podglad (Nav) i fragment 100% (Zoom). Wejscie i wyjscie to te same bitmapy.
+  // Watek roboczy: liczy fragment 100% (Zoom). Wejscie i wyjscie to ta sama bitmapa.
   TPoissonWorker = class(TThread)
   private
-    FNavDiamPx: Double;
     FZoomDiamPx: Double;
-    FGamma: Integer;
+    FBright: Integer;
   public
-    Nav: TBitmap;
     Zoom: TBitmap;
-    constructor Create(ANav, AZoom: TBitmap; ANavDiamPx, AZoomDiamPx: Double; AGamma: Integer);
+    constructor Create(AZoom: TBitmap; AZoomDiamPx: Double; ABright: Integer);
     destructor Destroy; override;
     procedure Execute; override;
   end;
@@ -32,11 +30,11 @@ type
   // przerwanie przez Terminated sprawdzane w petlach algorytmu.
   TPoissonFullWorker = class(TThread)
   private
-    FSize, FGamma: Integer;
+    FSize, FBright: Integer;
   public
     Bmp: TBitmap;             // kopia robocza (pf24bit); po zakonczeniu wynik
     Cancelled: Boolean;       // True gdy przerwano (wynik niepelny)
-    constructor Create(ASource: TBitmap; ASize, AGamma: Integer);
+    constructor Create(ASource: TBitmap; ASize, ABright: Integer);
     destructor Destroy; override;
     procedure Execute; override;
   end;
@@ -48,9 +46,9 @@ type
     lblSize: TLabel;
     tbSize: TTrackBar;
     lblSizeVal: TLabel;
-    lblGamma: TLabel;
-    tbGamma: TTrackBar;
-    lblGammaVal: TLabel;
+    lblBright: TLabel;
+    tbBright: TTrackBar;
+    lblBrightVal: TLabel;
     lblStatus: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
@@ -67,10 +65,13 @@ type
     FOriginalPreview: TBitmap;  // nawigator: caly obraz 400 px (wejscie)
     FWorkingPreview: TBitmap;   // nawigator: wynik
     FZoomBmp: TBitmap;          // okno 100%: fragment wyniku
+    FNavSrc: TBitmap;           // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;          // lewy podglad liczony po zatrzymaniu suwaka
+    FNavBg: TNavBackground;     // liczenie lewego podgladu w tle
     FSrcCopy: TBitmap;          // pelny obraz (pf24bit) do fragmentu 100%
     FSourceBmp: TBitmap;
-    FSize: Integer;             // dziesiate % krotszego boku (1..100)
-    FGamma: Integer;            // 10..500
+    FSize: Integer;             // dziesiate % krotszego boku (1..20)
+    FBright: Integer;            // 50..200, 100 = tony jak na zdjeciu
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
     FWorker: TPoissonWorker;    // nil = brak zadania w toku (podglad)
@@ -80,6 +81,9 @@ type
     FTimer: TTimer;             // sprawdza koniec zadania (co 30 ms)
     FPending: Boolean;          // parametry zmienily sie w trakcie zadania
     procedure StartWork;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
+    procedure NavDone(Work: TBitmap);
     procedure WorkerTick(Sender: TObject);
     procedure RebuildZoom(X, Y: Integer);
     function CursorRect: TRect;
@@ -97,44 +101,42 @@ uses
 {$R *.dfm}
 
 const
-  NavMinDiamPx = 3.0;  // minimalna srednica kropki w nawigatorze (px)
+  // minimalna srednica kropki lewego podgladu, w pikselach kopii do Full HD
+  // (po pomniejszeniu mniej niz piksel; drobniejsze licza sie bardzo dlugo)
+  NavMinDiamPx = 2.0;
 
 { TPoissonWorker }
 
-constructor TPoissonWorker.Create(ANav, AZoom: TBitmap; ANavDiamPx, AZoomDiamPx: Double; AGamma: Integer);
+constructor TPoissonWorker.Create(AZoom: TBitmap; AZoomDiamPx: Double; ABright: Integer);
 begin
   inherited Create(True);   // watek wstrzymany; Start wywoluje StartWork po przypisaniu do FWorker
-  Nav := ANav;
   Zoom := AZoom;
-  FNavDiamPx := ANavDiamPx;
   FZoomDiamPx := AZoomDiamPx;
-  FGamma := AGamma;
+  FBright := ABright;
 end;
 
 destructor TPoissonWorker.Destroy;
 begin
-  Nav.Free;
   Zoom.Free;
   inherited;
 end;
 
-// Watek nie wywoluje metod VCL (Canvas, Invalidate). Tylko DoPoissonStipplePx na wlasnych bitmapach.
+// Watek nie wywoluje metod VCL (Canvas, Invalidate). Tylko DoPoissonDotsPx na wlasnych bitmapach.
 procedure TPoissonWorker.Execute;
 begin
-  DoPoissonStipplePx(Nav, FNavDiamPx, FGamma, NavMinDiamPx);
-  DoPoissonStipplePx(Zoom, FZoomDiamPx, FGamma, 0);
+  DoPoissonDotsPx(Zoom, FZoomDiamPx, FBright);
 end;
 
 { TPoissonFullWorker }
 
-constructor TPoissonFullWorker.Create(ASource: TBitmap; ASize, AGamma: Integer);
+constructor TPoissonFullWorker.Create(ASource: TBitmap; ASize, ABright: Integer);
 begin
   inherited Create(True);
   Bmp := TBitmap.Create;
   Bmp.PixelFormat := pf24bit;
   Bmp.Assign(ASource);
   FSize := ASize;
-  FGamma := AGamma;
+  FBright := ABright;
 end;
 
 destructor TPoissonFullWorker.Destroy;
@@ -146,7 +148,7 @@ end;
 // Pelny przebieg na kopii obrazu; anulowanie przez Terminated sprawdzane w petlach.
 procedure TPoissonFullWorker.Execute;
 begin
-  DoPoissonStipple(Bmp, FSize, FGamma,
+  DoPoissonDots(Bmp, FSize, FBright,
     function: Boolean
     begin
       Result := Terminated;
@@ -206,16 +208,19 @@ begin
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
     Dlg.FSize := Dlg.tbSize.Position;
-    Dlg.FGamma := Dlg.tbGamma.Position;
+    Dlg.FBright := Dlg.tbBright.Position;
     Dlg.FWorkingPreview.Assign(Dlg.FOriginalPreview);  // widok startowy do czasu wyniku watku
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.StartWork;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
       ElapsedSec := Dlg.FFullElapsed;
-      // krok makra: rozmiar (dziesiate % krotszego boku) | krzywa tonalna
-      gMacroPending.Code := 'POISSON';
-      gMacroPending.Params := IntToStr(Dlg.FSize) + '|' + IntToStr(Dlg.FGamma);
+      // krok makra: rozmiar (dziesiate % krotszego boku) | jasnosc.
+      // Nowy kod: dawne makra POISSON licza po staremu (DoPoissonStipple)
+      gMacroPending.Code := 'POISSON2';
+      gMacroPending.Params := IntToStr(Dlg.FSize) + '|' + IntToStr(Dlg.FBright);
       Result := True;
     end;
   finally
@@ -234,9 +239,9 @@ begin
   inherited;
   if FNavW = 0 then Exit;
   LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
-    [lblSize, lblGamma],
-    [tbSize, tbGamma],
-    [lblSizeVal, lblGammaVal],
+    [lblSize, lblBright],
+    [tbSize, tbBright],
+    [lblSizeVal, lblBrightVal],
     btnOK, btnCancel, [DualCell(nil, lblStatus)], 0);
 end;
 
@@ -252,8 +257,14 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := 30;
   FTimer.OnTimer := WorkerTick;
-  tbSize.Position := 4;
-  tbGamma.Position := 100;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
+  FNavBg := TNavBackground.Create(Self);
+  FNavBg.OnDone := NavDone;
+  tbSize.Position := 2;
+  tbBright.Position := 100;
   tbParamChange(Sender);
 end;
 
@@ -276,23 +287,61 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
   FSrcCopy.Free;
 end;
 
 procedure TPoissonDlg.tbParamChange(Sender: TObject);
 begin
   lblSizeVal.Caption := FormatFloat('0.0', tbSize.Position / 10.0) + '%';
-  lblGammaVal.Caption := IntToStr(tbGamma.Position);
+  lblBrightVal.Caption := IntToStr(tbBright.Position);
   FSize := tbSize.Position;
-  FGamma := tbGamma.Position;
+  FBright := tbBright.Position;
   if FSourceBmp = nil then Exit;
   StartWork;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TPoissonDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// liczony w tle (TNavBackground), zeby okno reagowalo na slabszym komputerze.
+procedure TPoissonDlg.RebuildNav;
+var
+  Diam: Double;
+  Bright: Integer;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) or (FFullWorker <> nil) then Exit;
+  Diam := Max(NavMinDiamPx, FSize / 1000.0 * EffectMinSide(FNavSrc.Width, FNavSrc.Height));
+  Bright := FBright;
+  FNavBg.Start(FNavSrc,
+    procedure(Work: TBitmap; const Cancelled: TFunc<Boolean>)
+    begin
+      DoPoissonDotsPx(Work, Diam, Bright, Cancelled);
+    end);
+end;
+
+// Wynik z tla (watek glowny): pomniejszenie do okienka.
+procedure TPoissonDlg.NavDone(Work: TBitmap);
+begin
+  ShrinkToPreview(Work, FWorkingPreview);
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
+  pboxPreview.Invalidate;
 end;
 
 // Uruchamia zadanie w tle z aktualnymi parametrami. Gdy zadanie trwa, zapamietuje potrzebe ponownego liczenia.
 procedure TPoissonDlg.StartWork;
 var
-  Nav, Crop: TBitmap;
+  Crop: TBitmap;
 begin
   if (FSourceBmp = nil) or (FWorkingPreview = nil) then Exit;
   if FWorker <> nil then
@@ -303,23 +352,18 @@ begin
   FPending := False;
 
   // Bitmapy tworzone i kopiowane wylacznie w watku glownym (VCL nie jest bezpieczny w watku).
-  Nav := TBitmap.Create;
-  Nav.PixelFormat := pf24bit;
-  Nav.Assign(FOriginalPreview);
-
   Crop := TBitmap.Create;
   Crop.PixelFormat := pf24bit;
   Crop.SetSize(FZoomW, FZoomH);
   Crop.Canvas.CopyRect(Rect(0, 0, FZoomW, FZoomH), FSrcCopy.Canvas,
     Rect(FZoomX, FZoomY, FZoomX + FZoomW, FZoomY + FZoomH));
 
-  // EffectMinSide, jak DoPoissonStipple po OK: przy zaznaczeniu krotszy bok
+  // EffectMinSide, jak DoPoissonDots po OK: przy zaznaczeniu krotszy bok
   // calego zdjecia, nie wycinka - wczesniej podglad mial drobniejsze kropki
   // niz wynik (przeglad Neona, porcja 6)
-  FWorker := TPoissonWorker.Create(Nav, Crop,
-    FSize / 1000.0 * EffectMinSide(FNavW, FNavH),
+  FWorker := TPoissonWorker.Create(Crop,
     FSize / 1000.0 * EffectMinSide(FSrcCopy.Width, FSrcCopy.Height),
-    FGamma);
+    FBright);
   FWorker.Start;
   FTimer.Enabled := True;
 end;
@@ -329,8 +373,10 @@ procedure TPoissonDlg.btnOKClick(Sender: TObject);
 begin
   if FFullWorker <> nil then Exit;
   FSize := tbSize.Position;
-  FGamma := tbGamma.Position;
-  FFullWorker := TPoissonFullWorker.Create(FSourceBmp, FSize, FGamma);
+  FBright := tbBright.Position;
+  FNavTimer.Enabled := False;
+  FNavBg.Cancel;   // lewy podglad juz niepotrzebny
+  FFullWorker := TPoissonFullWorker.Create(FSourceBmp, FSize, FBright);
   btnOK.Enabled := False;
   btnCancel.Enabled := True;
   lblStatus.Caption := T('Processing...');
@@ -386,10 +432,8 @@ begin
       W := FWorker;
       FWorker := nil;
       W.WaitFor;
-      FWorkingPreview.Assign(W.Nav);
       FZoomBmp.Assign(W.Zoom);
       W.Free;
-      pboxPreview.Invalidate;
       pboxZoom.Invalidate;
       if FPending and (FFullWorker = nil) then StartWork;
     end;
@@ -440,12 +484,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSrcCopy <> nil) and (FZoomW > 0) then
     begin
       R := CursorRect;
@@ -462,12 +504,14 @@ procedure TPoissonDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 

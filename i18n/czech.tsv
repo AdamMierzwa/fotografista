@@ -4,7 +4,6 @@
 4	Zobrazení
 5	Analýza
 6	Korekce
-7	Barvy
 8	Efekty
 9	Tisk
 10	Experimentální
@@ -225,7 +224,7 @@
 229	Intenzita (1-50):
 230	Velikost buňky (1-100):
 231	Úhel (0-179°):
-232	Velikost buňky (4-16 px):
+232	Velikost buňky (px):
 233	Max. tloušťka čáry (1-8):
 234	Velikost buňky (4-64 px):
 235	Velikost bodu v buňce (3-8 px):
@@ -365,7 +364,7 @@
 434	Hotovo
 435	Náhled uložen.
 436	Uložit náhled jako
-437	Kvalita komprese JPEG (0-100):
+437	Kvalita (1-100):
 438	Normální
 439	Násobení
 440	Obrazovka
@@ -434,7 +433,7 @@
 509	Balíček ikon
 510	Není vybrána velikost.
 511	Balíček ikon uložen do:
-512	Komprese TIFF:
+512	Komprese:
 514	Vyberte platformu:
 515	Vyberte formát:
 520	Resetovat
@@ -595,10 +594,10 @@
 684	Výkon...
 685	Při otevírání zmenšovat fotografie na:
 687	Obrázek
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Výkon a maximální pracovní rozlišení
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Azurová
 695	Purpurová
 696	Žlutá
@@ -682,7 +681,7 @@
 787	Aktuální obrázek
 788	Přizpůsobit velikosti s oříznutím...
 789	Přizpůsobit obrázek cílové velikosti, oříznout přebytečný obsah
-790	Full HD 1920×1080
+790	Full HD 1920 × 1080
 791	Přizpůsobit velikosti s oříznutím
 794	Ukotvení:
 795	Vlevo nahoře
@@ -756,7 +755,7 @@
 866	Cílová složka:
 867	Citlivost detekce (1-100):
 868	Násobitel velikosti bodu:
-869	Velikost podbuňky bodu (3-8 px):
+869	Velikost podbuňky bodu (px):
 871	Efekt A:
 872	Efekt B:
 873	Prolínání efektů
@@ -767,10 +766,10 @@
 878	Zrnitost:
 879	Informace o obrázku
 880	Velikost písma rozhraní (pt):
-881	Kvalita JPEG v TIFF:
+881	Kvalita JPEG:
 882	Úhel čar (0-179):
 883	Materiál:
-884	Maximální tloušťka čáry (1-8):
+884	Maximální tloušťka čáry (px):
 885	Maketa
 886	Bez komprese
 887	Olejomalba
@@ -779,7 +778,7 @@
 890	Obrys...
 891	Paleta
 892	Paleta:
-893	Fotografické procesy
+893	Fotografie
 894	Pixelizace
 895	Předvolba:
 896	Raster
@@ -811,7 +810,6 @@
 922	Blokové ztráty (0-100):
 923	Vodorovné posuny pásů (0-100):
 924	Posun kanálů RGB (0-30):
-925	Kvalita komprese WebP (0-100):
 926	4. Sítotisk
 927	Profesionální grafický editor
 928	Architektura: 100% nativní (VCL / Object Pascal)
@@ -899,7 +897,7 @@
 1013	Obrázek nebyl uložen.
 1014	Chcete uložit změny před zavřením?
 1015	Žádný kodek pro čtení souboru.
-1016	Nainstalujte příslušné rozšíření obrázků z Microsoft Store.
+1016	K otevření tohoto souboru je potřeba kodek z Microsoft Store: %s.
 1017	V systému není enkodér TIFF.
 1018	Chyba uložení TIFF
 1019	Nepodporovaný formát uložení: %s
@@ -915,9 +913,8 @@
 1020	Rastr CMYK...
 1021	Timelapse...
 1022	Stereogram...
-1023	Odebrat pozadí...
-1024	Velikost buňky (1-32 px):
-1025	Škála bodu [%]:
+1023	Odstranění pozadí...
+1025	Škála bodu (%):
 1026	Stereogram
 1027	Režim výstupu:
 1028	Autostereogram (SIRDS)
@@ -925,9 +922,9 @@
 1030	Mezera (px):
 1031	Hloubka (px):
 1032	Náhodný klíč
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Abecedně
 1037	Podle data vytvoření
 1041	Uložit do souboru
@@ -936,9 +933,9 @@
 1044	Na celou obrazovku
 1045	Timelapse
 1046	Snímků za sekundu:
-1047	Podržet první snímek [s]:
-1048	Podržet poslední snímek [s]:
-1049	Neplatnů počet snímků za sekundu
+1047	Podržet první snímek (s):
+1048	Podržet poslední snímek (s):
+1049	Neplatný počet snímků za sekundu
 1050	Nelze inicializovat kódování videa
 1051	Nelze vytvořit výstupní soubor
 1052	Nelze vytvořit video stream
@@ -948,12 +945,12 @@
 1056	Nelze uložit video soubor
 1057	Není k dispozici video enkodér (H.264 nebo WMV)
 1058	Název souboru:
-1059	Retuš...
+1059	Štětec malování...
 1060	Retuš
 1061	Vymazat
 1062	Obnovit
 1063	Velikost štětce:
-1064	Odstranit pozadí
+1064	Odstranění pozadí
 1065	Roh, od kterého odebrat pozadí:
 1066	Tolerance
 1067	Guma
@@ -1037,12 +1034,12 @@
 1147	Vyhlazení hran (0,0–2,0 px):
 1148	Křížový raster - dva soubory čar nastavitelných úhlů
 1149	Tečkovaný raster - pootočená tečková síť s tónovou křivkou
-1150	Kropkovaný raster...
-1151	Kropkovaný raster
+1150	Poissonův raster...
+1151	Poissonův raster
 1152	Poissonovy body (experimentální)
-1153	Velikost tečky (0,1–10,0 % kratší strany):
+1153	Velikost tečky (% kratší strany):
 1154	Tónová křivka (10–500, 100 = lineární):
-1155	Kropkovaný raster - rozptýlené tečky v Poissonově rozdělení
+1155	Poissonův raster - rozptýlené tečky v Poissonově rozdělení
 1156	Komiks...
 1157	Komiks
 1158	Komiks - posterizované barvy s výraznými obrysy
@@ -1122,7 +1119,7 @@
 1232	Rybí oko
 1233	Rybí oko - vyboulí střed fotografie
 1234	Kruh
-1235	Odstranit červené oči
+1235	Odstranění červených očí
 1236	Nejprve vyberte zornici.
 1237	Zesvětlení (0-100):
 1238	Paměť: %s volné
@@ -1151,8 +1148,8 @@
 1261	Zvýraznit šedě barvy mimo gamut tisku
 1262	Barvy na obrazovce jsou přepočteny podle vybraného tiskového profilu. Soubor na disku se nemění.
 1263	Název souboru, velikost, počet barev a fotoaparát:
-1264	Odstranit opar...
-1265	Odstranit opar
+1264	Odstranění oparu...
+1265	Odstranění oparu
 1266	Odstranit opar — vrací černou tam, kde snímek zahalil odlesk
 1267	Pod sebou
 1268	Společná výška: nejvýše %d px
@@ -1266,7 +1263,7 @@
 1379	Rastr CMYK — rozklad na čtyři tiskové rastry
 1380	Návrh trička — obraz rozdělený na barevné plochy pro sítotisk
 1381	Panel Výběr a ochranná maska (Z)
-1382	Panel Retuš — guma a štětce (R)
+1382	Panel Retuš — štětce a nástroje (R)
 1383	Video nebo prezentace ze složky fotografií
 1384	Mozaika z hracích kostek s počtem potřebných kostek
 1385	Autostereogram z jasu obrázku
@@ -1308,10 +1305,10 @@
 1422	Pixely
 1423	Zvětšit
 1424	Zmenšit
-1425	Prolnutí okrajů
+1425	Bez dalších nastavení
 1426	Zvětší výběr o zadaný počet pixelů a zaoblí rohy
 1427	Zmenší výběr o zadaný počet pixelů
-1428	Platí pro další efekt a pro klávesu Del
+1428	V pixelech. Platí pro další efekt a pro klávesu Del
 1429	Poměr stran
 1430	Libovolný
 1431	Jako fotografie
@@ -1352,9 +1349,9 @@
 1466	Otočení a zrcadlení
 1467	Automatická korekce
 1468	Automatická korekce...
-1469	Automatická korekce tónů, kontrastu nebo barev s náhledem
-1470	Velikost plátna...
-1471	Velikost plátna
+1469	Automatická korekce tónů, kontrastu, barev nebo jasu s náhledem
+1470	Rámeček a pasparta...
+1471	Rámeček a pasparta
 1472	Přidat okraj kolem fotografie - rámeček a pasparta
 1473	Okraj
 1474	Navíc dole
@@ -1391,7 +1388,7 @@
 1505	Barevný profil (ICC)
 1506	SVG (černobílý)
 1507	Ukládání SVG funguje jen pro černobílé obrázky. Nejprve použijte Linoryt nebo Práh.
-1508	Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro plotr a vektorové programy příliš velký. Nejprve použijte Linoryt.
+1508	Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro vektorové programy příliš velký. Nejprve použijte Linoryt.
 1509	Editor rastrové grafiky pro Windows
 1510	Napsán v Delphi (Object Pascal/VCL) jako nativní kód.
 1511	Nevyžaduje .NET, Javu ani žádné další instalace.
@@ -1468,3 +1465,280 @@
 1583	Informace o fotografii
 1584	Dithering (plynulejší tónové přechody)
 1585	Platí pro: JPEG, TIFF, WebP, PNG
+1586	Předchozí stav (podržet)
+1587	Otočit o libovolný úhel...
+1588	Otočení o libovolný úhel
+1589	Otočení o libovolný úhel; narovnání podle čáry nakreslené v náhledu
+1590	Oříznout na obdélník
+1591	Celý obrázek (průhledné rohy)
+1592	Táhněte podél čáry, která má být vodorovná nebo svislá
+1593	Ponechat jednu barvu...
+1594	Ponechat jednu barvu
+1595	Ponechá jen barvu, na kterou klepnete; zbytek fotografie zešedne nebo dostane sépiový tón
+1596	Jen oblast spojená s místem klepnutí
+1597	Zbytek fotografie
+1598	Sytost zbytku
+1599	Klepněte v náhledu na barvu, která má zůstat
+1600	Hvězdicový filtr...
+1601	Hvězdicový filtr
+1602	Paprsky světla z jasných bodů, jako jsou lampy, odlesky a svíčky
+1603	Počet cípů (4-16):
+1604	Délka paprsků (1-100):
+1605	Práh jasu (1-100):
+1606	Jas paprsků (1-100):
+1607	Natočení hvězdiček (0-90°):
+1608	Radiální rozmazání...
+1609	Radiální rozmazání
+1610	Přiblížení nebo otočení kolem bodu, na který klepnete v náhledu
+1611	Typ
+1612	Přiblížení
+1613	Klepnutím v náhledu nastavíte střed.
+1614	Rozmazání pohybem...
+1615	Rozmazání pohybem
+1616	Šmouhy jedním směrem, jako by se pohnul fotoaparát nebo objekt
+1617	Úhel (0-359°):
+1618	Délka (1-100):
+1619	Vítr...
+1620	Vítr
+1621	Šmouhy táhnoucí se od předmětů přes pozadí jedním směrem
+1622	Hustota šmouh (1-100):
+1623	Mozaika se spárami...
+1624	Mozaika se spárami
+1625	Promění fotografii v nepravidelné dlaždice oddělené spárami
+1626	Velikost dlaždic (1-100):
+1627	Nepravidelnost (0-100):
+1628	Šířka spár (0-100):
+1629	Jas spár (0-100):
+1630	Skrytá zpráva...
+1631	Skrýt v obrázku text neviditelný okem nebo ho přečíst
+1632	Skrýt
+1634	Skrytá zpráva
+1636	Zpráva:
+1637	Heslo:
+1638	Zbývá znaků: %s
+1639	Zpráva je pro tento obrázek příliš dlouhá.
+1640	Bez hesla zprávu přečte každý, kdo má program Fotografista.
+1641	Uložte jako PNG nebo BMP. Uložení do JPEG a změna velikosti zprávu zničí.
+1642	Přečíst
+1643	Skrytá zpráva nalezena.
+1644	Žádná skrytá zpráva nebo špatné heslo.
+1645	Opakovat
+1646	Použije poslední efekt znovu se stejným nastavením
+1647	Rámeček s daty EXIF...
+1648	Rámeček s daty EXIF
+1649	Rámeček s fotoaparátem, objektivem a expozicí z EXIF pod fotografií
+1650	Velikost textu
+1651	Barva rámečku
+1652	Obraz z písmen...
+1653	Obraz z písmen
+1654	Fotografie překreslená písmeny a symboly
+1655	Velikost znaku
+1656	Znaky
+1657	Barvy
+1658	Symboly
+1659	Písmena a číslice
+1660	Bloky
+1661	Černé na bílém
+1662	Bílé na černém
+1663	V barvách fotografie na černém
+1664	Binární znaky
+1665	V barvách fotografie na bílém
+1666	Reflektor...
+1667	Reflektor
+1668	Světlo na bodě, na který klepnete v náhledu, zbytek obrázku tmavší
+1669	Expozice (0-200%):
+1670	Okolní světlo (0-100%):
+1671	Světlo (0-100%):
+1672	Dosah (1-100):
+1673	Měkkost okraje (0-100):
+1674	Výška lampy (0-90°):
+1675	Barva světla:
+1676	Barva okolí:
+1677	Žárovka
+1678	Svíčka
+1679	Studená
+1680	Rozevření kužele (1-90°):
+1681	Automatický jas
+1682	Zesvětlí nebo ztmaví střední tóny, černá, bílá a barvy beze změny
+1683	Štětec sytosti
+1684	Sycení
+1685	Odbarvení
+1686	Čistota...
+1687	Čistota
+1688	Zvýrazní texturu a plasticitu ve středních tónech
+1689	Načíst ze souboru...
+1690	Uložit do souboru...
+1691	Textové soubory
+1692	Soubor je pro tento obrázek příliš velký. Velikost souboru: %s B, obrázek pojme %s B.
+1693	Magnetické laso
+1694	Dosah hrany
+1695	Vybrat barvu nebo tóny...
+1696	Vybrat barvu nebo tóny
+1697	Režim
+1698	Ztmavená fotografie
+1699	Klepnutí vybere barvu, se Shift přidá, s Alt odebere
+1700	Odstranění vad
+1701	Odstranění vad...
+1702	Klepněte na vadu nebo ji celou přetřete
+1703	Alt+klepnutí určí zdroj, tažení klonuje
+1704	Odstranit skvrny, vady a škrábance
+1705	Skvrny a pupínky
+1706	Škrábance a praskliny
+1707	Nový výběr
+1708	Přidat (A)
+1709	Odebrat (S)
+1710	Měkkost okraje
+1711	Teplota (chladnější - teplejší):
+1712	Zabarvení (zelená - purpurová):
+1713	Velikost zrna (%):
+1715	Vzhled ze souboru LUT (.cube)...
+1716	Vzhled ze souboru LUT (.cube)
+1717	Použít hotový barevný vzhled ze souboru .cube
+1718	Upozornění: tato tabulka výrazně zvyšuje kontrast (může být určena pro video v profilu Log).
+1719	Soubor obsahuje současně tabulku 1D i 3D (nepodporováno).
+1720	Nepodporovaná velikost tabulky (3D: 2–65, 1D: 2–65536).
+1721	Neplatný soubor .cube: chybný vstupní rozsah.
+1722	Neplatný soubor .cube: chybné číslo v tabulce barev.
+1723	Neplatný soubor .cube: chybí velikost tabulky.
+1724	Neplatný soubor .cube: nesprávný počet položek v tabulce.
+1725	Odstranění objektů
+1726	Odstranit
+1727	Vymazat
+1728	Levé tlačítko maluje, pravé maže, Enter odstraní
+1729	Příliš málo pozadí k vyplnění oblasti.
+1730	Zamalovaná oblast je pro 32bitovou verzi příliš velká.
+1731	Obnova staré fotografie...
+1732	Obnova staré fotografie
+1733	Obnoví vybledlé barvy staré papírové fotografie a vyrovná přehnutou část
+1734	Obnova barev (0–100):
+1735	Přehnutá část v jiné barvě: klikněte na několik bodů podél přehybu. Pravé tlačítko bod odstraní.
+1736	Odstranit čáru
+1737	Odstranění objektů...
+1738	Štětec klonování...
+1739	Čára přehybu
+1740	Místa se stejnou barvou
+1741	Klikněte alespoň na 6 míst, která mají mít stejnou barvu, po celé fotografii. Pravé tlačítko bod odstraní.
+1742	Odstranit body
+1743	Štětec jasu...
+1744	Štětec ostrosti...
+1745	Štětec sytosti...
+1746	Štětec náhrady barvy...
+1747	Guma...
+1748	Kbelík...
+1749	Pravé tlačítko nabere barvu z fotografie
+1750	Ochranná maska...
+1751	Maluje zvolenou barvou
+1752	Zesvětluje nebo ztmavuje místa pod štětcem
+1753	Zaostřuje nebo rozostřuje místa pod štětcem
+1754	Zesiluje nebo zeslabuje barvy pod štětcem
+1755	Nahrazuje pod štětcem jednu barvu jinou
+1756	Maže do průhlednosti nebo obnovuje smazaná místa
+1757	Vyplní barvou oblast podobnou místu kliknutí
+1758	Pravé tlačítko nabere barvu z fotografie, „Vybrat“ otevře paletu
+1759	Zakrytá místa se při použití efektů nemění
+1760	Vrácení zpět odstraní také krok „%s“ z nahrávaného makra.
+1761	Vzhledy z programu
+1762	Vybledlá fotografie
+1763	Tlumený film
+1764	Matná černá
+1765	Syrové stříbro
+1766	Barevný diapozitiv
+1767	Teplý večer
+1768	Chladné ráno
+1769	Tyrkysová a oranžová
+1770	Zlatý podzim
+1771	Pastely
+1772	Velikost kostky:
+1773	Hodně kostek na skládání. Lze zvolit větší kostky nebo zmenšit obraz.
+1774	Málo kostek, drobné detaily zmizí. Lze zvolit menší kostky nebo zvětšit obraz.
+1775	Delší strana obrazu (30–200 cm):
+1776	Zamalované jedničky
+1777	Jedničky k zamalování: %d
+1778	Kostky se zamalovaným jedním okem dávají v nejtmavších místech černou
+1779	Nahráno na fotografii %d × %d px
+1780	Přepsat
+1781	Toto makro používá efekt, který v této verzi programu není. Aktualizujte prosím program.
+1782	Soubor „%s“ nebyl nalezen. Vyberte jej prosím.
+1783	Makra z programu
+1784	Vylepšení starých fotek z mobilu
+1785	Vytáhne detaily ze stínů a odstraní mléčný závoj z fotografií pořízených starším telefonem.
+1786	Potisk trička
+1787	Šest barev a jemný rastr jako při sítotisku na látku.
+1788	Osvěžení staré fotografie
+1789	Obnoví barvy a kontrast vybledlého skenu a poté lehce zvýrazní detaily.
+1790	Černobílá fotografie
+1791	Černobílý obraz přes žlutý filtr, s tmavší oblohou a jemným zrnem.
+1792	Fotografie ze starého alba
+1793	Teplá sépie, zrno a ztmavené rohy.
+1794	Krajina bez oparu
+1795	Odstraní opar v dálce a mírně zesílí barvy.
+1796	Diapozitiv z dovolené
+1797	Syté barvy diapozitivu s jemným zrnem.
+1798	Fotografie na stěnu
+1799	Bílý okraj jako pasparta, dole širší.
+1800	Tato fotografie neobsahuje údaje EXIF, proto rámeček nebyl přidán.
+1801	Fotografie bez rámečku (chybí údaje EXIF)
+1802	Uložená makra se nepodařilo načíst. Soubor nebyl změněn. Zkuste to prosím za chvíli znovu.
+1803	Exportovat vše...
+1804	Importovaná makra
+1805	Přeskočeno
+1806	Přeskočit
+1807	Ponechat obě
+1808	Některá z těchto maker již existují pod stejnými názvy. Co s nimi udělat?
+1809	Historie...
+1810	Historie
+1811	Vrátí se k libovolnému dřívějšímu nebo vrácenému kroku
+1812	Výchozí obrázek
+1813	Nejstarší zachovaný stav
+1814	(vráceno zpět)
+1815	(aktuální stav)
+1816	Kroků: %d
+1817	Kroků: %d z %d
+1818	Návrat odstraní také kroky z nahrávaného makra. Počet kroků: %d.
+1819	(kodek z Microsoft Store)
+1820	Otevřít Microsoft Store
+1821	Nainstalovaný kodek tento soubor nepodporuje.
+1822	Fotoaparát
+1823	Objektiv
+1824	Datum pořízení
+1825	Doba expozice
+1826	Clona
+1827	Citlivost
+1828	Ohnisková vzdálenost
+1829	%s mm (%d mm v přepočtu na kinofilm)
+1830	Blesk
+1831	Jas:
+1832	Kopírovat text
+1833	Jako v originálu
+1834	Přeskočené soubory RAW (stejná fotografie v jiném formátu)
+1835	Zobrazit na mapě
+1836	Otevře místo v prohlížeči (OpenStreetMap)
+1837	Směr snímku
+1838	sever
+1839	severovýchod
+1840	východ
+1841	jihovýchod
+1842	jih
+1843	jihozápad
+1844	západ
+1845	severozápad
+1846	Pohled z ulice
+1847	Otevře pohled z ulice v tomto místě v prohlížeči (Google Maps)
+1848	Pohled z ulice není dostupný všude.\nPokud je obrazovka černá, stačí pohled oddálit kolečkem myši a vybrat nejbližší ulici.
+1849	Webový prohlížeč se nepodařilo otevřít.
+1850	Nastavit jako tapetu
+1851	Nastaví obrázek jako tapetu plochy
+1852	Nastavit tento obrázek jako tapetu plochy?
+1853	Kopie bude uložena do složky Obrázky: %s
+1854	Tapeta nastavena
+1855	Tapetu se nepodařilo nastavit.
+1856	Autochrom
+1857	Autochrom...
+1858	Barevná fotografie na skleněné desce z počátku 20. století
+1859	Stav desky:
+1860	Dobře zachovaná
+1861	Narůžovělá
+1862	Nazelenalá
+1863	Modré stíny
+1864	Soubory JPEG XL vyžadují systém Windows 11 24H2 nebo novější.
+1865	Podržením klávesy P zobrazíte fotografii bez tohoto efektu

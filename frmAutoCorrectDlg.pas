@@ -2,7 +2,8 @@
 
 // Automatyczna korekta (2026-12-16): okno z podgladem zamiast trzech polecen
 // bez okna - wybor tonow, kontrastu albo kolorow jednym kliknieciem
-// z natychmiastowym podgladem (pomniejszona kopia). Algorytmy w uAutoCorrect.
+// z natychmiastowym podgladem (pomniejszona kopia); od 2026-12-21 takze
+// jasnosci (czwarty przelacznik). Algorytmy w uAutoCorrect.
 // OK naklada wybrana korekte na caly obraz (zasada "przez okienko" - fMain
 // przywraca oryginal poza zaznaczeniem). Wybor pamietany do zamkniecia.
 
@@ -19,6 +20,7 @@ type
     rbTone: TRadioButton;
     rbContrast: TRadioButton;
     rbColor: TRadioButton;
+    rbBrightness: TRadioButton;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
@@ -34,7 +36,7 @@ type
     procedure RefitButtons; override;
   end;
 
-// Kind: 0 tony, 1 kontrast, 2 kolory.
+// Kind: 0 tony, 1 kontrast, 2 kolory, 3 jasnosc.
 procedure DoAutoCorrect(Bitmap: TBitmap; Kind: Integer);
 function ShowAutoCorrectDlg(Bitmap: TBitmap; out ElapsedSec: Double;
   out Kind: Integer): Boolean;
@@ -50,13 +52,15 @@ var
   gLastAutoKind: Integer = 0;
 
 const
-  cAutoCodes: array[0..2] of string = ('AUTOTONE', 'AUTOCONTRAST', 'AUTOCOLOR');
+  cAutoCodes: array[0..3] of string = ('AUTOTONE', 'AUTOCONTRAST', 'AUTOCOLOR',
+    'AUTOBRIGHT');
 
 procedure DoAutoCorrect(Bitmap: TBitmap; Kind: Integer);
 begin
   case Kind of
     0: DoAutoTone(Bitmap);
     1: DoAutoContrast(Bitmap);
+    3: DoAutoBrightness(Bitmap);
   else
     DoAutoColor(Bitmap);
   end;
@@ -93,6 +97,7 @@ begin
     case gLastAutoKind of
       1: Dlg.rbContrast.Checked := True;
       2: Dlg.rbColor.Checked := True;
+      3: Dlg.rbBrightness.Checked := True;
     else
       Dlg.rbTone.Checked := True;
     end;
@@ -122,9 +127,11 @@ begin
   rbTone.Hint := T('Stretch each colour channel from black to white - more contrast, less colour cast');
   rbContrast.Hint := T('Stretch brightness from black to white, colours unchanged');
   rbColor.Hint := T('Like auto tone, and also removes the colour cast in the midtones');
+  rbBrightness.Hint := T('Lightens or darkens the midtones, black, white and colours unchanged');
   rbTone.ShowHint := True;
   rbContrast.ShowHint := True;
   rbColor.ShowHint := True;
+  rbBrightness.ShowHint := True;
 end;
 
 procedure TAutoCorrectDlg.FormDestroy(Sender: TObject);
@@ -139,6 +146,8 @@ begin
     Result := 1
   else if rbColor.Checked then
     Result := 2
+  else if rbBrightness.Checked then
+    Result := 3
   else
     Result := 0;
 end;
@@ -156,7 +165,7 @@ begin
   pboxPreview.Invalidate;
 end;
 
-// Uklad zwarty: trzy przelaczniki z lewej jeden pod drugim, podglad z prawej.
+// Uklad zwarty: cztery przelaczniki z lewej jeden pod drugim, podglad z prawej.
 procedure TAutoCorrectDlg.RefitButtons;
 var
   M, Y, W, RbH: Integer;
@@ -168,7 +177,8 @@ begin
   RbH := Canvas.TextHeight('Wg') + 4;
   W := Max(Canvas.TextWidth(rbTone.Caption),
     Max(Canvas.TextWidth(rbContrast.Caption),
-    Canvas.TextWidth(rbColor.Caption))) + GetSystemMetrics(SM_CXMENUCHECK) +
+    Max(Canvas.TextWidth(rbColor.Caption),
+    Canvas.TextWidth(rbBrightness.Caption)))) + GetSystemMetrics(SM_CXMENUCHECK) +
     CtrlGap * 3;
   Y := M;
   rbTone.SetBounds(M, Y, W, RbH);
@@ -176,6 +186,8 @@ begin
   rbContrast.SetBounds(M, Y, W, RbH);
   Y := Y + RbH + RowGap;
   rbColor.SetBounds(M, Y, W, RbH);
+  Y := Y + RbH + RowGap;
+  rbBrightness.SetBounds(M, Y, W, RbH);
   Y := Y + RbH + SectionGap;
 
   pboxPreview.Left := M + W + M * 2;
@@ -195,7 +207,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     if FWorkingPreview = nil then Exit;
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -209,7 +221,8 @@ begin
     NewW := Round(SrcW * Sc);
     NewH := Round(SrcH * Sc);
     StretchDraw(Rect((TW - NewW) div 2, (TH - NewH) div 2,
-      (TW - NewW) div 2 + NewW, (TH - NewH) div 2 + NewH), FWorkingPreview);
+      (TW - NewW) div 2 + NewW, (TH - NewH) div 2 + NewH),
+      BeforeView(FWorkingPreview, FOriginalPreview));
   end;
 end;
 

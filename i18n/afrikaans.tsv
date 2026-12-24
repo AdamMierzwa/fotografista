@@ -4,7 +4,6 @@
 4	Bekyk
 5	Ontleed
 6	Pas aan
-7	Kleure
 8	Effekte
 9	Druk
 10	Eksperimenteel
@@ -225,7 +224,7 @@
 229	Intensiteit (1-50):
 230	Selgrootte (1-100):
 231	Hoek (0-179°):
-232	Selgrootte (4-16 px):
+232	Selgrootte (px):
 233	Maksimum lyndikte (1-8):
 234	Selgrootte (4-64 px):
 235	Subsel-puntgrootte (3-8 px):
@@ -365,7 +364,7 @@
 434	Klaar
 435	Kleinkiekie gestoor.
 436	Stoor kleinkiekie as
-437	JPEG-kompressiegehalte (0-100):
+437	Gehalte (1-100):
 438	Normaal
 439	Vermenigvuldig
 440	Skerm
@@ -434,7 +433,7 @@
 509	Ikoonpakket
 510	Geen grootte gekies nie.
 511	Ikoonpakket gestoor na:
-512	TIFF-kompressie:
+512	Kompressie:
 514	Kies platform:
 515	Kies formaat:
 520	Stel terug
@@ -595,10 +594,10 @@
 684	Werkverrigting...
 685	Verklein foto's by oopmaak na:
 687	Beeld
-690	Volle HD (1920×1080)
-691	4K (3840×2160)
+690	Volle HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Werkingsverrigting en maksimum werkresolusie
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Siaan
 695	Magenta
 696	Geel
@@ -682,7 +681,7 @@
 787	Huidige beeld
 788	Pas by grootte met snoei...
 789	Skaal beeld na teikengrootte, oortollige snoei
-790	Volle HD 1920×1080
+790	Volle HD 1920 × 1080
 791	Pas by grootte met snoei
 794	Anker:
 795	Links bo
@@ -756,7 +755,7 @@
 866	Bestemmingsgids:
 867	Opsporingsensitiwiteit (1-100):
 868	Kolgrootte-vermenigvuldiger:
-869	Sub-selgrootte van kol (3-8 px):
+869	Sub-selgrootte van kol (px):
 871	Effek A:
 872	Effek B:
 873	Effekvermenging
@@ -767,10 +766,10 @@
 878	Korrelrigheid:
 879	Beeldinligting
 880	Lettergrootte van koppelvlak (pt):
-881	JPEG-gehalte in TIFF:
+881	JPEG-gehalte:
 882	Lynhoek (0-179):
 883	Materiaal:
-884	Maksimum lyndikte (1-8):
+884	Maksimum lyndikte (px):
 885	Voorbeeldmodel
 886	Geen kompressie
 887	Olieverfskildery
@@ -779,7 +778,7 @@
 890	Buitelyn...
 891	Palet
 892	Palet:
-893	Fotografiese prosesse
+893	Fotografie
 894	Verpikselering
 895	Voorinstelling:
 896	Raster
@@ -811,7 +810,6 @@
 922	Blokverlies (0-100):
 923	Horisontale bandverskuiwings (0-100):
 924	RGB-kanaalverskuiwing (0-30):
-925	WebP-kompressiegehalte (0-100):
 926	4. Skermdruk
 927	Professionele grafiese redigeerder
 928	Argitektuur: 100% inheems (VCL / Object Pascal)
@@ -899,7 +897,7 @@
 1013	Die beeld is nie gestoor nie.
 1014	Wil u die veranderinge stoor voordat u sluit?
 1015	Geen kodek om die lêer te lees nie.
-1016	Installeer die toepaslike beelduitbreiding vanaf die Microsoft Store.
+1016	’n Kodek uit die Microsoft Store is nodig om hierdie lêer oop te maak: %s.
 1017	Geen TIFF-enkodeerder in die stelsel nie.
 1018	Fout by die stoor van TIFF
 1019	Ongesteunde stoorformaat: %s
@@ -916,8 +914,7 @@
 1021	Timelapse...
 1022	Stereogram...
 1023	Verwyder agtergrond...
-1024	Selgrootte (1-32 px):
-1025	Puntskaal [%]:
+1025	Puntskaal (%):
 1026	Stereogram
 1027	Uitsetmodus:
 1028	Outostereogram (SIRDS)
@@ -925,9 +922,9 @@
 1030	Periode (px):
 1031	Diepte (px):
 1032	Lukrake saad
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alfabeties
 1037	Volgens skeppingsdatum
 1041	Stoor na lêer
@@ -936,8 +933,8 @@
 1044	Volskerm
 1045	Timelapse
 1046	Raampies per sekonde:
-1047	Hou eerste raampie [s]:
-1048	Hou laaste raampie [s]:
+1047	Hou eerste raampie (s):
+1048	Hou laaste raampie (s):
 1049	Ongeldige raamtempo
 1050	Kan nie video-enkodering initialiseer nie
 1051	Kan nie uitsetlêer skep nie
@@ -948,7 +945,7 @@
 1056	Kan nie videolêer stoor nie
 1057	Geen video-enkodeerder beskikbaar (H.264 of WMV)
 1058	Lêernaam:
-1059	Retouchering...
+1059	Verfkwas...
 1060	Retouchering
 1061	Vee uit
 1062	Herstel
@@ -1037,12 +1034,12 @@
 1147	Randgladmaking (0,0–2,0 px):
 1148	Kruisraster - twee stelle lyne met verstelbare hoeke
 1149	Puntraster - geroteerde puntrooster met toonkurwe
-1150	Gepunkteerde raster...
-1151	Gepunkteerde raster
+1150	Poisson-raster...
+1151	Poisson-raster
 1152	Poisson-punte (eksperimenteel)
-1153	Puntgrootte (0,1–10,0% van die kort sy):
+1153	Puntgrootte (% van die kort sy):
 1154	Toonkurwe (10–500, 100 = lineêr):
-1155	Stippelraster - verstrooide kolletjies met Poisson-verspreiding
+1155	Poisson-raster - verstrooide kolletjies met Poisson-verspreiding
 1156	Strokiesprent...
 1157	Strokiesprent
 1158	Strokiesprent - geposteriseerde kleure met vet lyne
@@ -1266,7 +1263,7 @@
 1379	CMYK-raster — verdeling in vier drukrasters
 1380	T-hempontwerp — beeld in inkvlakke vir sifdruk verdeel
 1381	Paneel Seleksie en beskermingsmasker (Z)
-1382	Paneel Retouchering — uitveër en kwaste (R)
+1382	Paneel Retouchering — kwaste en gereedskap (R)
 1383	Video of skyfievertoning uit 'n gids foto's
 1384	Mosaïek van dobbelstene, met die aantal benodigde dobbelstene
 1385	Outostereogram uit die beeldhelderheid
@@ -1308,10 +1305,10 @@
 1422	Piksels
 1423	Vergroot
 1424	Verklein
-1425	Versag rande
+1425	Geen bykomende instellings nie
 1426	Vergroot die seleksie met die aangegewe aantal piksels en rond die hoeke af
 1427	Verklein die seleksie met die aangegewe aantal piksels
-1428	Geld vir die volgende effek en vir die Del-sleutel
+1428	In piksels. Geld vir die volgende effek en vir die Del-sleutel
 1429	Verhoudings
 1430	Enige
 1431	Soos die foto
@@ -1352,9 +1349,9 @@
 1466	Draai en spieël
 1467	Outomatiese korreksie
 1468	Outomatiese korreksie...
-1469	Outomatiese korreksie van tone, kontras of kleure met voorskou
-1470	Doekgrootte...
-1471	Doekgrootte
+1469	Outomatiese korreksie van tone, kontras, kleure of helderheid met voorskou
+1470	Raam en passe-partout...
+1471	Raam en passe-partout
 1472	Voeg 'n rand om die foto by - raam en passe-partout
 1473	Rand
 1474	Ekstra onder
@@ -1391,7 +1388,7 @@
 1505	Kleurprofiel (ICC)
 1506	SVG (swart-wit)
 1507	SVG-stoor werk slegs vir swart-wit beelde. Gebruik eers Linosnee of Drempel.
-1508	Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir ’n plotter en vektorprogramme. Gebruik eers Linosnee.
+1508	Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir vektorprogramme. Gebruik eers Linosnee.
 1509	Rastergrafiese redigeerder vir Windows
 1510	Geskryf in Delphi (Object Pascal/VCL) as inheemse kode.
 1511	Benodig nie .NET, Java of enige bykomende installasies nie.
@@ -1468,3 +1465,280 @@
 1583	Foto-inligting
 1584	Dither (gladder toonoorgange)
 1585	Geld vir: JPEG, TIFF, WebP, PNG
+1586	Vorige toestand (hou in)
+1587	Draai deur enige hoek...
+1588	Draai deur enige hoek
+1589	Draai deur enige hoek; maak reguit volgens 'n lyn wat op die voorskou getrek is
+1590	Snoei tot reghoek
+1591	Hele beeld (deursigtige hoeke)
+1592	Sleep langs 'n lyn wat horisontaal of vertikaal moet wees
+1593	Hou een kleur...
+1594	Hou een kleur
+1595	Hou net die kleur waarop geklik is; die res van die foto word grys of sepia
+1596	Slegs die gebied wat aan die geklikte plek verbind is
+1597	Res van die foto
+1598	Versadiging van die res
+1599	Klik in die voorskou op die kleur wat moet bly
+1600	Sterfilter...
+1601	Sterfilter
+1602	Ligstrale uit helder kolle soos straatligte, weerkaatsings en kerse
+1603	Aantal punte (4-16):
+1604	Straallengte (1-100):
+1605	Helderheidsdrempel (1-100):
+1606	Straalhelderheid (1-100):
+1607	Rotasie van die sterre (0-90°):
+1608	Radiale vervaging...
+1609	Radiale vervaging
+1610	Zoem of rotasie om 'n punt waarop in die voorskou geklik is
+1611	Soort
+1612	Zoem
+1613	Klik in die voorskou om die middelpunt te stel.
+1614	Bewegingsvervaging...
+1615	Bewegingsvervaging
+1616	Strepe in een rigting, asof die kamera of onderwerp beweeg het
+1617	Hoek (0-359°):
+1618	Lengte (1-100):
+1619	Wind...
+1620	Wind
+1621	Strepe wat in een rigting van voorwerpe af oor die agtergrond trek
+1622	Streepdigtheid (1-100):
+1623	Mosaïek met voegsel...
+1624	Mosaïek met voegsel
+1625	Verander die foto in onreëlmatige teëls met voegsel tussenin
+1626	Teëlgrootte (1-100):
+1627	Onreëlmatigheid (0-100):
+1628	Voegwydte (0-100):
+1629	Voeghelderheid (0-100):
+1630	Versteekte boodskap...
+1631	Versteek teks in die beeld, onsigbaar vir die oog, of lees dit
+1632	Versteek
+1634	Versteekte boodskap
+1636	Boodskap:
+1637	Wagwoord:
+1638	Oorblywende karakters: %s
+1639	Die boodskap is te lank vir hierdie beeld.
+1640	Sonder 'n wagwoord kan enigiemand met Fotografista die boodskap lees.
+1641	Stoor as PNG of BMP. JPEG en grootteverandering vernietig die boodskap.
+1642	Lees
+1643	Versteekte boodskap gevind.
+1644	Geen versteekte boodskap nie, of verkeerde wagwoord.
+1645	Herhaal
+1646	Pas die laaste effek weer toe met dieselfde instellings
+1647	Raam met EXIF-data...
+1648	Raam met EXIF-data
+1649	Raam met die kamera, lens en beligting uit EXIF onder die foto
+1650	Teksgrootte
+1651	Raamkleur
+1652	Beeld van letters...
+1653	Beeld van letters
+1654	Die foto oorgeteken met letters en simbole
+1655	Karaktergrootte
+1656	Karakters
+1657	Kleure
+1658	Simbole
+1659	Letters en syfers
+1660	Blokke
+1661	Swart op wit
+1662	Wit op swart
+1663	Fotokleure op swart
+1664	Binêre karakters
+1665	Fotokleure op wit
+1666	Kollig...
+1667	Kollig
+1668	Lig op 'n punt waarop in die voorskou geklik is, die res van die beeld donkerder
+1669	Beligting (0-200%):
+1670	Omgewingslig (0-100%):
+1671	Lig (0-100%):
+1672	Bereik (1-100):
+1673	Randsagtheid (0-100):
+1674	Lamphoogte (0-90°):
+1675	Ligkleur:
+1676	Omgewingskleur:
+1677	Gloeilamp
+1678	Kers
+1679	Koel
+1680	Bundelwydte (1-90°):
+1681	Outomatiese helderheid
+1682	Maak die middeltone ligter of donkerder, swart, wit en kleure onveranderd
+1683	Versadigingskwas
+1684	Versadig
+1685	Ontversadig
+1686	Duidelikheid...
+1687	Duidelikheid
+1688	Bring tekstuur en diepte in die middeltone na vore
+1689	Laai uit lêer...
+1690	Stoor na lêer...
+1691	Tekslêers
+1692	Die lêer is te groot vir hierdie beeld. Lêergrootte: %s B, die beeld hou %s B.
+1693	Magnetiese lasso
+1694	Randbereik
+1695	Kies kleur of tone...
+1696	Kies kleur of tone
+1697	Modus
+1698	Verdonkerde foto
+1699	Klik kies 'n kleur, met Shift word dit bygevoeg, met Alt afgetrek
+1700	Verwyder letsels
+1701	Verwyder letsels...
+1702	Klik of verf oor die hele letsel
+1703	Alt+klik kies die bron, sleep kloon
+1704	Verwyder vlekke, letsels en skrape
+1705	Vlekke en puisies
+1706	Skrape en krake
+1707	Nuwe seleksie
+1708	Voeg by (A)
+1709	Trek af (S)
+1710	Randsagtheid
+1711	Temperatuur (koeler - warmer):
+1712	Kleursweem (groen - magenta):
+1713	Korrelgrootte (%):
+1715	Voorkoms uit LUT-lêer (.cube)...
+1716	Voorkoms uit LUT-lêer (.cube)
+1717	Pas 'n klaargemaakte kleurvoorkoms uit 'n .cube-lêer toe
+1718	Let wel: hierdie tabel verhoog die kontras sterk (dalk vir Log-video bedoel).
+1719	Die lêer bevat beide 'n 1D- en 'n 3D-tabel (nie ondersteun nie).
+1720	Tabelgrootte word nie ondersteun nie (3D: 2–65, 1D: 2–65536).
+1721	Ongeldige .cube-lêer: verkeerde invoerbereik.
+1722	Ongeldige .cube-lêer: ongeldige getal in die kleurtabel.
+1723	Ongeldige .cube-lêer: tabelgrootte ontbreek.
+1724	Ongeldige .cube-lêer: verkeerde aantal inskrywings in die tabel.
+1725	Verwyder voorwerpe
+1726	Verwyder
+1727	Vee uit
+1728	Linkerknoppie verf, regterknoppie vee uit, Enter verwyder
+1729	Te min agtergrond om die area te vul.
+1730	Die geverfde area is te groot vir die 32-bis-weergawe.
+1731	Herstel ou afdruk...
+1732	Herstel ou afdruk
+1733	Herstel verbleikte kleure van ’n ou afdruk en pas ’n gevoude deel aan
+1734	Kleurherstel (0-100):
+1735	Gevoude deel in ’n ander kleur: klik ’n paar punte langs die vou. Regterknoppie verwyder ’n punt.
+1736	Verwyder lyn
+1737	Verwyder voorwerpe...
+1738	Kloonkwas...
+1739	Voulyn
+1740	Plekke met dieselfde kleur
+1741	Klik minstens 6 plekke wat dieselfde kleur moet hê, oor die hele afdruk versprei. Regterknoppie verwyder ’n punt.
+1742	Verwyder punte
+1743	Helderheidskwas...
+1744	Skerptekwas...
+1745	Versadigingskwas...
+1746	Kleurvervangkwas...
+1747	Uitveër...
+1748	Emmer...
+1749	Regterknoppie neem ’n kleur uit die foto
+1750	Beskermingsmasker...
+1751	Verf met die gekose kleur
+1752	Maak dele onder die kwas ligter of donkerder
+1753	Verskerp of verdof dele onder die kwas
+1754	Versterk of verswak kleure onder die kwas
+1755	Vervang een kleur met ’n ander onder die kwas
+1756	Vee uit tot deursigtigheid of herstel uitgeveede dele
+1757	Vul ’n gebied soortgelyk aan die geklikte plek met kleur
+1758	Regterknoppie neem ’n kleur uit die foto, "Kies" maak die palet oop
+1759	Bedekte dele verander nie wanneer effekte toegepas word nie
+1760	Ontdoen sal ook die stap "%s" uit die makro verwyder wat opgeneem word.
+1761	Voorkomste uit die program
+1762	Verbleikte afdruk
+1763	Gedempte film
+1764	Mat swart
+1765	Rou silwer
+1766	Helder skyfie
+1767	Warm aand
+1768	Koel oggend
+1769	Turkoois en oranje
+1770	Goue herfs
+1771	Pastelkleure
+1772	Dobbelsteengrootte:
+1773	Baie dobbelstene om te lê. Groter dobbelstene of ’n kleiner prent sal help.
+1774	Min dobbelstene, fyn besonderhede sal verdwyn. Kleiner dobbelstene of ’n groter prent sal help.
+1775	Langer sy van die prent (30–200 cm):
+1776	Ene swart geverf
+1777	Ene om swart te verf: %d
+1778	Dobbelstene met die een-kolletjie oorgeverf gee ware swart in die donkerste dele
+1779	Opgeneem op 'n foto van %d × %d px
+1780	Oorskryf
+1781	Hierdie makro gebruik 'n effek wat nie in hierdie weergawe van die program is nie. Dateer asseblief die program op.
+1782	Lêer "%s" is nie gevind nie. Dui asseblief aan waar dit is.
+1783	Makro's uit die program
+1784	Verbetering van ou slimfoonfoto's
+1785	Bring besonderhede in die skaduwees na vore en verwyder die melkerige waas uit foto's wat met 'n ouer foon geneem is.
+1786	T-hempdruk
+1787	Ses inkkleure en 'n fyn raster, soos by syskermdruk op materiaal.
+1788	Verfris 'n ou afdruk
+1789	Herstel die kleure en kontras van 'n verbleikte skandering en beklemtoon dan die besonderhede liggies.
+1790	Swart-en-wit afdruk
+1791	Swart en wit deur 'n geel filter, met 'n donkerder lug en fyn korrel.
+1792	Foto uit 'n ou album
+1793	Warm sepia, korrel en verdonkerde hoeke.
+1794	Landskap sonder waas
+1795	Verwyder waas in die verte en versterk die kleure effens.
+1796	Vakansieskyfie
+1797	Die ryk kleure van 'n skyfie met fyn korrel.
+1798	Foto vir die muur
+1799	'n Wit rand soos 'n passepartout, breër aan die onderkant.
+1800	Hierdie foto het geen EXIF-data nie, dus is die raam nie bygevoeg nie.
+1801	Foto's sonder die raam (geen EXIF-data nie)
+1802	Die gestoorde makro's kon nie gelees word nie. Die lêer is nie verander nie. Probeer asseblief oor 'n oomblik weer.
+1803	Voer alles uit...
+1804	Ingevoerde makro's
+1805	Oorgeslaan
+1806	Slaan oor
+1807	Behou albei
+1808	Sommige van hierdie makro's bestaan reeds onder dieselfde name. Wat moet daarmee gedoen word?
+1809	Geskiedenis...
+1810	Geskiedenis
+1811	Keer terug na enige vroeëre of ontdane stap
+1812	Beginbeeld
+1813	Oudste bewaarde toestand
+1814	(ontdaan)
+1815	(huidige toestand)
+1816	Stappe: %d
+1817	Stappe: %d van %d
+1818	Deur terug te gaan, sal ook stappe uit die makro verwyder word wat opgeneem word. Aantal stappe: %d.
+1819	(kodek uit die Microsoft Store)
+1820	Maak Microsoft Store oop
+1821	Die geïnstalleerde kodek ondersteun nie hierdie lêer nie.
+1822	Kamera
+1823	Lens
+1824	Datum geneem
+1825	Beligtingstyd
+1826	Diafragma
+1827	Sensitiwiteit
+1828	Brandpuntafstand
+1829	%s mm (%d mm volraam-ekwivalent)
+1830	Flits
+1831	Helderheid:
+1832	Kopieer teks
+1833	Soos in die oorspronklike
+1834	RAW-lêers oorgeslaan (dieselfde foto in 'n ander formaat)
+1835	Wys op kaart
+1836	Maak die plek in die blaaier oop (OpenStreetMap)
+1837	Fotorigting
+1838	noord
+1839	noordoos
+1840	oos
+1841	suidoos
+1842	suid
+1843	suidwes
+1844	wes
+1845	noordwes
+1846	Straataansig
+1847	Maak die straataansig van hierdie plek in die blaaier oop (Google Maps)
+1848	Straataansig is nie oral beskikbaar nie.\nAs die skerm swart is, zoem uit met die muiswiel en kies die naaste straat.
+1849	Kon nie die webblaaier oopmaak nie.
+1850	Stel as muurpapier
+1851	Stel die beeld as muurpapier vir die lessenaar
+1852	Stel hierdie beeld as muurpapier vir die lessenaar?
+1853	'n Kopie sal in die Prente-lêergids gestoor word: %s
+1854	Muurpapier gestel
+1855	Kon nie die muurpapier stel nie.
+1856	Outochroom
+1857	Outochroom...
+1858	Kleurfoto op ’n glasplaat uit die vroeë 20ste eeu
+1859	Toestand van die plaat:
+1860	Goed bewaar
+1861	Pienk tint
+1862	Groenerige tint
+1863	Blou skaduwees
+1864	JPEG XL-lêers vereis Windows 11 24H2 of later.
+1865	Hou P in om die foto sonder hierdie effek te sien

@@ -229,14 +229,14 @@ begin
   St := StrToIntDef(P[0], -1);
   if (St < Low(cComicStyles)) or (St > High(cComicStyles)) then Exit;
   if cComicStyles[St].UsesColors then
-    Result := Result + [Lbl('Colors') + P[1]];
+    Result := Result + [Lbl('Colours') + P[1]];
   Result := Result + [Lbl('Edge sensitivity:') + P[2]];
   if cComicStyles[St].UsesThick then
     Result := Result + [Lbl('Thickness') + P[3]];
   if cComicStyles[St].UsesAccent then
   begin
     Ac := EnsureRange(StrToIntDef(P[4], 0), Low(cComicAccentNames), High(cComicAccentNames));
-    Result := Result + [Lbl('Ink color') + T(cComicAccentNames[Ac])];
+    Result := Result + [Lbl('Ink colour') + T(cComicAccentNames[Ac])];
   end;
 end;
 
@@ -342,7 +342,7 @@ begin
     Dlg.FZoomBmp := TBitmap.Create;
     Dlg.FZoomBmp.PixelFormat := pf24bit;
     Dlg.FZoomBmp.SetSize(pw, ph);
-    Dlg.FZoomBmp.Canvas.Brush.Color := clBtnFace;
+    Dlg.FZoomBmp.Canvas.Brush.Color := ThemeFace;
     Dlg.FZoomBmp.Canvas.FillRect(Rect(0, 0, pw, ph));
     Dlg.FZoomX := (Bitmap.Width - pw) div 2;
     Dlg.FZoomY := (Bitmap.Height - ph) div 2;
@@ -757,12 +757,14 @@ procedure TComicDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -789,7 +791,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -814,7 +816,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
 
       // Ramka obszaru podgladu 100% (nawigator ma rozmiar FNavW x FNavH,
       // wiec DestRect zaczyna sie w 0,0).

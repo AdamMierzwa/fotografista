@@ -34,6 +34,8 @@ type
     FZoomW, FZoomH: Integer;
     FZoomX, FZoomY: Integer;
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
     FSize: Integer;
     FMapBmp: TBitmap;
     FTiles: TStippleTileMap;
@@ -45,6 +47,8 @@ type
     procedure InvalidateNavRect(aRect: TRect);
     procedure RebuildZoom(X, Y: Integer);
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
     procedure ApplyFull;
   public
     procedure RefitButtons; override;
@@ -209,7 +213,9 @@ var
   sW, sH: Integer;
 begin
   if FSourceBmp = nil then Exit;
-  if (FMapBmp <> nil) and (FTileSize = FSize) then Exit;
+  // bok kafla = 3 x kropka (BuildStippleTiles); porownanie z sama kropka
+  // zostawialo stary podglad po skoku suwaka na wartosc 3 razy wieksza
+  if (FMapBmp <> nil) and (FTileSize = 3 * FSize) then Exit;
   sW := FSourceBmp.Width;
   sH := FSourceBmp.Height;
   BuildStippleTiles(FSize, FTileSize, FTiles);
@@ -369,7 +375,9 @@ begin
     Dlg.pboxZoom.Height := Dlg.FZoomH;
 
     Dlg.FSize := Dlg.tbDot.Position;
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
@@ -408,6 +416,10 @@ begin
   // zmianie. To ustawienie robił dawniej FitPreviewToDialog (uPreviewFit.pas:38),
   // usunięty przy porcie wzorca podglądu.
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
   tbDot.Position := 5;
   lblDotVal.Caption := IntToStr(tbDot.Position);
 end;
@@ -417,6 +429,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
+  FNavSrc.Free;
   FMapBmp.Free;
 end;
 
@@ -430,11 +443,39 @@ end;
 procedure TStippleDlg.ApplyPreview;
 begin
   if FWorkingPreview = nil then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoStipple(FWorkingPreview, FSize);
   RebuildZoomCache;
   RenderFragment;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TStippleDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// gotowy obraz pomniejszony do okienka.
+procedure TStippleDlg.RebuildNav;
+var
+  Work: TBitmap;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Work := TBitmap.Create;
+  try
+    Work.Assign(FNavSrc);
+    DoStipple(Work, FSize);
+    ShrinkToPreview(Work, FWorkingPreview);
+  finally
+    Work.Free;
+  end;
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
   pboxPreview.Invalidate;
 end;
 
@@ -521,12 +562,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.
@@ -548,12 +587,14 @@ procedure TStippleDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 

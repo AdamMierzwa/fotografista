@@ -194,7 +194,7 @@ var
 begin
   Txt := '';
   if (frmMain <> nil) and (frmMain.StatusBar.Panels.Count > 3) then
-    Txt := frmMain.StatusBar.Panels[3].Text;
+    Txt := Trim(frmMain.StatusBar.Panels[3].Text);   // bez marginesu (StatusPad)
   if Txt = '' then Txt := '-';
   if lblZoom.Caption <> Txt then
     lblZoom.Caption := Txt;

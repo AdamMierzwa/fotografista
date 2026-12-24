@@ -4,7 +4,6 @@
 4	Ver
 5	Analisar
 6	Ajustar
-7	Cores
 8	Efeitos
 9	Imprimir
 10	Experimental
@@ -225,7 +224,7 @@
 229	Intensidade (1-50):
 230	Tamanho da célula (1-100):
 231	Ângulo (0-179°):
-232	Tamanho da célula (4-16 px):
+232	Tamanho da célula (px):
 233	Espessura máxima da linha (1-8):
 234	Tamanho da célula (4-64 px):
 235	Tamanho do ponto da subcélula (3-8 px):
@@ -365,7 +364,7 @@
 434	Concluído
 435	Miniatura guardada.
 436	Guardar miniatura como
-437	Qualidade de compressão JPEG (0-100):
+437	Qualidade (1-100):
 438	Normal
 439	Multiplicar
 440	Ecrã
@@ -434,12 +433,12 @@
 509	Pacote de ícones
 510	Nenhum tamanho selecionado.
 511	Pacote de ícones guardado em:
-512	Compressão TIFF:
+512	Compressão:
 514	Selecionar plataforma:
 515	Selecionar formato:
 520	Repor
 522	Guardar a imagem atual como ícone
-523	Guardar ícones em vários tamanhos num arquivo ZIP
+523	Guardar ícones em vários tamanhos num ficheiro ZIP
 524	Iniciar gravação de uma macro
 525	Parar a gravação e guardar a macro
 526	Cancelar a gravação sem guardar
@@ -595,10 +594,10 @@
 684	Desempenho...
 685	Reduzir as fotos ao abrir para:
 687	Imagem
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Desempenho e máxima resolução de trabalho
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Ciano
 695	Magenta
 696	Amarelo
@@ -682,7 +681,7 @@
 787	Imagem atual
 788	Ajustar ao tamanho com recorte...
 789	Redimensionar imagem para o tamanho pretendido, recortando o excesso
-790	Full HD 1920×1080
+790	Full HD 1920 × 1080
 791	Ajustar ao tamanho com recorte
 794	Âncora:
 795	Canto superior esquerdo
@@ -756,7 +755,7 @@
 866	Pasta de destino:
 867	Sensibilidade de deteção (1-100):
 868	Multiplicador do tamanho do ponto:
-869	Tamanho da subcélula do ponto (3-8 px):
+869	Tamanho da subcélula do ponto (px):
 871	Efeito A:
 872	Efeito B:
 873	Mistura de efeitos
@@ -767,10 +766,10 @@
 878	Granulação:
 879	Informação da imagem
 880	Tamanho da fonte da interface (pt):
-881	Qualidade JPEG no TIFF:
+881	Qualidade JPEG:
 882	Ângulo da linha (0-179):
 883	Material:
-884	Espessura máxima da linha (1-8):
+884	Espessura máxima da linha (px):
 885	Maquete
 886	Sem compressão
 887	Pintura a óleo
@@ -779,7 +778,7 @@
 890	Contorno...
 891	Paleta
 892	Paleta:
-893	Processos fotográficos
+893	Fotografia
 894	Pixelização
 895	Predefinição:
 896	Trama
@@ -811,7 +810,6 @@
 922	Perda de blocos (0-100):
 923	Deslocamentos horizontais de faixa (0-100):
 924	Deslocamento de canais RGB (0-30):
-925	Qualidade de compressão WebP (0-100):
 926	4. Serigrafia
 927	Editor gráfico profissional
 928	Arquitetura: 100% nativa (VCL / Object Pascal)
@@ -832,7 +830,7 @@
 946	Resolução X
 947	Resolução Y
 948	EXIF (%d propriedades)
-949	Não foi possível abrir o arquivo para ler os metadados.
+949	Não foi possível abrir o ficheiro para ler os metadados.
 950	Cor 2 (altas luzes)
 951	Paleta WB 1.x
 952	Paleta WB 2.x/3.x
@@ -899,7 +897,7 @@
 1013	A imagem não foi guardada.
 1014	Quer guardar as alterações antes de fechar?
 1015	Não há codec para ler o ficheiro.
-1016	Instale a extensão de imagens adequada a partir da Microsoft Store.
+1016	Para abrir este ficheiro é necessário um codec da Microsoft Store: %s.
 1017	Não há codificador TIFF no sistema.
 1018	Erro ao guardar TIFF
 1019	Formato de gravação não suportado: %s
@@ -915,9 +913,8 @@
 1020	Retícula CMYK...
 1021	Timelapse...
 1022	Estereograma...
-1023	Remover fundo...
-1024	Tamanho da célula (1-32 px):
-1025	Escala do ponto [%]:
+1023	Remoção do fundo...
+1025	Escala do ponto (%):
 1026	Estereograma
 1027	Modo de saída:
 1028	Autoestereograma (SIRDS)
@@ -925,35 +922,35 @@
 1030	Período (px):
 1031	Profundidade (px):
 1032	Semente aleatória
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alfabeticamente
 1037	Por data de criação
-1041	Salvar em arquivo
+1041	Guardar num ficheiro
 1042	Mostrar como apresentação
 1043	Em janela
 1044	Ecrã inteiro
 1045	Timelapse
 1046	Fotogramas por segundo:
-1047	Manter primeiro fotograma [s]:
-1048	Manter áltimo fotograma [s]:
-1049	Taxa de quadros inválida
+1047	Manter primeiro fotograma (s):
+1048	Manter último fotograma (s):
+1049	Número de fotogramas por segundo inválido
 1050	Não é possível inicializar a codificação de vídeo
-1051	Não é possível criar o arquivo de saída
+1051	Não é possível criar o ficheiro de saída
 1052	Não é possível criar o fluxo de vídeo
 1053	Não é possível inicializar o codificador de vídeo
 1054	Não é possível iniciar a gravação do vídeo
-1055	Não é possível gravar o quadro de vídeo
-1056	Não é possível salvar o arquivo de vídeo
+1055	Não é possível gravar o fotograma de vídeo
+1056	Não é possível guardar o ficheiro de vídeo
 1057	Nenhum codificador de vídeo disponível (H.264 ou WMV)
-1058	Nome do arquivo:
-1059	Retoque...
+1058	Nome do ficheiro:
+1059	Pincel de pintura...
 1060	Retoque
 1061	Apagar
 1062	Restaurar
 1063	Tamanho do pincel:
-1064	Remover o fundo
+1064	Remoção do fundo
 1065	Canto a partir do qual remover o fundo:
 1066	Tolerância
 1067	Borracha
@@ -1037,12 +1034,12 @@
 1147	Suavização das bordas (0,0–2,0 px):
 1148	Retícula cruzada - dois conjuntos de linhas com ângulos ajustáveis
 1149	Retícula de pontos - retícula de pontos rotada com curva tonal
-1150	Retícula pontilhada...
-1151	Retícula pontilhada
+1150	Retícula de Poisson...
+1151	Retícula de Poisson
 1152	Pontos de Poisson (experimental)
-1153	Tamanho do ponto (0,1–10,0% do lado menor):
+1153	Tamanho do ponto (% do lado menor):
 1154	Curva tonal (10–500, 100 = linear):
-1155	Raster pontilhado - pontos dispersos com distribuição de Poisson
+1155	Retícula de Poisson - pontos dispersos com distribuição de Poisson
 1156	Banda desenhada...
 1157	Banda desenhada
 1158	Banda desenhada - cores posterizadas com contornos marcados
@@ -1122,7 +1119,7 @@
 1232	Olho de peixe
 1233	Olho de peixe - abaula o centro da fotografia
 1234	Círculo
-1235	Remover olhos vermelhos
+1235	Remoção de olhos vermelhos
 1236	Selecione primeiro a pupila.
 1237	Clareamento (0-100):
 1238	Memória: %s livre
@@ -1151,8 +1148,8 @@
 1261	Destacar a cinzento as cores fora da gama de impressão
 1262	As cores no ecrã são convertidas com o perfil de impressão escolhido. O ficheiro no disco não é alterado.
 1263	Nome do ficheiro, tamanho, número de cores e câmara:
-1264	Remover névoa...
-1265	Remover névoa
+1264	Remoção de névoa...
+1265	Remoção de névoa
 1266	Remover névoa — recupera os pretos onde um reflexo vela a foto
 1267	Um por cima do outro
 1268	Altura comum: no máximo %d px
@@ -1266,7 +1263,7 @@
 1379	Retícula CMYK — separação em quatro retículas de impressão
 1380	Design da t-shirt — imagem dividida em áreas de tinta para serigrafia
 1381	Painel Seleção e máscara de proteção (Z)
-1382	Painel Retoque — borracha e pincéis (R)
+1382	Painel Retoque — pincéis e ferramentas (R)
 1383	Vídeo ou apresentação a partir de uma pasta de fotografias
 1384	Mosaico de dados, com o número de dados necessários
 1385	Autoestereograma a partir da luminosidade da imagem
@@ -1308,10 +1305,10 @@
 1422	Píxeis
 1423	Expandir
 1424	Contrair
-1425	Suavizar margens
+1425	Sem definições adicionais
 1426	Aumenta a seleção no número de píxeis indicado e arredonda os cantos
 1427	Reduz a seleção no número de píxeis indicado
-1428	Aplica-se ao próximo efeito e à tecla Delete
+1428	Em píxeis. Aplica-se ao próximo efeito e à tecla Delete
 1429	Proporções
 1430	Livres
 1431	Como a fotografia
@@ -1352,9 +1349,9 @@
 1466	Rodar e espelhar
 1467	Correção automática
 1468	Correção automática...
-1469	Correção automática do tom, do contraste ou da cor com pré-visualização
-1470	Tamanho da tela...
-1471	Tamanho da tela
+1469	Correção automática do tom, do contraste, da cor ou da luminosidade com pré-visualização
+1470	Moldura e passe-partout...
+1471	Moldura e passe-partout
 1472	Adicionar uma margem à volta da fotografia - moldura e passe-partout
 1473	Margem
 1474	Extra em baixo
@@ -1391,7 +1388,7 @@
 1505	Perfil de cor (ICC)
 1506	SVG (preto e branco)
 1507	A gravação SVG só funciona com imagens a preto e branco. Aplique primeiro Linogravura ou Limiar.
-1508	A imagem tem demasiados pontos pequenos (retícula, pontilhado ou ruído após Limiar). O ficheiro SVG seria demasiado grande para um plotter e para os programas vetoriais. Aplique primeiro Linogravura.
+1508	A imagem tem demasiados pontos pequenos (retícula, pontilhado ou ruído após Limiar). O ficheiro SVG seria demasiado grande para os programas vetoriais. Aplique primeiro Linogravura.
 1509	Editor de gráficos raster para Windows
 1510	Escrito em Delphi (Object Pascal/VCL) como código nativo.
 1511	Não requer .NET, Java nem qualquer instalação adicional.
@@ -1468,3 +1465,280 @@
 1583	Informações da fotografia
 1584	Reticulação (transições tonais mais suaves)
 1585	Aplica-se a: JPEG, TIFF, WebP, PNG
+1586	Estado anterior (manter premida)
+1587	Rodar por um ângulo qualquer...
+1588	Rotação por um ângulo qualquer
+1589	Rotação por um ângulo qualquer; endireitamento segundo uma linha traçada na pré-visualização
+1590	Recortar em retângulo
+1591	Imagem completa (cantos transparentes)
+1592	Arraste ao longo de uma linha que deva ficar horizontal ou vertical
+1593	Manter uma só cor...
+1594	Manter uma só cor
+1595	Mantém apenas a cor clicada; o resto da fotografia passa a cinzento ou sépia
+1596	Apenas a área ligada ao ponto clicado
+1597	Resto da fotografia
+1598	Saturação do resto
+1599	Clique na pré-visualização sobre a cor a manter
+1600	Filtro de estrela...
+1601	Filtro de estrela
+1602	Raios de luz a partir de pontos brilhantes, como candeeiros, reflexos e velas
+1603	Número de pontas (4-16):
+1604	Comprimento dos raios (1-100):
+1605	Limiar de brilho (1-100):
+1606	Brilho dos raios (1-100):
+1607	Rotação das estrelas (0-90°):
+1608	Desfocagem radial...
+1609	Desfocagem radial
+1610	Zoom ou rotação em torno de um ponto clicado na pré-visualização
+1611	Tipo
+1612	Zoom
+1613	Clique na pré-visualização para definir o centro.
+1614	Desfocagem de movimento...
+1615	Desfocagem de movimento
+1616	Rastos numa só direção, como se a câmara ou o motivo se movessem
+1617	Ângulo (0-359°):
+1618	Comprimento (1-100):
+1619	Vento...
+1620	Vento
+1621	Rastos que partem dos objetos sobre o fundo numa só direção
+1622	Densidade dos rastos (1-100):
+1623	Mosaico com juntas...
+1624	Mosaico com juntas
+1625	Transforma a fotografia em ladrilhos irregulares separados por juntas
+1626	Tamanho dos ladrilhos (1-100):
+1627	Irregularidade (0-100):
+1628	Largura das juntas (0-100):
+1629	Brilho das juntas (0-100):
+1630	Mensagem oculta...
+1631	Ocultar na imagem um texto invisível a olho nu, ou lê-lo
+1632	Ocultar
+1634	Mensagem oculta
+1636	Mensagem:
+1637	Palavra-passe:
+1638	Caracteres restantes: %s
+1639	A mensagem é demasiado longa para esta imagem.
+1640	Sem palavra-passe, qualquer pessoa com o Fotografista pode ler a mensagem.
+1641	Guarde como PNG ou BMP. O JPEG e o redimensionamento destroem a mensagem.
+1642	Ler
+1643	Mensagem oculta encontrada.
+1644	Nenhuma mensagem oculta ou palavra-passe incorreta.
+1645	Repetir
+1646	Aplica novamente o último efeito com as mesmas definições
+1647	Moldura com dados EXIF...
+1648	Moldura com dados EXIF
+1649	Moldura com a câmara, a objetiva e a exposição do EXIF sob a fotografia
+1650	Tamanho do texto
+1651	Cor da moldura
+1652	Imagem de letras...
+1653	Imagem de letras
+1654	A fotografia redesenhada com letras e símbolos
+1655	Tamanho do carácter
+1656	Caracteres
+1657	Cores
+1658	Símbolos
+1659	Letras e algarismos
+1660	Blocos
+1661	Preto sobre branco
+1662	Branco sobre preto
+1663	Cores da fotografia sobre preto
+1664	Caracteres binários
+1665	Cores da fotografia sobre branco
+1666	Projetor...
+1667	Projetor
+1668	Luz num ponto clicado na pré-visualização, o resto da imagem mais escuro
+1669	Exposição (0-200%):
+1670	Luz ambiente (0-100%):
+1671	Luz (0-100%):
+1672	Alcance (1-100):
+1673	Suavidade da margem (0-100):
+1674	Altura da lâmpada (0-90°):
+1675	Cor da luz:
+1676	Cor ambiente:
+1677	Lâmpada incandescente
+1678	Vela
+1679	Fria
+1680	Abertura do feixe (1-90°):
+1681	Luminosidade automática
+1682	Clareia ou escurece os meios-tons, preto, branco e cores inalterados
+1683	Pincel de saturação
+1684	Saturar
+1685	Dessaturar
+1686	Claridade...
+1687	Claridade
+1688	Realça a textura e a profundidade nos meios-tons
+1689	Carregar de ficheiro...
+1690	Guardar num ficheiro...
+1691	Ficheiros de texto
+1692	O ficheiro é demasiado grande para esta imagem. Tamanho do ficheiro: %s B, capacidade da imagem: %s B.
+1693	Laço magnético
+1694	Alcance do contorno
+1695	Selecionar cor ou tons...
+1696	Selecionar cor ou tons
+1697	Modo
+1698	Fotografia escurecida
+1699	O clique escolhe uma cor, com Shift adiciona, com Alt subtrai
+1700	Remoção de imperfeições
+1701	Remoção de imperfeições...
+1702	Clique ou pinte sobre toda a imperfeição
+1703	Alt+clique escolhe a origem, arrastar clona
+1704	Remover manchas, imperfeições e riscos
+1705	Manchas e borbulhas
+1706	Riscos e fissuras
+1707	Nova seleção
+1708	Adicionar (A)
+1709	Subtrair (S)
+1710	Suavidade da margem
+1711	Temperatura (mais fria - mais quente):
+1712	Matiz (verde - magenta):
+1713	Tamanho do grão (%):
+1715	Aspeto a partir de ficheiro LUT (.cube)...
+1716	Aspeto a partir de ficheiro LUT (.cube)
+1717	Aplicar um aspeto de cor já preparado a partir de um ficheiro .cube
+1718	Nota: esta tabela aumenta muito o contraste (pode destinar-se a vídeo Log).
+1719	O ficheiro contém simultaneamente uma tabela 1D e uma 3D (não suportado).
+1720	Tamanho de tabela não suportado (3D: 2–65, 1D: 2–65536).
+1721	Ficheiro .cube inválido: intervalo de entrada incorreto.
+1722	Ficheiro .cube inválido: número incorreto na tabela de cores.
+1723	Ficheiro .cube inválido: falta o tamanho da tabela.
+1724	Ficheiro .cube inválido: quantidade incorreta de entradas na tabela.
+1725	Remoção de objetos
+1726	Remover
+1727	Limpar
+1728	O botão esquerdo pinta, o direito apaga, Enter remove
+1729	Fundo insuficiente para preencher a área.
+1730	A área pintada é demasiado grande para a versão de 32 bits.
+1731	Restauro de fotografia antiga...
+1732	Restauro de fotografia antiga
+1733	Recupera as cores desbotadas de uma fotografia antiga em papel e uniformiza uma parte dobrada
+1734	Recuperação das cores (0-100):
+1735	Parte dobrada com outra cor: clicar em alguns pontos ao longo da dobra. O botão direito remove um ponto.
+1736	Remover linha
+1737	Remoção de objetos...
+1738	Pincel de clonagem...
+1739	Linha da dobra
+1740	Locais com a mesma cor
+1741	Clicar em pelo menos 6 locais que deveriam ter a mesma cor, distribuídos por toda a fotografia. O botão direito remove um ponto.
+1742	Remover pontos
+1743	Pincel de brilho...
+1744	Pincel de nitidez...
+1745	Pincel de saturação...
+1746	Pincel de substituição de cor...
+1747	Borracha...
+1748	Balde...
+1749	O botão direito recolhe uma cor da fotografia
+1750	Máscara de proteção...
+1751	Pinta com a cor escolhida
+1752	Clareia ou escurece as zonas sob o pincel
+1753	Torna mais nítidas ou desfoca as zonas sob o pincel
+1754	Reforça ou atenua as cores sob o pincel
+1755	Substitui uma cor por outra sob o pincel
+1756	Apaga até à transparência ou restaura as zonas apagadas
+1757	Preenche com cor uma área semelhante ao local clicado
+1758	O botão direito recolhe uma cor da fotografia, «Escolher» abre a paleta
+1759	As zonas cobertas não mudam ao aplicar efeitos
+1760	Anular também eliminará o passo «%s» da macro que está a ser gravada.
+1761	Estilos do programa
+1762	Impressão desbotada
+1763	Película suave
+1764	Preto mate
+1765	Prata crua
+1766	Diapositivo vivo
+1767	Fim de tarde quente
+1768	Manhã fria
+1769	Turquesa e laranja
+1770	Outono dourado
+1771	Tons pastel
+1772	Tamanho do dado:
+1773	Muitos dados para colocar. É possível usar dados maiores ou reduzir o quadro.
+1774	Poucos dados, os pormenores finos desaparecerão. É possível usar dados menores ou aumentar o quadro.
+1775	Lado maior do quadro (30–200 cm):
+1776	Uns pintados de preto
+1777	Uns a pintar de preto: %d
+1778	Os dados com o ponto do um pintado dão preto puro nas zonas mais escuras
+1779	Gravada numa fotografia de %d × %d px
+1780	Substituir
+1781	Esta macro usa um efeito que não existe nesta versão do programa. Atualize o programa.
+1782	O ficheiro «%s» não foi encontrado. Indique a sua localização.
+1783	Macros do programa
+1784	Melhoria de fotografias antigas de telemóvel
+1785	Realça os pormenores nas sombras e remove o véu leitoso das fotografias tiradas com um telemóvel antigo.
+1786	Estampagem em t-shirt
+1787	Seis cores de tinta e uma trama fina, como na serigrafia em tecido.
+1788	Renovar uma impressão antiga
+1789	Recupera as cores e o contraste de uma digitalização desbotada e depois realça ligeiramente os pormenores.
+1790	Impressão a preto e branco
+1791	Preto e branco através de um filtro amarelo, com um céu mais escuro e um grão delicado.
+1792	Fotografia de um álbum antigo
+1793	Sépia quente, grão e cantos escurecidos.
+1794	Paisagem sem névoa
+1795	Remove a névoa ao longe e reforça ligeiramente as cores.
+1796	Diapositivo de férias
+1797	As cores intensas de um diapositivo com grão fino.
+1798	Fotografia para pendurar
+1799	Margem branca como um passe-partout, mais larga em baixo.
+1800	Esta fotografia não tem dados EXIF, por isso a moldura não foi adicionada.
+1801	Fotografias sem moldura (sem dados EXIF)
+1802	Não foi possível ler as macros guardadas. O ficheiro não foi alterado. Tente novamente dentro de momentos.
+1803	Exportar todas...
+1804	Macros importadas
+1805	Ignoradas
+1806	Ignorar
+1807	Manter ambas
+1808	Algumas destas macros já existem com o mesmo nome. O que pretende fazer com elas?
+1809	Histórico...
+1810	Histórico
+1811	Volta a qualquer passo anterior ou anulado
+1812	Imagem inicial
+1813	Estado mais antigo conservado
+1814	(anulado)
+1815	(estado atual)
+1816	Passos: %d
+1817	Passos: %d de %d
+1818	Voltar atrás também eliminará passos da macro que está a ser gravada. Número de passos: %d.
+1819	(codec da Microsoft Store)
+1820	Abrir a Microsoft Store
+1821	O codec instalado não suporta este ficheiro.
+1822	Câmara
+1823	Objetiva
+1824	Data de captura
+1825	Tempo de exposição
+1826	Abertura
+1827	Sensibilidade
+1828	Distância focal
+1829	%s mm (%d mm equivalentes no formato de 35 mm)
+1830	Flash
+1831	Luminosidade:
+1832	Copiar texto
+1833	Como no original
+1834	Ficheiros RAW ignorados (a mesma foto noutro formato)
+1835	Mostrar no mapa
+1836	Abre o local no navegador (OpenStreetMap)
+1837	Direção da fotografia
+1838	norte
+1839	nordeste
+1840	este
+1841	sudeste
+1842	sul
+1843	sudoeste
+1844	oeste
+1845	noroeste
+1846	Vista da rua
+1847	Abre a vista da rua deste local no navegador (Google Maps)
+1848	A vista da rua não está disponível em todo o lado.\nSe o ecrã estiver preto, basta afastar a vista com a roda do rato e escolher a rua mais próxima.
+1849	Não foi possível abrir o navegador.
+1850	Definir como fundo do ambiente de trabalho
+1851	Define a imagem como fundo do ambiente de trabalho
+1852	Definir esta imagem como fundo do ambiente de trabalho?
+1853	Será guardada uma cópia na pasta Imagens: %s
+1854	Fundo do ambiente de trabalho definido
+1855	Não foi possível definir o fundo do ambiente de trabalho.
+1856	Autocromo
+1857	Autocromo...
+1858	Fotografia a cores em chapa de vidro do início do século XX
+1859	Estado da chapa:
+1860	Bem conservada
+1861	Dominante rosada
+1862	Dominante esverdeada
+1863	Sombras azuis
+1864	Os ficheiros JPEG XL requerem o Windows 11 24H2 ou posterior.
+1865	Mantenha premida a tecla P para ver a fotografia sem este efeito

@@ -109,13 +109,13 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2.0.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=2.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2.0.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=2.0.0.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -128,7 +128,7 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1045</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2.0.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProductName=$(MSBuildProjectName);ProductVersion=2.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
         <PF_UWPPublisher>CN=B2DCFCA4-0F3B-40F7-8945-AAA4B21E80F9</PF_UWPPublisher>
         <PF_UWPPackageName>AdamBogumiMierzwa.Fotografista</PF_UWPPackageName>
         <PF_UWPPackageDisplayName>Fotografista</PF_UWPPackageDisplayName>
@@ -138,9 +138,10 @@
     <PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=1.9.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=1.9.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=$(MSBuildProjectName);FileVersion=2.0.0.0;InternalName=;LegalCopyright=© 2026 Adam Bogumił Mierzwa;LegalTrademarks=;OriginalFilename=;ProgramID=com.embarcadero.$(MSBuildProjectName);ProductName=$(MSBuildProjectName);ProductVersion=2.0.0.0;Comments=</VerInfo_Keys>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_MinorVer>9</VerInfo_MinorVer>
+        <VerInfo_MajorVer>2</VerInfo_MajorVer>
+        <VerInfo_MinorVer>0</VerInfo_MinorVer>
         <VerInfo_Release>0</VerInfo_Release>
     </PropertyGroup>
     <ItemGroup>
@@ -200,9 +201,14 @@
             <Form>Linocut2Dlg</Form>
         </DCCReference>
         <DCCReference Include="uWatermark.pas"/>
+        <DCCReference Include="uLut3D.pas"/>
         <DCCReference Include="frmWatermarkDlg.pas">
             <Form>WatermarkDlg</Form>
         </DCCReference>
+        <DCCReference Include="uHiddenMessage.pas"/>
+        <DCCReference Include="frmHiddenMessageDlg.pas"/>
+        <DCCReference Include="frmExifFrameDlg.pas"/>
+        <DCCReference Include="frmAsciiArtDlg.pas"/>
         <DCCReference Include="frmStencilDlg.pas">
             <Form>StencilDlg</Form>
         </DCCReference>
@@ -277,6 +283,7 @@
         <DCCReference Include="uPixelEngine.pas"/>
         <DCCReference Include="uMipMap.pas"/>
         <DCCReference Include="uMacros.pas"/>
+        <DCCReference Include="uMacroExchange.pas"/>
         <DCCReference Include="frmRisoDlg.pas">
             <Form>RisoDlg</Form>
         </DCCReference>
@@ -329,7 +336,19 @@
         <DCCReference Include="frmGrayMixDlg.pas">
             <Form>GrayMixDlg</Form>
         </DCCReference>
+        <DCCReference Include="frmColorKeyDlg.pas">
+            <Form>ColorKeyDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmSelectColorRangeDlg.pas">
+            <Form>SelectColorRangeDlg</Form>
+        </DCCReference>
         <DCCReference Include="uAutoCorrect.pas"/>
+        <DCCReference Include="uHealBrush.pas"/>
+        <DCCReference Include="uObjectRemoval.pas"/>
+        <DCCReference Include="uPrintRestore.pas"/>
+        <DCCReference Include="frmOldPrintDlg.pas">
+            <Form>OldPrintDlg</Form>
+        </DCCReference>
         <DCCReference Include="frmAutoCorrectDlg.pas">
             <Form>AutoCorrectDlg</Form>
         </DCCReference>
@@ -372,6 +391,37 @@
         </DCCReference>
         <DCCReference Include="uFormatDetails.pas"/>
         <DCCReference Include="uPcdPcx.pas"/>
+        <DCCReference Include="uAffineBlur.pas"/>
+        <DCCReference Include="frmStarDlg.pas">
+            <Form>StarDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmRadialBlurDlg.pas">
+            <Form>RadialBlurDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmClarityDlg.pas">
+            <Form>ClarityDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmLutDlg.pas">
+            <Form>LutDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmSpotlightDlg.pas">
+            <Form>SpotlightDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmMotionBlurDlg.pas">
+            <Form>MotionBlurDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmMosaicDlg.pas">
+            <Form>MosaicDlg</Form>
+        </DCCReference>
+        <DCCReference Include="frmHistoryDlg.pas">
+            <Form>HistoryDlg</Form>
+        </DCCReference>
+        <DCCReference Include="uDistortOld.pas"/>
+        <DCCReference Include="uWrappedCheck.pas"/>
+        <DCCReference Include="uAutochrome.pas"/>
+        <DCCReference Include="frmAutochromeDlg.pas">
+            <Form>AutochromeDlg</Form>
+        </DCCReference>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

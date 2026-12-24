@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Posterize'
+  Caption = 'Posterise'
   ClientHeight = 460
   ClientWidth = 430
   Color = clBtnFace
@@ -28,7 +28,7 @@
     Top = 331
     Width = 187
     Height = 15
-    Caption = 'Number of colors (2-64):'
+    Caption = 'Number of colours (2-64):'
     StyleElements = [seClient, seBorder]
   end
   object tbColors: TTrackBar

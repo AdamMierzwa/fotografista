@@ -4,12 +4,11 @@
 4	Widok
 5	Analiza
 6	Korektor
-7	Kolory
 8	Efekty
 9	Druk
 10	Eksperymentalne
 11	Zniekształcenia
-12	Amigowe
+12	Amiga
 13	Pomoc
 14	Otwórz...
 15	Zapisz jako...
@@ -79,7 +78,7 @@
 81	Linoryt...
 82	Grawerowanie...
 83	Krzyżowanie...
-84	Raster...
+84	Rosnące kropki...
 85	Kropkowanie...
 86	Kostkowanie...
 87	Sitodruk wielobarwny...
@@ -109,7 +108,7 @@
 111	Wklej obraz ze schowka
 112	Wraca do obrazu z pliku albo ze schowka; można to cofnąć
 113	Usuń historię operacji — nieodwracalne
-114	Połącz dwa efekty za pomocą suwaka
+114	Łączy dwa efekty za pomocą suwaka
 115	Čeština (czeski)
 116	Português (portugalski)
 117	Afrikaans (afrykanerski)
@@ -121,26 +120,26 @@
 123	Podgląd w skali 25%
 124	Podgląd w skali 200%
 125	Podgląd w skali 400%
-126	Pokaż histogram kolorów
+126	Pokazuje histogram kolorów
 127	Wyrównaj histogram — popraw kontrast
-128	Odbij obraz w poziomie
-129	Odbij obraz w pionie
-130	Obróć obraz o 90° w lewo
-131	Obróć obraz o 90° w prawo
-132	Obróć obraz o 180°
+128	Odbija obraz w poziomie
+129	Odbija obraz w pionie
+130	Obraca obraz o 90° w lewo
+131	Obraca obraz o 90° w prawo
+132	Obraca obraz o 180°
 133	Prostuj skan — obrót o +/- 10 stopni z automatycznym przycinaniem
-134	Dostosuj kontrast
-135	Dostosuj jasność
+134	Zmienia kontrast
+135	Zmienia jasność
 136	Korekcja gamma
-137	Ustaw czarny punkt, gamma, biały punkt — pełna kontrola tonalna
+137	Czarny punkt, gamma i biały punkt — pełna kontrola tonalna
 138	Balans bieli — korekcja temperatury barwowej
-139	Wyostrz obraz
+139	Wyostrza obraz
 140	Soczystość — nasycone, żywe kolory
 141	Wzmocnienie zdjęcia (Multiply)
 142	Przytnij obraz
-143	Zmień rozmiar obrazu
-144	Pokoloruj obraz wybranym kolorem
-145	Dostosuj jasność, nasycenie i odcień
+143	Zmienia rozmiar obrazu
+144	Koloruje obraz wybranym kolorem
+145	Zmienia jasność, nasycenie i odcień
 146	Solaryzacja — odwrócenie jasnych tonów światła
 147	Dwukolorowy efekt — cienie i światła
 148	Sepia — ciepły brązowy monochromat
@@ -154,7 +153,7 @@
 156	Konwersja do czerni i bieli z opcją roztrząsania
 157	Konwersja do skali szarości
 158	Odwrócone kolory — negatyw
-159	Dodaj ziarno filmowe — szum losowy
+159	Dodaje ziarno filmowe
 160	Efekt olejny — symulacja pędzla
 161	Węgiel — symulacja rysunku węglowego
 162	Rozmycie obrazu
@@ -166,7 +165,7 @@
 168	Linoryt — ostry, czarno-biały kontrast
 169	Grawerowanie — symulacja linii rytowniczych
 170	Krzyżowanie linii pod dwoma kątami
-171	Raster — rosnące kropki zależnie od jasności
+171	Kropki o wielkości zależnej od jasności
 172	Kropkowanie — gęstość kropek zależnie od jasności
 173	Kostkowanie — oczka kostki do gry
 174	Sitodruk wielobarwny — gotowe zestawy farb, przesunięte warstwy
@@ -225,7 +224,7 @@
 229	Intensywność (1–50):
 230	Rozmiar komórki (1–100):
 231	Kąt linii (0–179°):
-232	Rozmiar komórki (4–16 px):
+232	Rozmiar komórki (px):
 233	Maksymalna grubość linii (1–8):
 234	Rozmiar komórki (4–64 px):
 235	Rozmiar podkomórki kropki (3–8 px):
@@ -278,7 +277,7 @@
 291	Posteryzacja
 292	Grawerowanie
 293	Krzyżowanie
-294	Raster
+294	Rosnące kropki
 295	Kropkowanie
 296	Kostkowanie
 297	Linoryt
@@ -336,7 +335,7 @@
 398	Czerwony
 399	Zielony
 403	Odcień
-404	Saturacja
+404	Nasycenie
 405	Gamma
 406	Siła
 407	Próg
@@ -365,7 +364,7 @@
 434	Gotowe
 435	Miniatura zapisana
 436	Zapisz miniaturę jako
-437	Jakość zapisu JPEG (0–100):
+437	Jakość (1–100):
 438	Normalna
 439	Mnożenie
 440	Ekran
@@ -389,7 +388,7 @@
 460	Rozpocznij nagrywanie
 461	Zatrzymaj i zapisz
 462	Anuluj nagrywanie
-463	Zarządzaj makrami...
+463	Zarządzanie makrami...
 464	Makra
 465	Odtwórz
 467	Zapisz makro
@@ -408,8 +407,8 @@
 481	Symulacja HAM8 (64 kolory podstawowe z trybami hold-modify)
 482	HAM6
 483	HAM8
-484	Przytnij do zaznaczenia
-485	Ustaw wymiary zaznaczenia...
+484	Przycięcie do zaznaczenia
+485	Wymiary zaznaczenia...
 486	Zapisz ikonę...
 487	Rozmiar ikony:
 488	Format ikony:
@@ -434,7 +433,7 @@
 509	Pakiet ikon
 510	Nie wybrano rozmiaru.
 511	Pakiet ikon zapisano do:
-512	Kompresja TIFF:
+512	Kompresja:
 514	Wybierz platformę:
 515	Wybierz format:
 520	Resetuj
@@ -443,7 +442,7 @@
 524	Rozpocznij nagrywanie makra
 525	Zatrzymaj nagrywanie i zapisz makro
 526	Anuluj nagrywanie bez zapisywania
-527	Odtwórz, zmień nazwę lub usuń makra
+527	Odtwarzanie, zmiana nazwy i usuwanie makr
 528	Zmiana języka programu
 529	Ustawienie jakości zapisu JPEG, WebP i TIFF
 530	O programie Fotografista
@@ -463,7 +462,7 @@
 545	Język / Language
 546	Polski
 547	English (angielski)
-548	Rozmiar zaznaczenia
+548	Wymiary zaznaczenia
 553	Zaznaczenie: %d x %d
 554	Mapowanie do palety OCS 32 kolorów
 555	Mapowanie do palety EHB 64 kolorów (OCS + Half-Brite)
@@ -471,7 +470,7 @@
 557	Mapowanie do palety Workbench 256 kolorów
 558	Mapowanie do palety MagicWB 8 kolorów
 559	Odcień górny (0–360):
-560	Odcień dół (0–360):
+560	Odcień dolny (0–360):
 561	Liczba pasów (32–256):
 562	E-6 w C-41
 563	C-41 w E-6
@@ -481,7 +480,7 @@
 568	Rozmiar czcionki (pasek statusu):
 569	AmigaOS klasyczny (4 kolory)
 570	Kafelkowanie...
-571	Powiel obraz jako kafelki do wypełnienia obszaru
+571	Powiela obraz jako kafelki do wypełnienia obszaru
 572	Tło Amiga...
 573	Rozdzielczość docelowa:
 574	Wyrównanie obrazu:
@@ -595,10 +594,10 @@
 684	Wydajność...
 685	Zmniejszaj zdjęcia przy otwieraniu do:
 687	Obraz
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Wydajność i maksymalna rozdzielczość robocza
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Cyan
 695	Magenta
 696	Żółty
@@ -632,7 +631,7 @@
 729	Usunięte wyspy:
 730	Tworzenie nadruku
 731	Płynne skalowanie podglądu
-732	Zmierz wydajność
+732	Pomiar wydajności
 733	Test wydajności sprawdzi szybkość 12 operacji graficznych.\nCzas trwania: od kilkunastu sekund do kilku minut —\nzależy od rozdzielczości obrazka i mocy procesora.
 734	Test wydajności
 735	Przygotowanie obrazu...
@@ -647,7 +646,7 @@
 751	HAM8 (64 kolory)
 752	HAM6 (16 kolorów)
 753	Emergo
-754	Zmierz wydajność efektów graficznych
+754	Mierzy wydajność efektów graficznych
 755	Przetwarzanie
 756	Promień pędzla (1–30):
 757	Glitch...
@@ -667,28 +666,28 @@
 771	Ziarnistość:
 772	Czułość krawędzi:
 773	Intensywność tonera:
-775	Eksportuj PDF...
-776	Eksportuj obraz do pliku PDF
-777	Eksportuj PDF
+775	Eksport PDF...
+776	Zapisuje obraz do pliku PDF
+777	Eksport PDF
 778	Gotowe
 779	Plik PDF został pomyślnie zapisany.
 780	Błąd podczas zapisywania pliku PDF.
-781	Eksportuj porównanie...
-782	Eksportuj porównanie obrazów — obok oryginału
+781	Eksport porównania...
+782	Zapisuje obraz obok oryginału w jednym pliku
 783	Porównanie
 784	Brak pliku do porównania — obraz nie został otwarty z pliku.
 785	Porównanie zostało pomyślnie zapisane.
 786	Błąd podczas zapisywania porównania.
 787	aktualny obraz
-788	Dopasuj do rozmiaru z przycięciem...
-789	Dopasuj obraz do rozmiaru docelowego, przytnij nadmiar treści
-790	Full HD 1920×1080
-791	Dopasuj do rozmiaru z przycięciem
+788	Dopasowanie do rozmiaru z przycięciem...
+789	Dopasowuje obraz do rozmiaru docelowego i przycina nadmiar
+790	Full HD 1920 × 1080
+791	Dopasowanie do rozmiaru z przycięciem
 794	Kotwiczenie:
-795	Góra-lewo
-796	Góra-prawo
-797	Dół-lewo
-798	Dół-prawo
+795	Lewy górny
+796	Prawy górny
+797	Lewy dolny
+798	Prawy dolny
 799	Zastosuj dopasowanie z przycięciem
 800	Anuluj dopasowanie
 801	Obraz nie został wczytany z pliku.\nDopasowanie do rozmiaru użyje bieżącego obrazu,\nktóry może mieć niższą rozdzielczość z powodu ustawień Wydajności.
@@ -711,7 +710,7 @@
 819	Podaj swój adres e-mail.
 820	Podaj swój klucz licencyjny
 821	Przetwarzanie wsadowe...
-822	Zastosuj zapisane makro do wszystkich obrazów w folderze
+822	Stosuje zapisane makro do wszystkich obrazów w folderze
 823	Folder źródłowy:
 824	Folder docelowy:
 825	Makro:
@@ -756,21 +755,21 @@
 866	Folder docelowy:
 867	Czułość detekcji (1–100):
 868	Mnożnik rozmiaru punktu:
-869	Rozmiar podkomórki rastra (3–8 px):
+869	Rozmiar podkomórki rastra (px):
 871	Efekt A:
 872	Efekt B:
 873	Mieszanie efektów
 874	Siła efektu (0–100):
 875	Tłoczenie
 876	Zanikanie (0–100):
-877	Dopasuj do rozmiaru z przycięciem
+877	Dopasowanie do rozmiaru z przycięciem
 878	Ziarnistość:
 879	Informacje o obrazie
 880	Rozmiar czcionki interfejsu (pt):
-881	Jakość JPEG w TIFF:
+881	Jakość JPEG:
 882	Kąt linii (0–179):
 883	Materiał:
-884	Maksymalna grubość linii (1–8):
+884	Maksymalna grubość linii (px):
 885	Makieta
 886	Bez kompresji
 887	Obraz olejny
@@ -779,9 +778,9 @@
 890	Kontur...
 891	Paleta
 892	Paleta:
-893	Procesy fotograficzne
+893	Fotografia
 894	Pikselizacja
-895	Preset:
+895	Gotowe ustawienia:
 896	Raster
 897	Przywróć oryginał
 898	Jakość zapisu
@@ -811,7 +810,6 @@
 922	Utrata bloków (0–100):
 923	Przesunięcia pasm poziomych (0–100):
 924	Przesunięcie kanałów RGB (0–30):
-925	Jakość zapisu WebP (0–100):
 926	4. Sitodruk
 927	Profesjonalny edytor grafik
 928	Architektura: 100% natywna (VCL / Object Pascal)
@@ -899,7 +897,7 @@
 1013	Obraz nie został zapisany.
 1014	Czy chcesz zapisać zmiany przed zamknięciem?
 1015	Brak kodeka do odczytu pliku.
-1016	Zainstaluj odpowiednie rozszerzenie obrazów z Microsoft Store.
+1016	Do otwarcia tego pliku potrzebny jest kodek z Microsoft Store: %s.
 1017	Brak enkodera TIFF w systemie
 1018	Błąd zapisu TIFF
 1019	Nieobsługiwany format zapisu: %s
@@ -915,9 +913,8 @@
 1020	Raster CMYK...
 1021	Timelapse...
 1022	Stereogram...
-1023	Usuń tło...
-1024	Rozmiar siatki (1–32 px):
-1025	Skala kropki [%]:
+1023	Usuwanie tła...
+1025	Skala kropki (%):
 1026	Stereogram
 1027	Tryb wyjścia:
 1028	Autostereogram (SIRDS)
@@ -925,9 +922,9 @@
 1030	Odstęp (px):
 1031	Głębia (px):
 1032	Losowy zasiew
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alfabetycznie
 1037	Według daty utworzenia
 1041	Zapisz do pliku
@@ -936,8 +933,8 @@
 1044	Pełny ekran
 1045	Timelapse
 1046	Klatki na sekundę:
-1047	Przytrzymaj pierwszą klatkę [s]:
-1048	Przytrzymaj ostatnią klatkę [s]:
+1047	Przytrzymaj pierwszą klatkę (s):
+1048	Przytrzymaj ostatnią klatkę (s):
 1049	Nieprawidłowa liczba klatek
 1050	Nie można zainicjalizować kodowania wideo
 1051	Nie można utworzyć pliku wynikowego
@@ -948,12 +945,12 @@
 1056	Nie można zapisać pliku wideo
 1057	Brak dostępnego enkodera wideo (H.264 lub WMV)
 1058	Nazwa pliku:
-1059	Retusz...
+1059	Pędzel malowania...
 1060	Retusz
 1061	Wymaż
 1062	Przywróć
 1063	Wielkość pędzla:
-1064	Usuń tło
+1064	Usuwanie tła
 1065	Róg, od którego usunąć tło:
 1066	Tolerancja
 1067	Gumka
@@ -1013,7 +1010,7 @@
 1121	Pokaż krzyżyk w konturze pędzla
 1122	Korekta perspektywy...
 1123	Korekta perspektywy
-1124	Popraw zbieżność linii — przeciągnij 4 narożniki
+1124	Poprawia zbieżność linii przez przeciąganie 4 narożników
 1125	Przeciągnij cztery narożniki na krawędzie prostokąta
 1126	Podążanie za kształtem (0–100):
 1127	Raster liniowy...
@@ -1037,12 +1034,12 @@
 1147	Wygładzenie krawędzi (0,0–2,0 px):
 1148	Raster krzyżowy — dwa zestawy linii pod regulowanymi kątami
 1149	Raster punktowy — obrócona siatka punktów z krzywą tonalną
-1150	Raster kropkowany...
-1151	Raster kropkowany
+1150	Raster Poissona...
+1151	Raster Poissona
 1152	Punkty Poissona (eksperymentalne)
-1153	Wielkość kropki (0,1–10,0% krótszego boku):
+1153	Wielkość kropki (% krótszego boku):
 1154	Krzywa tonalna (10–500, 100 = liniowa):
-1155	Raster kropkowany — rozproszone kropki w rozkładzie Poissona
+1155	Raster Poissona — rozproszone kropki w rozkładzie Poissona
 1156	Komiks...
 1157	Komiks
 1158	Komiks — posteryzowane kolory z wyraźnymi obrysami
@@ -1102,11 +1099,11 @@
 1212	Margines:
 1213	Cień pod tekstem
 1214	Nie udało się wczytać pliku logo.
-1215	Góra-środek
-1216	Środek-lewo
+1215	Środek u góry
+1216	Środek z lewej
 1217	Środek
-1218	Środek-prawo
-1219	Dół-środek
+1218	Środek z prawej
+1219	Środek u dołu
 1220	Następne zdjęcie
 1221	Poprzednie zdjęcie
 1222	Otwórz następne zdjęcie z tego folderu
@@ -1122,13 +1119,13 @@
 1232	Rybie oko
 1233	Rybie oko — uwypukla środek zdjęcia
 1234	Koło
-1235	Usuń czerwone oczy
-1236	Najpierw zaznacz źrenicę.
+1235	Usuwanie czerwonych oczu
+1236	Najpierw należy zaznaczyć źrenicę.
 1237	Rozjaśnienie (0–100):
 1238	Pamięć: %s wolne
 1239	Za mało pamięci — usunięte najstarsze kroki cofania: %d
-1240	Porównaj dwa obrazy...
-1241	Porównaj dwa obrazy
+1240	Porównanie dwóch obrazów...
+1241	Porównanie dwóch obrazów
 1242	Lewy obraz:
 1243	Prawy obraz:
 1244	Zamień
@@ -1151,9 +1148,9 @@
 1261	Zaznacz na szaro kolory poza gamą druku
 1262	Kolory na ekranie są przeliczone przez wybrany profil druku. Plik na dysku się nie zmienia.
 1263	Nazwa pliku, rozmiar, liczba kolorów i aparat:
-1264	Usuń mgłę...
-1265	Usuń mgłę
-1266	Usuń mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata
+1264	Usuwanie mgły...
+1265	Usuwanie mgły
+1266	Usuwa mgłę — przywraca czerń tam, gdzie zdjęcie zasnuła poświata
 1267	Jeden pod drugim
 1268	Wspólna wysokość: najwyżej %d px
 1269	Wspólna szerokość: najwyżej %d px
@@ -1266,13 +1263,13 @@
 1379	Raster CMYK — rozbarwienie na cztery rastry drukarskie
 1380	Tworzenie nadruku — podział obrazu na plamy farb do sitodruku
 1381	Panel Zaznaczenie i maska ochronna (Z)
-1382	Panel Retusz — gumka i pędzle (R)
+1382	Panel Retusz — pędzle i narzędzia (R)
 1383	Film albo pokaz z folderu zdjęć
 1384	Mozaika z kostek do gry z liczbą potrzebnych kostek
 1385	Autostereogram z jasności obrazu
-1386	Usuń tło podobnego koloru od narożnika
-1387	Usuń czerwone oczy w zaznaczonej źrenicy
-1388	Podpisz zdjęcie tekstem albo logo
+1386	Usuwa tło podobnego koloru od narożnika
+1387	Usuwa czerwone oczy w zaznaczonej źrenicy
+1388	Podpisuje zdjęcie tekstem albo logo
 1389	Dwa pliki obok siebie na jednym obrazie
 1390	Obraz jako tło Workbench w rozdzielczości Amigi
 1391	Kolor
@@ -1280,7 +1277,7 @@
 1393	Światło łagodne
 1394	Korekcja wybranych barw...
 1395	Korekcja wybranych barw
-1396	Zmień odcień, nasycenie i jasność jednego zakresu barw
+1396	Zmienia odcień, nasycenie i jasność jednego zakresu barw
 1397	Zakres barw:
 1398	Wyzeruj zakres
 1399	Czerwienie
@@ -1308,10 +1305,10 @@
 1422	Piksele
 1423	Powiększ
 1424	Zmniejsz
-1425	Wtapianie krawędzi
+1425	Bez dodatkowych ustawień
 1426	Powiększa zaznaczenie o podaną liczbę pikseli i zaokrągla rogi
 1427	Zmniejsza zaznaczenie o podaną liczbę pikseli
-1428	Działa przy następnym efekcie i przy klawiszu Del
+1428	W pikselach. Działa przy następnym efekcie i przy klawiszu Del
 1429	Proporcje
 1430	Dowolne
 1431	Jak zdjęcie
@@ -1352,16 +1349,16 @@
 1466	Obrót i lustro
 1467	Automatyczna korekta
 1468	Automatyczna korekta...
-1469	Automatyczna korekta tonów, kontrastu albo kolorów z podglądem
-1470	Rozmiar płótna...
-1471	Rozmiar płótna
-1472	Dodaj margines wokół zdjęcia — ramka i passe-partout
+1469	Automatyczna korekta tonów, kontrastu, kolorów albo jasności z podglądem
+1470	Ramka i passe-partout...
+1471	Ramka i passe-partout
+1472	Dodaje margines wokół zdjęcia — ramka i passe-partout
 1473	Margines
 1474	Dodatkowo u dołu
 1475	Nowy rozmiar
 1476	Balans kolorów...
 1477	Balans kolorów
-1478	Przesuń barwę cieni, półtonów i świateł osobno
+1478	Przesuwa barwę cieni, półtonów i świateł osobno
 1479	Cienie
 1480	Półtony
 1481	Światła
@@ -1391,7 +1388,7 @@
 1505	Profil kolorów (ICC)
 1506	SVG (czarno-biały)
 1507	Zapis SVG działa tylko dla obrazów czarno-białych. Najpierw użyj Linorytu albo Progu.
-1508	Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla plotera i programów wektorowych. Najpierw użyj Linorytu.
+1508	Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla programów wektorowych. Najpierw użyj Linorytu.
 1509	Edytor grafik rastrowych dla Windows
 1510	Napisany w Delphi (Object Pascal/VCL) jako kod natywny.
 1511	Nie wymaga .NET, Javy ani żadnych dodatkowych instalacji.
@@ -1415,8 +1412,8 @@
 1529	Program na całym ekranie, bez paska tytułu
 1530	Pokazuje lub chowa kontur zaznaczenia
 1531	Pokazuje lub chowa kreskowanie maski ochronnej
-1532	Zmień DPI...
-1533	Zmień DPI
+1532	Zmiana DPI...
+1533	Zmiana DPI
 1534	Zmiana DPI nie przelicza pikseli, zmienia tylko wymiary w druku.
 1535	Próbkowanie:
 1536	Bez wygładzania (najbliższy sąsiad)
@@ -1457,8 +1454,8 @@
 1572	Kalibrowane RGB
 1573	Profil w osobnym pliku
 1574	Wymiary w pliku
-1575	Przypisz profil kolorów...
-1576	Przypisz profil kolorów
+1575	Przypisanie profilu kolorów...
+1576	Przypisanie profilu kolorów
 1577	Obraz zapisano w przestrzeni
 1578	Z pliku ICC...
 1579	Ten obraz został już przeliczony do sRGB z profilu osadzonego w pliku. Ponowne przypisanie profilu zniekształciłoby kolory.
@@ -1468,3 +1465,280 @@
 1583	Informacje o zdjęciu
 1584	Roztrząsanie (lepsze przejścia tonalne)
 1585	Dotyczy: JPEG, TIFF, WebP, PNG
+1586	Poprzedni stan (przytrzymaj)
+1587	Obrót o dowolny kąt...
+1588	Obrót o dowolny kąt
+1589	Obrót o dowolny kąt; prostowanie według linii narysowanej na podglądzie
+1590	Przytnij do prostokąta
+1591	Cały obraz (rogi przezroczyste)
+1592	Przeciągnij wzdłuż linii, która ma być pozioma albo pionowa
+1593	Jeden kolor...
+1594	Jeden kolor
+1595	Zostawia tylko kliknięty kolor; reszta zdjęcia przechodzi w szarość albo sepię
+1596	Tylko obszar połączony z klikniętym miejscem
+1597	Reszta zdjęcia
+1598	Nasycenie reszty
+1599	Kliknij w podglądzie kolor, który ma zostać
+1600	Filtr gwiazdkowy...
+1601	Filtr gwiazdkowy
+1602	Promienie światła od jasnych punktów: latarni, odbić, świec
+1603	Liczba ramion (4–16):
+1604	Długość promieni (1–100):
+1605	Próg jasności (1–100):
+1606	Jasność promieni (1–100):
+1607	Kąt obrotu gwiazdek (0–90°):
+1608	Rozmycie promieniste...
+1609	Rozmycie promieniste
+1610	Najazd albo obrót wokół punktu klikniętego w podglądzie
+1611	Rodzaj
+1612	Najazd
+1613	Kliknij w podglądzie, żeby ustawić środek.
+1614	Rozmycie ruchu...
+1615	Rozmycie ruchu
+1616	Smugi w jednym kierunku, jak przy poruszeniu aparatu albo obiektu
+1617	Kąt (0–359°):
+1618	Długość (1–100):
+1619	Wiatr...
+1620	Wiatr
+1621	Smugi ciągnące się od przedmiotów po tle w jedną stronę
+1622	Gęstość smug (1–100):
+1623	Mozaika z fugą...
+1624	Mozaika z fugą
+1625	Zamienia zdjęcie w nieregularne płytki rozdzielone fugą
+1626	Wielkość płytek (1–100):
+1627	Nieregularność (0–100):
+1628	Szerokość fugi (0–100):
+1629	Jasność fugi (0–100):
+1630	Ukrywanie wiadomości...
+1631	Ukrywa w obrazie tekst niewidoczny dla oka albo go odczytuje
+1632	Ukryj
+1634	Ukrywanie wiadomości
+1636	Wiadomość:
+1637	Hasło:
+1638	Pozostało znaków: %s
+1639	Wiadomość jest za długa na ten obraz.
+1640	Bez hasła wiadomość odczyta każdy, kto ma program Fotografista.
+1641	Zapisz jako PNG albo BMP. Zapis do JPEG i zmiana rozmiaru niszczą wiadomość.
+1642	Odczytaj
+1643	Znaleziono ukrytą wiadomość.
+1644	Brak ukrytej wiadomości albo złe hasło.
+1645	Powtórz
+1646	Nakłada ostatni efekt jeszcze raz z tymi samymi ustawieniami
+1647	Ramka z danymi EXIF...
+1648	Ramka z danymi EXIF
+1649	Ramka z aparatem, obiektywem i ekspozycją z EXIF pod zdjęciem
+1650	Wielkość napisu
+1651	Kolor ramki
+1652	Obraz z liter...
+1653	Obraz z liter
+1654	Zdjęcie przerysowane literami i symbolami
+1655	Wielkość znaku
+1656	Znaki
+1657	Kolory
+1658	Symbole
+1659	Litery i cyfry
+1660	Bloki
+1661	Czarne na białym
+1662	Białe na czarnym
+1663	W kolorach zdjęcia na czarnym
+1664	Znaki binarne
+1665	W kolorach zdjęcia na białym
+1666	Reflektor...
+1667	Reflektor
+1668	Światło na punkcie klikniętym w podglądzie, reszta zdjęcia ciemniejsza
+1669	Naświetlenie (0–200%):
+1670	Otoczenie (0–100%):
+1671	Światło (0–100%):
+1672	Zasięg (1–100):
+1673	Miękkość brzegu (0–100):
+1674	Wysokość lampy (0–90°):
+1675	Kolor światła:
+1676	Kolor otoczenia:
+1677	Żarówka
+1678	Świeca
+1679	Chłodny
+1680	Rozwarcie snopa (1–90°):
+1681	Automatyczna jasność
+1682	Rozjaśnia albo przyciemnia półtony, czerń, biel i kolory bez zmian
+1683	Pędzel nasycenia
+1684	Nasycanie
+1685	Odbarwianie
+1686	Przejrzystość...
+1687	Przejrzystość
+1688	Wydobywa fakturę i bryłę w półtonach
+1689	Wczytaj z pliku...
+1690	Zapisz do pliku...
+1691	Pliki tekstowe
+1692	Plik jest za duży dla tego obrazu. Rozmiar pliku: %s B, w obrazie mieści się %s B.
+1693	Lasso magnetyczne
+1694	Zasięg krawędzi
+1695	Zaznaczanie koloru lub tonów...
+1696	Zaznaczanie koloru lub tonów
+1697	Tryb
+1698	Przyciemnione zdjęcie
+1699	Kliknięcie wybiera kolor, z Shift dodaje, z Alt odejmuje
+1700	Usuwanie skaz
+1701	Usuwanie skaz...
+1702	Kliknąć albo zamalować całą skazę
+1703	Alt+kliknięcie wskazuje źródło, przeciąganie klonuje
+1704	Usuwa plamki, skazy i rysy
+1705	Plamy i pryszcze
+1706	Rysy i pęknięcia
+1707	Nowe
+1708	Dodaj (A)
+1709	Odejmij (S)
+1710	Miękkość krawędzi
+1711	Temperatura (zimniej — cieplej):
+1712	Zabarwienie (zieleń — magenta):
+1713	Wielkość ziarna (%):
+1715	Wygląd z pliku LUT (.cube)...
+1716	Wygląd z pliku LUT (.cube)
+1717	Nadaje zdjęciu gotowy wygląd kolorów z pliku .cube
+1718	Uwaga: ta tablica mocno zwiększa kontrast (może być przeznaczona do filmów w profilu Log).
+1719	Plik zawiera jednocześnie tablicę 1D i 3D (nieobsługiwane).
+1720	Nieobsługiwana wielkość tablicy (3D: 2–65, 1D: 2–65536).
+1721	Nieprawidłowy plik .cube: błędny zakres wejściowy.
+1722	Nieprawidłowy plik .cube: błędna liczba w tablicy kolorów.
+1723	Nieprawidłowy plik .cube: brak wielkości tablicy.
+1724	Nieprawidłowy plik .cube: tablica ma za mało albo za dużo pozycji.
+1725	Usuwanie obiektów
+1726	Usuń
+1727	Wyczyść
+1728	Lewy przycisk maluje, prawy ściera, Enter usuwa
+1729	Zbyt mało tła do wypełnienia obszaru.
+1730	Zamalowany obszar jest zbyt duży dla wersji 32-bitowej.
+1731	Odnawianie starej odbitki...
+1732	Odnawianie starej odbitki
+1733	Przywraca wyblakłe kolory starej odbitki i wyrównuje zagiętą część
+1734	Odnowienie kolorów (0–100):
+1735	Zagięta część w innym kolorze: kliknąć kilka punktów wzdłuż załamania. Prawy przycisk usuwa punkt.
+1736	Usuń linię
+1737	Usuwanie obiektów...
+1738	Pędzel klonowania...
+1739	Linia zagięcia
+1740	Miejsca o tym samym kolorze
+1741	Kliknąć co najmniej 6 miejsc, które powinny mieć ten sam kolor, na całej odbitce. Prawy przycisk usuwa punkt.
+1742	Usuń punkty
+1743	Pędzel jasności...
+1744	Pędzel ostrości...
+1745	Pędzel nasycenia...
+1746	Pędzel zamiany koloru...
+1747	Gumka...
+1748	Zalewanie...
+1749	Prawy przycisk pobiera kolor ze zdjęcia
+1750	Maska ochronna...
+1751	Maluje wybranym kolorem
+1752	Rozjaśnia albo przyciemnia miejsca pod pędzlem
+1753	Wyostrza albo rozmywa miejsca pod pędzlem
+1754	Wzmacnia albo osłabia kolory pod pędzlem
+1755	Zamienia pod pędzlem jeden kolor na inny
+1756	Wymazuje do przezroczystości albo przywraca wymazane miejsca
+1757	Wypełnia kolorem obszar podobny do klikniętego miejsca
+1758	Prawy przycisk pobiera kolor ze zdjęcia, „Wybierz” otwiera paletę
+1759	Zakryte miejsca nie zmieniają się przy nakładaniu efektów
+1760	Cofnięcie usunie także krok „%s” z nagrywanego makra.
+1761	Wyglądy z programu
+1762	Wyblakła odbitka
+1763	Stonowany film
+1764	Matowa czerń
+1765	Surowe srebro
+1766	Barwny slajd
+1767	Ciepły wieczór
+1768	Chłodny poranek
+1769	Turkus i pomarańcz
+1770	Złota jesień
+1771	Pastele
+1772	Wielkość kostki:
+1773	Dużo kostek do ułożenia. Można wybrać większe kostki albo zmniejszyć obraz.
+1774	Mało kostek, drobne szczegóły znikną. Można wybrać mniejsze kostki albo powiększyć obraz.
+1775	Dłuższy bok obrazu (30–200 cm):
+1776	Zamalowane jedynki
+1777	Jedynki do zamalowania: %d
+1778	Kostki z zamalowanym jednym oczkiem dają czerń w najciemniejszych miejscach
+1779	Nagrane na zdjęciu %d × %d px
+1780	Nadpisz
+1781	To makro używa efektu, którego nie ma w tej wersji programu. Proszę zaktualizować program.
+1782	Nie znaleziono pliku „%s”. Proszę go wskazać.
+1783	Makra z programu
+1784	Podbicie starych zdjęć ze smartfona
+1785	Wydobywa szczegóły z cieni i usuwa mleczną poświatę ze zdjęć zrobionych starszym telefonem.
+1786	Nadruk na koszulkę
+1787	Sześć kolorów farby i drobny raster, jak w sitodruku na tkaninie.
+1788	Odświeżenie starej odbitki
+1789	Przywraca kolory i kontrast wyblakłego skanu, potem lekko podkreśla szczegóły.
+1790	Czarno-biała odbitka
+1791	Czerń i biel przez żółty filtr, z ciemniejszym niebem i delikatnym ziarnem.
+1792	Zdjęcie ze starego albumu
+1793	Ciepła sepia, ziarno i przyciemnione rogi.
+1794	Krajobraz bez mgły
+1795	Usuwa zamglenie w oddali i lekko wzmacnia kolory.
+1796	Slajd z wakacji
+1797	Nasycone kolory slajdu z drobnym ziarnem.
+1798	Zdjęcie do powieszenia
+1799	Biały margines jak passe-partout, szerszy na dole.
+1800	To zdjęcie nie ma danych EXIF, więc ramka nie została dodana.
+1801	Zdjęcia bez ramki (brak danych EXIF)
+1802	Nie udało się odczytać zapisanych makr. Plik nie został zmieniony. Proszę spróbować ponownie za chwilę.
+1803	Eksportuj wszystkie...
+1804	Zaimportowane makra
+1805	Pominięte
+1806	Pomiń
+1807	Zachowaj oba
+1808	Niektóre z tych makr już istnieją pod tymi samymi nazwami. Co z nimi zrobić?
+1809	Historia...
+1810	Historia
+1811	Wraca do dowolnego wcześniejszego albo cofniętego kroku
+1812	Obraz początkowy
+1813	Najstarszy zachowany stan
+1814	(cofnięte)
+1815	(stan obecny)
+1816	Kroków: %d
+1817	Kroków: %d z %d
+1818	Powrót usunie także kroki z nagrywanego makra. Liczba kroków: %d.
+1819	(kodek z Microsoft Store)
+1820	Otwórz Microsoft Store
+1821	Zainstalowany kodek nie obsługuje tego pliku.
+1822	Aparat
+1823	Obiektyw
+1824	Data wykonania
+1825	Czas naświetlania
+1826	Przysłona
+1827	Czułość
+1828	Ogniskowa
+1829	%s mm (%d mm dla małego obrazka)
+1830	Lampa błyskowa
+1831	Jasność:
+1832	Kopiuj tekst
+1833	Jak w oryginale
+1834	Pominięte pliki RAW (to samo zdjęcie w innym formacie)
+1835	Pokaż na mapie
+1836	Otwiera to miejsce w przeglądarce (OpenStreetMap)
+1837	Kierunek zdjęcia
+1838	północ
+1839	północny wschód
+1840	wschód
+1841	południowy wschód
+1842	południe
+1843	południowy zachód
+1844	zachód
+1845	północny zachód
+1846	Widok z ulicy
+1847	Otwiera widok z ulicy w tym miejscu w przeglądarce (Google Maps)
+1848	Widok z ulicy nie wszędzie jest dostępny.\nGdy ekran jest czarny, wystarczy oddalić widok kółkiem myszy i wybrać najbliższą ulicę.
+1849	Nie udało się otworzyć przeglądarki.
+1850	Ustaw jako tapetę
+1851	Ustawia obraz jako tapetę pulpitu
+1852	Ustawić ten obraz jako tapetę pulpitu?
+1853	Kopia zostanie zapisana w folderze Obrazy: %s
+1854	Ustawiono tapetę
+1855	Nie udało się ustawić tapety.
+1856	Autochrom
+1857	Autochrom...
+1858	Barwne zdjęcie na szklanej płycie z początku XX wieku
+1859	Stan płyty:
+1860	Dobrze zachowana
+1861	Zaróżowiona
+1862	Zazieleniona
+1863	Niebieskie cienie
+1864	Pliki JPEG XL wymagają systemu Windows 11 24H2 lub nowszego.
+1865	Przytrzymany klawisz P pokazuje zdjęcie bez tego efektu

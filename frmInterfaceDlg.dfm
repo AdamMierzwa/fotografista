@@ -21,7 +21,7 @@
     Width = 300
     Height = 48
     AutoSize = False
-    Caption = 'Canvas background color (only with the "Windows" theme):'
+    Caption = 'Canvas background colour (only with the "Windows" theme):'
     StyleElements = [seClient, seBorder]
     WordWrap = True
   end
@@ -62,7 +62,7 @@
     Top = 72
     Width = 160
     Height = 25
-    Caption = 'Choose color...'
+    Caption = 'Choose colour...'
     TabOrder = 0
     OnClick = btnCanvasBGClick
   end

@@ -45,6 +45,10 @@ type
 
 var
   PerspectiveSourceBmp: TBitmap = nil;
+  // rogi startowe z zaznaczenia-czworokata (krawedzie pikseli, w obrazie);
+  // False = uchwyty w rogach obrazu
+  PerspectiveHasStartQuad: Boolean = False;
+  PerspectiveStartQuad: TQuad;
 
 function ShowPerspectiveDlg(out Quad: TQuad): Boolean;
 
@@ -87,6 +91,8 @@ begin
   FQuad[1] := TPointF.Create(FImgW, 0);
   FQuad[2] := TPointF.Create(FImgW, FImgH);
   FQuad[3] := TPointF.Create(0, FImgH);
+  if PerspectiveHasStartQuad then
+    FQuad := PerspectiveStartQuad;
 
   LayoutDialog;
   UpdateWarp;
@@ -216,14 +222,22 @@ begin
   ACanvas.FillRect(Rect(X - HH, Y - HH, X + HH + 1, Y + HH + 1));
 end;
 
+// Oba podglady rysowane najpierw do bitmapy w pamieci, potem jednym Draw na
+// ekran: bez tego przy przeciaganiu naroznika na ekranie bylo widac szare tlo
+// z FillRect przed obrazem (migotanie; samo csOpaque nie wystarczylo).
 procedure TPerspectiveDlg.pboxSrcPaint(Sender: TObject);
 var
   I, J: Integer;
   PX, PY: array[0..3] of Integer;
+  Buf: TBitmap;
 begin
-  with pboxSrc.Canvas do
+  Buf := TBitmap.Create;
+  try
+  Buf.PixelFormat := pf24bit;
+  Buf.SetSize(Max(1, pboxSrc.ClientWidth), Max(1, pboxSrc.ClientHeight));
+  with Buf.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxSrc.ClientRect);
     if FPreviewBmp <> nil then
       Draw(FPad, FPad, FPreviewBmp);
@@ -255,10 +269,14 @@ begin
     end;
 
     for I := 0 to 3 do
-      DrawHandle(pboxSrc.Canvas,
+      DrawHandle(Buf.Canvas,
         FPad + Round(FQuad[I].X * FScale),
         FPad + Round(FQuad[I].Y * FScale),
         (I = FDragIdx) or ((FDragIdx < 0) and (I = FHoverIdx)));
+  end;
+  pboxSrc.Canvas.Draw(0, 0, Buf);
+  finally
+    Buf.Free;
   end;
 end;
 
@@ -266,23 +284,34 @@ procedure TPerspectiveDlg.pboxDstPaint(Sender: TObject);
 var
   Sc: Double;
   RW, RH, DX, DY: Integer;
+  Buf: TBitmap;
 begin
-  with pboxDst.Canvas do
+  Buf := TBitmap.Create;
+  try
+  Buf.PixelFormat := pf24bit;
+  Buf.SetSize(Max(1, pboxDst.ClientWidth), Max(1, pboxDst.ClientHeight));
+  with Buf.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxDst.ClientRect);
-    if (FWarpedBmp = nil) or (FWarpedBmp.Width = 0) or
-       (FWarpedBmp.Height = 0) then Exit;
+    if (FWarpedBmp <> nil) and (FWarpedBmp.Width > 0) and
+       (FWarpedBmp.Height > 0) then
+    begin
+      Sc := Min(pboxDst.ClientWidth / FWarpedBmp.Width,
+                pboxDst.ClientHeight / FWarpedBmp.Height);
+      RW := Max(1, Round(FWarpedBmp.Width * Sc));
+      RH := Max(1, Round(FWarpedBmp.Height * Sc));
+      DX := (pboxDst.ClientWidth - RW) div 2;
+      DY := (pboxDst.ClientHeight - RH) div 2;
 
-    Sc := Min(pboxDst.ClientWidth / FWarpedBmp.Width,
-              pboxDst.ClientHeight / FWarpedBmp.Height);
-    RW := Max(1, Round(FWarpedBmp.Width * Sc));
-    RH := Max(1, Round(FWarpedBmp.Height * Sc));
-    DX := (pboxDst.ClientWidth - RW) div 2;
-    DY := (pboxDst.ClientHeight - RH) div 2;
-
-    SetStretchBltMode(Canvas.Handle, HALFTONE);
-    StretchDraw(Rect(DX, DY, DX + RW, DY + RH), FWarpedBmp);
+      SetStretchBltMode(Buf.Canvas.Handle, HALFTONE);
+      SetBrushOrgEx(Buf.Canvas.Handle, 0, 0, nil);
+      StretchDraw(Rect(DX, DY, DX + RW, DY + RH), FWarpedBmp);
+    end;
+  end;
+  pboxDst.Canvas.Draw(0, 0, Buf);
+  finally
+    Buf.Free;
   end;
 end;
 

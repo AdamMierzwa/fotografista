@@ -15,6 +15,9 @@ type
     lblLabel: TLabel;
     tbAmount: TTrackBar;
     lblValue: TLabel;
+    lblSize: TLabel;
+    tbSize: TTrackBar;
+    lblSizeVal: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
@@ -22,6 +25,7 @@ type
     procedure pboxZoomPaint(Sender: TObject);
     procedure chkZoom2Click(Sender: TObject);
     procedure tbAmountChange(Sender: TObject);
+    procedure tbSizeChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -34,6 +38,7 @@ type
     FZoomBmp: TBitmap;
     FZoomTimer: TTimer;
     FZoomDirty: Boolean;
+    FSeed: Cardinal;   // wzor ziarna staly w oknie: podglad = wynik
     procedure ApplyPreview;
     procedure ApplyFull;
     procedure RenderFragment;
@@ -46,12 +51,19 @@ type
   end;
 
 function ShowFilmGrainDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoFilmGrain(Bitmap: TBitmap; Strength: Integer);
+// Ziarno z 1.9.0 (szum co piksel) - tylko dla makr nagranych z sama sila.
+procedure DoFilmGrainClassic(Bitmap: TBitmap; Strength: Integer);
+// Faktura odbitki czarno-bialej. SizePct: 100 = jak na odbitce, ktorej
+// dluzszy bok ma 13,5 cm. RefLong: dluzszy bok calego zdjecia w pikselach,
+// 0 = z wymiarow Bitmap.
+procedure DoFilmGrain(Bitmap: TBitmap; Strength: Integer;
+  SizePct: Integer = 100; Seed: Cardinal = 0; OffsetX: Integer = 0;
+  OffsetY: Integer = 0; RefLong: Double = 0);
 
 implementation
 
 uses
-  uMacros, uEffectScale;
+  System.Threading, uMacros, uEffectScale;
 
 {$R *.dfm}
 
@@ -72,7 +84,15 @@ begin
   else Result := Byte(V);
 end;
 
-procedure DoFilmGrain(Bitmap: TBitmap; Strength: Integer);
+// Numer wzoru ziarna, nigdy 0 (0 = losuj, patrz DoFilmGrain).
+function NewGrainSeed: Cardinal;
+begin
+  Result := Cardinal(GetTickCount) xor Cardinal(Random(MaxInt));
+  if Result = 0 then
+    Result := 1;
+end;
+
+procedure DoFilmGrainClassic(Bitmap: TBitmap; Strength: Integer);
 var
   W, H, X, Y, Lum, Mask, Delta: Integer;
   Row: PRGBTripleArray;
@@ -90,7 +110,7 @@ begin
     Row := Bitmap.ScanLine[Y];
     for X := 0 to W - 1 do
     begin
-      Lum := Trunc((Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) / 1000);
+      Lum := (Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) div 1000;
       Mask := Lut[Lum];
       if Mask > 0 then
       begin
@@ -101,6 +121,229 @@ begin
       end;
     end;
   end;
+end;
+
+// Wzor zmierzony na skanie trzech odbitek czarno-bialych 300 DPI
+// (2026-12-23, tools/tmp/ziarno_skan). Kafelek jest w skali skanu: jego
+// piksel = piksel odbitki, ktorej dluzszy bok ma cGrainPrintLong pikseli.
+// Bok kafelka jest wiekszy niz odbitka, wiec przy 100% wzor sie nie powtarza.
+const
+  cGrainTile = 2048;
+  cGrainTileMask = cGrainTile - 1;
+  cGrainPrintLong = 1598.0;
+  cGrainQuant = 4096.0;        // odchylenie standardowe faktury = 1
+  cGrainRadius = 4;
+  cGrainScanStrength = 20.0;   // polozenie suwaka = sila jak na odbitce
+
+type
+  TGrainKernel = array[-cGrainRadius..cGrainRadius] of Single;
+
+var
+  GrainTile: TArray<SmallInt>; // liczony raz, przy pierwszym uzyciu
+
+{$IFOPT Q+}{$DEFINE FG_Q_ON}{$Q-}{$ENDIF}
+{$IFOPT R+}{$DEFINE FG_R_ON}{$R-}{$ENDIF}
+
+// Szum jednostajny, srednia 0, odchylenie standardowe 1. Mnozenie i
+// dodawanie Cardinal modulo 2^32 jest zamierzone.
+function GrainHash(X, Y: Integer; Salt: Cardinal): Single;
+var
+  H: Cardinal;
+begin
+  H := Cardinal(X) * Cardinal(374761393) + Cardinal(Y) * Cardinal(668265263) +
+    Salt * Cardinal(1442695041);
+  H := (H xor (H shr 13)) * Cardinal(1274126177);
+  H := H xor (H shr 16);
+  Result := (H * (2.0 / 4294967295.0) - 1.0) * 1.7320508;
+end;
+
+{$IFDEF FG_Q_ON}{$Q+}{$UNDEF FG_Q_ON}{$ENDIF}
+{$IFDEF FG_R_ON}{$R+}{$UNDEF FG_R_ON}{$ENDIF}
+
+// Suma kwadratow wag = 1: rozmyty szum zachowuje odchylenie 1.
+function MakeGrainKernel(Sigma: Double): TGrainKernel;
+var
+  I: Integer;
+  Sum: Double;
+begin
+  Sum := 0;
+  for I := -cGrainRadius to cGrainRadius do
+  begin
+    Result[I] := Exp(-I * I / (2 * Sigma * Sigma));
+    Sum := Sum + Sqr(Result[I]);
+  end;
+  for I := -cGrainRadius to cGrainRadius do
+    Result[I] := Result[I] / Sqrt(Sum);
+end;
+
+// Dwa rozmyte szumy: drobny (sigma 0,5 px) i miekki (1,15 px), udzial
+// wariancji 30/70 - tak samo maleje podobienstwo sasiednich pikseli skanu.
+procedure EnsureGrainTile;
+const
+  cMixFine = 0.5477226;   // Sqrt(0.3)
+  cMixSoft = 0.8366600;   // Sqrt(0.7)
+var
+  Fine, Soft: TGrainKernel;
+  PassFine, PassSoft: TArray<Single>;
+  Tile: TArray<SmallInt>;
+begin
+  if Length(GrainTile) > 0 then Exit;
+  Fine := MakeGrainKernel(0.5);
+  Soft := MakeGrainKernel(1.15);
+  SetLength(PassFine, cGrainTile * cGrainTile);
+  SetLength(PassSoft, cGrainTile * cGrainTile);
+  SetLength(Tile, cGrainTile * cGrainTile);
+
+  TParallel.For(0, cGrainTile - 1,
+    procedure(RowIdx: Integer)
+    var
+      X, K: Integer;
+      SumF, SumS: Single;
+      LineF, LineS: array[0..cGrainTile - 1] of Single;
+    begin
+      for X := 0 to cGrainTile - 1 do
+      begin
+        LineF[X] := GrainHash(X, RowIdx, 1);
+        LineS[X] := GrainHash(X, RowIdx, 2);
+      end;
+      for X := 0 to cGrainTile - 1 do
+      begin
+        SumF := 0;
+        SumS := 0;
+        for K := -cGrainRadius to cGrainRadius do
+        begin
+          SumF := SumF + Fine[K] * LineF[(X + K) and cGrainTileMask];
+          SumS := SumS + Soft[K] * LineS[(X + K) and cGrainTileMask];
+        end;
+        PassFine[RowIdx * cGrainTile + X] := SumF;
+        PassSoft[RowIdx * cGrainTile + X] := SumS;
+      end;
+    end);
+
+  TParallel.For(0, cGrainTile - 1,
+    procedure(RowIdx: Integer)
+    var
+      X, K, Src: Integer;
+      Sum: Single;
+    begin
+      for X := 0 to cGrainTile - 1 do
+      begin
+        Sum := 0;
+        for K := -cGrainRadius to cGrainRadius do
+        begin
+          Src := ((RowIdx + K) and cGrainTileMask) * cGrainTile + X;
+          Sum := Sum + Fine[K] * cMixFine * PassFine[Src] +
+            Soft[K] * cMixSoft * PassSoft[Src];
+        end;
+        Tile[RowIdx * cGrainTile + X] :=
+          EnsureRange(Round(Sum * cGrainQuant), -32767, 32767);
+      end;
+    end);
+
+  GrainTile := Tile;
+end;
+
+// Sila faktury na skanie zaleznie od jasnosci (odchylenie w poziomach 0-255).
+// Srednie szarosci i jasne niebo z pomiaru, cienie dobrane.
+function GrainScanLevel(Lum: Integer): Single;
+const
+  cLum: array[0..5] of Single = (0, 40, 110, 190, 231, 255);
+  cDev: array[0..5] of Single = (1.0, 3.0, 3.8, 3.7, 2.2, 0.7);
+var
+  I: Integer;
+begin
+  I := 0;
+  while (I < 4) and (Lum > cLum[I + 1]) do
+    Inc(I);
+  Result := cDev[I] + (cDev[I + 1] - cDev[I]) * (Lum - cLum[I]) /
+    (cLum[I + 1] - cLum[I]);
+end;
+
+// Wagi Catmulla-Roma dla czterech sasiadow
+procedure GrainWeights(F: Single; out W0, W1, W2, W3: Single);
+begin
+  W0 := ((-0.5 * F + 1.0) * F - 0.5) * F;
+  W1 := (1.5 * F - 2.5) * F * F + 1.0;
+  W2 := ((-1.5 * F + 2.0) * F + 0.5) * F;
+  W3 := (0.5 * F - 0.5) * F * F;
+end;
+
+// Seed = 0: losowe miejsce wzoru (makra, kazde zdjecie inne). OffsetX/OffsetY:
+// polozenie wycinka w calym obrazie (podglad 100%).
+procedure DoFilmGrain(Bitmap: TBitmap; Strength: Integer;
+  SizePct: Integer = 100; Seed: Cardinal = 0; OffsetX: Integer = 0;
+  OffsetY: Integer = 0; RefLong: Double = 0);
+var
+  W, H, Lum, Y, ShiftX, ShiftY: Integer;
+  Lut: array[0..255] of Single;
+  Rows: TArray<PRGBTripleArray>;
+  Step, Atten: Double;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) or (Strength <= 0) then Exit;
+  SizePct := EnsureRange(SizePct, 50, 200);
+  if Seed = 0 then
+    Seed := NewGrainSeed;
+  EnsureGrainTile;
+  ShiftX := Seed and cGrainTileMask;
+  ShiftY := (Seed shr 11) and cGrainTileMask;
+
+  // pikseli odbitki na piksel obrazu
+  if RefLong <= 0 then
+    RefLong := Max(W * gEffectRefScale, H * gEffectRefScaleY);
+  Step := cGrainPrintLong * 100.0 / (RefLong * SizePct);
+  // Obraz mniejszy od odbitki (takze podglad calosci): piksel obejmuje kilka
+  // plamek, wiec faktura slabnie jak przy zmniejszaniu zdjecia.
+  if Step > 1.0 then
+    Atten := 1.0 / Sqrt(1.0 + 0.105 * (Step * Step - 1.0))
+  else
+    Atten := 1.0;
+
+  for Lum := 0 to 255 do
+    Lut[Lum] := GrainScanLevel(Lum) * Strength * Atten /
+      (cGrainScanStrength * cGrainQuant);
+
+  SetLength(Rows, H);
+  for Y := 0 to H - 1 do
+    Rows[Y] := Bitmap.ScanLine[Y];
+
+  TParallel.For(0, H - 1,
+    procedure(RowIdx: Integer)
+    var
+      X, IX, IY, R0, R1, R2, R3, Luma, Delta: Integer;
+      Row: PRGBTripleArray;
+      Pos: Double;
+      W0, W1, W2, W3: Single;
+      Line: array[0..cGrainTile - 1] of Single;
+    begin
+      Row := Rows[RowIdx];
+      Pos := (RowIdx + OffsetY) * Step + ShiftY;
+      IY := Floor(Pos);
+      GrainWeights(Pos - IY, W0, W1, W2, W3);
+      R0 := ((IY - 1) and cGrainTileMask) * cGrainTile;
+      R1 := (IY and cGrainTileMask) * cGrainTile;
+      R2 := ((IY + 1) and cGrainTileMask) * cGrainTile;
+      R3 := ((IY + 2) and cGrainTileMask) * cGrainTile;
+      for X := 0 to cGrainTile - 1 do
+        Line[X] := GrainTile[R0 + X] * W0 + GrainTile[R1 + X] * W1 +
+          GrainTile[R2 + X] * W2 + GrainTile[R3 + X] * W3;
+
+      for X := 0 to W - 1 do
+      begin
+        Pos := (X + OffsetX) * Step + ShiftX;
+        IX := Floor(Pos);
+        GrainWeights(Pos - IX, W0, W1, W2, W3);
+        Luma := (Row[X].R * 299 + Row[X].G * 587 + Row[X].B * 114) div 1000;
+        Delta := Round((Line[(IX - 1) and cGrainTileMask] * W0 +
+          Line[IX and cGrainTileMask] * W1 +
+          Line[(IX + 1) and cGrainTileMask] * W2 +
+          Line[(IX + 2) and cGrainTileMask] * W3) * Lut[Luma]);
+        Row[X].R := ClampByte(Row[X].R + Delta);
+        Row[X].G := ClampByte(Row[X].G + Delta);
+        Row[X].B := ClampByte(Row[X].B + Delta);
+      end;
+    end);
 end;
 
 function ShowFilmGrainDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -171,7 +414,8 @@ begin
       SW := TStopwatch.StartNew;
       Dlg.ApplyFull;
       gMacroPending.Code := 'FILMGRAIN';
-      gMacroPending.Params := IntToStr(Dlg.tbAmount.Position);
+      gMacroPending.Params := IntToStr(Dlg.tbAmount.Position) + '|' +
+        IntToStr(Dlg.tbSize.Position);
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -191,9 +435,9 @@ begin
   inherited;
   if FNavW = 0 then Exit;
   LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
-    [lblLabel],
-    [tbAmount],
-    [lblValue],
+    [lblLabel, lblSize],
+    [tbAmount, tbSize],
+    [lblValue, lblSizeVal],
     btnOK, btnCancel);
 end;
 
@@ -205,8 +449,11 @@ begin
   FZoomTimer.Interval := 60;
   FZoomTimer.Enabled := False;
   FZoomTimer.OnTimer := ZoomTimerTick;
-  tbAmount.Position := 15;
+  FSeed := NewGrainSeed;
+  tbAmount.Position := 20;
   lblValue.Caption := IntToStr(tbAmount.Position);
+  tbSize.Position := 100;
+  lblSizeVal.Caption := IntToStr(tbSize.Position);
 end;
 
 procedure TFilmGrainDlg.FormDestroy(Sender: TObject);
@@ -222,11 +469,19 @@ begin
   ApplyPreview;
 end;
 
+procedure TFilmGrainDlg.tbSizeChange(Sender: TObject);
+begin
+  lblSizeVal.Caption := IntToStr(tbSize.Position);
+  ApplyPreview;
+end;
+
+// Caly obraz w zmniejszeniu: skale i oslabienie faktury liczy DoFilmGrain
+// z wymiarow podgladu.
 procedure TFilmGrainDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoFilmGrain(FWorkingPreview, tbAmount.Position);
+  DoFilmGrain(FWorkingPreview, tbAmount.Position, tbSize.Position, FSeed);
   RenderFragment;
   pboxPreview.Invalidate;
   pboxZoom.Invalidate;
@@ -234,7 +489,7 @@ end;
 
 procedure TFilmGrainDlg.ApplyFull;
 begin
-  DoFilmGrain(FSourceBmp, tbAmount.Position);
+  DoFilmGrain(FSourceBmp, tbAmount.Position, tbSize.Position, FSeed);
 end;
 
 procedure TFilmGrainDlg.pboxPreviewPaint(Sender: TObject);
@@ -243,12 +498,12 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       // Ramka obszaru podglądu 100%.
@@ -324,10 +579,9 @@ begin
     FZoomTimer.Enabled := True;
 end;
 
-// Podgląd 100% — ziarno filmowe jest operacją punktową (LUT luminancji + losowy
-// Delta per piksel, bez sąsiedztwa), więc wycinek 1:1 daje statystycznie
-// identyczną strukturę co pełny obraz bez marginesu. Wzór ziarna jest losowy —
-// fragment re-losuje się przy zmianie parametrów/pozycji (świadoma cecha).
+// Podgląd 100% — ziarno zależy tylko od położenia piksela i FSeed, więc
+// fragment policzony z przesunięciem (X0, Y0) jest identyczny z tym samym
+// miejscem w wyniku, bez marginesu.
 procedure TFilmGrainDlg.RenderFragment;
 var
   X0, Y0, X1, Y1, CW, CH: Integer;
@@ -351,7 +605,9 @@ begin
     SrcRegion.SetSize(CW, CH);
     SrcRegion.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
       Rect(X0, Y0, X0 + CW, Y0 + CH));
-    DoFilmGrain(SrcRegion, tbAmount.Position);
+    DoFilmGrain(SrcRegion, tbAmount.Position, tbSize.Position,
+      FSeed, X0, Y0, Max(FSourceBmp.Width * gEffectRefScale,
+      FSourceBmp.Height * gEffectRefScaleY));
     FZoomBmp.Canvas.CopyRect(Rect(0, 0, CW, CH), SrcRegion.Canvas,
       Rect(0, 0, CW, CH));
   finally
@@ -385,12 +641,14 @@ procedure TFilmGrainDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 

@@ -1,0 +1,12 @@
+// Wyglady z programu (uLut3D.pas): tablice 33 x 33 x 33, 3 x 16 bitow.
+// Pliki .lut robi tools\wyglady_lut.py; po zmianie: brcc32 wyglady.rc
+LUT_FADED RCDATA "wyglady\\FADED.lut"
+LUT_MUTED RCDATA "wyglady\\MUTED.lut"
+LUT_MATTE RCDATA "wyglady\\MATTE.lut"
+LUT_SILVER RCDATA "wyglady\\SILVER.lut"
+LUT_SLIDE RCDATA "wyglady\\SLIDE.lut"
+LUT_WARM RCDATA "wyglady\\WARM.lut"
+LUT_COOL RCDATA "wyglady\\COOL.lut"
+LUT_TEAL RCDATA "wyglady\\TEAL.lut"
+LUT_AUTUMN RCDATA "wyglady\\AUTUMN.lut"
+LUT_PASTEL RCDATA "wyglady\\PASTEL.lut"

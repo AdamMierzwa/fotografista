@@ -2,9 +2,8 @@
 2	Edit
 3	Effect Blend
 4	View
-5	Analyze
+5	Analyse
 6	Adjust
-7	Colors
 8	Effects
 9	Print
 10	Experimental
@@ -37,7 +36,7 @@
 37	200%
 38	400%
 39	Histogram...
-40	Equalize histogram...
+40	Equalise histogram...
 41	Mirror horizontally
 42	Mirror vertically
 43	Rotate left
@@ -53,19 +52,19 @@
 54	Photo enhancement...
 55	Crop...
 56	Resize...
-57	Colorize...
+57	Colourise...
 58	HSB balance...
-59	Solarize...
+59	Solarise...
 60	Duotone...
 61	Sepia...
 62	Cyanotype
 63	Salt print
 64	X-Ray
-65	False-color infrared
+65	False-colour infrared
 66	Night vision
 68	Orton
 69	Black & white...
-70	Grayscale
+70	Greyscale
 71	Negative
 72	Film grain...
 73	Oil paint...
@@ -74,7 +73,7 @@
 76	Emboss...
 77	Pixelate...
 78	Vignette...
-79	Posterize...
+79	Posterise...
 80	Edge detection...
 81	Linocut...
 82	Engraving...
@@ -91,11 +90,11 @@
 93	Polar distortion...
 94	Workbench 1.x palette (OCS)
 95	Workbench 2.x/3.x palette
-96	OCS 32-color palette...
-97	EHB 64-color palette...
-98	AGA 256-color palette...
-99	Workbench 256-color palette...
-100	MagicWB palette (8 colors)...
+96	OCS 32-colour palette...
+97	EHB 64-colour palette...
+98	AGA 256-colour palette...
+99	Workbench 256-colour palette...
+100	MagicWB palette (8 colours)...
 101	About
 102	Open an image file
 103	Save image under a new name
@@ -121,8 +120,8 @@
 123	View at 25% scale
 124	View at 200% scale
 125	View at 400% scale
-126	Show color histogram
-127	Equalize histogram - improve contrast
+126	Show colour histogram
+127	Equalise histogram - improve contrast
 128	Flip image horizontally
 129	Flip image vertically
 130	Rotate image 90 degrees left
@@ -133,27 +132,27 @@
 135	Adjust brightness
 136	Gamma correction
 137	Set black point, gamma and white point - full tonal control
-138	White balance - color temperature correction
+138	White balance - colour temperature correction
 139	Sharpen image
 140	Vivid - saturated, vibrant colours
 141	Photo enhancement (Multiply)
 142	Crop image
 143	Resize image
-144	Tint image with selected color
+144	Tint image with selected colour
 145	Adjust brightness, saturation and hue
-146	Solarize - invert bright tones
-147	Two-color effect - shadows and highlights
+146	Solarise - invert bright tones
+147	Two-colour effect - shadows and highlights
 148	Sepia - warm brown monochrome
 149	Cyanotype - blue monochrome
 150	Salt print - warm brown
-151	X-Ray - inverted colors
-152	False-color IR - channel swap, red plants, blue sky
-153	Night vision - grayscale + green phosphor
-154	Thermal - false-color view
+151	X-Ray - inverted colours
+152	False-colour IR - channel swap, red plants, blue sky
+153	Night vision - greyscale + green phosphor
+154	Thermal - false-colour view
 155	Orton - blurred glow, dreamy mood
 156	Convert to B&W with dither option
-157	Convert to grayscale
-158	Invert colors - negative
+157	Convert to greyscale
+158	Invert colours - negative
 159	Add film grain - random noise
 160	Oil paint - brush simulation
 161	Charcoal - charcoal drawing simulation
@@ -161,7 +160,7 @@
 163	Emboss - relief
 164	Pixelate - mosaic effect
 165	Vignette - darken edges
-166	Posterize - reduce color count
+166	Posterise - reduce colour count
 167	Edge detection - sketch effect
 168	Linocut - sharp B&W contrast
 169	Engraving - line engraving simulation
@@ -170,19 +169,19 @@
 172	Stipple - dot density based on brightness
 173	Dice - dice eyes pattern
 174	Multicolour screen print — ready ink sets, offset layers
-175	Single-color screen print - grayscale + halftone on background
+175	Single-colour screen print - greyscale + halftone on background
 176	Barrel / pincushion distortion
 177	Arc distortion - bend image
 178	Swirl - twist image
 179	Water ripple effect
 180	Polar distortion - little planet, tunnel, kaleidoscope
-181	4-color palette - Workbench 1.x (OCS)
-182	4-color palette - Workbench 2.x/3.x
-183	32-color palette (4x4x2) - OCS
-184	64-color palette (4x4x4) - EHB
-185	256-color palette - AGA
-186	256-color palette - Workbench 3.x
-187	8-color palette - MagicWB (MUI)
+181	4-colour palette - Workbench 1.x (OCS)
+182	4-colour palette - Workbench 2.x/3.x
+183	32-colour palette (4x4x2) - OCS
+184	64-colour palette (4x4x4) - EHB
+185	256-colour palette - AGA
+186	256-colour palette - Workbench 3.x
+187	8-colour palette - MagicWB (MUI)
 188	Fotografista
 189	No image
 190	OK
@@ -201,8 +200,8 @@
 204	Y (px):
 205	Apply crop
 206	Cancel crop
-207	Select color
-208	Text color
+207	Select colour
+208	Text colour
 209	Font...
 210	Direction
 211	Increase
@@ -225,7 +224,7 @@
 229	Intensity (1-50):
 230	Cell size (1-100):
 231	Angle (0-179°):
-232	Cell size (4-16 px):
+232	Cell size (px):
 233	Max line thickness (1-8):
 234	Cell size (4-64 px):
 235	Subcell dot size (3-8 px):
@@ -242,17 +241,17 @@
 248	Apply straighten and close
 249	Apply layer changes and close
 250	Close without saving
-255	Shadow color
-256	Highlight color
-257	Ink color
-258	Paper color
+255	Shadow colour
+256	Highlight colour
+257	Ink colour
+258	Paper colour
 259	Preset name:
 260	Load
 261	Delete
 263	Setting
 264	Brightness
 266	Sharpen
-267	Solarize
+267	Solarise
 268	Sepia
 269	Oil paint
 270	Charcoal
@@ -272,10 +271,10 @@
 285	Photo enhancement
 286	Layers
 287	Straighten scan
-288	Colorize
+288	Colourise
 289	HSB balance
 290	Black & white
-291	Posterize
+291	Posterise
 292	Engraving
 293	Crosshatch
 294	Halftone
@@ -284,11 +283,11 @@
 297	Linocut
 298	Risograph
 299	Screen print
-300	OCS 32-color palette
-301	EHB 64-color palette
-302	AGA 256-color palette
-303	Workbench 256-color palette
-304	MagicWB 8-color palette
+300	OCS 32-colour palette
+301	EHB 64-colour palette
+302	AGA 256-colour palette
+303	Workbench 256-colour palette
+304	MagicWB 8-colour palette
 305	Barrel distortion
 306	Arc distortion
 307	Swirl
@@ -298,10 +297,10 @@
 311	Saturation (0-200, default 100):
 312	Hue (0-200, default 100):
 313	Contrast (0-10):
-314	Number of colors (2-64):
+314	Number of colours (2-64):
 315	Opacity:
 316	Mode:
-317	Select color...
+317	Select colour...
 320	Select type:
 321	Select arc angle:
 322	Select intensity:
@@ -313,7 +312,7 @@
 362	Gamma (10-500, 100=1.0):
 363	Add layer
 364	Merge layers
-365	Histogram equalization
+365	Histogram equalisation
 368	Undo:
 369	Redo:
 371	HDR 2
@@ -328,7 +327,7 @@
 380	Flip vertical
 383	Rotate 180
 384	Straighten
-390	False-color IR
+390	False-colour IR
 392	Thermal
 394	Emboss
 396	Duotone
@@ -365,7 +364,7 @@
 434	Done
 435	Thumbnail saved.
 436	Save thumbnail as
-437	JPEG compression quality (0-100):
+437	Quality (1-100):
 438	Normal
 439	Multiply
 440	Screen
@@ -379,8 +378,8 @@
 448	Blue + Orange
 449	Crimson + Cyan + Yellow
 450	Black + Crimson + Yellow
-451	CMYK (4 colors)
-453	Select equalization mode:
+451	CMYK (4 colours)
+453	Select equalisation mode:
 454	Luminance
 455	All
 457	Histogram
@@ -402,10 +401,10 @@
 475	No image loaded.
 476	steps
 477	Recording macro
-478	HAM6 - 16 colors + Hold-Modify
-479	HAM8 - 64 colors + Hold-Modify
-480	HAM6 simulation (16 base colors with hold-modify modes)
-481	HAM8 simulation (64 base colors with hold-modify modes)
+478	HAM6 - 16 colours + Hold-Modify
+479	HAM8 - 64 colours + Hold-Modify
+480	HAM6 simulation (16 base colours with hold-modify modes)
+481	HAM8 simulation (64 base colours with hold-modify modes)
 482	HAM6
 483	HAM8
 484	Crop to selection
@@ -434,7 +433,7 @@
 509	Icon package
 510	No size selected.
 511	Icon package saved to:
-512	TIFF compression:
+512	Compression:
 514	Select platform:
 515	Select format:
 520	Reset
@@ -451,7 +450,7 @@
 532	Interface...
 533	Interface settings
 534	Interface
-535	Canvas background color (only with the "Windows" theme):
+535	Canvas background colour (only with the "Windows" theme):
 537	Open image
 538	All files
 539	Clipboard
@@ -465,11 +464,11 @@
 547	English
 548	Selection size
 553	Selection: %d x %d
-554	Map to OCS 32-color palette with dithering
-555	Map to EHB 64-color palette with dithering
-556	Map to AGA 256-color palette with dithering
-557	Map to Workbench 256-color palette with dithering
-558	Map to MagicWB 8-color palette with dithering
+554	Map to OCS 32-colour palette with dithering
+555	Map to EHB 64-colour palette with dithering
+556	Map to AGA 256-colour palette with dithering
+557	Map to Workbench 256-colour palette with dithering
+558	Map to MagicWB 8-colour palette with dithering
 559	Hue top (0-360):
 560	Hue bottom (0-360):
 561	Number of bands (32-256):
@@ -479,13 +478,13 @@
 565	Fuji in Kodak developer
 566	ECN-2 in C-41
 568	Font size (status bar):
-569	Classic AmigaOS (4 colors)
+569	Classic AmigaOS (4 colours)
 570	Tiling...
 571	Tile image to fill target dimensions
 572	Amiga Background...
 573	Target resolution:
 574	Image alignment:
-575	Background color (MagicWB palette):
+575	Background colour (MagicWB palette):
 576	Grey
 577	Black
 578	White
@@ -496,7 +495,7 @@
 583	Salmon
 584	Amiga Background (stretched, MagicWB)...
 585	Scale image to Amiga resolution with stretched edge fill
-586	Custom color...
+586	Custom colour...
 587	Export...
 588	Import...
 589	Export macro
@@ -513,7 +512,7 @@
 600	Depth (1-100):
 601	Plaster / white stone
 602	White marble
-603	Gray stone
+603	Grey stone
 604	Bronze / medal
 605	Sandstone
 606	Scale (%):
@@ -555,10 +554,10 @@
 644	Tritone
 645	Quad-tone...
 646	Quad-tone
-647	Color 1 (shadows)
-648	Color 2 (midtones)
-649	Color 3 (highlights)
-650	Color 4 (extreme highlights)
+647	Colour 1 (shadows)
+648	Colour 2 (midtones)
+649	Colour 3 (highlights)
+650	Colour 4 (extreme highlights)
 651	Chromatic aberration...
 652	Chromatic aberration
 653	Shift:
@@ -580,11 +579,11 @@
 669	ZX Spectrum
 670	Map to ZX Spectrum palette with dithering
 671	Game Boy — DMG / Pocket...
-672	Game Boy palette — DMG (green) or Pocket (gray)
+672	Game Boy palette — DMG (green) or Pocket (grey)
 673	Game Boy
 674	Map to Game Boy palette with dithering
 675	DMG (green)
-676	Pocket (gray)
+676	Pocket (grey)
 677	NES (Nestopia)...
 678	NES palette (Nestopia)
 679	NES — Nestopia
@@ -595,10 +594,10 @@
 684	Performance...
 685	Downscale photos on opening to:
 687	Image
-690	Full HD (1920×1080)
-691	4K (3840×2160)
+690	Full HD (1920 × 1080)
+691	4K (3840 × 2160)
 692	Performance and maximum working resolution
-693	SVGA (800×600)
+693	SVGA (800 × 600)
 694	Cyan
 695	Magenta
 696	Yellow
@@ -620,15 +619,15 @@
 716	Pick
 717	Prepare for screenprint (t-shirts)...
 718	T-Shirt Design...
-719	Number of colors:
-720	2. Color to ink mapping
+719	Number of colours:
+720	2. Colour to ink mapping
 721	3. Detail cleanup
 722	Min. area (px):
 724	Pick ink
 725	Ink:
 726	Simulate screenprint raster
 727	T-Shirt pipeline
-728	1. Posterization
+728	1. Posterisation
 729	Islands removed:
 730	T-Shirt Design
 731	Smooth preview scaling
@@ -644,8 +643,8 @@
 741	Performance results
 745	Cross process
 746	Bas-relief
-751	HAM8 (64 colors)
-752	HAM6 (16 colors)
+751	HAM8 (64 colours)
+752	HAM6 (16 colours)
 753	Emergo
 754	Measure the performance of graphic effects
 755	Processing
@@ -682,7 +681,7 @@
 787	Current image
 788	Fit to size with crop...
 789	Scale image to target size, cropping excess
-790	Full HD 1920×1080
+790	Full HD 1920 × 1080
 791	Fit to size with crop
 794	Anchor:
 795	Top-left
@@ -694,22 +693,22 @@
 801	Image was not loaded from a file.\nFit-to-size with crop will use the current image\nwhich may have lower resolution due to Performance settings.
 802	Tools
 803	Launcher
-804	Color depth
+804	Colour depth
 805	Loading engine
 806	Quick action launcher
 807	Program registered
-808	Enter license key
+808	Enter licence key
 809	Enter the email used for purchase:
-810	Enter license key:
+810	Enter licence key:
 811	Success
-812	License key has been activated.
+812	Licence key has been activated.
 814	Invalid key or email!
 815	Trial version expired
 816	Fotografista trial version expired after 7 days.
-817	To continue, enter your license key:
+817	To continue, enter your licence key:
 818	Close program
 819	Enter your email address.
-820	Enter your license key.
+820	Enter your licence key.
 821	Batch processing...
 822	Apply a saved macro to all images in a folder
 823	Source folder:
@@ -731,7 +730,7 @@
 841	Scale to long edge
 842	px:
 843	Do not run macro
-844	Buy license
+844	Buy licence
 845	Artificial bokeh
 846	Artistic
 847	Assign ink 1
@@ -743,10 +742,10 @@
 853	Incorrect development
 854	Blocking
 855	Brightness before conversion (0-200):
-856	Center X (0-100):
-857	Center Y (0-100):
-858	Choose color...
-859	Choose color:
+856	Centre X (0-100):
+857	Centre Y (0-100):
+858	Choose colour...
+859	Choose colour:
 860	Choose theme:
 861	Choose...
 862	CMYK error
@@ -756,7 +755,7 @@
 866	Destination folder:
 867	Detection sensitivity (1-100):
 868	Dot size multiplier:
-869	Dot sub-cell size (3-8 px):
+869	Dot sub-cell size (px):
 871	Effect A:
 872	Effect B:
 873	Effect blending
@@ -767,19 +766,19 @@
 878	Graininess:
 879	Image information
 880	Interface font size (pt):
-881	JPEG quality in TIFF:
+881	JPEG quality:
 882	Line angle (0-179):
 883	Material:
-884	Maximum line thickness (1-8):
+884	Maximum line thickness (px):
 885	Mockup
 886	No compression
 887	Oil painting
-888	Other color...
+888	Other colour...
 889	Outline
 890	Outline...
 891	Palette
 892	Palette:
-893	Photographic processes
+893	Photography
 894	Pixelation
 895	Preset:
 896	Raster
@@ -790,7 +789,7 @@
 901	Scan straightening
 902	Select
 903	Shadow curve (1 = gentle, 5):
-904	Solarization
+904	Solarisation
 905	Stippling
 906	Straightening angle (-10 to +10 degrees):
 907	Toner:
@@ -811,7 +810,6 @@
 922	Block loss (0-100):
 923	Horizontal band shifts (0-100):
 924	RGB channel shift (0-30):
-925	WebP compression quality (0-100):
 926	4. Screen print
 927	Professional graphics editor
 928	Architecture: 100% native (VCL / Object Pascal)
@@ -833,7 +831,7 @@
 947	Resolution Y
 948	EXIF (%d properties)
 949	Could not open the file to read metadata.
-950	Color 2 (highlights)
+950	Colour 2 (highlights)
 951	WB 1.x palette
 952	WB 2.x/3.x palette
 953	OCS 32 palette
@@ -899,7 +897,7 @@
 1013	The image has not been saved.
 1014	Do you want to save your changes before closing?
 1015	No codec to read the file.
-1016	Install the appropriate image extension from Microsoft Store.
+1016	A codec from Microsoft Store is needed to open this file: %s.
 1017	No TIFF encoder in the system.
 1018	TIFF save error
 1019	Unsupported save format: %s
@@ -915,9 +913,8 @@
 1020	Raster CMYK...
 1021	Timelapse...
 1022	Stereogram...
-1023	Remove background...
-1024	Cell size (1-32 px):
-1025	Dot scale [%]:
+1023	Background removal...
+1025	Dot scale (%):
 1026	Stereogram
 1027	Output mode:
 1028	Autostereogram (SIRDS)
@@ -925,9 +922,9 @@
 1030	Period (px):
 1031	Depth (px):
 1032	Random seed
-1033	3840×2160
-1034	1920×1080
-1035	1280×720
+1033	3840 × 2160
+1034	1920 × 1080
+1035	1280 × 720
 1036	Alphabetically
 1037	By creation date
 1041	Save to file
@@ -936,24 +933,24 @@
 1044	Full screen
 1045	Timelapse
 1046	Frames per second:
-1047	Hold first frame [s]:
-1048	Hold last frame [s]:
+1047	Hold first frame (s):
+1048	Hold last frame (s):
 1049	Invalid frame rate
-1050	Cannot initialize video encoding
+1050	Cannot initialise video encoding
 1051	Cannot create output file
 1052	Cannot create video stream
-1053	Cannot initialize video encoder
+1053	Cannot initialise video encoder
 1054	Cannot start writing video
 1055	Cannot write video frame
 1056	Cannot save video file
 1057	No video encoder available (H.264 or WMV)
 1058	File name:
-1059	Retouch...
+1059	Paint brush...
 1060	Retouch
 1061	Erase
 1062	Restore
 1063	Brush size:
-1064	Remove background
+1064	Background removal
 1065	Corner from which to remove background:
 1066	Tolerance
 1067	Eraser
@@ -997,11 +994,11 @@
 1105	Distort
 1106	Load preset
 1107	Save preset
-1108	Fill color
+1108	Fill colour
 1109	Click the preview to set the white point
-1110	Color replacement brush
-1111	Color to replace
-1112	Replacement color
+1110	Colour replacement brush
+1111	Colour to replace
+1112	Replacement colour
 1113	Retain shading
 1114	Protect the selected area from effects
 1115	Remove protection from the selected area
@@ -1037,12 +1034,12 @@
 1147	Edge smoothing (0.0-2.0 px):
 1148	Cross raster - two line sets at adjustable angles
 1149	Dot raster - rotated dot screen with tone curve
-1150	Dotted raster...
-1151	Dotted raster
+1150	Poisson raster...
+1151	Poisson raster
 1152	Poisson dots (experimental)
-1153	Dot size (0.1-10.0% of short side):
+1153	Dot size (% of short side):
 1154	Tone curve (10-500, 100 = linear):
-1155	Dotted raster - scattered dots using Poisson distribution
+1155	Poisson raster - scattered dots using Poisson distribution
 1156	Comic...
 1157	Comic
 1158	Comic - posterised colours with bold outlines
@@ -1054,13 +1051,13 @@
 1164	PRL – halftone
 1165	Ben-Day – black
 1166	Ben-Day – colour
-1167	Pop art - color
+1167	Pop art - colour
 1168	Brown (faded)
-1169	Color distribution
-1170	Equalization
-1171	No equalization
-1172	Equalize RGB channels
-1173	Equalize brightness
+1169	Colour distribution
+1170	Equalisation
+1171	No equalisation
+1172	Equalise RGB channels
+1173	Equalise brightness
 1174	Swap A and B
 1175	Difference
 1176	All supported
@@ -1085,7 +1082,7 @@
 1195	Linocut - large shapes with smooth cut edges
 1196	Use the graphics card where possible
 1197	Raster CMYK
-1198	MagicWB palette (8 colors)
+1198	MagicWB palette (8 colours)
 1199	Graphics card:
 1200	No hardware video encoder (video encoded by the processor)
 1201	processor
@@ -1096,17 +1093,17 @@
 1206	Watermark
 1207	Text
 1208	Logo (PNG image)
-1209	Text color...
+1209	Text colour...
 1210	Position:
 1211	Repeat across the whole photo
 1212	Margin:
 1213	Shadow under text
 1214	The logo file could not be loaded.
-1215	Top center
+1215	Top centre
 1216	Middle-left
-1217	Center
+1217	Centre
 1218	Middle-right
-1219	Bottom center
+1219	Bottom centre
 1220	Next photo
 1221	Previous photo
 1222	Open the next photo in this folder
@@ -1122,7 +1119,7 @@
 1232	Fisheye
 1233	Fisheye - bulge the middle of the photo
 1234	Circle
-1235	Remove red eye
+1235	Red eye removal
 1236	Select the pupil first.
 1237	Brightening (0-100):
 1238	Memory: %s free
@@ -1151,8 +1148,8 @@
 1261	Highlight out-of-gamut colours in grey
 1262	On-screen colours are converted through the selected printing profile. The file on disk is not changed.
 1263	File name, size, number of colours and camera:
-1264	Remove haze...
-1265	Remove haze
+1264	Haze removal...
+1265	Haze removal
 1266	Remove haze — restores blacks where glare has veiled the photo
 1267	One above the other
 1268	Common height: at most %d px
@@ -1266,7 +1263,7 @@
 1379	Raster CMYK — four-colour printing screens
 1380	T-shirt design — image split into ink areas for screen printing
 1381	Selection and protection mask panel (Z)
-1382	Retouch panel — eraser and brushes (R)
+1382	Retouch panel — brushes and tools (R)
 1383	Video or slideshow from a folder of photos
 1384	Mosaic of dice, with the number of dice needed
 1385	Autostereogram from image brightness
@@ -1308,10 +1305,10 @@
 1422	Pixels
 1423	Grow
 1424	Shrink
-1425	Feather edges
+1425	No additional settings
 1426	Enlarges the selection by the given number of pixels and rounds the corners
 1427	Shrinks the selection by the given number of pixels
-1428	Applies to the next effect and to the Del key
+1428	In pixels. Applies to the next effect and to the Del key
 1429	Proportions
 1430	Any
 1431	As the photo
@@ -1328,9 +1325,9 @@
 1442	Adjust the tone curve - free control of brightness and colour
 1443	Input
 1444	Output
-1445	Grayscale with filters...
-1446	Grayscale with filters
-1447	Grayscale with adjustable brightness of each colour, like colour filters on a lens
+1445	Greyscale with filters...
+1446	Greyscale with filters
+1447	Greyscale with adjustable brightness of each colour, like colour filters on a lens
 1448	Filter
 1449	No filter
 1450	Red filter
@@ -1352,9 +1349,9 @@
 1466	Rotate and mirror
 1467	Automatic correction
 1468	Automatic correction...
-1469	Automatic tone, contrast or colour correction with preview
-1470	Canvas size...
-1471	Canvas size
+1469	Automatic tone, contrast, colour or brightness correction with preview
+1470	Frame and passe-partout...
+1471	Frame and passe-partout
 1472	Add a margin around the photo - frame and passe-partout
 1473	Margin
 1474	Extra at the bottom
@@ -1391,7 +1388,7 @@
 1505	Colour profile (ICC)
 1506	SVG (black and white)
 1507	SVG saving works only for black-and-white images. Use Linocut or Threshold first.
-1508	The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for a plotter and vector programs. Use Linocut first.
+1508	The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for vector programs. Use Linocut first.
 1509	Raster graphics editor for Windows
 1510	Written in Delphi (Object Pascal/VCL) as native code.
 1511	Requires no .NET, Java or any additional installation.
@@ -1468,3 +1465,280 @@
 1583	Photo information
 1584	Dithering (smoother tonal transitions)
 1585	Applies to: JPEG, TIFF, WebP, PNG
+1586	Previous state (hold)
+1587	Rotate by any angle...
+1588	Rotate by any angle
+1589	Rotate by any angle; straighten along a line drawn on the preview
+1590	Crop to rectangle
+1591	Whole image (transparent corners)
+1592	Drag along a line that should be horizontal or vertical
+1593	Keep one colour...
+1594	Keep one colour
+1595	Keeps only the clicked colour; the rest of the photo turns grey or sepia
+1596	Only the area connected to the clicked spot
+1597	Rest of the photo
+1598	Rest saturation
+1599	Click the colour to keep in the preview
+1600	Star filter...
+1601	Star filter
+1602	Rays of light from bright spots such as street lamps, reflections and candles
+1603	Number of arms (4-16):
+1604	Ray length (1-100):
+1605	Brightness threshold (1-100):
+1606	Ray brightness (1-100):
+1607	Star rotation (0-90°):
+1608	Radial blur...
+1609	Radial blur
+1610	Zoom burst or rotation around a point clicked in the preview
+1611	Blur type
+1612	Zoom burst
+1613	Click the preview to set the centre.
+1614	Motion blur...
+1615	Motion blur
+1616	Streaks in one direction, as if the camera or subject were moving
+1617	Angle (0-359°):
+1618	Length (1-100):
+1619	Wind...
+1620	Wind
+1621	Streaks trailing from objects over the background in one direction
+1622	Streak density (1-100):
+1623	Mosaic with grout...
+1624	Mosaic with grout
+1625	Turns the photo into irregular tiles separated by grout
+1626	Tile size (1-100):
+1627	Irregularity (0-100):
+1628	Grout width (0-100):
+1629	Grout brightness (0-100):
+1630	Hidden message...
+1631	Hide text in the image, invisible to the eye, or read it
+1632	Hide
+1634	Hidden message
+1636	Message:
+1637	Password:
+1638	Remaining characters: %s
+1639	The message is too long for this image.
+1640	Without a password, anyone with Fotografista can read the message.
+1641	Save as PNG or BMP. JPEG and resizing destroy the message.
+1642	Read
+1643	Hidden message found.
+1644	No hidden message, or wrong password.
+1645	Repeat
+1646	Apply the last effect again with the same settings
+1647	EXIF data frame...
+1648	EXIF data frame
+1649	Frame with the camera, lens and exposure from EXIF under the photo
+1650	Text size
+1651	Frame colour
+1652	Image from letters...
+1653	Image from letters
+1654	The photo redrawn with letters and symbols
+1655	Character size
+1656	Characters
+1657	Colours
+1658	Symbols
+1659	Letters and digits
+1660	Blocks
+1661	Black on white
+1662	White on black
+1663	Photo colours on black
+1664	Binary characters
+1665	Photo colours on white
+1666	Spotlight...
+1667	Spotlight
+1668	Light on a point clicked in the preview, the rest of the image darker
+1669	Exposure (0-200%):
+1670	Ambient light (0-100%):
+1671	Light (0-100%):
+1672	Reach (1-100):
+1673	Edge softness (0-100):
+1674	Lamp height (0-90°):
+1675	Light colour:
+1676	Ambient colour:
+1677	Light bulb
+1678	Candle
+1679	Cool
+1680	Beam spread (1-90°):
+1681	Auto brightness
+1682	Lightens or darkens the midtones, black, white and colours unchanged
+1683	Saturation brush
+1684	Saturate
+1685	Desaturate
+1686	Clarity...
+1687	Clarity
+1688	Brings out texture and depth in the midtones
+1689	Load from file...
+1690	Save to file...
+1691	Text files
+1692	The file is too large for this image. File size: %s B, the image holds %s B.
+1693	Smart lasso
+1694	Edge range
+1695	Select by colour or tones...
+1696	Select by colour or tones
+1697	Mode
+1698	Dimmed photo
+1699	Click picks a colour, Shift adds, Alt subtracts
+1700	Blemish removal
+1701	Blemish removal...
+1702	Click or paint over the whole blemish
+1703	Alt+click picks the source, dragging clones
+1704	Remove spots, blemishes and scratches
+1705	Spots and blemishes
+1706	Scratches and cracks
+1707	New selection
+1708	Add (A)
+1709	Subtract (S)
+1710	Edge softness
+1711	Temperature (cooler - warmer):
+1712	Tint (green - magenta):
+1713	Grain size (%):
+1715	Look from LUT file (.cube)...
+1716	Look from LUT file (.cube)
+1717	Apply a ready-made colour look from a .cube file
+1718	Note: this table strongly increases contrast (may be intended for Log video).
+1719	This file contains both a 1D and a 3D table (unsupported).
+1720	Unsupported table size (3D: 2-65, 1D: 2-65536).
+1721	Invalid .cube file: invalid input range.
+1722	Invalid .cube file: invalid number in colour table.
+1723	Invalid .cube file: missing LUT size.
+1724	Invalid .cube file: wrong number of entries in the table.
+1725	Object removal
+1726	Remove
+1727	Clear
+1728	Left button paints, right erases, Enter removes
+1729	Too little background to fill the area.
+1730	The painted area is too large to process in 32-bit mode.
+1731	Restore old print...
+1732	Restore old print
+1733	Restores faded colours of an old print and matches a folded part
+1734	Colour restoration (0-100):
+1735	Folded part in a different colour: click a few points along the crease. Right button removes a point.
+1736	Remove line
+1737	Object removal...
+1738	Clone brush...
+1739	Crease line
+1740	Places of the same colour
+1741	Click at least 6 places that should have the same colour, spread over the print. Right button removes a point.
+1742	Remove points
+1743	Brightness brush...
+1744	Focus brush...
+1745	Saturation brush...
+1746	Colour replacement brush...
+1747	Eraser...
+1748	Bucket...
+1749	Right button picks a colour from the photo
+1750	Protection mask...
+1751	Paints with the chosen colour
+1752	Lightens or darkens the area under the brush
+1753	Sharpens or blurs the area under the brush
+1754	Strengthens or weakens colours under the brush
+1755	Changes one colour into another under the brush
+1756	Erases to transparency or restores what was erased
+1757	Fills an area similar to the clicked place with colour
+1758	Right button picks a colour from the photo, "Choose" opens the palette
+1759	Covered areas stay unchanged when effects are applied
+1760	Undo will also remove "%s" from the macro being recorded.
+1761	Built-in looks
+1762	Faded print
+1763	Muted film
+1764	Matte black
+1765	Raw silver
+1766	Vivid slide
+1767	Warm evening
+1768	Cool morning
+1769	Teal and orange
+1770	Golden autumn
+1771	Pastels
+1772	Die size:
+1773	That is a lot of dice to lay out. You can use larger dice or make the picture smaller.
+1774	With so few dice, fine details will be lost. You can use smaller dice or make the picture larger.
+1775	Longer side of the picture (30-200 cm):
+1776	Black out the ones
+1777	Ones to black out: %d
+1778	Dice with the one painted over give true black in the darkest areas
+1779	Recorded on a %d × %d px photo
+1780	Overwrite
+1781	This macro uses an effect that is not available in this version of the program. Please update the program.
+1782	File "%s" was not found. Please locate it.
+1783	Built-in macros
+1784	Boost for old smartphone photos
+1785	Brings out detail in the shadows and removes the milky veil from photos taken with an older phone.
+1786	T-shirt print
+1787	Six ink colours and a fine raster, as in screen printing on fabric.
+1788	Refresh an old print
+1789	Restores the colours and contrast of a faded scan, then gently brings out detail.
+1790	Black and white print
+1791	Black and white through a yellow filter, with a darker sky and delicate grain.
+1792	Photo from an old album
+1793	Warm sepia, grain and darkened corners.
+1794	Landscape without haze
+1795	Removes haze in the distance and slightly strengthens the colours.
+1796	Holiday slide
+1797	The rich colours of a slide with fine grain.
+1798	Photo for the wall
+1799	A white margin like a passe-partout, wider at the bottom.
+1800	This photo has no EXIF data, so the frame was not added.
+1801	Photos without the frame (no EXIF data)
+1802	The saved macros could not be read. The file has not been changed. Please try again in a moment.
+1803	Export all...
+1804	Imported macros
+1805	Skipped
+1806	Skip
+1807	Keep both
+1808	Some of these macros already exist under the same names. What should be done with them?
+1809	History...
+1810	History
+1811	Returns to any earlier or undone step
+1812	Starting image
+1813	Oldest state kept
+1814	(undone)
+1815	(current)
+1816	Steps: %d
+1817	Steps: %d of %d
+1818	Going back will also remove steps from the macro being recorded. Number of steps: %d.
+1819	(codec from Microsoft Store)
+1820	Open Microsoft Store
+1821	The installed codec does not support this file.
+1822	Camera
+1823	Lens
+1824	Date taken
+1825	Exposure time
+1826	Aperture
+1827	Sensitivity
+1828	Focal length
+1829	%s mm (%d mm full-frame equivalent)
+1830	Flash
+1831	Brightness:
+1832	Copy text
+1833	As in the original
+1834	Skipped RAW files (same photo in another format)
+1835	Show on map
+1836	Opens the place in a browser (OpenStreetMap)
+1837	Shooting direction
+1838	north
+1839	north-east
+1840	east
+1841	south-east
+1842	south
+1843	south-west
+1844	west
+1845	north-west
+1846	Street view
+1847	Opens the place at street level in a browser (Google Maps)
+1848	Street view is not available everywhere.\nIf the screen is black, zoom out with the mouse wheel and choose the nearest street.
+1849	Could not open the web browser.
+1850	Set as wallpaper
+1851	Sets the image as the desktop wallpaper
+1852	Set this image as the desktop wallpaper?
+1853	A copy will be saved in the Pictures folder: %s
+1854	Wallpaper set
+1855	Could not set the wallpaper.
+1856	Autochrome
+1857	Autochrome...
+1858	Colour photo on a glass plate from the early 20th century
+1859	Plate condition:
+1860	Well preserved
+1861	Pink cast
+1862	Greenish cast
+1863	Blue shadows
+1864	JPEG XL files need Windows 11 24H2 or later.
+1865	Hold P to see the photo without this effect

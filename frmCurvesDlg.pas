@@ -80,7 +80,8 @@ function CurvesMacroDetails(const Params: string): TArray<string>;
 implementation
 
 uses
-  Vcl.Themes, uI18n, uMacros, uEffectScale, uPrefs;
+  Winapi.GDIPAPI, Winapi.GDIPOBJ, Vcl.Themes, uI18n, uMacros, uEffectScale,
+  uPrefs;
 
 {$R *.dfm}
 
@@ -609,7 +610,11 @@ var
   G, I, K, MaxH, Hs, Px, Py: Integer;
   Bg, Fg, CurveC: TColor;
   LUT: TCurveLUT;
-  Pts: array[0..255] of TPoint;
+  PtsF: array[0..255] of TGPPointF;
+  CurveScale: Single;
+  RGBc: Integer;
+  Gfx: TGPGraphics;
+  CurvePen: TGPPen;
 begin
   G := GraphSize;
   Bg := StyleServices.GetSystemColor(clWindow);
@@ -617,7 +622,7 @@ begin
   with pboxCurve.Canvas do
   begin
     Brush.Style := bsSolid;
-    Brush.Color := StyleServices.GetSystemColor(clBtnFace);
+    Brush.Color := ThemeFace;
     FillRect(pboxCurve.ClientRect);
     Brush.Color := Bg;
     FillRect(Rect(0, 0, G, G));
@@ -656,12 +661,30 @@ begin
       CurveC := Fg
     else
       CurveC := cChanColor[FChan];
+    // GDI+ z wygladzaniem krawedzi i wspolrzedne ulamkowe: bez schodkow
+    // na stromych odcinkach (GDI Polyline po zaokraglonych pikselach)
     CurveLUT(FCurves[FChan], LUT);
+    CurveScale := (G - 1) / 255;
     for I := 0 to 255 do
-      Pts[I] := Point(ValToPx(I), G - 1 - ValToPx(LUT[I]));
-    Pen.Color := CurveC;
-    Pen.Width := 2;
-    Polyline(Pts);
+    begin
+      PtsF[I].X := I * CurveScale;
+      PtsF[I].Y := (G - 1) - LUT[I] * CurveScale;
+    end;
+    RGBc := ColorToRGB(CurveC);
+    Gfx := TGPGraphics.Create(Handle);
+    try
+      Gfx.SetSmoothingMode(SmoothingModeAntiAlias);
+      CurvePen := TGPPen.Create(MakeColor(GetRValue(RGBc), GetGValue(RGBc),
+        GetBValue(RGBc)), 2);
+      try
+        CurvePen.SetLineJoin(LineJoinRound);
+        Gfx.DrawLines(CurvePen, PGPPointF(@PtsF[0]), Length(PtsF));
+      finally
+        CurvePen.Free;
+      end;
+    finally
+      Gfx.Free;
+    end;
     // punkty
     Pen.Width := 1;
     Hs := Max(3, G div 80);
@@ -744,7 +767,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
@@ -760,7 +783,7 @@ begin
       NewH := Round(SrcH * Scale);
       DestRect := Rect((TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, ClipMarkedPreview(FWorkingPreview));
+      StretchDraw(DestRect, ClipMarkedPreview(BeforeView(FWorkingPreview, FOriginalPreview)));
     end;
   end;
 end;

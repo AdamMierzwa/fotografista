@@ -353,7 +353,7 @@ end;
 
 procedure TSvgSizeDlg.pbPreviewPaint(Sender: TObject);
 begin
-  pbPreview.Canvas.Brush.Color := Color;
+  pbPreview.Canvas.Brush.Color := ThemeFace;
   pbPreview.Canvas.FillRect(pbPreview.ClientRect);
   if FPreview <> nil then
     pbPreview.Canvas.Draw((pbPreview.Width - FPreview.Width) div 2,

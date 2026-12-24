@@ -14,21 +14,47 @@ type
 
   TMacro = record
     Name: string;
+    Author: string;         // nieobowiazkowe, wpisywane w Zarzadzaniu makrami
+    Description: string;
+    SourceWidth: Integer;   // zdjecie, na ktorym nagrano makro; 0 = nieznane
+    SourceHeight: Integer;
     Steps: array of TMacroStep;
   end;
 
   TMacroRecorder = class
   private
     FActive: Boolean;
+    FSrcW, FSrcH: Integer;
     FSteps: array of TMacroStep;
+    // numer kroku historii (UndoPos) kazdego nagranego kroku
+    FPos: TArray<Integer>;
+    // kroki wyjete z makra przez Cofnij, do przywrocenia przez Ponow
+    FUndone: TArray<TMacroStep>;
+    FUndonePos: TArray<Integer>;
+    procedure ClearSteps;
   public
-    procedure Start;
+    // AW, AH: wymiary zdjecia na poczatku nagrywania
+    procedure Start(AW, AH: Integer);
     procedure Stop(out M: TMacro);
     procedure Cancel;
-    procedure Capture(const Code, Params: string);
+    // APos: UndoPos po zatwierdzeniu efektu
+    procedure Capture(const Code, Params: string; APos: Integer);
+    // Kod nagranego kroku, ktory cofnie Cofnij z pozycji APos ('' = brak).
+    function StepCodeAt(APos: Integer): string;
+    // Ile nagranych krokow wypadnie po cofnieciu do pozycji APos (okno Historia).
+    function CountStepsAfter(APos: Integer): Integer;
+    // Wywolywac przy kazdym udanym Cofnij (APos = pozycja przed cofnieciem)
+    // i Ponow (APos = pozycja po ponowieniu).
+    procedure UndoStep(APos: Integer);
+    procedure RedoStep(APos: Integer);
     function IsActive: Boolean;
     function StepCount: Integer;
   end;
+
+const
+  // Risografia nie wchodzi do makr (2026-12-23): przejscia moga brac oryginaly
+  // z dysku. Kod zostaje dla Edycja -> Powtorz.
+  cNoMacroCode = 'DUPLICATOR';
 
 var
   // Dialog efektu ustawia ten rekord w bloku mrOk; FinishEffect (fMain) go
@@ -40,21 +66,39 @@ function MacroStepLabel(const Code: string): string;
 function MacroStepDescription(const Step: TMacroStep): string;
 function MacroStepDetails(const Step: TMacroStep): TArray<string>;
 function MacroCodeForOpName(const OpName: string): string;
+function MacroCodeKnown(const Code: string): Boolean;
+// Ile wartosci czyta krok; krotszy zapis jest dopelniany pustymi (ApplyMacroStep).
+function MacroMinParams(const Code: string): Integer;
+// Jedno makro w JSON - wpis w macros.json i plik .fmacro (uMacroExchange).
+function MacroToJson(const M: TMacro): TJSONObject;
+function MacroFromJson(V: TJSONValue; out M: TMacro): Boolean;
 function MacroFilePath: string;
 procedure MacrosLoadFromFile;
 procedure MacrosSaveToFile;
+// False = macros.json jest, ale nadal nie da sie go odczytac (zajety przez inny
+// program). Zapis jest wtedy zablokowany, zeby nie skasowac makr z pliku.
+function MacrosReady: Boolean;
+function MacrosUnreadMessage: string;
 procedure MacrosAdd(const M: TMacro);
 procedure MacrosDelete(Index: Integer);
 procedure MacroDeleteStep(MacroIndex, StepIndex: Integer);
 procedure MacrosRename(Index: Integer; const NewName: string);
+procedure MacrosSetInfo(Index: Integer; const AAuthor, ADescription: string);
+procedure MacrosReplace(Index: Integer; const M: TMacro);
+function MacrosIndexOf(const AName: string): Integer;   // -1 = brak
+// Makra uzytkownika. Za nimi (Index >= MacrosCount) stoja makra z programu,
+// tylko do odtwarzania i eksportu; MacrosTotal = wszystkie pokazywane na listach
+// (makra z programu wedlug Prefs.MacroBuiltins).
 function MacrosCount: Integer;
+function MacroBuiltinCount: Integer;
+function MacrosTotal: Integer;
 function MacrosGet(Index: Integer): TMacro;
 
 implementation
 
 uses
-  System.IOUtils, frmComicDlg, frmReliefDlg, uRiso, uWatermark,
-  frmSelectiveColourDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmCanvasSizeDlg, frmColorBalanceDlg, uImageIO;
+  System.IOUtils, uPrefs, frmComicDlg, frmReliefDlg, frmAutochromeDlg, uRiso, uWatermark, uLut3D,
+  frmSelectiveColourDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmColorKeyDlg, frmRadialBlurDlg, frmClarityDlg, frmCanvasSizeDlg, frmExifFrameDlg, frmAsciiArtDlg, frmColorBalanceDlg, uImageIO, uDistortOld;
 
 type
   TLabelRec = record
@@ -63,13 +107,13 @@ type
   end;
 
 const
-  cMacroLabels: array[0..111] of TLabelRec = (
+  cMacroLabels: array[0..132] of TLabelRec = (
     (Code: 'BLUR';          LabelEN: 'Blur'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness'),
     (Code: 'GAMMA';         LabelEN: 'Gamma correction'),
     (Code: 'LEVELS';        LabelEN: 'Levels'),
     (Code: 'SEPIA';         LabelEN: 'Sepia'),
-    (Code: 'SOLARIZE';      LabelEN: 'Solarize'),
+    (Code: 'SOLARIZE';      LabelEN: 'Solarise'),
     (Code: 'CONTRAST';      LabelEN: 'Contrast'),
     (Code: 'SHARPEN';       LabelEN: 'Sharpen'),
     (Code: 'EMBOSS';        LabelEN: 'Emboss'),
@@ -77,67 +121,84 @@ const
     (Code: 'VIGNETTE';      LabelEN: 'Vignette'),
     (Code: 'EDGE';          LabelEN: 'Edge detection'),
     (Code: 'FILMGRAIN';     LabelEN: 'Film grain'),
+    (Code: 'AUTOCHROME';    LabelEN: 'Autochrome'),
     (Code: 'RELIEF';        LabelEN: 'Relief'),
     (Code: 'GLOW';          LabelEN: 'Glow'),
     (Code: 'OILPAINT';      LabelEN: 'Oil paint'),
     (Code: 'CROSSPROCESS';  LabelEN: 'Incorrect development'),
     (Code: 'BW';            LabelEN: 'Black & white'),
-    (Code: 'GRAY';          LabelEN: 'Grayscale'),
+    (Code: 'GRAY';          LabelEN: 'Greyscale'),
     (Code: 'INVERT';        LabelEN: 'Negative'),
-    (Code: 'FALSEIR';       LabelEN: 'False-color infrared'),
+    (Code: 'FALSEIR';       LabelEN: 'False-colour infrared'),
     (Code: 'NIGHTVISION';   LabelEN: 'Night vision'),
     (Code: 'THERMAL';       LabelEN: 'Thermal'),
     (Code: 'ORTON';         LabelEN: 'Orton'),
     (Code: 'XRAY';          LabelEN: 'X-Ray'),
     (Code: 'CYANOTYPE';     LabelEN: 'Cyanotype'),
     (Code: 'SALTPRINT';     LabelEN: 'Salt print'),
-    (Code: 'EQUALIZE';      LabelEN: 'Histogram equalization'),
+    (Code: 'EQUALIZE';      LabelEN: 'Histogram equalisation'),
     (Code: 'WB1';           LabelEN: 'Workbench 1.x palette (OCS)'),
     (Code: 'WB2';           LabelEN: 'Workbench 2.x/3.x palette'),
-    (Code: 'OCS32';         LabelEN: 'OCS 32-color palette'),
-    (Code: 'EHB64';         LabelEN: 'EHB 64-color palette'),
-    (Code: 'AGA256';        LabelEN: 'AGA 256-color palette'),
-    (Code: 'WB256';         LabelEN: 'Workbench 256-color palette'),
-    (Code: 'MAGICWB';       LabelEN: 'MagicWB palette (8 colors)'),
-    (Code: 'HAM6';          LabelEN: 'HAM6 - 16 colors + Hold-Modify'),
-    (Code: 'HAM8';          LabelEN: 'HAM8 - 64 colors + Hold-Modify'),
+    (Code: 'OCS32';         LabelEN: 'OCS 32-colour palette'),
+    (Code: 'EHB64';         LabelEN: 'EHB 64-colour palette'),
+    (Code: 'AGA256';        LabelEN: 'AGA 256-colour palette'),
+    (Code: 'WB256';         LabelEN: 'Workbench 256-colour palette'),
+    (Code: 'MAGICWB';       LabelEN: 'MagicWB palette (8 colours)'),
+    (Code: 'HAM6';          LabelEN: 'HAM6 - 16 colours + Hold-Modify'),
+    (Code: 'HAM8';          LabelEN: 'HAM8 - 64 colours + Hold-Modify'),
     (Code: 'FLIPH';         LabelEN: 'Mirror horizontally'),
     (Code: 'FLIPV';         LabelEN: 'Mirror vertically'),
     (Code: 'ROTL';          LabelEN: 'Rotate left'),
     (Code: 'ROTR';          LabelEN: 'Rotate right'),
     (Code: 'ROT180';        LabelEN: 'Rotate 180'),
     (Code: 'STRAIGHTEN';    LabelEN: 'Straighten scan'),
+    (Code: 'ROTATE';        LabelEN: 'Rotate by any angle'),
     (Code: 'STEREOGRAM';    LabelEN: 'Stereogram'),
     (Code: 'CHARCOAL';      LabelEN: 'Charcoal'),
-    (Code: 'QUANTIZE';      LabelEN: 'Posterize'),
+    (Code: 'QUANTIZE';      LabelEN: 'Posterise'),
     (Code: 'BOKEH';         LabelEN: 'Fake bokeh'),
     (Code: 'ENGRAVING';     LabelEN: 'Engraving'),
     (Code: 'LINERASTER';    LabelEN: 'Line raster'),
     (Code: 'CROSSHATCH';    LabelEN: 'Crosshatch'),
-    (Code: 'RASTERKRZ';     LabelEN: 'Cross raster'),
-    (Code: 'RASTERPUNKT';   LabelEN: 'Dot raster'),
-    (Code: 'POISSON';       LabelEN: 'Dotted raster'),
+    (Code: 'RASTERKRZ';     LabelEN: 'Cross raster'),   // dawny sposob liczenia
+    (Code: 'RASTERKRZ2';    LabelEN: 'Cross raster'),
+    (Code: 'RASTERPUNKT';   LabelEN: 'Dot raster'),   // dawny sposob liczenia
+    (Code: 'RASTERPUNKT2';  LabelEN: 'Dot raster'),
+    (Code: 'POISSON';       LabelEN: 'Poisson raster'),   // dawny sposob liczenia
+    (Code: 'POISSON2';      LabelEN: 'Poisson raster'),
     (Code: 'TSHIRT';        LabelEN: 'T-Shirt Design'),
     (Code: 'HALFTONE';      LabelEN: 'Halftone'),
     (Code: 'STIPPLE';       LabelEN: 'Stipple'),
     (Code: 'DICE';          LabelEN: 'Dice'),
     (Code: 'DICEIMG';       LabelEN: 'Image from dice'),
     (Code: 'RASTRCMYK';     LabelEN: 'Raster CMYK'),
-    (Code: 'COLORIZE';      LabelEN: 'Colorize'),
+    (Code: 'COLORIZE';      LabelEN: 'Colourise'),
     (Code: 'EMERGO';        LabelEN: 'Emergo'),
-    (Code: 'DEHAZE';        LabelEN: 'Remove haze'),
+    (Code: 'DEHAZE';        LabelEN: 'Haze removal'),
     (Code: 'DENOISE';       LabelEN: 'Noise reduction'),
     (Code: 'WHITEBAL';      LabelEN: 'White balance'),
+    (Code: 'OLDPRINT';      LabelEN: 'Restore old print'),
     (Code: 'GRADFILTER';    LabelEN: 'Graduated filter'),
     (Code: 'HSB';           LabelEN: 'HSB balance'),
     (Code: 'SELCOLOUR';     LabelEN: 'Selective colour'),
     (Code: 'CURVES';        LabelEN: 'Curves'),
     (Code: 'SHADHIGH';      LabelEN: 'Shadows and highlights'),
-    (Code: 'GRAYMIX';       LabelEN: 'Grayscale with filters'),
+    (Code: 'GRAYMIX';       LabelEN: 'Greyscale with filters'),
+    (Code: 'COLORKEY';      LabelEN: 'Keep one colour'),
+    (Code: 'STARFILTER';    LabelEN: 'Star filter'),
+    (Code: 'ASCIIART';      LabelEN: 'Image from letters'),
+    (Code: 'RADIALBLUR';    LabelEN: 'Radial blur'),
+    (Code: 'CLARITY';       LabelEN: 'Clarity'),
+    (Code: 'SPOTLIGHT';     LabelEN: 'Spotlight'),
+    (Code: 'MOTIONBLUR';    LabelEN: 'Motion blur'),
+    (Code: 'WIND';          LabelEN: 'Wind'),
+    (Code: 'MOSAIC';        LabelEN: 'Mosaic with grout'),
     (Code: 'AUTOTONE';      LabelEN: 'Auto tone'),
     (Code: 'AUTOCONTRAST';  LabelEN: 'Auto contrast'),
     (Code: 'AUTOCOLOR';     LabelEN: 'Auto colour'),
-    (Code: 'CANVAS';        LabelEN: 'Canvas size'),
+    (Code: 'AUTOBRIGHT';    LabelEN: 'Auto brightness'),
+    (Code: 'CANVAS';        LabelEN: 'Frame and passe-partout'),
+    (Code: 'EXIFFRAME';     LabelEN: 'EXIF data frame'),
     (Code: 'SETDPI';        LabelEN: 'Change DPI'),
     (Code: 'COLORBAL';      LabelEN: 'Colour balance'),
     (Code: 'CHROMAB';       LabelEN: 'Chromatic aberration correction'),
@@ -151,6 +212,10 @@ const
     (Code: 'ZXSPECTRUM';    LabelEN: 'ZX Spectrum'),
     (Code: 'GAMEBOY';       LabelEN: 'Game Boy — DMG / Pocket'),
     (Code: 'NES';           LabelEN: 'NES (Nestopia)'),
+    // BARREL, ARC, SWIRL: kroki z list wyboru sprzed 2026-10-31 (uDistortOld)
+    (Code: 'BARREL';        LabelEN: 'Barrel distortion'),
+    (Code: 'ARC';           LabelEN: 'Arc distortion'),
+    (Code: 'SWIRL';         LabelEN: 'Swirl'),
     (Code: 'LENSDIST';      LabelEN: 'Barrel distortion'),
     (Code: 'ARC2';          LabelEN: 'Arc distortion'),
     (Code: 'SWIRL2';        LabelEN: 'Swirl'),
@@ -165,6 +230,7 @@ const
     (Code: 'LINOCUT';       LabelEN: 'Threshold'),
     (Code: 'LINOCUT2';      LabelEN: 'Linocut'),
     (Code: 'WATERMARK';     LabelEN: 'Watermark'),
+    (Code: 'LUT3D';         LabelEN: 'Look from LUT file (.cube)'),
     (Code: 'AGONY';         LabelEN: 'Agony (gradient)'),
     (Code: 'AMIGAGRADIENT'; LabelEN: 'Copper'),
     (Code: 'AMIGABG';       LabelEN: 'Amiga background'),
@@ -181,6 +247,7 @@ const
 var
   gRecorder: TMacroRecorder;
   gMacros: array of TMacro;
+  gMacrosUnread: Boolean = False;   // plik jest, ale odczyt sie nie udal
 
 function MacroRecorder: TMacroRecorder;
 begin
@@ -228,7 +295,7 @@ const
     (Code: 'FILMGRAIN';     LabelEN: 'Intensity (1-50):'),
     (Code: 'GAMMA';         LabelEN: 'Gamma (100 = no change):'),
     (Code: 'GLOW';          LabelEN: 'Glow radius (1-20):'),
-    (Code: 'HALFTONE';      LabelEN: 'Cell size (4-16 px):'),
+    (Code: 'HALFTONE';      LabelEN: 'Cell size (px):'),
     (Code: 'LINOCUT';       LabelEN: 'Threshold (1-100):'),
     (Code: 'OILPAINT';      LabelEN: 'Brush radius (1-10):'),
     (Code: 'OUTLINE';       LabelEN: 'Intensity (1-100):'),
@@ -236,7 +303,7 @@ const
     (Code: 'SEPIA';         LabelEN: 'Intensity (0-100):'),
     (Code: 'SHARPEN';       LabelEN: 'Intensity (1-100):'),
     (Code: 'SOLARIZE';      LabelEN: 'Intensity (0-100):'),
-    (Code: 'STIPPLE';       LabelEN: 'Dot sub-cell size (3-8 px):'),
+    (Code: 'STIPPLE';       LabelEN: 'Dot sub-cell size (px):'),
     (Code: 'VIGNETTE';      LabelEN: 'Intensity (1-100):')
   );
 
@@ -285,13 +352,21 @@ function MultiParamDetails(const Code: string; P: TArray<string>;
     Lines := Lines + [S];
   end;
 
+  // Wiersz tylko z zapisana wartoscia: starsze makra nie maja ustawien
+  // dodanych pozniej, a pusty wiersz wyglada na blad.
+  procedure AddValue(const ALabel, AValue: string; const ASuffix: string = '');
+  begin
+    if AValue <> '' then
+      Add(ALabel + LabelColon + AValue + ASuffix);
+  end;
+
   // kolejne parametry od Start z etykietami suwakow
   procedure Nums(const Keys: array of string; Start: Integer = 0);
   var
     k: Integer;
   begin
     for k := 0 to High(Keys) do
-      Add(MacroParamLabel(Keys[k]) + LabelColon + P[Start + k]);
+      AddValue(MacroParamLabel(Keys[k]), P[Start + k]);
   end;
 
   function YesNo(const S: string): string;
@@ -302,13 +377,13 @@ function MultiParamDetails(const Code: string; P: TArray<string>;
 const
   cCrossPresets: array[0..4] of string = ('E-6 in C-41', 'C-41 in E-6',
     'Kodak in Fuji developer', 'Fuji in Kodak developer', 'ECN-2 in C-41');
-  cRippleSources: array[0..4] of string = ('Center', 'Top-left', 'Bottom-left',
+  cRippleSources: array[0..4] of string = ('Centre', 'Top-left', 'Bottom-left',
     'Top-right', 'Bottom-right');
   // Pozycje list wyboru okien C64 / Game Boy (frmC64Dlg.dfm, frmGameBoyDlg.dfm)
   cC64Palettes: array[0..1] of string = ('Pepto', 'Colodore');
   cC64Dither: array[0..2] of string = ('Floyd–Steinberg (smooth)',
     'Without dither', 'Pattern (retro)');
-  cGameBoyPalettes: array[0..1] of string = ('DMG (green)', 'Pocket (gray)');
+  cGameBoyPalettes: array[0..1] of string = ('DMG (green)', 'Pocket (grey)');
   // Naroznik Dopasuj z przycieciem - numeracja ImageResizeCrop (uTransform),
   // nie kolejnosc pozycji w oknie (frmResizeCropDlg.VisualToCorner)
   cCropCorners: array[0..3] of string = ('Top-left', 'Top-right',
@@ -318,6 +393,12 @@ const
     'Layer 3...', 'Layer 4...', 'Layer 5...');
 var
   N, L, Cnt, Ri, Ik: Integer;
+
+  // zapis kroku bez pustych pol dopisanych przez wywolujacego
+  function RawParams: string;
+  begin
+    Result := string.Join('|', P).TrimRight(['|']);
+  end;
 
   // pozycja listy z parametru Idx: „Etykieta: nazwa”; poza zakresem - liczba
   procedure Pick(const LabelEN: string; const List: array of string; Idx: Integer);
@@ -355,7 +436,7 @@ begin
   else if SameText(Code, 'AMIGABG') then
   begin
     Add(StripColon(T('Target resolution:')) + LabelColon + P[0] + ' × ' + P[1]);
-    Add(MacroParamLabel('Background color (MagicWB palette):') + LabelColon + MacroColorStr(P[2]));
+    Add(MacroParamLabel('Background colour (MagicWB palette):') + LabelColon + MacroColorStr(P[2]));
   end
   else if SameText(Code, 'AMIGABGS') then
     Add(StripColon(T('Target resolution:')) + LabelColon + P[0] + ' × ' + P[1])
@@ -365,10 +446,61 @@ begin
     Add(T('Dithering') + LabelColon + YesNo(P[2]));
   end
   else if SameText(Code, 'BOKEH') then
-    Nums(['Strength (1-100):', 'Center X (0-100):', 'Center Y (0-100):',
+    Nums(['Strength (1-100):', 'Centre X (0-100):', 'Centre Y (0-100):',
       'Radius (1-100):', 'Fade (0-100):'])
+  // nowe efekty 2.0 (2026-12-20): etykiety z .dfm okien
+  else if SameText(Code, 'STARFILTER') then
+    Nums(['Number of arms (4-16):', 'Ray length (1-100):',
+      'Brightness threshold (1-100):', 'Ray brightness (1-100):',
+      'Star rotation (0-90°):'])
+  else if SameText(Code, 'ASCIIART') then
+  begin
+    // wielkosc znaku: ulamek krotszego boku ze skali suwaka, jako procent
+    if Length(P) > 0 then
+      Add(T('Character size') + LabelColon +
+        FormatFloat('0.00', AsciiRatio(StrToIntDef(P[0], 30)) * 100) + '%');
+    if Length(P) > 1 then Pick('Characters', cAsciiCharSets, 1);
+    if Length(P) > 2 then Pick('Colours', cAsciiColours, 2);
+  end
+  else if SameText(Code, 'CLARITY') then
+  begin
+    // sila|promien w promilach (frmClarityDlg), odczyty jak w oknie
+    if Length(P) > 0 then
+      Add(T('Strength') + LabelColon + ClarityStrengthText(StrToIntDef(P[0], 0)));
+    if Length(P) > 1 then
+      Add(T('Radius') + LabelColon + ClarityRadiusText(StrToIntDef(P[1], 30)));
+  end
+  else if SameText(Code, 'RADIALBLUR') then
+  begin
+    Pick('Blur type', cRadialKinds, 0);
+    Nums(['Strength (1-100):', 'Centre X (0-100):', 'Centre Y (0-100):'], 1);
+  end
+  else if SameText(Code, 'SPOTLIGHT') then
+  begin
+    if Length(P) < 12 then SetLength(P, 12);
+    Nums(['Exposure (0-200%):', 'Ambient light (0-100%):', 'Light (0-100%):',
+      'Reach (1-100):', 'Edge softness (0-100):', 'Lamp height (0-90°):',
+      'Direction (0-359°):', 'Centre X (0-100):', 'Centre Y (0-100):']);
+    Add(MacroParamLabel('Light colour:') + LabelColon + MacroColorStr(P[9]));
+    Add(MacroParamLabel('Ambient colour:') + LabelColon + MacroColorStr(P[10]));
+    AddValue(MacroParamLabel('Beam spread (1-90°):'), P[11]);
+  end
+  else if SameText(Code, 'MOTIONBLUR') then
+    Nums(['Angle (0-359°):', 'Length (1-100):'])
+  else if SameText(Code, 'WIND') then
+    Nums(['Angle (0-359°):', 'Length (1-100):', 'Streak density (1-100):'])
+  else if SameText(Code, 'MOSAIC') then
+    Nums(['Tile size (1-100):', 'Irregularity (0-100):', 'Grout width (0-100):',
+      'Grout brightness (0-100):'])
+  else if SameText(Code, 'OLDPRINT') then
+    Nums(['Colour restoration (0-100):', 'Temperature (cooler - warmer):',
+      'Brightness (0-200, default 100):'])
   else if SameText(Code, 'WHITEBAL') then
-    Nums(['Red (100 = no change):', 'Green (100 = no change):', 'Blue (100 = no change):'])
+  begin
+    Nums(['Red (100 = no change):', 'Green (100 = no change):', 'Blue (100 = no change):']);
+    // starsze makra maja tylko R|G|B
+    Nums(['Temperature (cooler - warmer):', 'Tint (green - magenta):'], 3);
+  end
   else if SameText(Code, 'DENOISE') then
   begin
     if Length(P) < 5 then SetLength(P, 5);
@@ -380,7 +512,7 @@ begin
   begin
     if Length(P) < 7 then SetLength(P, 7);
     Nums(['Strength (0-100):', 'Transition softness (0-100):', 'Direction (0-359°):',
-      'Center X (0-100):', 'Center Y (0-100):']);
+      'Centre X (0-100):', 'Centre Y (0-100):']);
     if (P[5] = '') or (P[5] = '-1') then
       Add(T('Top colour') + LabelColon + T('No colour'))
     else
@@ -421,14 +553,13 @@ begin
   begin
     // prog|uproszczenie|min. powierzchnia (frmLinocut2Dlg); trzeci od 2026-10-25
     Nums(['Threshold (1-100):', 'Simplification:']);
-    if Length(P) > 2 then
-      Add(MacroParamLabel('Min. area (px):') + LabelColon + P[2]);
+    AddValue(MacroParamLabel('Min. area (px):'), P[2]);
   end
   else if SameText(Code, 'MIMEOGRAPH') then
   begin
     // zapis: ziarnistosc|krawedzie|toner|farba|zuzycie (frmStencilDlg)
     Nums(['Graininess:', 'Edge sensitivity:', 'Toner:']);
-    Add(StripColon(T('Ink color')) + LabelColon + MacroColorStr(P[3]));
+    Add(StripColon(T('Ink colour')) + LabelColon + MacroColorStr(P[3]));
     Add(MacroParamLabel('Ink wear:') + LabelColon + P[4]);
   end
   else if SameText(Code, 'C64') then
@@ -442,6 +573,37 @@ begin
   begin
     Pick('Palette:', cGameBoyPalettes, 0);
     DitherOnOff(1);
+  end
+  else if SameText(Code, 'BARREL') then
+  begin
+    N := cOldBarrel[OldBarrelIndex(StrToIntDef(P[0], 0))];
+    if N < 0 then
+      Add(T('Barrel') + LabelColon + IntToStr(-N))
+    else
+      Add(T('Pincushion') + LabelColon + IntToStr(N));
+  end
+  else if SameText(Code, 'ARC') then
+  begin
+    N := OldArcIndex(StrToIntDef(P[0], 0));
+    Add(T('Angle') + LabelColon + IntToStr(cOldArcAngle[N]) + '°');
+    if cOldArcTurn[N] <> 0 then
+      Add(T('Rotation') + LabelColon + IntToStr(cOldArcTurn[N]) + '°');
+  end
+  else if SameText(Code, 'SWIRL') then
+    Add(T('Angle') + LabelColon +
+      IntToStr(cOldSwirl[OldSwirlIndex(StrToIntDef(P[0], 0))]) + '°')
+  else if SameText(Code, 'POLAR') and IsOldPolar(RawParams, N) then
+  begin
+    Add(T('Angle') + LabelColon + IntToStr(cOldPolar[N].Angle) + '°');
+    Add(T('Radius') + LabelColon + IntToStr(cOldPolar[N].Radius) + '%');
+    Add(T('Hole') + LabelColon + IntToStr(cOldPolar[N].Hole) + '%');
+  end
+  else if SameText(Code, 'WATERRIPPLE') and IsOldRipple(RawParams) then
+  begin
+    if P[0] = '4' then N := 1 else N := 0;
+    Add(StripColon(T('Anchor:')) + LabelColon + T(cRippleSources[N]));
+    Add(T('Strength') + LabelColon + P[1] + '%');
+    Add(T('Wave density') + LabelColon + P[2] + '%');
   end
   else if SameText(Code, 'LENSDIST') then
   begin
@@ -465,9 +627,9 @@ begin
   else if SameText(Code, 'POLAR') then
   begin
     Add(T('Angle') + LabelColon + P[0] + '°');
-    Add(T('Radius') + LabelColon + P[1] + '%');
-    Add(T('Hole') + LabelColon + P[2] + '%');
-    Add(T('Rotation') + LabelColon + P[3] + '°');
+    AddValue(T('Radius'), P[1], '%');
+    AddValue(T('Hole'), P[2], '%');
+    AddValue(T('Rotation'), P[3], '°');
     Add(T('Inside out') + LabelColon + YesNo(P[4]));
   end
   else if SameText(Code, 'WATERRIPPLE') then
@@ -476,12 +638,12 @@ begin
     Nums(['Strength', 'Wave density'], 1);
   end
   else if SameText(Code, 'DUOTONE') then
-    Colors(['Color 1 (shadows)', 'Color 2 (highlights)'])
+    Colors(['Colour 1 (shadows)', 'Colour 2 (highlights)'])
   else if SameText(Code, 'TRITONE') then
-    Colors(['Color 1 (shadows)', 'Color 2 (midtones)', 'Color 3 (highlights)'])
+    Colors(['Colour 1 (shadows)', 'Colour 2 (midtones)', 'Colour 3 (highlights)'])
   else if SameText(Code, 'QUADTONE') then
-    Colors(['Color 1 (shadows)', 'Color 2 (midtones)', 'Color 3 (highlights)',
-      'Color 4 (extreme highlights)'])
+    Colors(['Colour 1 (shadows)', 'Colour 2 (midtones)', 'Colour 3 (highlights)',
+      'Colour 4 (extreme highlights)'])
   else if SameText(Code, 'CONTRAST') then
   begin
     if P[0] = '1' then
@@ -499,11 +661,11 @@ begin
       Result := False;
   end
   else if SameText(Code, 'CROSSHATCH') then
-    Nums(['Cell size (4-16 px):', 'Maximum line thickness (1-8):'])
+    Nums(['Cell size (px):', 'Maximum line thickness (px):'])
   else if SameText(Code, 'ENGRAVING') then
-    Nums(['Line angle (0-179):', 'Cell size (4-16 px):', 'Maximum line thickness (1-8):'])
+    Nums(['Line angle (0-179):', 'Cell size (px):', 'Maximum line thickness (px):'])
   else if SameText(Code, 'LINERASTER') then
-    Nums(['Line angle (0-179):', 'Cell size (4-16 px):', 'Maximum line thickness (1-8):',
+    Nums(['Line angle (0-179):', 'Cell size (px):', 'Maximum line thickness (px):',
       'Follow shape (0-100):'])
   else if SameText(Code, 'COLORIZE') then
   begin
@@ -517,13 +679,13 @@ begin
     Nums(['Strength (1-100):', 'Band position (0-100):', 'Band height (1-100):', 'Fade (0-100):'])
   else if SameText(Code, 'QUANTIZE') then
   begin
-    Nums(['Number of colors (2-64):']);
+    Nums(['Number of colours (2-64):']);
     Add(T('Dithering') + LabelColon + YesNo(P[1]));
   end
-  else if SameText(Code, 'RASTERKRZ') then
+  else if SameText(Code, 'RASTERKRZ') or SameText(Code, 'RASTERKRZ2') then
     Nums(['Cell size (4-64 px):', 'Maximum line thickness (1-64):',
       'Line angle 1 (0-179°):', 'Line angle 2 (0-179°):'])
-  else if SameText(Code, 'RASTERPUNKT') then
+  else if SameText(Code, 'RASTERPUNKT') or SameText(Code, 'RASTERPUNKT2') then
   begin
     Nums(['Cell size (4-64 px):', 'Dot screen angle (0-45°):',
       'Maximum dot size (10-100%):', 'Tone curve (30-300, 100 = linear):']);
@@ -531,12 +693,15 @@ begin
     Add(MacroParamLabel('Edge smoothing (0.0-2.0 px):') + LabelColon +
       FormatFloat('0.0', StrToIntDef(P[4], 0) / 10.0));
   end
-  else if SameText(Code, 'POISSON') then
+  else if SameText(Code, 'POISSON') or SameText(Code, 'POISSON2') then
   begin
-    // zapis w dziesiatych czesciach %, okno pokazuje 0.1-10.0%
-    Add(MacroParamLabel('Dot size (0.1-10.0% of short side):') + LabelColon +
+    // zapis w dziesiatych czesciach %
+    Add(MacroParamLabel('Dot size (% of short side):') + LabelColon +
       FormatFloat('0.0', StrToIntDef(P[0], 0) / 10.0) + '%');
-    Nums(['Tone curve (10-500, 100 = linear):'], 1);
+    if SameText(Code, 'POISSON2') then
+      Nums(['Brightness:'], 1)
+    else
+      Nums(['Tone curve (10-500, 100 = linear):'], 1);
   end
   else if SameText(Code, 'EMERGO') and (Length(P) > 1) then
     // zapis: intensywnosc|rozjasnienie
@@ -544,7 +709,7 @@ begin
   else if SameText(Code, 'TSHIRT') then
   begin
     // zapis: kolory|raster|mnoznik (pozycja suwaka 1..16, x0,25)|min. obszar
-    Nums(['Number of colors:']);
+    Nums(['Number of colours:']);
     Add(T('Simulate screenprint raster') + LabelColon + YesNo(P[1]));
     Add(MacroParamLabel('Dot size multiplier:') + LabelColon +
       FormatFloat('0.00×', StrToIntDef(P[2], 4) * 0.25));
@@ -555,7 +720,12 @@ begin
         Add(T('Assign ink ' + IntToStr(Ik - 3)) + LabelColon + MacroColorStr(P[Ik]));
   end
   else if SameText(Code, 'RASTRCMYK') then
-    Nums(['Cell size (1-32 px):', 'Dot scale [%]:'])
+    Nums(['Cell size (px):', 'Dot scale (%):'])
+  else if SameText(Code, 'AUTOCHROME') then
+  begin
+    Add(StripColon(T('Plate condition:')) + LabelColon + AutochromeLookName(StrToIntDef(P[0], -1)));
+    Nums(['Saturation:', 'Grain size (%):', 'Graininess:'], 1);
+  end
   else if SameText(Code, 'RELIEF') then
   begin
     Nums(['Depth (1-100):']);
@@ -563,8 +733,8 @@ begin
   end
   else if SameText(Code, 'SCREENPRINT') then
   begin
-    Add(T('Ink color') + LabelColon + MacroColorStr(P[0]));
-    Add(T('Paper color') + LabelColon + MacroColorStr(P[1]));
+    Add(T('Ink colour') + LabelColon + MacroColorStr(P[0]));
+    Add(T('Paper colour') + LabelColon + MacroColorStr(P[1]));
     Nums(['Ink amount (lighter = less):'], 2);
   end
   else if SameText(Code, 'RISO1') or SameText(Code, 'RISO2') or
@@ -604,12 +774,22 @@ begin
   else if SameText(Code, 'STRAIGHTEN') then
     Add(MacroParamLabel('Straightening angle (-10 to +10 degrees):') + LabelColon +
       FloatToStr(StrToFloatDef(P[0], 0, TFormatSettings.Invariant)) + '°')
+  else if SameText(Code, 'ROTATE') then
+  begin
+    // kat|rogi (fMain.mnuStraightenClick)
+    Add(T('Angle') + LabelColon +
+      FloatToStr(StrToFloatDef(P[0], 0, TFormatSettings.Invariant)) + '°');
+    if (Length(P) > 1) and (P[1] = '1') then
+      Add(T('Whole image (transparent corners)'))
+    else
+      Add(T('Crop to rectangle'));
+  end
   else if SameText(Code, 'EQUALIZE') then
   begin
     if SameText(P[0], 'lum') then
-      Add(StripColon(T('Equalization')) + LabelColon + T('Equalize brightness'))
+      Add(StripColon(T('Equalisation')) + LabelColon + T('Equalise brightness'))
     else if SameText(P[0], 'rgb') then
-      Add(StripColon(T('Equalization')) + LabelColon + T('Equalize RGB channels'))
+      Add(StripColon(T('Equalisation')) + LabelColon + T('Equalise RGB channels'))
     else
       Result := False;
   end
@@ -621,9 +801,9 @@ end;
 // ich jedyne klucze to napisy przyciskow.
 function WatermarkMacroDetails(const Params: string): TArray<string>;
 const
-  cAnchors: array[0..8] of string = ('Top-left', 'Top center', 'Top-right',
-    'Middle-left', 'Center', 'Middle-right',
-    'Bottom-left', 'Bottom center', 'Bottom-right');
+  cAnchors: array[0..8] of string = ('Top-left', 'Top centre', 'Top-right',
+    'Middle-left', 'Centre', 'Middle-right',
+    'Bottom-left', 'Bottom centre', 'Bottom-right');
 var
   W: TWatermarkParams;
 begin
@@ -660,6 +840,16 @@ begin
   if Step.Params = '' then Exit;
   if SameText(Step.Code, 'WATERMARK') then
     Exit(WatermarkMacroDetails(Step.Params));
+  // Wyglad z pliku LUT: sciezka|sila (frmLutDlg)
+  if SameText(Step.Code, 'LUT3D') then
+  begin
+    P := Step.Params.Split(['|']);
+    if Length(P) > 0 then
+      Result := [T('File') + LabelColon + LutDisplayName(LutUnesc(P[0]))];
+    if Length(P) > 1 then
+      Result := Result + [StripColon(T('Strength:')) + LabelColon + P[1] + '%'];
+    Exit;
+  end;
   if SameText(Step.Code, 'CURVES') then
     Exit(CurvesMacroDetails(Step.Params));
   // Cienie i swiatla: swiatla|poltony|cienie dla RGB, R, G, B (frmShadowHighDlg)
@@ -670,8 +860,14 @@ begin
     Exit(ChromaMacroDetails(Step.Params));
   if SameText(Step.Code, 'GRAYMIX') then
     Exit(GrayMixMacroDetails(Step.Params));
+  // Zostaw jeden kolor: kolor|tolerancja|miekkosc|... (frmColorKeyDlg)
+  if SameText(Step.Code, 'COLORKEY') then
+    Exit(ColorKeyMacroDetails(Step.Params));
   if SameText(Step.Code, 'CANVAS') then
     Exit(CanvasMacroDetails(Step.Params));
+  // Ramka z danymi EXIF: margines|napis|czarna (frmExifFrameDlg)
+  if SameText(Step.Code, 'EXIFFRAME') then
+    Exit(ExifFrameMacroDetails(Step.Params));
   // Zmien DPI: sama liczba (fMain.mnuChangeDpiClick)
   if SameText(Step.Code, 'SETDPI') then
   begin
@@ -682,6 +878,26 @@ begin
   if SameText(Step.Code, 'COLORBAL') then
     Exit(ColorBalMacroDetails(Step.Params));
   P := Step.Params.Split(['|']);
+  // Ziarno filmowe: sila|wielkosc w % (frmFilmGrainDlg); sama sila - makra
+  // z 1.9.0, z tabeli cMacroParamLabels
+  if SameText(Step.Code, 'FILMGRAIN') and (Length(P) >= 2) then
+  begin
+    Result := [MacroParamLabel('Intensity (1-50):') + LabelColon + P[0],
+      StripColon(T('Grain size (%):')) + LabelColon + P[1]];
+    Exit;
+  end;
+  // Obraz z kostek: mm|cm|zamalowane jedynki (frmDiceImgDlg); sama komorka
+  // w px - dawne makra, z tabeli cMacroParamLabels
+  if SameText(Step.Code, 'DICEIMG') and (Length(P) >= 3) then
+  begin
+    Result := [StripColon(T('Die size:')) + LabelColon + P[0] + ' mm',
+      MacroParamLabel('Longer side of the picture (30-200 cm):') + LabelColon + P[1] + ' cm'];
+    if P[2] = '1' then
+      Result := Result + [T('Black out the ones') + LabelColon + T('Yes')]
+    else
+      Result := Result + [T('Black out the ones') + LabelColon + T('No')];
+    Exit;
+  end;
   // Wyostrzenie z sila i progiem: promien|sila|prog (frmSharpenDlg); sam
   // promien - jak dotad, z tabeli cMacroParamLabels
   if SameText(Step.Code, 'SHARPEN') and (Length(P) >= 3) then
@@ -743,14 +959,14 @@ const
     (Code: 'CYANOTYPE';   LabelEN: 'Cyanotype'),
     (Code: 'SALTPRINT';   LabelEN: 'Salt print'),
     (Code: 'XRAY';        LabelEN: 'X-Ray'),
-    (Code: 'FALSEIR';     LabelEN: 'False-color infrared'),   // = nazwa z FinishEffect (fMain)
+    (Code: 'FALSEIR';     LabelEN: 'False-colour infrared'),   // = nazwa z FinishEffect (fMain)
     (Code: 'NIGHTVISION'; LabelEN: 'Night vision'),
     (Code: 'THERMAL';     LabelEN: 'Thermal'),
     (Code: 'ORTON';       LabelEN: 'Orton'),
     (Code: 'WB1';         LabelEN: 'Workbench 1.x palette (OCS)'),
     (Code: 'WB2';         LabelEN: 'Workbench 2.x/3.x palette'),
-    (Code: 'HAM6';        LabelEN: 'HAM6 - 16 colors + Hold-Modify'),
-    (Code: 'HAM8';        LabelEN: 'HAM8 - 64 colors + Hold-Modify'),
+    (Code: 'HAM6';        LabelEN: 'HAM6 - 16 colours + Hold-Modify'),
+    (Code: 'HAM8';        LabelEN: 'HAM8 - 64 colours + Hold-Modify'),
     (Code: 'FLIPH';       LabelEN: 'Mirror horizontally'),
     (Code: 'FLIPV';       LabelEN: 'Mirror vertically'),
     (Code: 'ROTL';        LabelEN: 'Rotate left'),
@@ -772,83 +988,246 @@ begin
     + 'Fotografista\macros.json';
 end;
 
+function MacroCodeKnown(const Code: string): Boolean;
+var
+  i: Integer;
+begin
+  for i := 0 to High(cMacroLabels) do
+    if SameText(cMacroLabels[i].Code, Code) then
+      Exit(True);
+  Result := False;
+end;
+
+type
+  TMinParams = record
+    Code: string;
+    Count: Integer;
+  end;
+
+const
+  cMinParams: array[0..31] of TMinParams = (
+    (Code: 'AUTOCHROME'; Count: 4),
+    (Code: 'AGONY'; Count: 3),
+    (Code: 'AMIGABG'; Count: 3),
+    (Code: 'AMIGABGS'; Count: 2),
+    (Code: 'BOKEH'; Count: 5),
+    (Code: 'BW'; Count: 3),
+    (Code: 'C64'; Count: 2),
+    (Code: 'CMYKMISREG'; Count: 3),
+    (Code: 'COLORIZE'; Count: 2),
+    (Code: 'CONTRAST'; Count: 2),
+    (Code: 'CROSSHATCH'; Count: 2),
+    (Code: 'DUOTONE'; Count: 2),
+    (Code: 'ENGRAVING'; Count: 3),
+    (Code: 'ENHANCE'; Count: 2),
+    (Code: 'GAMEBOY'; Count: 2),
+    (Code: 'GLITCH'; Count: 6),
+    (Code: 'HSB'; Count: 3),
+    (Code: 'LEVELS'; Count: 3),
+    (Code: 'MAKIETA'; Count: 4),
+    (Code: 'MIMEOGRAPH'; Count: 5),
+    (Code: 'POISSON2'; Count: 2),
+    (Code: 'QUADTONE'; Count: 4),
+    (Code: 'QUANTIZE'; Count: 2),
+    (Code: 'RASTERKRZ2'; Count: 4),
+    (Code: 'RASTERPUNKT2'; Count: 5),
+    (Code: 'RASTRCMYK'; Count: 2),
+    (Code: 'RELIEF'; Count: 2),
+    (Code: 'SCREENPRINT'; Count: 3),
+    (Code: 'STEREOGRAM'; Count: 4),
+    (Code: 'SWIRL2'; Count: 2),
+    (Code: 'TRITONE'; Count: 3),
+    (Code: 'VIVID'; Count: 4)
+  );
+
+function MacroMinParams(const Code: string): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(cMinParams) do
+    if SameText(cMinParams[i].Code, Code) then
+      Exit(cMinParams[i].Count);
+  Result := 1;
+end;
+
+function MacroToJson(const M: TMacro): TJSONObject;
+var
+  Arr: TJSONArray;
+  Obj: TJSONObject;
+  k: Integer;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('name', M.Name);
+  if M.Author <> '' then
+    Result.AddPair('author', M.Author);
+  if M.Description <> '' then
+    Result.AddPair('description', M.Description);
+  if (M.SourceWidth > 0) and (M.SourceHeight > 0) then
+  begin
+    Result.AddPair('sourceWidth', TJSONNumber.Create(M.SourceWidth));
+    Result.AddPair('sourceHeight', TJSONNumber.Create(M.SourceHeight));
+  end;
+  Arr := TJSONArray.Create;
+  for k := 0 to High(M.Steps) do
+  begin
+    Obj := TJSONObject.Create;
+    Obj.AddPair('code', M.Steps[k].Code);
+    Obj.AddPair('params', M.Steps[k].Params);
+    Arr.Add(Obj);
+  end;
+  Result.AddPair('steps', Arr);
+end;
+
+function JsonStr(Obj: TJSONObject; const AName: string): string;
+var
+  V: TJSONValue;
+begin
+  V := Obj.GetValue(AName);
+  if V is TJSONString then
+    Result := V.Value
+  else
+    Result := '';
+end;
+
+function MacroFromJson(V: TJSONValue; out M: TMacro): Boolean;
+var
+  Obj: TJSONObject;
+  Arr: TJSONArray;
+  k: Integer;
+begin
+  Result := False;
+  M := Default(TMacro);
+  if not (V is TJSONObject) then Exit;
+  Obj := TJSONObject(V);
+  M.Name := JsonStr(Obj, 'name');
+  M.Author := JsonStr(Obj, 'author');
+  M.Description := JsonStr(Obj, 'description');
+  M.SourceWidth := StrToIntDef(JsonStr(Obj, 'sourceWidth'), 0);
+  M.SourceHeight := StrToIntDef(JsonStr(Obj, 'sourceHeight'), 0);
+  if (M.Name = '') or not (Obj.GetValue('steps') is TJSONArray) then Exit;
+  Arr := TJSONArray(Obj.GetValue('steps'));
+  SetLength(M.Steps, Arr.Count);
+  for k := 0 to Arr.Count - 1 do
+  begin
+    if not (Arr.Items[k] is TJSONObject) then Exit;
+    M.Steps[k].Code := JsonStr(TJSONObject(Arr.Items[k]), 'code');
+    M.Steps[k].Params := JsonStr(TJSONObject(Arr.Items[k]), 'params');
+    if M.Steps[k].Code = '' then Exit;
+  end;
+  Result := True;
+end;
+
+// Tekst pliku. False = plik zajety albo niedostepny, mimo ponowien przez
+// ok. sekunde. Zle kodowanie to uszkodzony plik - wyjatek idzie wyzej.
+function ReadMacroText(S: TStringList): Boolean;
+var
+  Attempt: Integer;
+begin
+  Result := False;
+  for Attempt := 1 to 10 do
+  begin
+    try
+      S.LoadFromFile(MacroFilePath, TEncoding.UTF8);
+      Exit(True);
+    except
+      on EStreamError do
+        Sleep(100);
+    end;
+  end;
+end;
+
 procedure MacrosLoadFromFile;
 var
   S: TStringList;
   V: TJSONValue;
-  Root, StepsArr: TJSONArray;
-  Obj, StepObj: TJSONObject;
-  i, k: Integer;
+  Root: TJSONArray;
+  M: TMacro;
+  i: Integer;
+  Bad: Boolean;
 begin
   SetLength(gMacros, 0);
+  gMacrosUnread := False;
   if not FileExists(MacroFilePath) then Exit;
+  Bad := False;
   S := TStringList.Create;
   try
-    { Wolane z initialization: wyjatek z uszkodzonego macros.json
-      (zly JSON, inny typ korzenia, brak pola) blokowalby start programu.
-      Przy bledzie lista makr zostaje pusta, a plik idzie do macros.json.bad,
-      bo pierwszy MacrosSaveToFile nadpisalby go pusta lista. }
+    { Wolane z initialization: wyjatek z uszkodzonego macros.json blokowalby
+      start programu. Uszkodzony wpis jest pomijany, reszta makr sie wczytuje;
+      caly plik idzie wtedy do macros.json.bad, bo nastepny MacrosSaveToFile
+      zapisze liste bez tego wpisu. }
     try
-      S.LoadFromFile(MacroFilePath, TEncoding.UTF8);
+      if not ReadMacroText(S) then
+      begin
+        gMacrosUnread := True;
+        Exit;
+      end;
       V := TJSONObject.ParseJSONValue(S.Text);
-      if V = nil then Abort;  // zly JSON: Abort, nie Exit - ma trafic do except
       try
-        if not (V is TJSONArray) then Abort;
-        Root := TJSONArray(V);
-        for i := 0 to Root.Count - 1 do
+        if V is TJSONArray then
         begin
-          Obj := Root.Items[i] as TJSONObject;
-          SetLength(gMacros, Length(gMacros) + 1);
-          gMacros[High(gMacros)].Name := Obj.GetValue('name').Value;
-          StepsArr := Obj.GetValue('steps') as TJSONArray;
-          SetLength(gMacros[High(gMacros)].Steps, StepsArr.Count);
-          for k := 0 to StepsArr.Count - 1 do
-          begin
-            StepObj := StepsArr.Items[k] as TJSONObject;
-            gMacros[High(gMacros)].Steps[k].Code := StepObj.GetValue('code').Value;
-            gMacros[High(gMacros)].Steps[k].Params := StepObj.GetValue('params').Value;
-          end;
-        end;
+          Root := TJSONArray(V);
+          for i := 0 to Root.Count - 1 do
+            if MacroFromJson(Root.Items[i], M) then
+              MacrosAdd(M)
+            else
+              Bad := True;
+        end
+        else
+          Bad := True;
       finally
         V.Free;
       end;
     except
-      SetLength(gMacros, 0);
+      Bad := True;
+    end;
+    if Bad then
       try
         TFile.Copy(MacroFilePath, MacroFilePath + '.bad', True);
       except
       end;
-    end;
   finally
     S.Free;
   end;
 end;
 
+function MacrosUnreadMessage: string;
+begin
+  Result := T('The saved macros could not be read. The file has not been changed. Please try again in a moment.') +
+    sLineBreak + MacroFilePath;
+end;
+
+// Ponowny odczyt, gdy przy starcie sie nie udal. Makra dodane w miedzyczasie
+// (nagrane) ida za makra z pliku i od razu na dysk.
+function MacrosReady: Boolean;
+var
+  Added: TArray<TMacro>;
+  i: Integer;
+begin
+  if not gMacrosUnread then Exit(True);
+  SetLength(Added, Length(gMacros));
+  for i := 0 to High(gMacros) do
+    Added[i] := gMacros[i];
+  MacrosLoadFromFile;
+  for i := 0 to High(Added) do
+    MacrosAdd(Added[i]);
+  Result := not gMacrosUnread;
+  if Result and (Length(Added) > 0) then
+    MacrosSaveToFile;
+end;
+
 procedure MacrosSaveToFile;
 var
-  Root, StepsArr: TJSONArray;
-  Obj, StepObj: TJSONObject;
+  Root: TJSONArray;
   S: TStringList;
-  i, k: Integer;
+  i: Integer;
   TmpPath: string;
 begin
+  if not MacrosReady then
+    raise Exception.Create(MacrosUnreadMessage);
   Root := TJSONArray.Create;
   try
     for i := 0 to High(gMacros) do
-    begin
-      Obj := TJSONObject.Create;
-      Obj.AddPair('name', gMacros[i].Name);
-      StepsArr := TJSONArray.Create;
-      for k := 0 to High(gMacros[i].Steps) do
-      begin
-        StepObj := TJSONObject.Create;
-        StepObj.AddPair('code', gMacros[i].Steps[k].Code);
-        StepObj.AddPair('params', gMacros[i].Steps[k].Params);
-        StepsArr.Add(StepObj);
-      end;
-      Obj.AddPair('steps', StepsArr);
-      Root.Add(Obj);
-    end;
+      Root.Add(MacroToJson(gMacros[i]));
     ForceDirectories(ExtractFilePath(MacroFilePath));
     S := TStringList.Create;
     try
@@ -857,6 +1236,12 @@ begin
       TmpPath := MacroFilePath + '.tmp';
       try
         S.SaveToFile(TmpPath, TEncoding.UTF8);
+        // poprzednia wersja makr; nieudana kopia nie blokuje zapisu
+        if FileExists(MacroFilePath) then
+          try
+            TFile.Copy(MacroFilePath, MacroFilePath + '.bak', True);
+          except
+          end;
         MoveOver(TmpPath, MacroFilePath);
       finally
         if FileExists(TmpPath) then
@@ -903,22 +1288,120 @@ begin
   gMacros[Index].Name := NewName;
 end;
 
+procedure MacrosSetInfo(Index: Integer; const AAuthor, ADescription: string);
+begin
+  if (Index < 0) or (Index > High(gMacros)) then Exit;
+  gMacros[Index].Author := AAuthor;
+  gMacros[Index].Description := ADescription;
+end;
+
+procedure MacrosReplace(Index: Integer; const M: TMacro);
+begin
+  if (Index < 0) or (Index > High(gMacros)) then Exit;
+  gMacros[Index] := M;
+end;
+
+function MacrosIndexOf(const AName: string): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(gMacros) do
+    if AnsiSameText(gMacros[i].Name, AName) then
+      Exit(i);
+  Result := -1;
+end;
+
 function MacrosCount: Integer;
 begin
   Result := Length(gMacros);
 end;
 
-function MacrosGet(Index: Integer): TMacro;
+type
+  TBuiltinMacro = record
+    NameEN: string;    // klucz T()
+    DescEN: string;    // klucz T()
+    Steps: string;     // KOD=parametry;KOD=parametry
+  end;
+
+const
+  // Przykladowe makra (2026-12-23). Pierwsze dwa ustawil autor programu.
+  // Tylko kroki, ktore dzialaja podobnie na malym i duzym zdjeciu.
+  cBuiltinMacros: array[0..7] of TBuiltinMacro = (
+    (NameEN: 'Boost for old smartphone photos';
+     DescEN: 'Brings out detail in the shadows and removes the milky veil from photos taken with an older phone.';
+     Steps: 'EMERGO=20|80;DEHAZE=80'),
+    (NameEN: 'T-shirt print';
+     DescEN: 'Six ink colours and a fine raster, as in screen printing on fabric.';
+     Steps: 'TSHIRT=6|1|4|0'),
+    (NameEN: 'Refresh an old print';
+     DescEN: 'Restores the colours and contrast of a faded scan, then gently brings out detail.';
+     Steps: 'OLDPRINT=100|0|100;CLARITY=15|30'),
+    (NameEN: 'Black and white print';
+     DescEN: 'Black and white through a yellow filter, with a darker sky and delicate grain.';
+     Steps: 'GRAYMIX=15|25|35|0|-20|-35|-25|0;CLARITY=15|40;FILMGRAIN=12|100'),
+    (NameEN: 'Photo from an old album';
+     DescEN: 'Warm sepia, grain and darkened corners.';
+     Steps: 'SEPIA=45;FILMGRAIN=15|120;VIGNETTE=35'),
+    (NameEN: 'Landscape without haze';
+     DescEN: 'Removes haze in the distance and slightly strengthens the colours.';
+     Steps: 'DEHAZE=60;CLARITY=20|40;HSB=100|112|100'),
+    (NameEN: 'Holiday slide';
+     DescEN: 'The rich colours of a slide with fine grain.';
+     Steps: 'LUT3D=builtin:SLIDE|80;FILMGRAIN=8|80'),
+    (NameEN: 'Photo for the wall';
+     DescEN: 'A white margin like a passe-partout, wider at the bottom.';
+     Steps: 'CANVAS=8|4|FFFFFF')
+  );
+
+function MacroBuiltinCount: Integer;
 begin
-  Result := gMacros[Index];
+  Result := Length(cBuiltinMacros);
+end;
+
+function MacrosTotal: Integer;
+begin
+  Result := MacrosCount;
+  if Prefs.MacroBuiltins then
+    Inc(Result, MacroBuiltinCount);
+end;
+
+function MacrosGet(Index: Integer): TMacro;
+var
+  S: TArray<string>;
+  k, N: Integer;
+begin
+  if Index < Length(gMacros) then
+    Exit(gMacros[Index]);
+  Dec(Index, Length(gMacros));
+  Result := Default(TMacro);
+  Result.Name := T(cBuiltinMacros[Index].NameEN);
+  Result.Description := T(cBuiltinMacros[Index].DescEN);
+  S := cBuiltinMacros[Index].Steps.Split([';']);
+  SetLength(Result.Steps, Length(S));
+  for k := 0 to High(S) do
+  begin
+    N := Pos('=', S[k]);
+    Result.Steps[k].Code := Copy(S[k], 1, N - 1);
+    Result.Steps[k].Params := Copy(S[k], N + 1, MaxInt);
+  end;
 end;
 
 { TMacroRecorder }
 
-procedure TMacroRecorder.Start;
+procedure TMacroRecorder.ClearSteps;
+begin
+  SetLength(FSteps, 0);
+  FPos := nil;
+  FUndone := nil;
+  FUndonePos := nil;
+end;
+
+procedure TMacroRecorder.Start(AW, AH: Integer);
 begin
   FActive := True;
-  SetLength(FSteps, 0);
+  FSrcW := AW;
+  FSrcH := AH;
+  ClearSteps;
 end;
 
 procedure TMacroRecorder.Stop(out M: TMacro);
@@ -926,29 +1409,83 @@ var
   i: Integer;
 begin
   FActive := False;
+  M := Default(TMacro);
+  M.SourceWidth := FSrcW;
+  M.SourceHeight := FSrcH;
   SetLength(M.Steps, Length(FSteps));
-  M.Name := '';
   for i := 0 to High(FSteps) do
   begin
     M.Steps[i].Code := FSteps[i].Code;
     M.Steps[i].Params := FSteps[i].Params;
   end;
-  SetLength(FSteps, 0);
+  ClearSteps;
 end;
 
 procedure TMacroRecorder.Cancel;
 begin
   FActive := False;
-  SetLength(FSteps, 0);
+  ClearSteps;
 end;
 
-procedure TMacroRecorder.Capture(const Code, Params: string);
+procedure TMacroRecorder.Capture(const Code, Params: string; APos: Integer);
 begin
   if not FActive then Exit;
   if Code = '' then Exit;
   SetLength(FSteps, Length(FSteps) + 1);
   FSteps[High(FSteps)].Code := Code;
   FSteps[High(FSteps)].Params := Params;
+  FPos := FPos + [APos];
+end;
+
+function TMacroRecorder.StepCodeAt(APos: Integer): string;
+begin
+  Result := '';
+  if FActive and (Length(FSteps) > 0) and (FPos[High(FPos)] = APos) then
+    Result := FSteps[High(FSteps)].Code;
+end;
+
+function TMacroRecorder.CountStepsAfter(APos: Integer): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  if not FActive then Exit;
+  for i := 0 to High(FPos) do
+    if FPos[i] > APos then
+      Inc(Result);
+end;
+
+procedure TMacroRecorder.UndoStep(APos: Integer);
+var
+  i, N: Integer;
+begin
+  if not FActive then Exit;
+  // Cofniecie z APos: wyjete wczesniej kroki o tym samym lub nizszym numerze
+  // naleza do porzuconej galezi (po Cofnij byla nowa zmiana) - Ponow ich nie wroci
+  N := 0;
+  for i := 0 to High(FUndone) do
+    if FUndonePos[i] > APos then
+    begin
+      FUndone[N] := FUndone[i];
+      FUndonePos[N] := FUndonePos[i];
+      Inc(N);
+    end;
+  SetLength(FUndone, N);
+  SetLength(FUndonePos, N);
+  if StepCodeAt(APos) = '' then Exit;
+  FUndone := FUndone + [FSteps[High(FSteps)]];
+  FUndonePos := FUndonePos + [APos];
+  SetLength(FSteps, Length(FSteps) - 1);
+  SetLength(FPos, Length(FPos) - 1);
+end;
+
+procedure TMacroRecorder.RedoStep(APos: Integer);
+begin
+  if not FActive then Exit;
+  if (Length(FUndone) = 0) or (FUndonePos[High(FUndonePos)] <> APos) then Exit;
+  Capture(FUndone[High(FUndone)].Code, FUndone[High(FUndone)].Params, APos);
+  SetLength(FUndone, Length(FUndone) - 1);
+  SetLength(FUndonePos, Length(FUndonePos) - 1);
 end;
 
 function TMacroRecorder.IsActive: Boolean;

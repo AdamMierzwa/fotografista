@@ -432,7 +432,7 @@ begin
     svgNotBlackWhite:
       Result := T('SVG saving works only for black-and-white images. Use Linocut or Threshold first.');
     svgTooDetailed:
-      Result := T('The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for a plotter and vector programs. Use Linocut first.');
+      Result := T('The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for vector programs. Use Linocut first.');
   else
     Result := '';
   end;

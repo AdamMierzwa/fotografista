@@ -203,6 +203,8 @@ const
   MFMediaType_Video: TGUID = '{73646976-0000-0010-8000-00AA00389B71}';
   MFVideoFormat_NV12: TGUID = '{3231564E-0000-0010-8000-00AA00389B71}';
   MFVideoFormat_H264: TGUID = '{34363248-0000-0010-8000-00AA00389B71}';
+  MFVideoFormat_HEVC: TGUID = '{43564548-0000-0010-8000-00AA00389B71}';
+  MFVideoFormat_AV1: TGUID = '{31305641-0000-0010-8000-00AA00389B71}';
   MFVideoFormat_WMV3: TGUID = '{33564D57-0000-0010-8000-00AA00389B71}';
 
   MF_SINK_WRITER_DISABLE_THROTTLING: TGUID =
@@ -210,6 +212,8 @@ const
 
   // mfapi.h:1877-1879 MFT_CATEGORY_VIDEO_ENCODER
   MFT_CATEGORY_VIDEO_ENCODER: TGUID = '{F79EAC7D-E545-4387-BDEE-D647D7BDE42A}';
+  MFT_CATEGORY_VIDEO_DECODER: TGUID = '{D6C02D4B-6833-45B4-971A-05A4B04BAB91}';
+  MFT_ENUM_FLAG_ALL = $0000003F;
   // mfapi.h:2020 MFT_ENUM_FLAG_HARDWARE, :2024 MFT_ENUM_FLAG_SORTANDFILTER
   MFT_ENUM_FLAG_HARDWARE = $00000004;
   MFT_ENUM_FLAG_SORTANDFILTER = $00000040;
@@ -228,34 +232,46 @@ const
   IID_IMFTransform: TGUID = '{BF94C121-5B05-4E6F-8000-BA598961414D}';
   GUID_NULL_MF: TGUID = '{00000000-0000-0000-0000-000000000000}';
 
+// Biblioteki Media Foundation ladowane dopiero przy pierwszym uzyciu (delayed):
+// Windows w odmianie N nie ma ich bez pakietu multimediow i program by sie tam
+// nie uruchomil. Przed pierwsza funkcja MF... sprawdzic MediaFoundationReady -
+// bez biblioteki wywolanie funkcji opoznionej konczy sie wyjatkiem.
+function MediaFoundationReady: Boolean;
+
+{$WARN SYMBOL_PLATFORM OFF}   // W1002: delayed istnieje tylko w Windows
 function MFStartup(Version: Cardinal; dwFlags: DWORD): HRESULT; stdcall;
-  external 'mfplat.dll';
+  external 'mfplat.dll' delayed;
 function MFShutdown: HRESULT; stdcall;
-  external 'mfplat.dll';
+  external 'mfplat.dll' delayed;
 function MFCreateMediaType(out ppMFType: IMFMediaType): HRESULT; stdcall;
-  external 'mfplat.dll';
+  external 'mfplat.dll' delayed;
 function MFCreateAttributes(out ppMFAttributes: IMFAttributes;
-  cInitialSize: DWORD): HRESULT; stdcall; external 'mfplat.dll';
+  cInitialSize: DWORD): HRESULT; stdcall; external 'mfplat.dll' delayed;
 function MFCreateSample(out ppIMFSample: IMFSample): HRESULT; stdcall;
-  external 'mfplat.dll';
+  external 'mfplat.dll' delayed;
 function MFCreateMemoryBuffer(cbMaxLength: DWORD; out ppBuffer: IMFMediaBuffer):
-  HRESULT; stdcall; external 'mfplat.dll';
+  HRESULT; stdcall; external 'mfplat.dll' delayed;
 function MFCreateSinkWriterFromURL(pwszOutputURL: LPCWSTR; pByteStream: Pointer;
   const pAttributes: IMFAttributes; out ppSinkWriter: IMFSinkWriter): HRESULT;
-  stdcall; external 'mfreadwrite.dll';
+  stdcall; external 'mfreadwrite.dll' delayed;
 // mfapi.h:2038 MFTEnumEx (mfplat.dll, Windows 7+). guidCategory przez wartosc:
 // rekordy w stdcall ida na stos wprost (Program_Control_(Delphi).htm), jak GUID w C.
 // Wynik: tablica IMFActivate przydzielona przez system - kazdy element zwolnic,
 // tablice CoTaskMemFree (MS Learn, MFTEnumEx, pppMFTActivate).
 function MFTEnumEx(guidCategory: TGUID; Flags: UINT32;
   pInputType, pOutputType: PMFTRegisterTypeInfo; out pppMFTActivate: Pointer;
-  out pnumMFTActivate: UINT32): HRESULT; stdcall; external 'mfplat.dll';
+  out pnumMFTActivate: UINT32): HRESULT; stdcall; external 'mfplat.dll' delayed;
+{$WARN SYMBOL_PLATFORM ON}
 
 // Nazwy sprzetowych koderow H.264 zarejestrowanych w Windows (te, ktorych moze
 // uzyc zapis Timelapse przy wlaczonej karcie graficznej). Nazwy podaje
 // sterownik (np. "NVIDIA H.264 Encoder MFT"). Pusta tablica = brak kodera albo
 // blad - zapis idzie wtedy programowo (uVideoWriter).
 function HardwareH264EncoderNames: TArray<string>;
+
+// Czy Windows ma dekoder podanego formatu wideo (HEVC, AV1) - korzysta z niego
+// kodek HEIC i AVIF.
+function VideoDecoderInstalled(const ASubtype: TGUID): Boolean;
 
 implementation
 
@@ -265,6 +281,42 @@ uses
 type
   TMFActivateArray = array[0..1023] of IMFActivate;
   PMFActivateArray = ^TMFActivateArray;
+
+// Biblioteki zostaja wczytane do konca pracy programu.
+function MediaFoundationReady: Boolean;
+begin
+  Result := (LoadLibrary('mfplat.dll') <> 0) and (LoadLibrary('mfreadwrite.dll') <> 0);
+end;
+
+function VideoDecoderInstalled(const ASubtype: TGUID): Boolean;
+var
+  InInfo: TMFTRegisterTypeInfo;
+  Arr: PMFActivateArray;
+  Count: UINT32;
+  N, I: Integer;
+  P: Pointer;
+begin
+  Result := False;
+  if not MediaFoundationReady then Exit;
+  if Failed(MFStartup(MF_VERSION, 0)) then Exit;
+  try
+    InInfo.guidMajorType := MFMediaType_Video;
+    InInfo.guidSubtype := ASubtype;
+    P := nil;
+    Count := 0;
+    if Failed(MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL,
+      @InInfo, nil, P, Count)) or (P = nil) then Exit;
+    Result := Count > 0;
+    Arr := PMFActivateArray(P);
+    N := Integer(Count);
+    if N > Length(Arr^) then N := Length(Arr^);
+    for I := 0 to N - 1 do
+      Arr^[I] := nil;       // Release kazdego elementu
+    CoTaskMemFree(P);
+  finally
+    MFShutdown;
+  end;
+end;
 
 function HardwareH264EncoderNames: TArray<string>;
 var
@@ -279,6 +331,7 @@ var
   Dup: Boolean;
 begin
   Result := nil;
+  if not MediaFoundationReady then Exit;
   if Failed(MFStartup(MF_VERSION, 0)) then Exit;
   try
     OutInfo.guidMajorType := MFMediaType_Video;

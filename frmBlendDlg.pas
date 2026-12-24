@@ -326,12 +326,12 @@ end;
 procedure TBlendDlg.FormCreate(Sender: TObject);
 begin
   cbEffectA.Items.Add(T('Original'));
-  cbEffectA.Items.Add(T('Grayscale'));
+  cbEffectA.Items.Add(T('Greyscale'));
   cbEffectA.Items.Add(T('Negative'));
   cbEffectA.Items.Add(T('Cyanotype'));
   cbEffectA.Items.Add(T('Salt print'));
   cbEffectA.Items.Add(T('X-Ray'));
-  cbEffectA.Items.Add(T('False-color infrared'));
+  cbEffectA.Items.Add(T('False-colour infrared'));
   cbEffectA.Items.Add(T('Night vision'));
   cbEffectA.Items.Add(T('Thermal'));
   cbEffectA.Items.Add(T('Orton'));
@@ -461,7 +461,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
@@ -478,7 +478,7 @@ begin
       DestRect := Rect(
         (TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
   end;
 end;

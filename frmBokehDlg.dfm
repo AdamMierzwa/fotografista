@@ -57,7 +57,7 @@
     Top = 379
     Width = 130
     Height = 15
-    Caption = 'Center X (0-100):'
+    Caption = 'Centre X (0-100):'
     StyleElements = [seClient, seBorder]
   end
   object tbCx: TTrackBar
@@ -85,7 +85,7 @@
     Top = 427
     Width = 130
     Height = 15
-    Caption = 'Center Y (0-100):'
+    Caption = 'Centre Y (0-100):'
     StyleElements = [seClient, seBorder]
   end
   object tbCy: TTrackBar

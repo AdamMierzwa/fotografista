@@ -18,6 +18,9 @@ uses
 // Przetwarza Bitmap w miejscu: 4 siatki C/M/Y/K (Deg: 15/75/0/45) na pure white.
 // Grid: 1..32, ScalePct: 25..300 (100 = 1.0).
 procedure DoRastrCmyk(Bitmap: TBitmap; Grid, ScalePct: Integer);
+// Jak wyzej, z podanym polozeniem bitmapy w calym zdjeciu (OrgX, OrgY):
+// fragment podgladu 100% ma kropki w tych samych miejscach co wynik.
+procedure DoRastrCmykAt(Bitmap: TBitmap; Grid, ScalePct, OrgX, OrgY: Integer);
 
 implementation
 
@@ -56,6 +59,13 @@ begin
 end;
 
 procedure DoRastrCmyk(Bitmap: TBitmap; Grid, ScalePct: Integer);
+begin
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  DoRastrCmykAt(Bitmap, Grid, ScalePct,
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+end;
+
+procedure DoRastrCmykAt(Bitmap: TBitmap; Grid, ScalePct, OrgX, OrgY: Integer);
 var
   GOX, GOY: Integer;
   W, H, X, Y, Ch, Kc, Kr, Ku0, Ku1, Kv0, Kv1: Integer;
@@ -74,9 +84,8 @@ var
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
-  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  GOX := EffectOrgX(W);
-  GOY := EffectOrgY(H);
+  GOX := OrgX;
+  GOY := OrgY;
   if (W = 0) or (H = 0) or (Grid < 1) then Exit;
   Bitmap.PixelFormat := pf24bit;
 

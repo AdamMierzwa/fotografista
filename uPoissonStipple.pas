@@ -1,6 +1,11 @@
 ﻿unit uPoissonStipple;
 
-// EKSPERYMENT: Poisson o zmiennym promieniu (Bridson, dart throwing) z zasiewem siatkowym.
+// Raster Poissona: czarne kropki jednej wielkosci, ton z ich gestosci.
+// DoPoissonDots (2026-12-23) - sposob uzywany w oknie, krok makra POISSON2.
+// DoPoissonStipple - dawny sposob, tylko dla nagranych makr z krokiem POISSON;
+// nie zmieniac, makro ma dawac taki sam wynik po latach.
+//
+// Dawny sposob: Poisson o zmiennym promieniu (Bridson, dart throwing) z zasiewem siatkowym.
 // Promien lokalny r(x,y) zalezy od tonu: ciemno -> rMin, jasno -> rMax = PoissonRatio * rMin.
 // Srednica kropki = rMin, wiec kropki sie nie nakladaja (dwa punkty: odleglosc >= max(r(p), r(q))).
 // Zasiew: jeden kandydat na komorke siatki, akceptacja wg lokalnego promienia (bez tego jasne obszary zostaja puste).
@@ -18,6 +23,13 @@ procedure DoPoissonStipple(Bitmap: TBitmap; SizeTenths, GammaPct: Integer; const
 
 // Srednica w pikselach (DiamPx), minimalna srednica MinDiamPx (0 = bez ograniczenia).
 procedure DoPoissonStipplePx(Bitmap: TBitmap; DiamPx: Double; GammaPct: Integer; MinDiamPx: Double; const ACancel: TFunc<Boolean> = nil);
+
+// Srednica = SizeTenths/1000 * krotszy bok. BrightPct: 100 = tony jak na zdjeciu,
+// wiecej = jasniej, mniej = ciemniej; czern i biel zostaja.
+procedure DoPoissonDots(Bitmap: TBitmap; SizeTenths, BrightPct: Integer; const ACancel: TFunc<Boolean> = nil);
+
+// To samo ze srednica w pikselach (co najmniej 1).
+procedure DoPoissonDotsPx(Bitmap: TBitmap; DiamPx: Double; BrightPct: Integer; const ACancel: TFunc<Boolean> = nil);
 
 implementation
 
@@ -251,6 +263,205 @@ begin
           end;
     end;
   finally
+  end;
+end;
+
+// Odstep kropek (wielokrotnosc srednicy), ktory daje potrzebne pokrycie czernia.
+// Tabela zmierzona dla tego sposobu rozrzucania; ponizej 1,0 kropki zachodza na
+// siebie - bez tego czern pokrywala tylko polowe papieru.
+function DotSpacing(ACover: Double): Double;
+const
+  cCover: array[0..9] of Double =
+    (1.0, 0.998, 0.956, 0.851, 0.719, 0.592, 0.483, 0.337, 0.218, 0.123);
+  cStep: array[0..9] of Double =
+    (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 2.0);
+var
+  i: Integer;
+begin
+  if ACover >= cCover[1] then Exit(cStep[1]);
+  for i := 1 to High(cCover) - 1 do
+    if ACover >= cCover[i + 1] then
+      Exit(cStep[i + 1] + (ACover - cCover[i + 1]) / (cCover[i] - cCover[i + 1])
+        * (cStep[i] - cStep[i + 1]));
+  Result := Min(10.0, Sqrt(0.489 / Max(ACover, 0.0001)));
+end;
+
+procedure DoPoissonDots(Bitmap: TBitmap; SizeTenths, BrightPct: Integer; const ACancel: TFunc<Boolean>);
+begin
+  if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) or (SizeTenths < 1) then Exit;
+  DoPoissonDotsPx(Bitmap, SizeTenths / 1000.0 * EffectMinSide(Bitmap.Width, Bitmap.Height), BrightPct, ACancel);
+end;
+
+procedure DoPoissonDotsPx(Bitmap: TBitmap; DiamPx: Double; BrightPct: Integer; const ACancel: TFunc<Boolean>);
+const
+  cWhite = 252.0;      // od tej jasnosci czysty papier, bez kropek
+  cTries = 8;          // prob wokol kazdej kropki
+var
+  W, H, GW, GH, NX, NY, NPts, NAct: Integer;
+  Lines: array of PRGBTripleArray;
+  Space: array[0..255] of Double;      // odstep dla jasnosci; 0 = bez kropki
+  Head, Next, Active: array of Integer; // Head: kropki w polu siatki, -1 = brak
+  PX, PY, PR: array of Single;
+  Diam, Seed, Rad, Lum, Ang, Dist, cx, cy: Double;
+  RState: UInt32;
+  g, i, j, k, p, x, y, x1, x2, y1, y2: Integer;
+  Added: Boolean;
+
+  function Rnd: Double;
+  const
+    cInv = 1.0 / 4294967296.0;   // 2^-32
+  begin
+    RState := UInt32((UInt64(RState) * $08088405 + 1) and $FFFFFFFF);
+    Result := RState * cInv;
+  end;
+
+  function Cancelled: Boolean;
+  begin
+    Result := Assigned(ACancel) and ACancel();
+  end;
+
+  // Stawia kropke, jesli zadna sasiednia nie jest za blisko. Granica to srednia
+  // odstepow obu miejsc: wiekszy z dwoch robil jasna obwodke przy krawedziach.
+  function TryAdd(ax, ay: Double): Boolean;
+  var
+    c: TRGBTriple;
+    r, dx, dy, lim: Double;
+    n, gx, gy, ix, iy, q: Integer;
+  begin
+    Result := False;
+    c := Lines[Trunc(ay)][Trunc(ax)];
+    r := Space[(Integer(c.R) * 299 + Integer(c.G) * 587 + Integer(c.B) * 114) div 1000];
+    if r <= 0 then Exit;
+    n := Trunc(r / Diam) + 1;
+    gx := Trunc(ax / Diam);
+    gy := Trunc(ay / Diam);
+    for iy := Max(0, gy - n) to Min(GH - 1, gy + n) do
+      for ix := Max(0, gx - n) to Min(GW - 1, gx + n) do
+      begin
+        q := Head[iy * GW + ix];
+        while q >= 0 do
+        begin
+          dx := PX[q] - ax;
+          dy := PY[q] - ay;
+          lim := (r + PR[q]) * 0.5;
+          if dx * dx + dy * dy < lim * lim then Exit;
+          q := Next[q];
+        end;
+      end;
+    if NPts >= Length(PX) then
+    begin
+      n := Length(PX) * 2 + 65536;
+      SetLength(PX, n);
+      SetLength(PY, n);
+      SetLength(PR, n);
+      SetLength(Next, n);
+      SetLength(Active, n);
+    end;
+    PX[NPts] := ax;
+    PY[NPts] := ay;
+    PR[NPts] := r;
+    q := gy * GW + gx;
+    Next[NPts] := Head[q];
+    Head[q] := NPts;
+    Active[NAct] := NPts;
+    Inc(NAct);
+    Inc(NPts);
+    Result := True;
+  end;
+
+begin
+  if Bitmap = nil then Exit;
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  Bitmap.PixelFormat := pf24bit;
+  Diam := Max(1.0, DiamPx);
+
+  // Potega zamiast mnozenia: czern i biel zostaja, zmieniaja sie szarosci.
+  for g := 0 to 255 do
+  begin
+    Lum := 255.0 * Power(g / 255.0, 100.0 / EnsureRange(BrightPct, 10, 1000));
+    if Lum >= cWhite then
+      Space[g] := 0
+    else
+      Space[g] := Diam * DotSpacing(1.0 - Lum / 255.0);
+  end;
+
+  SetLength(Lines, H);
+  for y := 0 to H - 1 do
+    Lines[y] := PRGBTripleArray(Bitmap.ScanLine[y]);
+
+  GW := Trunc(W / Diam) + 1;
+  GH := Trunc(H / Diam) + 1;
+  SetLength(Head, GW * GH);
+  for i := 0 to High(Head) do
+    Head[i] := -1;
+  NPts := 0;
+  NAct := 0;
+  RState := 20261010;   // stale: to samo zdjecie i ustawienia = te same kropki
+
+  // Zasiew: jedna proba na pole siatki, zeby zadne miejsce nie zostalo puste.
+  Seed := Diam / 1.5;
+  NX := Trunc(W / Seed) + 1;
+  NY := Trunc(H / Seed) + 1;
+  for j := 0 to NY - 1 do
+  begin
+    if Cancelled then Exit;
+    for i := 0 to NX - 1 do
+    begin
+      cx := (i + Rnd) * Seed;
+      cy := (j + Rnd) * Seed;
+      if (cx < W) and (cy < H) then
+        TryAdd(cx, cy);
+    end;
+  end;
+
+  // Zageszczanie: nowe kropki wokol juz postawionych, az zabraknie miejsca.
+  i := 0;
+  while NAct > 0 do
+  begin
+    Inc(i);
+    if (i and $3FF = 0) and Cancelled then Exit;
+    k := Trunc(Rnd * NAct);
+    p := Active[k];
+    Added := False;
+    for j := 1 to cTries do
+    begin
+      Ang := Rnd * 2.0 * Pi;
+      Dist := PR[p] * (1.0 + Rnd);
+      cx := PX[p] + Dist * Cos(Ang);
+      cy := PY[p] + Dist * Sin(Ang);
+      if (cx < 0) or (cy < 0) or (cx >= W) or (cy >= H) then Continue;
+      Added := TryAdd(cx, cy);
+      if Added then Break;
+    end;
+    if not Added then
+    begin
+      Dec(NAct);
+      Active[k] := Active[NAct];
+    end;
+  end;
+
+  // Rysowanie: bialy papier, czarne kropki.
+  if Cancelled then Exit;
+  for y := 0 to H - 1 do
+    FillChar(Lines[y][0], W * SizeOf(TRGBTriple), 255);
+  Rad := Diam / 2.0;
+  for p := 0 to NPts - 1 do
+  begin
+    if (p and $3FFF = 0) and Cancelled then Exit;
+    x1 := Max(0, Trunc(PX[p] - Rad) - 1);
+    x2 := Min(W - 1, Trunc(PX[p] + Rad) + 1);
+    y1 := Max(0, Trunc(PY[p] - Rad) - 1);
+    y2 := Min(H - 1, Trunc(PY[p] + Rad) + 1);
+    for y := y1 to y2 do
+      for x := x1 to x2 do
+        if Sqr(x + 0.5 - PX[p]) + Sqr(y + 0.5 - PY[p]) <= Rad * Rad then
+        begin
+          Lines[y][x].R := 0;
+          Lines[y][x].G := 0;
+          Lines[y][x].B := 0;
+        end;
   end;
 end;
 

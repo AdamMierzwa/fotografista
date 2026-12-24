@@ -95,7 +95,7 @@
     Height = 25
     Min = 10
     Max = 100
-    Position = 70
+    Position = 100
     TabOrder = 2
     OnChange = tbParamChange
   end
@@ -106,7 +106,7 @@
     Height = 18
     AutoSize = False
     Alignment = taCenter
-    Caption = '70'
+    Caption = '100'
     StyleElements = [seClient, seBorder]
   end
   object lblGamma: TLabel

@@ -104,7 +104,7 @@
     Height = 25
     Max = 100
     Min = -100
-    TabOrder = 5
+    TabOrder = 7
     OnChange = tbSliderChange
   end
   object lblHighlightsVal: TLabel
@@ -132,7 +132,7 @@
     Height = 25
     Max = 100
     Min = -100
-    TabOrder = 6
+    TabOrder = 8
     OnChange = tbSliderChange
   end
   object lblMidtonesVal: TLabel
@@ -160,7 +160,7 @@
     Height = 25
     Max = 100
     Min = -100
-    TabOrder = 7
+    TabOrder = 9
     OnChange = tbSliderChange
   end
   object lblShadowsVal: TLabel
@@ -179,7 +179,7 @@
     Width = 85
     Height = 25
     Caption = 'Reset'
-    TabOrder = 8
+    TabOrder = 6
     OnClick = btnResetClick
   end
   object btnAuto: TButton
@@ -188,7 +188,7 @@
     Width = 85
     Height = 25
     Caption = 'Automatic'
-    TabOrder = 9
+    TabOrder = 5
     OnClick = btnAutoClick
   end
   object btnOK: TButton

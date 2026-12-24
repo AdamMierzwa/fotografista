@@ -85,7 +85,8 @@ function ShadHighMacroDetails(const Params: string): TArray<string>;
 implementation
 
 uses
-  System.Types, Vcl.Themes, uI18n, uMacros, uEffectScale;
+  Winapi.GDIPAPI, Winapi.GDIPOBJ, System.Types, Vcl.Themes, uI18n, uMacros,
+  uEffectScale;
 
 {$R *.dfm}
 
@@ -481,7 +482,11 @@ var
   GW, GH, I, Px, Py, MaxH, Sc: Integer;
   Bg, Fg: TColor;
   LUT: TShadHighLUT;
-  Pts: array[0..255] of TPoint;
+  PtsF: array[0..255] of TGPPointF;
+  CurveC: TColor;
+  RGBc: Integer;
+  Gfx: TGPGraphics;
+  CurvePen: TGPPen;
 begin
   GW := Max(2, pboxHist.Width);
   GH := Max(2, pboxHist.Height);
@@ -512,20 +517,39 @@ begin
     Brush.Style := bsClear;
     Rectangle(0, 0, GW, GH);
     ShadHighLUT(FVals[FChan, 0], FVals[FChan, 1], FVals[FChan, 2], LUT);
+    // GDI+ z wygladzaniem krawedzi i wspolrzedne ulamkowe: bez schodkow
+    // na stromych odcinkach (jak w oknie Krzywe)
     for I := 0 to 255 do
-      Pts[I] := Point(Round(I * (GW - 1) / 255), GH - 1 - Round(LUT[I] * (GH - 1) / 255));
+    begin
+      PtsF[I].X := I * (GW - 1) / 255;
+      PtsF[I].Y := (GH - 1) - LUT[I] * (GH - 1) / 255;
+    end;
     if FChan = 0 then
-      Pen.Color := Fg
+      CurveC := Fg
     else
-      Pen.Color := cChanColor[FChan];
-    Pen.Width := 2;
-    Polyline(Pts);
+      CurveC := cChanColor[FChan];
+    RGBc := ColorToRGB(CurveC);
+    Gfx := TGPGraphics.Create(Handle);
+    try
+      Gfx.SetSmoothingMode(SmoothingModeAntiAlias);
+      CurvePen := TGPPen.Create(MakeColor(GetRValue(RGBc), GetGValue(RGBc),
+        GetBValue(RGBc)), 2);
+      try
+        CurvePen.SetLineJoin(LineJoinRound);
+        Gfx.DrawLines(CurvePen, PGPPointF(@PtsF[0]), Length(PtsF));
+      finally
+        CurvePen.Free;
+      end;
+    finally
+      Gfx.Free;
+    end;
     Pen.Width := 1;
   end;
 end;
 
-// Uklad zwarty: histogram, skala, kanaly, trzy suwaki oraz Resetuj
-// i Automatycznie z lewej, podglad z prawej.
+// Uklad zwarty: histogram, skala, kanaly, Automatycznie i Resetuj (dotycza
+// wybranego kanalu, wiec pod nim), trzy suwaki; podglad z prawej. Wzorzec
+// przyciskow nad suwakami: TWBDlg.RefitButtons (2026-12-22).
 procedure TShadowHighDlg.RefitButtons;
 var
   M, Y, X, G, TH, I, RowW, CmbW: Integer;
@@ -575,15 +599,15 @@ begin
     X := X + RbW[I] + CtrlGap * 2;
   end;
   Y := StackBelow(rbRGB, SectionGap);
+  btnAuto.Left := M;
+  btnAuto.Top := Y;
+  btnReset.Left := btnAuto.Left + btnAuto.Width + CtrlGap * 2;
+  btnReset.Top := Y;
+  Y := StackBelow(btnAuto, SectionGap);
   Y := PlaceSliderColumn(Self, M, Y, G,
     [lblHighlights, lblMidtones, lblShadows],
     [tbHighlights, tbMidtones, tbShadows],
     [lblHighlightsVal, lblMidtonesVal, lblShadowsVal]);
-  btnReset.Left := M;
-  btnReset.Top := Y;
-  btnAuto.Left := btnReset.Left + btnReset.Width + CtrlGap * 2;
-  btnAuto.Top := Y;
-  Y := StackBelow(btnReset, SectionGap);
 
   pboxPreview.Left := M + G + M * 4;
   pboxPreview.Top := M;
@@ -603,7 +627,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskPreview(FWorkingPreview, FOriginalPreview);
@@ -619,7 +643,7 @@ begin
       NewH := Round(SrcH * Scale);
       DestRect := Rect((TargetW - NewW) div 2, (TargetH - NewH) div 2,
         (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH);
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
   end;
 end;

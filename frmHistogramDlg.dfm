@@ -18,8 +18,8 @@
   object pboxHistogram: TPaintBox
     Left = 14
     Top = 14
-    Width = 512
-    Height = 256
+    Width = 514
+    Height = 258
     OnPaint = pboxHistogramPaint
   end
   object lblInfo: TLabel
@@ -35,7 +35,7 @@
     Top = 309
     Width = 100
     Height = 15
-    Caption = 'Color distribution'
+    Caption = 'Colour distribution'
     StyleElements = [seClient, seBorder]
   end
   object btnAll: TButton
@@ -88,7 +88,7 @@
     Top = 342
     Width = 70
     Height = 15
-    Caption = 'Equalization'
+    Caption = 'Equalisation'
     StyleElements = [seClient, seBorder]
   end
   object rbEqNone: TRadioButton
@@ -96,7 +96,7 @@
     Top = 364
     Width = 120
     Height = 20
-    Caption = 'No equalization'
+    Caption = 'No equalisation'
     TabOrder = 5
     OnClick = rbEqClick
   end
@@ -105,7 +105,7 @@
     Top = 364
     Width = 160
     Height = 20
-    Caption = 'Equalize RGB channels'
+    Caption = 'Equalise RGB channels'
     TabOrder = 6
     OnClick = rbEqClick
   end
@@ -114,7 +114,7 @@
     Top = 364
     Width = 150
     Height = 20
-    Caption = 'Equalize brightness'
+    Caption = 'Equalise brightness'
     TabOrder = 7
     OnClick = rbEqClick
   end

@@ -64,7 +64,7 @@
     Top = 208
     Width = 100
     Height = 15
-    Caption = 'Hold first frame [s]:'
+    Caption = 'Hold first frame (s):'
     StyleElements = [seClient, seBorder]
   end
   object lblHoldLast: TLabel
@@ -72,7 +72,7 @@
     Top = 242
     Width = 95
     Height = 15
-    Caption = 'Hold last frame [s]:'
+    Caption = 'Hold last frame (s):'
     StyleElements = [seClient, seBorder]
   end
   object lblRes: TLabel

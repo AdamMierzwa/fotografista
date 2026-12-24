@@ -5,6 +5,8 @@
 // obroconym, wiec sa ciagle przez granice komorek. Krzyzyk = suma dwoch
 // zestawow: piksel czarny, gdy trafia w ktorykolwiek z nich.
 // Stary Crosshatch (frmCrosshatchDlg) pozostaje bez zmian.
+// Okno liczy DoCrossRaster (2.0, krok RASTERKRZ2): ton ze sredniej komorki,
+// cienie do pelnej czerni. DoRasterKrzyzowy zostaje dla makr z krokiem RASTERKRZ.
 
 interface
 
@@ -45,17 +47,24 @@ type
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
-    FMapBmp: TBitmap;
+    FMap: TBytes;            // jasnosc komorek (BuildToneMap)
+    FMapCols: Integer;
     FMapCell: Integer;
     FPadX, FPadY: Integer;   // przesuniecie siatki mapy (uEffectScale)
     FZoomBmp: TBitmap;
+    FNavSrc: TBitmap;        // zdjecie do lewego podgladu (CreateNavWorkBitmap)
+    FNavTimer: TTimer;       // lewy podglad liczony po zatrzymaniu suwaka
     FCell: Integer;
     FThick: Integer;
+    FThickRatio: Double;     // grubosc / komorka - trzymana przy zmianie komorki
+    FThickSync: Boolean;     // grubosc ustawia tbCellChange, nie uzytkownik
     FAngle1: Integer;
     FAngle2: Integer;
     FNavW, FNavH: Integer;
     FZoomX, FZoomY, FZoomW, FZoomH: Integer;
     procedure ApplyPreview;
+    procedure RebuildNav;
+    procedure NavTimerTick(Sender: TObject);
     procedure ApplyFull;
     function CursorRect: TRect;
     procedure InvalidateNavRect(aRect: TRect);
@@ -67,6 +76,8 @@ type
   end;
 
 function ShowRasterKrzyzowyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
+procedure DoCrossRaster(Bitmap: TBitmap; CellSize, MaxThick, Angle1, Angle2: Integer);
+// Dawny sposob liczenia - tylko dla makr z krokiem RASTERKRZ.
 procedure DoRasterKrzyzowy(Bitmap: TBitmap; CellSize, MaxThick, Angle1, Angle2: Integer);
 
 implementation
@@ -221,6 +232,145 @@ begin
   end;
 end;
 
+type
+  TCrossParams = record
+    Cell: Integer;
+    Thick: array[0..255] of Double;   // grubosc linii dla jasnosci komorki
+    C1, S1, C2, S2: Double;
+  end;
+
+// Dwa zestawy linii o grubosci t zostawiaja (1 - t/Cell)^2 bieli, stad
+// pierwiastek: przy MaxThick = Cell krycie idzie za tonem zdjecia az do pelnej
+// czerni. Najjasniejsze 6% zostaje biale, najciemniejsze 8% jest czarne.
+function MakeCrossParams(CellSize, MaxThick, Angle1, Angle2: Integer): TCrossParams;
+const
+  cWhite = 0.06;
+  cRange = 0.86;
+  cMinInk = 0.02;
+  cMinLine = 0.7;   // cienszy skos rwalby sie na siatce pikseli
+var
+  I: Integer;
+  D, T: Double;
+begin
+  Result.Cell := Max(1, CellSize);
+  for I := 0 to 255 do
+  begin
+    D := EnsureRange((1 - I / 255 - cWhite) / cRange, 0.0, 1.0);
+    T := 0;
+    if D > cMinInk then
+    begin
+      T := (1 - Sqrt(1 - D)) * MaxThick;
+      if T < cMinLine then T := cMinLine;
+      if T > Result.Cell then T := Result.Cell;
+    end;
+    Result.Thick[I] := T;
+  end;
+  Result.C1 := Cos(DegToRad(Angle1));
+  Result.S1 := Sin(DegToRad(Angle1));
+  Result.C2 := Cos(DegToRad(Angle2));
+  Result.S2 := Sin(DegToRad(Angle2));
+end;
+
+// Piksel (gx, gy) calego zdjecia lezy na linii ktoregos zestawu.
+function CrossBlack(const P: TCrossParams; gx, gy: Integer; Tone: Byte): Boolean;
+var
+  t, u: Double;
+begin
+  t := P.Thick[Tone];
+  if t <= 0 then Exit(False);
+  if t >= P.Cell then Exit(True);
+  u := -gx * P.S1 + gy * P.C1;
+  if u - P.Cell * Floor(u / P.Cell) < t then Exit(True);
+  u := -gx * P.S2 + gy * P.C2;
+  Result := u - P.Cell * Floor(u / P.Cell) < t;
+end;
+
+// Srednia jasnosc kazdej komorki. PadX/PadY - przesuniecie siatki wzgledem rogu
+// bitmapy (EffectGridPad); komorki niepelne licza srednia z tego, co maja.
+function BuildToneMap(Src: TBitmap; Cell, PadX, PadY: Integer; out Cols: Integer): TBytes;
+var
+  Tmp, B: TBitmap;
+  Rows, X, Y, CY, I, Idx, W, H: Integer;
+  Line: PRGBTripleArray;
+  Sum, Cnt: TArray<Integer>;
+begin
+  W := Src.Width;
+  H := Src.Height;
+  Cols := (W + PadX + Cell - 1) div Cell;
+  Rows := (H + PadY + Cell - 1) div Cell;
+  SetLength(Result, Cols * Rows);
+  SetLength(Sum, Cols);
+  SetLength(Cnt, Cols);
+  Tmp := nil;
+  try
+    B := Src;
+    if Src.PixelFormat <> pf24bit then
+    begin
+      Tmp := TBitmap.Create;
+      Tmp.Assign(Src);
+      Tmp.PixelFormat := pf24bit;
+      B := Tmp;
+    end;
+    for CY := 0 to Rows - 1 do
+    begin
+      for I := 0 to Cols - 1 do
+      begin
+        Sum[I] := 0;
+        Cnt[I] := 0;
+      end;
+      for Y := Max(0, CY * Cell - PadY) to Min(H, (CY + 1) * Cell - PadY) - 1 do
+      begin
+        Line := B.ScanLine[Y];
+        for X := 0 to W - 1 do
+        begin
+          Idx := (X + PadX) div Cell;
+          Inc(Sum[Idx], (Line[X].R * 299 + Line[X].G * 587 + Line[X].B * 114) div 1000);
+          Inc(Cnt[Idx]);
+        end;
+      end;
+      for I := 0 to Cols - 1 do
+        Result[CY * Cols + I] := (Sum[I] + Cnt[I] div 2) div Max(1, Cnt[I]);
+    end;
+  finally
+    Tmp.Free;
+  end;
+end;
+
+procedure DoCrossRaster(Bitmap: TBitmap; CellSize, MaxThick, Angle1, Angle2: Integer);
+var
+  P: TCrossParams;
+  Map: TBytes;
+  W, H, X, Y, Cols, RowIdx, GPX, GPY, GOX, GOY: Integer;
+  Line: PRGBTripleArray;
+  C: Byte;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  Bitmap.PixelFormat := pf24bit;
+  P := MakeCrossParams(CellSize, MaxThick, Angle1, Angle2);
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  GOX := EffectOrgX(W);
+  GOY := EffectOrgY(H);
+  EffectGridPad(W, H, P.Cell, P.Cell, GPX, GPY);
+  Map := BuildToneMap(Bitmap, P.Cell, GPX, GPY, Cols);
+  for Y := 0 to H - 1 do
+  begin
+    Line := Bitmap.ScanLine[Y];
+    RowIdx := ((Y + GPY) div P.Cell) * Cols;
+    for X := 0 to W - 1 do
+    begin
+      if CrossBlack(P, X + GOX, Y + GOY, Map[RowIdx + (X + GPX) div P.Cell]) then
+        C := 0
+      else
+        C := 255;
+      Line[X].R := C;
+      Line[X].G := C;
+      Line[X].B := C;
+    end;
+  end;
+end;
+
 function ShowRasterKrzyzowyDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 var
   Dlg: TRasterKrzyzowyDlg;
@@ -283,13 +433,15 @@ begin
     Dlg.FThick := Dlg.tbThick.Position;
     Dlg.FAngle1 := Dlg.tbAngle1.Position;
     Dlg.FAngle2 := Dlg.tbAngle2.Position;
+    Dlg.FNavSrc := CreateNavWorkBitmap(Bitmap);
     Dlg.ApplyPreview;
+    Dlg.RebuildNav;   // przy otwarciu od razu, bez czekania na zegar
 
     if Dlg.ShowModal = mrOk then
     begin
       SW := TStopwatch.StartNew;
       Dlg.ApplyFull;
-      gMacroPending.Code := 'RASTERKRZ';
+      gMacroPending.Code := 'RASTERKRZ2';
       gMacroPending.Params := IntToStr(Dlg.FCell) + '|' + IntToStr(Dlg.FThick) + '|' +
         IntToStr(Dlg.FAngle1) + '|' + IntToStr(Dlg.FAngle2);
       ElapsedSec := SW.Elapsed.TotalSeconds;
@@ -320,8 +472,12 @@ end;
 procedure TRasterKrzyzowyDlg.FormCreate(Sender: TObject);
 begin
   DoubleBuffered := True;
+  FNavTimer := TTimer.Create(Self);
+  FNavTimer.Enabled := False;
+  FNavTimer.Interval := cNavDelayMs;
+  FNavTimer.OnTimer := NavTimerTick;
   tbCell.Position := 8;
-  tbThick.Position := 4;
+  tbThick.Position := 8;
   tbAngle1.Position := 45;
   tbAngle2.Position := 135;
   lblCellVal.Caption := IntToStr(tbCell.Position);
@@ -330,6 +486,7 @@ begin
   lblAngle2Val.Caption := IntToStr(tbAngle2.Position);
   FCell := tbCell.Position;
   FThick := tbThick.Position;
+  FThickRatio := FThick / FCell;
   FAngle1 := tbAngle1.Position;
   FAngle2 := tbAngle2.Position;
 end;
@@ -339,7 +496,7 @@ begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
   FZoomBmp.Free;
-  FMapBmp.Free;
+  FNavSrc.Free;
 end;
 
 procedure TRasterKrzyzowyDlg.tbCellChange(Sender: TObject);
@@ -347,6 +504,13 @@ begin
   lblCellVal.Caption := IntToStr(tbCell.Position);
   FCell := tbCell.Position;
   if FSourceBmp = nil then Exit;
+  // Grubosc idzie za komorka: obraz zostaje tak samo ciemny.
+  FThickSync := True;
+  try
+    tbThick.Position := Round(FCell * FThickRatio);
+  finally
+    FThickSync := False;
+  end;
   ApplyPreview;
 end;
 
@@ -354,7 +518,8 @@ procedure TRasterKrzyzowyDlg.tbThickChange(Sender: TObject);
 begin
   lblThickVal.Caption := IntToStr(tbThick.Position);
   FThick := tbThick.Position;
-  if FSourceBmp = nil then Exit;
+  if FThickSync or (FSourceBmp = nil) then Exit;
+  FThickRatio := FThick / FCell;
   ApplyPreview;
 end;
 
@@ -371,17 +536,45 @@ end;
 procedure TRasterKrzyzowyDlg.ApplyPreview;
 begin
   if FSourceBmp = nil then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoRasterKrzyzowy(FWorkingPreview, FCell, FThick, FAngle1, FAngle2);
   RebuildZoomCache;
   RenderFragment;
-  pboxPreview.Invalidate;
   pboxZoom.Invalidate;
+  // Podglad 100% na zywo; lewy po zatrzymaniu suwaka (restart zegara), do tego
+  // czasu zostaje poprzedni gotowy obraz - bez migotania.
+  FNavTimer.Enabled := False;
+  FNavTimer.Enabled := True;
+end;
+
+procedure TRasterKrzyzowyDlg.NavTimerTick(Sender: TObject);
+begin
+  RebuildNav;
+end;
+
+// Lewy podglad: ten sam efekt z tymi samymi ustawieniami na zdjeciu do Full HD,
+// gotowy obraz pomniejszony do okienka.
+procedure TRasterKrzyzowyDlg.RebuildNav;
+var
+  Work: TBitmap;
+begin
+  FNavTimer.Enabled := False;
+  if (FNavSrc = nil) or (FWorkingPreview = nil) then Exit;
+  Work := TBitmap.Create;
+  try
+    Work.Assign(FNavSrc);
+    DoCrossRaster(Work, FCell, FThick, FAngle1, FAngle2);
+    ShrinkToPreview(Work, FWorkingPreview);
+  finally
+    Work.Free;
+  end;
+  // Poza zaznaczeniem oryginal (uEffectScale). Raz po przeliczeniu, nie przy
+  // kazdym rysowaniu - powtarzane zmienialoby wtapiana krawedz.
+  EffectMaskPreview(FWorkingPreview, FOriginalPreview);
+  pboxPreview.Invalidate;
 end;
 
 procedure TRasterKrzyzowyDlg.ApplyFull;
 begin
-  DoRasterKrzyzowy(FSourceBmp, FCell, FThick, FAngle1, FAngle2);
+  DoCrossRaster(FSourceBmp, FCell, FThick, FAngle1, FAngle2);
 end;
 
 // Pozycja ramki podgladu 100% w pikselach nawigatora.
@@ -438,36 +631,15 @@ begin
   pboxZoom.Invalidate;
 end;
 
-// Mapa tonu (oryginal probkowany w skali komorki) przebudowywana tylko przy
-// zmianie rozmiaru komorki. Kreski liczone sa w RenderFragment z katow i grubosci.
+// Mapa tonu (srednie komorek) przebudowywana tylko przy zmianie rozmiaru
+// komorki. Kreski liczone sa w RenderFragment z katow i grubosci.
 procedure TRasterKrzyzowyDlg.RebuildZoomCache;
-var
-  Pad: TBitmap;
-  sW, sH: Integer;
 begin
   if FSourceBmp = nil then Exit;
-  if (FMapBmp <> nil) and (FMapCell = FCell) then Exit;
-  sW := FSourceBmp.Width;
-  sH := FSourceBmp.Height;
-  if FMapBmp = nil then
-    FMapBmp := TBitmap.Create;
-  FMapBmp.PixelFormat := pf24bit;
+  if (FMap <> nil) and (FMapCell = FCell) then Exit;
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  EffectGridPad(sW, sH, FCell, FCell, FPadX, FPadY);
-  FMapBmp.SetSize((sW + FPadX + FCell - 1) div FCell, (sH + FPadY + FCell - 1) div FCell);
-  SetStretchBltMode(FMapBmp.Canvas.Handle, HALFTONE);
-  SetBrushOrgEx(FMapBmp.Canvas.Handle, 0, 0, nil);
-  if (FPadX > 0) or (FPadY > 0) then
-  begin
-    Pad := EffectPadBitmap(FSourceBmp, FPadX, FPadY);
-    try
-      FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), Pad);
-    finally
-      Pad.Free;
-    end;
-  end
-  else
-    FMapBmp.Canvas.StretchDraw(Rect(0, 0, FMapBmp.Width, FMapBmp.Height), FSourceBmp);
+  EffectGridPad(FSourceBmp.Width, FSourceBmp.Height, FCell, FCell, FPadX, FPadY);
+  FMap := BuildToneMap(FSourceBmp, FCell, FPadX, FPadY, FMapCols);
   FMapCell := FCell;
 end;
 
@@ -475,43 +647,30 @@ end;
 // Poza obrazem - bialo. Wspolrzedne globalne, wiec linie zgadzaja sie z pelnym wynikiem.
 procedure TRasterKrzyzowyDlg.RenderFragment;
 var
-  P: TRasterParams;
-  W, H, X, Y, gx, gy, cx, cy: Integer;
+  P: TCrossParams;
+  X, Y, gx, gy, OrgX, OrgY: Integer;
   C: Byte;
-  mapLines: array of PRGBTripleArray;
-  outLines: array of PRGBTripleArray;
+  Line: PRGBTripleArray;
 begin
-  if (FZoomBmp = nil) or (FMapBmp = nil) or (FSourceBmp = nil) then Exit;
-  P := MakeRasterParams(FCell, FThick, FAngle1, FAngle2);
-  W := FZoomBmp.Width;
-  H := FZoomBmp.Height;
-  SetLength(mapLines, FMapBmp.Height);
-  for Y := 0 to FMapBmp.Height - 1 do
-    mapLines[Y] := FMapBmp.ScanLine[Y];
-  SetLength(outLines, H);
-  for Y := 0 to H - 1 do
-    outLines[Y] := FZoomBmp.ScanLine[Y];
-  for Y := 0 to H - 1 do
+  if (FZoomBmp = nil) or (FMap = nil) or (FSourceBmp = nil) then Exit;
+  P := MakeCrossParams(FCell, FThick, FAngle1, FAngle2);
+  OrgX := EffectOrgX(FSourceBmp.Width);
+  OrgY := EffectOrgY(FSourceBmp.Height);
+  for Y := 0 to FZoomBmp.Height - 1 do
   begin
+    Line := FZoomBmp.ScanLine[Y];
     gy := FZoomY + Y;
-    for X := 0 to W - 1 do
+    for X := 0 to FZoomBmp.Width - 1 do
     begin
       gx := FZoomX + X;
-      if (gx < 0) or (gx >= FSourceBmp.Width) or (gy < 0) or (gy >= FSourceBmp.Height) then
-        C := 255
-      else
-      begin
-        cx := (gx + FPadX) div P.Cell;
-        cy := (gy + FPadY) div P.Cell;
-        if RasterBlack(P, gx + EffectOrgX(FSourceBmp.Width), gy + EffectOrgY(FSourceBmp.Height), ToneLevel(mapLines[cy][cx].R,
-          mapLines[cy][cx].G, mapLines[cy][cx].B)) then
-          C := 0
-        else
-          C := 255;
-      end;
-      outLines[Y][X].R := C;
-      outLines[Y][X].G := C;
-      outLines[Y][X].B := C;
+      C := 255;
+      if (gx >= 0) and (gx < FSourceBmp.Width) and (gy >= 0) and (gy < FSourceBmp.Height) then
+        if CrossBlack(P, gx + OrgX, gy + OrgY,
+          FMap[((gy + FPadY) div P.Cell) * FMapCols + (gx + FPadX) div P.Cell]) then
+          C := 0;
+      Line[X].R := C;
+      Line[X].G := C;
+      Line[X].B := C;
     end;
   end;
 end;
@@ -529,12 +688,14 @@ procedure TRasterKrzyzowyDlg.pboxZoomPaint(Sender: TObject);
 begin
   with pboxZoom.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxZoom.ClientRect);
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
     EffectMaskZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY);
     if Assigned(FZoomBmp) then
-      DrawZoomBitmap(pboxZoom.Canvas, FZoomBmp, FZoomW, FZoomH, chkZoom2.Checked);
+      DrawZoomBitmap(pboxZoom.Canvas,
+        BeforeZoom(FZoomBmp, FSourceBmp, FZoomX, FZoomY),
+        FZoomW, FZoomH, chkZoom2.Checked);
   end;
 end;
 
@@ -544,12 +705,10 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
-    // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
-    EffectMaskPreview(FWorkingPreview, FOriginalPreview);
     if Assigned(FWorkingPreview) then
-      Draw(0, 0, FWorkingPreview);
+      Draw(0, 0, BeforeView(FWorkingPreview, FOriginalPreview));
     if (FSourceBmp <> nil) and (FZoomW > 0) and (FZoomH > 0) then
     begin
       R := CursorRect;

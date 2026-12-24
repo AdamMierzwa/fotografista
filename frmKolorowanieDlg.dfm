@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Colorize'
+  Caption = 'Colourise'
   ClientHeight = 460
   ClientWidth = 430
   Color = clBtnFace
@@ -36,7 +36,7 @@
     Top = 327
     Width = 130
     Height = 25
-    Caption = 'Choose color...'
+    Caption = 'Choose colour...'
     TabOrder = 0
     OnClick = btnPickColorClick
   end

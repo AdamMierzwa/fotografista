@@ -108,7 +108,7 @@ object WaterRippleDlg: TWaterRippleDlg
         Top = 8
         Width = 100
         Height = 17
-        Caption = 'Center'
+        Caption = 'Centre'
         Checked = True
         TabOrder = 0
         TabStop = True

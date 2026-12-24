@@ -249,7 +249,7 @@ end;
 procedure TWatermarkDlg.pboxPreviewPaint(Sender: TObject);
 begin
   if FWorkPreview <> nil then
-    pboxPreview.Canvas.Draw(0, 0, FWorkPreview);
+    pboxPreview.Canvas.Draw(0, 0, BeforeView(FWorkPreview, FOrigPreview));
 end;
 
 procedure TWatermarkDlg.btnFontClick(Sender: TObject);

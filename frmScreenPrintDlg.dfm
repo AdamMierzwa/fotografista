@@ -45,7 +45,7 @@
     Top = 330
     Width = 180
     Height = 25
-    Caption = 'Ink color'
+    Caption = 'Ink colour'
     TabOrder = 0
     OnClick = btnInkClick
   end
@@ -63,7 +63,7 @@
     Top = 365
     Width = 180
     Height = 25
-    Caption = 'Paper color'
+    Caption = 'Paper colour'
     TabOrder = 1
     OnClick = btnPaperClick
   end

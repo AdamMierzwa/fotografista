@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Grayscale with filters'
+  Caption = 'Greyscale with filters'
   ClientHeight = 560
   ClientWidth = 760
   Color = clBtnFace

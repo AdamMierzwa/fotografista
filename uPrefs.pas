@@ -46,6 +46,8 @@ type
     { Performance }
     MaxResolution: string;
     SmoothPreview: Boolean;
+    MacroBuiltins: Boolean; // Zarzadzanie makrami i wsad: tez makra z programu, domyslnie wlaczone
+    LutBuiltins: Boolean;   // okno LUT: na liscie tez wyglady z programu, domyslnie wlaczone
     PixelGrid: Boolean;     // Widok - Siatka pikseli (od 800%), domyslnie wylaczona
     UseGPU: Boolean;        // karta graficzna tam, gdzie funkcja ja obsluguje (dzis: koder wideo Timelapse)
     UndoLimit: Integer;   // kroki Cofnij: 0 = bez limitu, 20 / 50 / 100
@@ -129,6 +131,8 @@ begin
   Prefs.GIFDither := True;
   Prefs.MaxResolution := 'original';
   Prefs.SmoothPreview := True;
+  Prefs.LutBuiltins := True;
+  Prefs.MacroBuiltins := True;
   Prefs.PixelGrid := False;
   Prefs.UseGPU := True;
   Prefs.UndoLimit := cUndoLimitDefault;
@@ -169,6 +173,8 @@ begin
     Prefs.GIFDither := Ini.ReadBool('Quality', 'GIFDither', Prefs.GIFDither);
     Prefs.MaxResolution := Ini.ReadString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Prefs.SmoothPreview := Ini.ReadBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
+    Prefs.LutBuiltins := Ini.ReadBool('Interface', 'LutBuiltins', Prefs.LutBuiltins);
+    Prefs.MacroBuiltins := Ini.ReadBool('Interface', 'MacroBuiltins', Prefs.MacroBuiltins);
     Prefs.PixelGrid := Ini.ReadBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Prefs.UseGPU := Ini.ReadBool('Performance', 'UseGPU', Prefs.UseGPU);
     Prefs.UndoLimit := Ini.ReadInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
@@ -234,6 +240,7 @@ var
   Ini: TIniFile;
   I: Integer;
 begin
+  try
   Ini := TIniFile.Create(GetPrefsPath);
   try
     Ini.WriteInteger('Interface', 'CanvasBG', Prefs.CanvasBG);
@@ -255,6 +262,8 @@ begin
     Ini.WriteBool('Quality', 'GIFDither', Prefs.GIFDither);
     Ini.WriteString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Ini.WriteBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
+    Ini.WriteBool('Interface', 'LutBuiltins', Prefs.LutBuiltins);
+    Ini.WriteBool('Interface', 'MacroBuiltins', Prefs.MacroBuiltins);
     Ini.WriteBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Ini.WriteBool('Performance', 'UseGPU', Prefs.UseGPU);
     Ini.WriteInteger('Performance', 'UndoLimit', Prefs.UndoLimit);
@@ -289,6 +298,12 @@ begin
     end;
   finally
     Ini.Free;
+  end;
+  except
+    // pelny dysk, plik zablokowany albo tylko do odczytu: ustawienia zostaja
+    // w pamieci do konca pracy. Wyjatek z FormClose nie pozwalal zamknac
+    // programu, a przy otwieraniu zdjecia udawal blad wczytania (2026-12-23)
+    on EIniFileException do ;
   end;
 end;
 

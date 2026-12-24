@@ -36,7 +36,7 @@
     Top = 429
     Width = 45
     Height = 15
-    Caption = 'Colors'
+    Caption = 'Colours'
     StyleElements = [seClient, seBorder]
   end
   object tbColors: TTrackBar
@@ -74,7 +74,7 @@
     Top = 331
     Width = 400
     Height = 92
-    Caption = 'Ink color'
+    Caption = 'Ink colour'
     TabOrder = 1
     OnClick = rgAccentClick
   end

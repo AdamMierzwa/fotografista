@@ -28,6 +28,10 @@ var
   gEffectSelMask: TArray<Byte>;
   gEffectSelW: Integer = 0;
   gEffectSelH: Integer = 0;
+  // samo zaznaczenie bez ochrony (te same wymiary), tylko przy
+  // RunOnSelectionCrop(FreeOutside): efekt sam pyta, co lezy w zaznaczeniu,
+  // a jego wynik wychodzi poza nie (Filtr gwiazdkowy); pusta = brak
+  gEffectSrcMask: TArray<Byte>;
   // rog wycinka w calym zdjeciu jako ulamek wymiarow wycinka (X0 / szer. wycinka);
   // 0 = obraz od rogu zdjecia (cale zdjecie, makra). Siatki rastrow i kafelkow
   // licza sie od rogu zdjecia - wynik w zaznaczeniu jak na calym zdjeciu.

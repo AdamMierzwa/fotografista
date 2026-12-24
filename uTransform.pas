@@ -12,6 +12,20 @@ type
   TResampleMethod = (rsmNearest, rsmBilinear, rsmBicubic, rsmLanczos);
 
 procedure RotateAndCrop(Bmp: TBitmap; AngleDeg: Double);
+// Obrot o dowolny kat (2026-12-20). Geometria: OW x OH = obraz obrocony
+// w calosci; Crop = czesc do zostawienia (Expand: cale OW x OH, inaczej
+// najwiekszy prostokat bez pustych rogow, wysrodkowany).
+procedure RotateGeometry(W, H: Integer; AngleDeg: Double; Expand: Boolean;
+  out OW, OH: Integer; out Crop: TRect);
+// Bitmapa 24-bit obrocona wokol srodka, od razu przycieta do Crop; poza
+// obrazem kolor Fill. Wrap = krawedzie obrazu probkowane z odbicia (bez
+// ciemnej obwodki przy interpolacji).
+function RotateRender(Src: TBitmap; AngleDeg: Double; OW, OH: Integer;
+  const Crop: TRect; Fill: TColor; Wrap: Boolean): TBitmap;
+// Maska 8-bit (nil = cala 255) obrocona jak RotateRender; poza obrazem 0.
+// Hard = progowanie 0/255 (maska ochronna, dawna alfa).
+function RotateMask8(Mask: TBitmap; W, H: Integer; AngleDeg: Double;
+  OW, OH: Integer; const Crop: TRect; Hard, Wrap: Boolean): TBitmap;
 procedure ImageResize(Bmp: TBitmap; NewW, NewH: Integer; Smooth: Boolean = False);
 procedure ImageResizeSampled(Bmp: TBitmap; NewW, NewH: Integer;
   Method: TResampleMethod);
@@ -123,6 +137,165 @@ begin
 
   finally
     RotBmp.Free;
+  end;
+end;
+
+procedure RotateGeometry(W, H: Integer; AngleDeg: Double; Expand: Boolean;
+  out OW, OH: Integer; out Crop: TRect);
+var
+  Rad, S, C, SL, SS, X, WR, HR, Cos2: Double;
+  Wide: Boolean;
+  CW, CH: Integer;
+begin
+  Rad := DegToRad(AngleDeg);
+  S := Abs(Sin(Rad));
+  C := Abs(Cos(Rad));
+  OW := Max(1, Ceil(W * C + H * S - 1e-6));
+  OH := Max(1, Ceil(W * S + H * C - 1e-6));
+  if Expand then
+  begin
+    Crop := Rect(0, 0, OW, OH);
+    Exit;
+  end;
+  // najwiekszy prostokat (osie poziome) wpisany w obrocony obraz; dla 90 i 180
+  // stopni caly obraz. Dla malych katow ten sam wzor co RotateAndCrop.
+  Wide := W >= H;
+  if Wide then begin SL := W; SS := H; end
+  else begin SL := H; SS := W; end;
+  if (SS <= 2 * S * C * SL) or (Abs(S - C) < 1e-10) then
+  begin
+    X := 0.5 * SS;
+    if Wide then begin WR := X / S; HR := X / C; end
+    else begin WR := X / C; HR := X / S; end;
+  end
+  else
+  begin
+    Cos2 := C * C - S * S;
+    WR := (W * C - H * S) / Cos2;
+    HR := (H * C - W * S) / Cos2;
+  end;
+  CW := EnsureRange(Floor(WR + 1e-6), 1, OW);
+  CH := EnsureRange(Floor(HR + 1e-6), 1, OH);
+  Crop := Rect((OW - CW) div 2, (OH - CH) div 2,
+    (OW - CW) div 2 + CW, (OH - CH) div 2 + CH);
+end;
+
+function RotateRender(Src: TBitmap; AngleDeg: Double; OW, OH: Integer;
+  const Crop: TRect; Fill: TColor; Wrap: Boolean): TBitmap;
+var
+  SrcGP: TGPBitmap;
+  G: TGPGraphics;
+  M: TGPMatrix;
+  Attr: TGPImageAttributes;
+  W, H: Integer;
+  RGB: Cardinal;
+begin
+  W := Src.Width;
+  H := Src.Height;
+  Src.PixelFormat := pf24bit;
+  Result := TBitmap.Create;
+  try
+    Result.PixelFormat := pf24bit;
+    Result.SetSize(Crop.Width, Crop.Height);
+    RGB := ColorToRGB(Fill);
+    SrcGP := TGPBitmap.Create(Src.Handle, Src.Palette);
+    try
+      G := TGPGraphics.Create(Result.Canvas.Handle);
+      try
+        G.SetInterpolationMode(InterpolationModeHighQualityBilinear);
+        G.SetPixelOffsetMode(PixelOffsetModeHalf);
+        G.Clear(MakeColor(255, GetRValue(RGB), GetGValue(RGB), GetBValue(RGB)));
+        // srodek obrazu na srodku OW x OH, przesuniety o naroznik Crop
+        M := TGPMatrix.Create;
+        try
+          M.Translate(OW / 2.0 - Crop.Left, OH / 2.0 - Crop.Top);
+          M.Rotate(AngleDeg);
+          M.Translate(-W / 2.0, -H / 2.0);
+          G.SetTransform(M);
+        finally
+          M.Free;
+        end;
+        Attr := nil;
+        if Wrap then
+        begin
+          Attr := TGPImageAttributes.Create;
+          Attr.SetWrapMode(WrapModeTileFlipXY);
+        end;
+        try
+          // GR32 tez ma MakeRect - jawnie wersja GDI+
+          G.DrawImage(SrcGP, Winapi.GDIPAPI.MakeRect(0.0, 0.0, W, H), 0, 0, W, H,
+            UnitPixel, Attr);
+        finally
+          Attr.Free;
+        end;
+      finally
+        G.Free;
+      end;
+    finally
+      SrcGP.Free;
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+function RotateMask8(Mask: TBitmap; W, H: Integer; AngleDeg: Double;
+  OW, OH: Integer; const Crop: TRect; Hard, Wrap: Boolean): TBitmap;
+var
+  Gray, Rot: TBitmap;
+  X, Y: Integer;
+  SrcRow, DstRow: PByte;
+  V: Byte;
+begin
+  Gray := TBitmap.Create;
+  try
+    Gray.PixelFormat := pf24bit;
+    Gray.SetSize(W, H);
+    for Y := 0 to H - 1 do
+    begin
+      DstRow := Gray.ScanLine[Y];
+      if Mask = nil then
+        FillChar(DstRow^, W * 3, 255)
+      else
+      begin
+        SrcRow := Mask.ScanLine[Y];
+        for X := 0 to W - 1 do
+        begin
+          V := SrcRow[X];
+          DstRow[X * 3] := V;
+          DstRow[X * 3 + 1] := V;
+          DstRow[X * 3 + 2] := V;
+        end;
+      end;
+    end;
+    Rot := RotateRender(Gray, AngleDeg, OW, OH, Crop, clBlack, Wrap);
+  finally
+    Gray.Free;
+  end;
+  try
+    Result := TBitmap.Create;
+    try
+      Result.PixelFormat := pf8bit;
+      Result.SetSize(Rot.Width, Rot.Height);
+      for Y := 0 to Rot.Height - 1 do
+      begin
+        SrcRow := Rot.ScanLine[Y];
+        DstRow := Result.ScanLine[Y];
+        for X := 0 to Rot.Width - 1 do
+        begin
+          V := SrcRow[X * 3];
+          if Hard then
+            if V > 127 then V := 255 else V := 0;
+          DstRow[X] := V;
+        end;
+      end;
+    except
+      Result.Free;
+      raise;
+    end;
+  finally
+    Rot.Free;
   end;
 end;
 

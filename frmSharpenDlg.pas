@@ -319,7 +319,10 @@ procedure TSharpenDlg.FormCreate(Sender: TObject);
 begin
   tbRadius.Min := 1;
   tbRadius.Max := 100;
-  tbRadius.Position := 20;
+  // 8 (2026-12-21, wg Neona; dawniej 20): ok. 4 px przy 1500 px szerokosci -
+  // wyostrzenie szczegolu; wiekszy promien to juz lokalny kontrast
+  // (Przejrzystosc). Makra maja zapisany wlasny promien - bez zmian.
+  tbRadius.Position := 8;
   tbStrength.Min := 0;
   tbStrength.Max := 300;
   tbStrength.Position := 100;
@@ -387,7 +390,7 @@ var
 begin
   with pboxPreview.Canvas do
   begin
-    Brush.Color := clBtnFace;
+    Brush.Color := ThemeFace;
     FillRect(pboxPreview.ClientRect);
 
     // poza zaznaczeniem oryginal, jak w Photoshopie (uEffectScale)
@@ -412,7 +415,7 @@ begin
         (TargetH - NewH) div 2 + NewH
       );
 
-      StretchDraw(DestRect, FWorkingPreview);
+      StretchDraw(DestRect, BeforeView(FWorkingPreview, FOriginalPreview));
     end;
   end;
 end;

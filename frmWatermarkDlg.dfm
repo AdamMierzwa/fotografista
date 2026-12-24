@@ -127,7 +127,7 @@
     Top = 66
     Width = 85
     Height = 25
-    Caption = 'Text color...'
+    Caption = 'Text colour...'
     TabOrder = 3
     OnClick = btnColorClick
   end

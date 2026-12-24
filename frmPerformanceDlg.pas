@@ -72,9 +72,9 @@ begin
   chkUseGPU.Enabled := FHasHWEncoder;
   // osobny napis: "Original" (361) jest wspoldzielony z Mieszaniem, Kafelkowaniem i Timelapse
   rgMaxResolution.Items.Add(T('Original (no downscaling)'));
-  rgMaxResolution.Items.Add(T('4K (3840×2160)'));
-  rgMaxResolution.Items.Add(T('Full HD (1920×1080)'));
-  rgMaxResolution.Items.Add(T('SVGA (800×600)'));
+  rgMaxResolution.Items.Add(T('4K (3840 × 2160)'));
+  rgMaxResolution.Items.Add(T('Full HD (1920 × 1080)'));
+  rgMaxResolution.Items.Add(T('SVGA (800 × 600)'));
   // kolejnosc = cUndoLimits
   rgUndoLimit.Items.Add('20');
   rgUndoLimit.Items.Add('50');

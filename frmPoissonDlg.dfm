@@ -2,7 +2,7 @@
   Left = 0
   Top = 0
   BorderStyle = bsDialog
-  Caption = 'Poisson dots (experimental)'
+  Caption = 'Poisson raster'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -32,7 +32,7 @@
   object lblSize: TLabel
     Left = 15
     Top = 331
-    Caption = 'Dot size (0.1-10.0% of short side):'
+    Caption = 'Dot size (% of short side):'
     StyleElements = [seClient, seBorder]
   end
   object tbSize: TTrackBar
@@ -41,8 +41,8 @@
     Width = 400
     Height = 25
     Min = 1
-    Max = 100
-    Position = 4
+    Max = 20
+    Position = 2
     TabOrder = 0
     OnChange = tbParamChange
   end
@@ -53,27 +53,27 @@
     Height = 18
     AutoSize = False
     Alignment = taCenter
-    Caption = '0.4%'
+    Caption = '0.2%'
     StyleElements = [seClient, seBorder]
   end
-  object lblGamma: TLabel
+  object lblBright: TLabel
     Left = 15
     Top = 403
-    Caption = 'Tone curve (10-500, 100 = linear):'
+    Caption = 'Brightness:'
     StyleElements = [seClient, seBorder]
   end
-  object tbGamma: TTrackBar
+  object tbBright: TTrackBar
     Left = 15
     Top = 422
     Width = 400
     Height = 25
-    Min = 10
-    Max = 500
+    Min = 50
+    Max = 200
     Position = 100
     TabOrder = 1
     OnChange = tbParamChange
   end
-  object lblGammaVal: TLabel
+  object lblBrightVal: TLabel
     Left = 15
     Top = 451
     Width = 400

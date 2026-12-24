@@ -36,7 +36,7 @@
     Top = 330
     Width = 169
     Height = 15
-    Caption = 'Cell size (1-32 px):'
+    Caption = 'Cell size (px):'
     StyleElements = [seClient, seBorder]
   end
   object tbGrid: TTrackBar
@@ -65,7 +65,7 @@
     Top = 402
     Width = 169
     Height = 15
-    Caption = 'Dot scale [%]:'
+    Caption = 'Dot scale (%):'
     StyleElements = [seClient, seBorder]
   end
   object tbScale: TTrackBar

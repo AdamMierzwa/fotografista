@@ -13,14 +13,29 @@ type
     FContentHost: TPanel;
     FTitleBarPanel: TTitleBarPanel;
     FBarHeight: Integer;
+    FBeforeReady: Boolean;     // okno rysuje podglad przez BeforeView
+    FShowingBefore: Boolean;
+    FBeforeTimer: TTimer;
+    FBeforeZoomBmp: TBitmap;
+    procedure BeforeInit;
+    procedure BeforeTick(Sender: TObject);
+    procedure BeforeChange(AShow: Boolean);
     procedure TitleBarPanelPaint(Sender: TObject; Canvas: TCanvas; var ARect: TRect);
   protected
     function UseCustomTitleBar: Boolean; virtual;
     procedure DoShow; override;
     procedure CMParentFontChanged(var Message: TCMParentFontChanged); message CM_PARENTFONTCHANGED;
+    procedure CMChildKey(var Message: TCMChildKey); message CM_CHILDKEY;
     procedure LayoutDialogContent;
   public
     procedure AfterConstruction; override;
+    destructor Destroy; override;
+    // Przytrzymany P = podglad bez biezacego efektu. Okno rysuje w OnPaint
+    // bitmape zwrocona przez BeforeView (caly obraz) i BeforeZoom (fragment
+    // 100% od X0, Y0); pierwsze uzycie wlacza klawisz i dymek.
+    function BeforeView(Work, Orig: TBitmap): TBitmap;
+    function BeforeZoom(Work, Src: TBitmap; X0, Y0: Integer): TBitmap;
+    property ShowingBefore: Boolean read FShowingBefore;
     function ContentParent: TWinControl;
     function TitleBarGap: Integer;
     function CtrlGap: Integer;
@@ -38,6 +53,7 @@ type
     function StackBelow(C: TControl; Gap: Integer): Integer; overload;
     procedure FitHeight(MarginBottom: Integer = 0);
     function ButtonPad: Integer;
+    function WidestCaption(const ASkip: array of TControl): Integer;
     procedure FitButton(B: TButton; AMinWidth: Integer = 85);
     procedure FitButtonGroup(const Buttons: array of TButton; AMinWidth: Integer = 85);
     procedure RefitButtons; virtual;
@@ -50,11 +66,53 @@ type
 
 procedure PaintTitleBarCaption(Canvas: TCanvas; const ARect: TRect; AForm: TCustomForm);
 
+// Kolor tla okna w biezacym motywie - do malowania wokol obrazu w podgladach.
+// Samo clBtnFace to kolor systemu Windows: w kolorowych i ciemnych motywach
+// dawalo jasnoszare pasy.
+function ThemeFace: TColor;
+
 implementation
 
 uses
-  System.SysUtils, System.Math, Winapi.Windows, Vcl.Themes, Vcl.ComCtrls, uI18n,
-  uPreviewFit;
+  System.SysUtils, System.Math, Winapi.Windows, Vcl.Themes, Vcl.ComCtrls,
+  Vcl.Buttons, uI18n, uPreviewFit, uWrappedCheck;
+
+type
+  TCaptionAccess = class(TControl);
+
+var
+  gFaceStyle: string = '';   // motyw, dla ktorego policzono gFaceColor
+  gFaceColor: TColor = clBtnFace;
+
+// Tlo malowane tak jak w TFormStyleHook.PaintBackground (Vcl.Forms.pas:19018),
+// kolor ze srodka - w czesci motywow clBtnFace motywu nie jest kolorem okna.
+function ThemeFace: TColor;
+var
+  B: Vcl.Graphics.TBitmap;
+  D: TThemedElementDetails;
+begin
+  if not StyleServices.Available or StyleServices.IsSystemStyle then
+    Exit(clBtnFace);
+  if gFaceStyle <> StyleServices.Name then
+  begin
+    gFaceColor := StyleServices.GetSystemColor(clBtnFace);
+    B := Vcl.Graphics.TBitmap.Create;
+    try
+      B.PixelFormat := pf24bit;
+      B.SetSize(64, 64);
+      B.Canvas.Brush.Color := gFaceColor;
+      B.Canvas.FillRect(TRect.Create(0, 0, 64, 64));
+      D := Default(TThemedElementDetails);
+      D.Element := teWindow;
+      StyleServices.DrawElement(B.Canvas.Handle, D, TRect.Create(0, 0, 64, 64));
+      gFaceColor := B.Canvas.Pixels[32, 32];
+    finally
+      B.Free;
+    end;
+    gFaceStyle := StyleServices.Name;
+  end;
+  Result := gFaceColor;
+end;
 
 // Odczyty liczbowe przy suwakach (TLabel z AutoSize = False, tlo okna) jako
 // nieprzezroczyste: przezroczysty TLabel przy kazdej zmianie Caption kaze
@@ -76,7 +134,7 @@ begin
       if (not L.AutoSize) and L.Transparent and (L.Color = clBtnFace) then
       begin
         L.Transparent := False;
-        L.Color := StyleServices.GetSystemColor(clBtnFace);
+        L.Color := ThemeFace;
       end;
     end
     else if C is TWinControl then
@@ -89,6 +147,10 @@ end;
 // (Wegiel). Audyt 2026-11-28 (tools/tmp/paintbox_audit.txt): kazda procedura
 // malujaca tych kontrolek zamalowuje caly obszar (FillRect albo Draw bitmapy
 // o rozmiarze podgladu), wiec nic nie zostaje po poprzedniej klatce.
+// pboxSrc/pboxDst (Korekta perspektywy, 2026-12-20): obie procedury zaczynaja
+// od FillRect calego obszaru; bez tego obraz migal przy przeciaganiu naroznika.
+// pboxLamp (wykres lampy w Reflektorze, 2026-12-21): przezroczysty wykres
+// odswiezany razem z podgladem wymazywal tlo calego obszaru i podglad migal.
 procedure MakePreviewsOpaque(Host: TWinControl);
 var
   I: Integer;
@@ -97,7 +159,9 @@ begin
   for I := 0 to Host.ControlCount - 1 do
   begin
     C := Host.Controls[I];
-    if (C is TPaintBox) and (SameText(C.Name, 'pboxPreview') or SameText(C.Name, 'pboxZoom')) then
+    if (C is TPaintBox) and (SameText(C.Name, 'pboxPreview') or SameText(C.Name, 'pboxZoom') or
+      SameText(C.Name, 'pboxSrc') or SameText(C.Name, 'pboxDst') or
+      SameText(C.Name, 'pboxLamp') or SameText(C.Name, 'pboxEdge')) then
       C.ControlStyle := C.ControlStyle + [csOpaque]
     else if C is TWinControl then
       MakePreviewsOpaque(TWinControl(C));
@@ -369,6 +433,115 @@ begin
   PaintTitleBarCaption(Canvas, ARect, Self);
 end;
 
+destructor TFotoForm.Destroy;
+begin
+  FreeAndNil(FBeforeZoomBmp);
+  inherited;
+end;
+
+// Dymek na podgladach; dotychczasowy tekst (klikniecie wybiera zakres barw)
+// zostaje w pierwszym wierszu.
+procedure TFotoForm.BeforeInit;
+var
+  N: string;
+  C: TComponent;
+begin
+  FBeforeReady := True;
+  for N in TArray<string>.Create('pboxPreview', 'pboxZoom') do
+  begin
+    C := FindComponent(N);
+    if not (C is TPaintBox) then Continue;
+    if TPaintBox(C).Hint <> '' then
+      TPaintBox(C).Hint := TPaintBox(C).Hint + sLineBreak +
+        T('Hold P to see the photo without this effect')
+    else
+      TPaintBox(C).Hint := T('Hold P to see the photo without this effect');
+    TPaintBox(C).ShowHint := True;
+  end;
+end;
+
+function TFotoForm.BeforeView(Work, Orig: Vcl.Graphics.TBitmap): Vcl.Graphics.TBitmap;
+begin
+  if not FBeforeReady then
+    BeforeInit;
+  if FShowingBefore and (Orig <> nil) then
+    Result := Orig
+  else
+    Result := Work;
+end;
+
+function TFotoForm.BeforeZoom(Work, Src: Vcl.Graphics.TBitmap;
+  X0, Y0: Integer): Vcl.Graphics.TBitmap;
+var
+  R: TRect;
+begin
+  if not FBeforeReady then
+    BeforeInit;
+  Result := Work;
+  if not FShowingBefore or (Work = nil) or (Src = nil) then Exit;
+  if FBeforeZoomBmp = nil then
+  begin
+    FBeforeZoomBmp := Vcl.Graphics.TBitmap.Create;
+    FBeforeZoomBmp.PixelFormat := pf24bit;
+  end;
+  FBeforeZoomBmp.SetSize(Work.Width, Work.Height);
+  FBeforeZoomBmp.Canvas.Brush.Color := ThemeFace;
+  FBeforeZoomBmp.Canvas.FillRect(TRect.Create(0, 0, Work.Width, Work.Height));
+  R := TRect.Create(0, 0, Min(Work.Width, Src.Width - X0),
+    Min(Work.Height, Src.Height - Y0));
+  if (R.Right > 0) and (R.Bottom > 0) then
+    FBeforeZoomBmp.Canvas.CopyRect(R, Src.Canvas,
+      TRect.Create(X0, Y0, X0 + R.Right, Y0 + R.Bottom));
+  Result := FBeforeZoomBmp;
+end;
+
+// Tylko ponowne narysowanie podgladow - efekt nie jest liczony.
+procedure TFotoForm.BeforeChange(AShow: Boolean);
+var
+  N: string;
+  C: TComponent;
+begin
+  if FShowingBefore = AShow then Exit;
+  FShowingBefore := AShow;
+  if FBeforeTimer = nil then
+  begin
+    FBeforeTimer := TTimer.Create(Self);
+    FBeforeTimer.Interval := 30;
+    FBeforeTimer.OnTimer := BeforeTick;
+  end;
+  FBeforeTimer.Enabled := AShow;
+  for N in TArray<string>.Create('pboxPreview', 'pboxZoom') do
+  begin
+    C := FindComponent(N);
+    if C is TPaintBox then
+      TPaintBox(C).Invalidate;
+  end;
+end;
+
+// Puszczenie klawisza z zegara, nie z WM_KEYUP: po przejsciu do innego okna
+// to zdarzenie tu nie dochodzi (tak samo PrevTick w fMain).
+procedure TFotoForm.BeforeTick(Sender: TObject);
+begin
+  if (GetAsyncKeyState(Ord('P')) >= 0) or (GetForegroundWindow <> Handle) then
+    BeforeChange(False);
+end;
+
+// CM_CHILDKEY przychodzi przed obsluga klawisza w kontrolce (TWinControl.
+// CNKeyDown); Result = 1 konczy obsluge, wiec P nie zmienia pozycji na liscie
+// wyboru, a powtorzenia przytrzymanego klawisza nic nie robia.
+procedure TFotoForm.CMChildKey(var Message: TCMChildKey);
+begin
+  if FBeforeReady and (Message.CharCode = Ord('P')) and
+    (GetKeyState(VK_CONTROL) >= 0) and (GetKeyState(VK_MENU) >= 0) and
+    not (Message.Sender is TCustomEdit) then
+  begin
+    BeforeChange(True);
+    Message.Result := 1;
+  end
+  else
+    inherited;
+end;
+
 procedure TFotoForm.DoShow;
 var
   I: Integer;
@@ -389,6 +562,7 @@ begin
   end;
   inherited DoShow;
   RefitButtons;
+  AlignWrappedChecks(Self);
   // podglady bez migotania we wszystkich oknach (AGENTS.md: Podglad - migotanie)
   if Self <> Application.MainForm then
   begin
@@ -497,6 +671,50 @@ end;
 function TFotoForm.ButtonPad: Integer;
 begin
   Result := 2 * Self.Canvas.TextWidth('W');
+end;
+
+// Szerokosc kolumny, w ktorej kazda kontrolka stoi w osobnym wierszu:
+// najdluzszy napis w biezacym jezyku i czcionce, z miejscem na ramke, strzalke
+// albo kwadracik. Mierzy WSZYSTKIE kontrolki okna, takze ukryte - panel nie
+// zmienia szerokosci przy zmianie narzedzia, a nowa kontrolka wlicza sie sama.
+// Etykiety lamane (WordWrap) dopasowuja sie do kolumny, wiec sa pominiete.
+// Kilka kontrolek w jednym wierszu dolicza okno.
+function TFotoForm.WidestCaption(const ASkip: array of TControl): Integer;
+var
+  Host: TWinControl;
+  I, J, W: Integer;
+  C: TControl;
+  Skip: Boolean;
+begin
+  Result := 0;
+  Host := ContentParent;
+  for I := 0 to Host.ControlCount - 1 do
+  begin
+    C := Host.Controls[I];
+    Skip := False;
+    for J := Low(ASkip) to High(ASkip) do
+      if ASkip[J] = C then
+        Skip := True;
+    if Skip then Continue;
+
+    Self.Canvas.Font.Assign(TCaptionAccess(C).Font);
+    W := 0;
+    if C is TComboBox then
+    begin
+      for J := 0 to TComboBox(C).Items.Count - 1 do
+        W := Max(W, Self.Canvas.TextWidth(TComboBox(C).Items[J]));
+      W := W + 32;
+    end
+    else if C is TCheckBox then
+      W := SectionGap * 2 + Self.Canvas.TextWidth(TCaptionAccess(C).Caption) + CtrlGap
+    else if C is TRadioButton then
+      W := Self.Canvas.TextWidth(TCaptionAccess(C).Caption) + 30
+    else if (C is TButton) or (C is TSpeedButton) then
+      W := Self.Canvas.TextWidth(TCaptionAccess(C).Caption) + ButtonPad
+    else if (C is TLabel) and not TLabel(C).WordWrap then
+      W := Self.Canvas.TextWidth(TCaptionAccess(C).Caption);
+    Result := Max(Result, W);
+  end;
 end;
 
 procedure TFotoForm.FitButton(B: TButton; AMinWidth: Integer = 85);
