@@ -124,7 +124,9 @@ begin
     Parent.Assign(Source);            // kopia level0 jako bufor roboczy poziomu 1
     for I := 1 to N do
     begin
-      Blur32(Parent, cBlurRadius);    // blur in-place przed połowieniem
+      // bok 1 px: Blur32 wychodzi poza bufor (jak BoxBlur w uConvolution)
+      if (Parent.Width > 1) and (Parent.Height > 1) then
+        Blur32(Parent, cBlurRadius);  // blur in-place przed połowieniem
       Half := TBitmap32.Create;
       try
         Half.SetSize(Max(1, Parent.Width div 2), Max(1, Parent.Height div 2));
@@ -194,10 +196,11 @@ begin
   Tmp := TBitmap32.Create;
   try
     Tmp.Assign(FSource);
-    if Band = 1 then
-      Blur32(Tmp, cSoftRadiusWeak)
-    else
-      Blur32(Tmp, cSoftRadiusStrong);
+    if (Tmp.Width > 1) and (Tmp.Height > 1) then   // bok 1 px: jak w Build
+      if Band = 1 then
+        Blur32(Tmp, cSoftRadiusWeak)
+      else
+        Blur32(Tmp, cSoftRadiusStrong);
     if FSoft = nil then
       FSoft := TBitmap.Create;
     FSoft.Assign(Tmp);                // adapter GR32 -> pf32bit

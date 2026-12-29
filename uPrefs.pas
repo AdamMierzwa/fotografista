@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Math,
+  System.SysUtils, System.Types, System.Classes, System.Math,
   Vcl.Graphics, Vcl.Menus, Vcl.Forms,
   Winapi.Windows, System.IniFiles, uI18n;
 
@@ -52,6 +52,8 @@ type
     UseGPU: Boolean;        // karta graficzna tam, gdzie funkcja ja obsluguje (dzis: koder wideo Timelapse)
     UndoLimit: Integer;   // kroki Cofnij: 0 = bez limitu, 20 / 50 / 100
     { Colour }
+    AskFixExt: Boolean;     // pytanie o zmiane blednego rozszerzenia po otwarciu pliku
+    SingleWindow: Boolean;  // jedno okno programu (uSingleInstance), domyslnie wylaczone
     LoadICCProfile: Boolean;  // profil ICC przy otwieraniu pliku (domyslnie wlaczone)
     ICCIntent: Integer;       // metoda przeliczania ICC (0..3), domyslnie 1 = wzgledna kolorymetryczna
     ICCBPC: Boolean;          // kompensacja czerni (BPC); domyslnie wlaczona (wzgledna kolorymetryczna + BPC)
@@ -105,6 +107,30 @@ begin
   Result := IncludeTrailingPathDelimiter(Result) + 'fotografista.ini';
 end;
 
+// TIniFile zapisuje ANSI: tekst z literami spoza strony kodowej systemu idzie
+// jako Base64 z UTF-8 (nazwy plikow, wlasne nazwy); reszta czytelnie, jak dotad.
+const
+  cIniUtf8 = 'utf8:';
+
+function ToIni(const S: string): string;
+begin
+  if string(AnsiString(S)) = S then
+    Result := S
+  else
+    Result := cIniUtf8 + TNetEncoding.Base64String.Encode(S);
+end;
+
+function FromIni(const S: string): string;
+begin
+  Result := S;
+  if Copy(S, 1, Length(cIniUtf8)) <> cIniUtf8 then Exit;
+  try
+    Result := TNetEncoding.Base64String.Decode(Copy(S, Length(cIniUtf8) + 1, MaxInt));
+  except
+    Result := '';
+  end;
+end;
+
 procedure LoadPrefs;
 var
   Ini: TIniFile;
@@ -132,6 +158,8 @@ begin
   Prefs.MaxResolution := 'original';
   Prefs.SmoothPreview := True;
   Prefs.LutBuiltins := True;
+  Prefs.AskFixExt := True;
+  Prefs.SingleWindow := False;
   Prefs.MacroBuiltins := True;
   Prefs.PixelGrid := False;
   Prefs.UseGPU := True;
@@ -163,7 +191,7 @@ begin
     Prefs.RecentFilesCount := Ini.ReadInteger('Interface', 'RecentFilesCount', Prefs.RecentFilesCount);
     Prefs.RecentFilesCount := EnsureRange(Prefs.RecentFilesCount, 0, MAX_RECENT);
     for I := 0 to MAX_RECENT - 1 do
-      Prefs.RecentFiles[I] := Ini.ReadString('Recent', IntToStr(I), '');
+      Prefs.RecentFiles[I] := FromIni(Ini.ReadString('Recent', IntToStr(I), ''));
     Prefs.JPGQuality := Ini.ReadInteger('Quality', 'JPGQuality', Prefs.JPGQuality);
     Prefs.WebPQuality := Ini.ReadInteger('Quality', 'WebPQuality', Prefs.WebPQuality);
     Prefs.KeepMetadata := Ini.ReadBool('Quality', 'KeepMetadata', Prefs.KeepMetadata);
@@ -174,6 +202,8 @@ begin
     Prefs.MaxResolution := Ini.ReadString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Prefs.SmoothPreview := Ini.ReadBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
     Prefs.LutBuiltins := Ini.ReadBool('Interface', 'LutBuiltins', Prefs.LutBuiltins);
+    Prefs.AskFixExt := Ini.ReadBool('Interface', 'AskFixExt', Prefs.AskFixExt);
+    Prefs.SingleWindow := Ini.ReadBool('Interface', 'SingleWindow', Prefs.SingleWindow);
     Prefs.MacroBuiltins := Ini.ReadBool('Interface', 'MacroBuiltins', Prefs.MacroBuiltins);
     Prefs.PixelGrid := Ini.ReadBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Prefs.UseGPU := Ini.ReadBool('Performance', 'UseGPU', Prefs.UseGPU);
@@ -183,7 +213,7 @@ begin
     if (Prefs.ICCIntent < 0) or (Prefs.ICCIntent > 3) then
       Prefs.ICCIntent := 1;
     Prefs.ICCBPC := Ini.ReadBool('Colour', 'ICCBPC', Prefs.ICCBPC);
-    Prefs.ProofProfile := Ini.ReadString('Colour', 'ProofProfile', Prefs.ProofProfile);
+    Prefs.ProofProfile := FromIni(Ini.ReadString('Colour', 'ProofProfile', Prefs.ProofProfile));
     Prefs.ProofGamut := Ini.ReadBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     Prefs.ShowClipping := Ini.ReadBool('Colour', 'ShowClipping', Prefs.ShowClipping);
     Prefs.ShowWBNeutral := Ini.ReadBool('Colour', 'ShowWBNeutral', Prefs.ShowWBNeutral);
@@ -225,7 +255,7 @@ begin
       EnsureRange(Ini.ReadInteger('DuotonePresets', 'Count', 0), 0, 1000));
     for I := 0 to Length(Prefs.DuotonePresets) - 1 do
     begin
-      Prefs.DuotonePresets[I].Name := Ini.ReadString('DuotonePresets', 'Name' + IntToStr(I), '');
+      Prefs.DuotonePresets[I].Name := FromIni(Ini.ReadString('DuotonePresets', 'Name' + IntToStr(I), ''));
       Prefs.DuotonePresets[I].Colors[0] := Ini.ReadInteger('DuotonePresets', 'C0_' + IntToStr(I), 0);
       Prefs.DuotonePresets[I].Colors[1] := Ini.ReadInteger('DuotonePresets', 'C1_' + IntToStr(I), 0);
       Prefs.DuotonePresets[I].Colors[2] := Ini.ReadInteger('DuotonePresets', 'C2_' + IntToStr(I), 0);
@@ -252,7 +282,7 @@ begin
     Ini.WriteInteger('Interface', 'BrushCursorMode', Prefs.BrushCursorMode);
     Ini.WriteBool('Interface', 'BrushCrosshairCenter', Prefs.BrushCrosshairCenter);
     for I := 0 to MAX_RECENT - 1 do
-      Ini.WriteString('Recent', IntToStr(I), Prefs.RecentFiles[I]);
+      Ini.WriteString('Recent', IntToStr(I), ToIni(Prefs.RecentFiles[I]));
     Ini.WriteInteger('Quality', 'JPGQuality', Prefs.JPGQuality);
     Ini.WriteInteger('Quality', 'WebPQuality', Prefs.WebPQuality);
     Ini.WriteBool('Quality', 'KeepMetadata', Prefs.KeepMetadata);
@@ -263,6 +293,8 @@ begin
     Ini.WriteString('Performance', 'MaxResolution', Prefs.MaxResolution);
     Ini.WriteBool('Performance', 'SmoothPreview', Prefs.SmoothPreview);
     Ini.WriteBool('Interface', 'LutBuiltins', Prefs.LutBuiltins);
+    Ini.WriteBool('Interface', 'AskFixExt', Prefs.AskFixExt);
+    Ini.WriteBool('Interface', 'SingleWindow', Prefs.SingleWindow);
     Ini.WriteBool('Interface', 'MacroBuiltins', Prefs.MacroBuiltins);
     Ini.WriteBool('Interface', 'PixelGrid', Prefs.PixelGrid);
     Ini.WriteBool('Performance', 'UseGPU', Prefs.UseGPU);
@@ -270,7 +302,7 @@ begin
     Ini.WriteBool('Colour', 'LoadICCProfile', Prefs.LoadICCProfile);
     Ini.WriteInteger('Colour', 'ICCIntent', Prefs.ICCIntent);
     Ini.WriteBool('Colour', 'ICCBPC', Prefs.ICCBPC);
-    Ini.WriteString('Colour', 'ProofProfile', Prefs.ProofProfile);
+    Ini.WriteString('Colour', 'ProofProfile', ToIni(Prefs.ProofProfile));
     Ini.WriteBool('Colour', 'ProofGamut', Prefs.ProofGamut);
     Ini.WriteBool('Colour', 'ShowClipping', Prefs.ShowClipping);
     Ini.WriteBool('Colour', 'ShowWBNeutral', Prefs.ShowWBNeutral);
@@ -290,7 +322,7 @@ begin
     Ini.WriteInteger('DuotonePresets', 'Count', Length(Prefs.DuotonePresets));
     for I := 0 to Length(Prefs.DuotonePresets) - 1 do
     begin
-      Ini.WriteString('DuotonePresets', 'Name' + IntToStr(I), Prefs.DuotonePresets[I].Name);
+      Ini.WriteString('DuotonePresets', 'Name' + IntToStr(I), ToIni(Prefs.DuotonePresets[I].Name));
       Ini.WriteInteger('DuotonePresets', 'C0_' + IntToStr(I), Prefs.DuotonePresets[I].Colors[0]);
       Ini.WriteInteger('DuotonePresets', 'C1_' + IntToStr(I), Prefs.DuotonePresets[I].Colors[1]);
       Ini.WriteInteger('DuotonePresets', 'C2_' + IntToStr(I), Prefs.DuotonePresets[I].Colors[2]);
@@ -330,6 +362,24 @@ begin
   SavePrefs;
 end;
 
+// Okno zapamietane na monitorze, ktorego juz nie ma (odlaczony, inna
+// rozdzielczosc), otwieralo sie poza ekranem. Pasek tytulu musi byc widoczny.
+procedure KeepOnScreen(F: TForm);
+var
+  Cap: Integer;
+  Bar, Work, Seen: TRect;
+begin
+  Cap := GetSystemMetrics(SM_CYCAPTION);
+  Bar := Rect(F.Left, F.Top, F.Left + F.Width, F.Top + Cap);
+  Work := Screen.MonitorFromRect(Bar, mdNearest).WorkareaRect;
+  Seen := TRect.Intersect(Bar, Work);
+  if (Seen.Width >= 100) and (Seen.Height * 2 >= Cap) then Exit;
+  F.Width := Min(F.Width, Work.Width);
+  F.Height := Min(F.Height, Work.Height);
+  F.Left := Work.Left + (Work.Width - F.Width) div 2;
+  F.Top := Work.Top + (Work.Height - F.Height) div 2;
+end;
+
 procedure RestoreWindowPos(AForm: TObject);
 var
   F: TForm;
@@ -343,6 +393,7 @@ begin
     F.Top := Prefs.WinTop;
     F.Width := Prefs.WinWidth;
     F.Height := Prefs.WinHeight;
+    KeepOnScreen(F);
   end;
   if Prefs.WinMaximized then
     F.WindowState := wsMaximized

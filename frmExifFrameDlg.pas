@@ -166,7 +166,7 @@ begin
   Result := False;
   if (APath = '') or not FileExists(APath) then Exit;
   Inv := TFormatSettings.Invariant;
-  Ext := LowerCase(ExtractFileExt(APath));
+  Ext := ContentExt(APath);
   MS := nil;
   Img := nil;
   try

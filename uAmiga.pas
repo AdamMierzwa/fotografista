@@ -20,13 +20,24 @@ procedure ApplyAmigaBackground(Bitmap: TBitmap; TargetW, TargetH: Integer; FillC
 procedure ApplyAmigaBackgroundStretch(Bitmap: TBitmap; TargetW, TargetH: Integer);
 procedure ApplyC64(Bitmap: TBitmap; PalType, DitherMode: Integer);
 procedure ApplyZXSpectrum(Bitmap: TBitmap; Dither: Boolean);
+// Ekran komputera (uRetroScreen): piksele i pola kolorow prawdziwej maszyny.
+// Dst = Src albo mniejsza bitmapa podgladu.
+procedure ApplyC64Screen(Src, Dst: TBitmap; PalType, DitherMode: Integer);
+procedure ApplyZXScreen(Src, Dst: TBitmap; Dither: Boolean);
 procedure ApplyGameBoy(Bitmap: TBitmap; PalType: Integer; Dither: Boolean);
 procedure ApplyNES(Bitmap: TBitmap; Dither: Boolean);
+procedure ApplyMacintosh(Bitmap: TBitmap; PalType: Integer; Dither: Boolean);
+// 160 x 144 i 256 x 240 (uRetroScreen.ApplyFixedScreen); bez ekranu na Dst
+procedure ApplyGameBoyScreen(Src, Dst: TBitmap; PalType: Integer; Dither, UseScreen: Boolean);
+procedure ApplyNESScreen(Src, Dst: TBitmap; Dither, UseScreen: Boolean);
+// z ekranem komputera (uRetroScreen.ApplyMacScreen); ScreenNo 0 = bez, na Dst
+procedure ApplyMacintoshScreen(Src, Dst: TBitmap; PalType: Integer; Dither: Boolean;
+  ScreenNo: Integer);
 
 implementation
 
 uses
-  uEffectScale;
+  uEffectScale, uRetroScreen;
 
 type
   PRGBTripleArray = ^TRGBTripleArray;
@@ -1105,6 +1116,30 @@ begin
   RemapToPalette(Bitmap, ZX_R, ZX_G, ZX_B, Dither);
 end;
 
+procedure ApplyC64Screen(Src, Dst: TBitmap; PalType, DitherMode: Integer);
+// tryb wielobarwny: 160 x 200 szerokich pikseli, pole 4 x 8, kolor wspolny + 3
+const
+  cSpec: TRetroSpec = (ScreenW: 320; ScreenH: 200; PixelW: 2; BlockW: 4;
+    Shared: True; ChromaW: 1.5; Grain: 0.2; Sat: 1.2; Contrast: 1.05);
+begin
+  if PalType = 1 then
+    ApplyRetroScreen(Src, Dst, C64Colo_R, C64Colo_G, C64Colo_B, cSpec, DitherMode)
+  else
+    ApplyRetroScreen(Src, Dst, C64Pepto_R, C64Pepto_G, C64Pepto_B, cSpec, DitherMode);
+end;
+
+procedure ApplyZXScreen(Src, Dst: TBitmap; Dither: Boolean);
+// 256 x 192, pole 8 x 8, dwa kolory tej samej jaskrawosci; roztrzasanie wzorem
+const
+  cSpec: TRetroSpec = (ScreenW: 256; ScreenH: 192; PixelW: 1; BlockW: 8;
+    Shared: False; ChromaW: 2.0; Grain: 0.3; Sat: 1.6; Contrast: 1.1);
+begin
+  if Dither then
+    ApplyRetroScreen(Src, Dst, ZX_R, ZX_G, ZX_B, cSpec, 2)
+  else
+    ApplyRetroScreen(Src, Dst, ZX_R, ZX_G, ZX_B, cSpec, 1);
+end;
+
 procedure ApplyGameBoy(Bitmap: TBitmap; PalType: Integer; Dither: Boolean);
 // 1:1 z p_FxGameBoy (image_fx_effects.hws:1206).
 // PalType: 0 = DMG (zielony), 1 = Pocket (szary).
@@ -1119,6 +1154,134 @@ procedure ApplyNES(Bitmap: TBitmap; Dither: Boolean);
 // Paleta jak w p_FxNESNestopia (Hollywood, poprawiona 2026-11-07).
 begin
   RemapToPalette(Bitmap, NES_R, NES_G, NES_B, Dither);
+end;
+
+procedure ApplyGameBoyScreen(Src, Dst: TBitmap; PalType: Integer; Dither, UseScreen: Boolean);
+begin
+  ApplyFixedScreen(Src, Dst, 160, 144, UseScreen,
+    procedure(B: TBitmap)
+    begin
+      ApplyGameBoy(B, PalType, Dither);
+    end);
+end;
+
+procedure ApplyNESScreen(Src, Dst: TBitmap; Dither, UseScreen: Boolean);
+begin
+  ApplyFixedScreen(Src, Dst, 256, 240, UseScreen,
+    procedure(B: TBitmap)
+    begin
+      ApplyNES(B, Dither);
+    end);
+end;
+
+procedure ApplyMacBlackWhite(Bitmap: TBitmap; Dither: Boolean);
+// Czern i biel pierwszych Macintoshy. Roztrzasanie Atkinsona (autor MacPainta):
+// szesciu sasiadow dostaje po 1/8 bledu, 2/8 przepada, stad czyste biele,
+// glebokie czernie i mocny kontrast. Jasnosc wedlug ITU-R BT.601.
+var
+  W, H, X, Y, V, Err, Idx: Integer;
+  Row: PRGBTripleArray;
+  E0, E1, E2, Tmp: TArray<Integer>;   // bledy: wiersz biezacy i dwa nastepne
+  C: Byte;
+begin
+  W := Bitmap.Width;
+  H := Bitmap.Height;
+  if (W = 0) or (H = 0) then Exit;
+  if Bitmap.PixelFormat <> pf24bit then Bitmap.PixelFormat := pf24bit;
+  // margines: 1 piksel z lewej, 2 z prawej (Idx = X + 1)
+  SetLength(E0, W + 3);
+  SetLength(E1, W + 3);
+  SetLength(E2, W + 3);
+  for Y := 0 to H - 1 do
+  begin
+    Row := Bitmap.ScanLine[Y];
+    for X := 0 to W - 1 do
+    begin
+      Idx := X + 1;
+      V := (299 * Row[X].rgbtRed + 587 * Row[X].rgbtGreen +
+        114 * Row[X].rgbtBlue + 500) div 1000;
+      if Dither then V := V + E0[Idx] div 8;
+      if V >= 128 then C := 255 else C := 0;
+      if Dither then
+      begin
+        Err := V - C;
+        Inc(E0[Idx + 1], Err);
+        Inc(E0[Idx + 2], Err);
+        Inc(E1[Idx - 1], Err);
+        Inc(E1[Idx], Err);
+        Inc(E1[Idx + 1], Err);
+        Inc(E2[Idx], Err);
+      end;
+      Row[X].rgbtRed := C;
+      Row[X].rgbtGreen := C;
+      Row[X].rgbtBlue := C;
+    end;
+    if Dither then
+    begin
+      Tmp := E0;
+      E0 := E1;
+      E1 := E2;
+      E2 := Tmp;
+      FillChar(E2[0], Length(E2) * SizeOf(Integer), 0);
+    end;
+  end;
+end;
+
+procedure ApplyMacintosh(Bitmap: TBitmap; PalType: Integer; Dither: Boolean);
+// PalType: 0 = czarno-biala, 1 = 16 kolorow, 2 = 256 kolorow.
+// Palety systemowe Macintosha: 16 kolorow z zasobu clut 4 pliku System,
+// 256 kolorow (clut 8) zgodne z plikiem z plyty z Macintosha (2026-12-27).
+const
+  Mac16_R: array[0..15] of Byte = ($FF, $FC, $FF, $DD, $F2, $46, $00, $02,
+    $1F, $00, $56, $90, $C0, $80, $40, $00);
+  Mac16_G: array[0..15] of Byte = ($FF, $F3, $64, $08, $08, $00, $00, $AB,
+    $B7, $64, $2C, $71, $C0, $80, $40, $00);
+  Mac16_B: array[0..15] of Byte = ($FF, $05, $02, $06, $84, $A5, $D4, $EA,
+    $14, $11, $05, $3A, $C0, $80, $40, $00);
+  Ramp: array[0..9] of Byte = ($EE, $DD, $BB, $AA, $88, $77, $55, $44, $22, $11);
+var
+  PalR, PalG, PalB: array[0..255] of Byte;
+  I: Integer;
+begin
+  case PalType of
+    1: RemapToPalette(Bitmap, Mac16_R, Mac16_G, Mac16_B, Dither);
+    2:
+      begin
+        FillChar(PalR, SizeOf(PalR), 0);
+        FillChar(PalG, SizeOf(PalG), 0);
+        FillChar(PalB, SizeOf(PalB), 0);
+        // 6 x 6 x 6 od bieli, bez czerni
+        for I := 0 to 214 do
+        begin
+          PalR[I] := 255 - 51 * (I div 36);
+          PalG[I] := 255 - 51 * (I div 6 mod 6);
+          PalB[I] := 255 - 51 * (I mod 6);
+        end;
+        // po 10 stopni czerwieni, zieleni, niebieskiego i szarosci; 255 = czern
+        for I := 0 to 9 do
+        begin
+          PalR[215 + I] := Ramp[I];
+          PalG[225 + I] := Ramp[I];
+          PalB[235 + I] := Ramp[I];
+          PalR[245 + I] := Ramp[I];
+          PalG[245 + I] := Ramp[I];
+          PalB[245 + I] := Ramp[I];
+        end;
+        RemapToPalette(Bitmap, PalR, PalG, PalB, Dither);
+      end;
+  else
+    ApplyMacBlackWhite(Bitmap, Dither);
+  end;
+end;
+
+procedure ApplyMacintoshScreen(Src, Dst: TBitmap; PalType: Integer; Dither: Boolean;
+  ScreenNo: Integer);
+begin
+  ApplyMacScreen(Src, Dst, ScreenNo,
+    procedure(B: TBitmap)
+    begin
+      ApplyMacintosh(B, PalType, Dither);
+    end);
 end;
 
 end.

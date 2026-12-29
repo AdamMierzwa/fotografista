@@ -5,7 +5,8 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTshirt, uI18n, uTitleBar;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTshirt, uI18n, uTitleBar,
+  uPixelEngine, uScreenSetup;
 
 type
   // Watek licznika wysp: mapa kolorow calego zdjecia i wielkosci jego plam
@@ -100,6 +101,8 @@ type
     FIslandGen: Integer;
     FIslandWorker: TIslandWorker;
     FIslandTimer: TTimer;
+    FScreen: TScreenSetupBox;   // kat sita, sito w lpi, kartka (etap 4)
+    procedure ScreenChange(Sender: TObject);
     procedure EnsurePalette(Bitmap: TBitmap; N: Integer);
     procedure StartIslandWork;
     procedure StopIslandWork;
@@ -121,7 +124,7 @@ function ShowTshirtDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 // Inks[J]: farba J wybrana recznie w oknie (liczba TColor) albo '' = kolor
 // palety; brak (stare makra) = same kolory palety.
 procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer;
-  const Inks: TArray<string> = nil);
+  const Setup: TScreenSetup; const Inks: TArray<string> = nil);
 
 implementation
 
@@ -144,7 +147,7 @@ begin
 end;
 
 procedure DoTshirt(Bitmap: TBitmap; N: Integer; Raster: Boolean; CellPos, MinArea: Integer;
-  const Inks: TArray<string>);
+  const Setup: TScreenSetup; const Inks: TArray<string>);
 var
   Scale: Double;
   pw, ph, J: Integer;
@@ -172,7 +175,7 @@ begin
     if Inks[J] <> '' then
       InkCols[J] := TColor(StrToIntDef(Inks[J], InkCols[J]));
   if Raster then
-    TshirtRender(Bitmap, Pal, InkCols, CellPos * 0.25, MinArea)
+    TshirtRender(Bitmap, Pal, InkCols, CellPos * 0.25, Setup, MinArea)
   else
   begin
     TshirtMapToInks(Bitmap, Pal);
@@ -189,6 +192,7 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
+  Scr: string;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -197,6 +201,8 @@ begin
   Dlg := TTshirtDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    Dlg.FScreen := TScreenSetupBox.Create(Dlg, Dlg.grpStage4, Bitmap, Dlg.ScreenChange);
+    Dlg.FScreen.SetActive(Dlg.chkRaster.Checked);
 
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
@@ -232,11 +238,17 @@ begin
       Dlg.ApplyFull;
       ElapsedSec := SW.Elapsed.TotalSeconds;
       // krok makra: kolory|raster|mnoznik (pozycja 1..16)|min. obszar|farby
-      // wybrane recznie (puste = kolor palety)
-      gMacroPending.Code := 'TSHIRT';
+      // wybrane recznie (puste = kolor palety). TSHIRT2 (od 2.1): po min.
+      // obszarze kat x 10|lpi|kartka, dalej farby - tylko gdy inne niz domyslne
+      Scr := '';
+      if Dlg.chkRaster.Checked then Scr := ScreenSetupToStr(Dlg.FScreen.Setup);
+      if Scr = '' then
+        gMacroPending.Code := 'TSHIRT'
+      else
+        gMacroPending.Code := 'TSHIRT2';
       gMacroPending.Params := IntToStr(Dlg.cmbColors.ItemIndex + 2) + '|' +
         IntToStr(Ord(Dlg.chkRaster.Checked)) + '|' + IntToStr(Dlg.tbCellMult.Position) + '|' +
-        IntToStr(Dlg.tbMinArea.Position) + Dlg.MacroInksStr;
+        IntToStr(Dlg.tbMinArea.Position) + Scr + Dlg.MacroInksStr;
       Result := True;
     end;
   finally
@@ -429,7 +441,10 @@ begin
   lblCellMultVal.Left := tbCellMult.Left;
   lblCellMultVal.Width := tbCellMult.Width;
   lblCellMultVal.Top := RowTop;
-  grpStage4.Height := RowTop + lblCellMultVal.Height + Gap + 4;
+  RowTop := RowTop + lblCellMultVal.Height + Gap;
+  // kat sita, sito, kartka i ostrzezenie (2026-12-28)
+  RowTop := FScreen.PlaceRow(10, RowTop, ColW - 20);
+  grpStage4.Height := RowTop + Gap + 4;
 
   // --- Układ pionowy GroupBoxów ---
   grpStage1.Top := 15;
@@ -641,7 +656,7 @@ begin
   begin
     EnsurePalette(Bitmap, N);
     // czyszczenie wysp na mapie farb przed rastrem (wewnatrz TshirtRender)
-    TshirtRender(Bitmap, FPalette, FInks, GetCellMultValue, MinArea);
+    TshirtRender(Bitmap, FPalette, FInks, GetCellMultValue, FScreen.Setup, MinArea);
   end
   else
   begin
@@ -663,8 +678,17 @@ end;
 procedure TTshirtDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  RunPreview(FWorkingPreview);
+  if chkRaster.Checked then
+  begin
+    // paleta zawsze z miniatury (jak w makrze), nie z wiekszej kopii do podgladu
+    EnsurePalette(FOriginalPreview, cmbColors.ItemIndex + 2);
+    FScreen.RunPreview(FWorkingPreview, FOriginalPreview, RunPreview);
+  end
+  else
+  begin
+    FWorkingPreview.Assign(FOriginalPreview);
+    RunPreview(FWorkingPreview);
+  end;
   pboxPreview.Invalidate;
 end;
 
@@ -676,7 +700,7 @@ begin
   if chkRaster.Checked then
   begin
     EnsurePalette(FSourceBmp, cmbColors.ItemIndex + 2);
-    TshirtRender(FSourceBmp, FPalette, FInks, GetCellMultValue, MinArea);
+    TshirtRender(FSourceBmp, FPalette, FInks, GetCellMultValue, FScreen.Setup, MinArea);
   end
   else
   begin
@@ -701,9 +725,15 @@ begin
   ApplyPreview;
 end;
 
+procedure TTshirtDlg.ScreenChange(Sender: TObject);
+begin
+  ApplyPreview;
+end;
+
 procedure TTshirtDlg.chkRasterClick(Sender: TObject);
 begin
   tbCellMult.Enabled := chkRaster.Checked;
+  FScreen.SetActive(chkRaster.Checked);
   ApplyPreview;
 end;
 

@@ -72,7 +72,7 @@
 75	Desenfoque...
 76	Relieve...
 77	Pixelar...
-78	Vineta...
+78	Viñeta...
 79	Posterizar...
 80	Detección de bordes...
 81	Linograbado...
@@ -159,7 +159,7 @@
 162	Desenfocar la imagen
 163	Relieve
 164	Pixelar - efecto mosaico
-165	Vineta - oscurecer los bordes
+165	Viñeta - oscurecer los bordes
 166	Posterizar - reducir el número de colores
 167	Detección de bordes - efecto de boceto
 168	Linograbado - fuerte contraste en blanco y negro
@@ -168,7 +168,7 @@
 171	Semitonos - puntos de tamaño variable según el brillo
 172	Punteado - densidad de puntos según el brillo
 173	Dados - patrón de puntos de dados
-174	Serigrafía multicolor — juegos de tintas listos, capas desplazadas
+174	Serigrafía multicolor — juegos CMYK o dos tintas cualesquiera de 18
 175	Serigrafía monocromática - escala de grises + semitonos sobre el fondo
 176	Distorsión de barril / cojín
 177	Distorsión de arco - curvar la imagen
@@ -257,7 +257,7 @@
 270	Carboncillo
 271	Desenfoque
 273	Pixelar
-274	Vineta
+274	Viñeta
 275	Detección de bordes
 276	Grano de película
 277	Guardar preajuste de Duotono
@@ -375,7 +375,6 @@
 445	Fondo (original)
 446	Carmesí + Cian
 447	Negro + Amarillo
-448	Azul + Naranja
 449	Carmesí + Cian + Amarillo
 450	Negro + Carmesí + Amarillo
 451	CMYK (4 colores)
@@ -507,7 +506,7 @@
 595	Recordar el tamaño y la posición de la ventana
 596	Número de archivos recientes:
 597	Salir sin guardar los cambios
-598	Relieve...
+598	Bajo relieve...
 599	Relieve del material a partir de la luminancia de la imagen
 600	Profundidad (1-100):
 601	Yeso / piedra blanca
@@ -604,7 +603,7 @@
 699	Naranja
 701	Rosa
 702	Azul marino
-703	Morado
+703	Púrpura
 704	Turquesa
 705	Coral
 706	Burdeos
@@ -726,7 +725,7 @@
 837	Complete todos los campos.
 838	Procesadas
 839	errores
-840	El macro contiene un paso de cambio de tamaño. Combinarlo con el escalado por lotes puede producir resultados inesperados.
+840	La macro contiene el paso «Ajustar al tamaño con recorte». Con el escalado activado, este paso se omite: las fotos cambiarán de tamaño, pero no se recortarán. ¿Continuar?
 841	Escalar al borde largo
 842	px:
 843	No ejecutar el macro
@@ -873,24 +872,14 @@
 989	  El reto más difícil fue: %s
 990	Cian + Magenta
 991	Cian + Amarillo
-992	Cian + Negro
+992	Negro + Cian
 993	Magenta + Amarillo
-994	Magenta + Negro
-995	Amarillo + Negro
+994	Negro + Magenta
 996	Cian + Magenta + Amarillo
-997	Cian + Magenta + Negro
-998	Cian + Amarillo + Negro
-999	Magenta + Amarillo + Negro
-1000	Cian + Magenta + Amarillo + Negro
-1001	Verde + Rosa
-1002	Azul marino + Amarillo
-1003	Púrpura + Amarillo
-1004	Turquesa + Coral
-1005	Granate + Menta
-1006	Azul marino + Rosa
-1007	Verde + Naranja
-1008	Púrpura + Coral
-1009	Turquesa + Amarillo
+997	Negro + Cian + Magenta
+998	Negro + Cian + Amarillo
+999	Negro + Magenta + Amarillo
+1000	Negro + Cian + Magenta + Amarillo
 1010	Mover imagen
 1011	Espacio + LMB
 1012	o MMB
@@ -901,7 +890,7 @@
 1017	No hay codificador TIFF en el sistema.
 1018	Error al guardar TIFF
 1019	Formato de guardado no compatible: %s
-933	Relieve
+933	Bajo relieve
 934	Bokeh falso
 829	Tilt-shift (miniatura)
 830	Calidad de exportación
@@ -1120,7 +1109,7 @@
 1233	Ojo de pez - abomba el centro de la foto
 1234	Círculo
 1235	Eliminación de ojos rojos
-1236	Selecciona primero la pupila.
+1236	Selecciona primero un ojo o los dos ojos. El programa encontrará por sí solo las pupilas rojas.
 1237	Aclarado (0-100):
 1238	Memoria: %s libre
 1239	Memoria insuficiente – eliminados los pasos Deshacer más antiguos: %d
@@ -1164,8 +1153,8 @@
 1278	Trazo
 1279	Trama:
 1280	Ninguna
-1281	Gruesa (53 lpi)
-1282	Fina (106 lpi)
+1281	Gruesa (53 LPI)
+1282	Fina (106 LPI)
 1283	Densidad:
 1284	Nivel de escaneo:
 1285	Aspecto actual
@@ -1215,7 +1204,7 @@
 1331	%d × %d píxeles, %s KB
 1332	Color de %d bits
 1333	Paleta (%d colores)
-1334	%d × %d ppp
+1334	%d × %d DPI
 1335	(fragmento)
 1336	Guía rápida
 1337	Abrir la guía rápida en el navegador web
@@ -1390,9 +1379,9 @@
 1507	El guardado SVG solo funciona con imágenes en blanco y negro. Aplique primero Linograbado o Umbral.
 1508	La imagen tiene demasiados puntos pequeños (trama, tramado o ruido tras Umbral). El archivo SVG sería demasiado grande para los programas vectoriales. Aplique primero Linograbado.
 1509	Editor de gráficos rasterizados para Windows
-1510	Escrito en Delphi (Object Pascal/VCL) como código nativo.
-1511	No requiere .NET, Java ni ninguna instalación adicional.
-1512	Trabajo sin capas — controles deslizantes y vista previa de efectos en tiempo real.
+1510	Escrito en Delphi (Object Pascal/VCL) como código nativo
+1511	No requiere .NET, Java ni ninguna instalación adicional
+1512	Trabajo sin capas — controles deslizantes y vista previa de efectos en tiempo real
 1513	Compatibilidad con archivos SVG: biblioteca Skia
 1514	Sombras e iluminaciones...
 1515	Sombras e iluminaciones
@@ -1742,3 +1731,171 @@
 1863	Sombras azules
 1864	Los archivos JPEG XL requieren Windows 11 24H2 o una versión posterior.
 1865	Mantenga pulsada la tecla P para ver la foto sin este efecto
+1866	Interrumpido
+1867	El archivo de macros estaba dañado. Las macros se han restaurado desde una copia de seguridad; pueden faltar los últimos cambios.
+1868	El archivo de macros estaba dañado y no se han podido leer algunas macros.
+1869	Las fotos aún se están procesando. ¿Interrumpir y cerrar el programa?
+1870	El tamaño de la imagen es demasiado grande. El máximo es de %d megapíxeles.
+1871	No se ha encontrado ninguna pupila roja. Selecciona solo la pupila, lo más ajustada posible.
+1872	El archivo «%s» está en formato %s. ¿Cambiar la extensión a %s?
+1873	No volver a preguntar
+1874	No se ha podido cambiar la extensión del archivo: %s
+1875	Preguntar si se cambia una extensión de archivo incorrecta
+1876	Proteger el cielo claro
+1877	Marcar si un cielo claro se oscurece tras eliminar la neblina
+1878	Copia en papel...
+1879	Copia en papel
+1880	Copia como las de antes: formato, papel y borde recto o dentado
+1881	Papel
+1882	Liso semimate
+1883	Grueso con textura
+1884	Borde
+1885	Recto
+1886	Dentado
+1887	Cortar otra vez
+1888	Dedo en el objetivo (experimental)...
+1889	Dedo en el objetivo
+1890	Recupera la foto bajo el borde borroso de un dedo
+1891	Dedo
+1892	Línea límite
+1893	Haga clic en el dedo en la vista previa.
+1894	Haga clic en varios puntos a lo largo del borde del dedo. Arrastre un punto para moverlo o haga clic en él con el botón derecho para eliminarlo. Los extremos punteados de la línea se añaden automáticamente. Saque el puntero de la foto para ver el resultado.
+1895	Aquí no se ha encontrado ningún dedo. Haga clic en el centro de un dedo que toque el borde de la foto.
+1896	Recuperación del borde:
+1897	Oscurecimiento de la parte cubierta:
+1898	Rellenar con la textura del entorno
+1899	Origen de la textura
+1900	Haga clic en el lugar del que se tomará la textura. Su contorno se ve en la vista previa.
+1901	De aquí no se puede tomar la textura. Haga clic en una zona uniforme más grande, lejos del dedo.
+1902	Junto al dedo no hay una zona uniforme. Haga clic en el lugar del que se tomará la textura.
+1903	Recortar la parte cubierta
+1904	Arrastre la línea en la vista previa para elegir por dónde cortar la foto.
+1905	Solo la fecha
+1906	No se encontró ninguna fecha en el área pintada.
+1907	Vídeo en la foto
+1908	Mapa de ganancia HDR
+1909	se pierde al guardar
+1910	Origen
+1911	sin verificar
+1912	generado con IA
+1913	generado parcialmente con IA
+1914	Recuperación de archivos dañados...
+1915	Recuperación de archivos dañados
+1916	Encuentra lo que queda de una foto en un archivo dañado
+1917	Elegir archivo...
+1918	Elegir carpeta...
+1919	Guardar...
+1920	Abrir en el programa
+1921	Encontrado:
+1922	Foto más pequeña
+1923	Carátula de un álbum
+1924	Otra imagen
+1925	no se encontró nada
+1926	no guardada
+1927	recuperado
+1928	Este archivo no está dañado.
+1929	La foto está dañada, solo se conserva una parte.
+1930	No se puede abrir este archivo.
+1931	Solo se ha podido leer una parte del archivo. Es posible que el disco o la tarjeta de memoria estén fallando.
+1932	Se ha encontrado una miniatura completa de la foto: %s.
+1933	Se ha encontrado la foto completa en un tamaño menor: %s.
+1934	No se ha encontrado ninguna foto. Solo hay una carátula de un archivo MP3: %s.
+1935	Se ha encontrado una imagen que quizá no pertenezca a esta foto: %s.
+1936	No hay ninguna otra imagen en el archivo.
+1937	No hay nada que recuperar en este archivo.
+1938	Guardado:
+1939	Archivos comprobados: %d. Dañados: %d. Imágenes recuperadas: %d.
+1940	No comprobados, falta el códec: %d.
+1941	Miniatura incompleta
+1942	Se ha encontrado una parte de la miniatura de la foto: %s.
+1943	Ver lo encontrado...
+1944	No comprobados, cámara no compatible: %d.
+1945	Archivos RAW que no se han podido comprobar: %d. ¿Guardar también las imágenes encontradas en ellos?
+1946	Completar la parte que falta
+1947	La parte que falta se puede completar, pero quedará borrosa.
+1948	Recuperadas y guardadas: %d
+1949	Otras imágenes, no guardadas: %d
+1950	Nada encontrado: %d
+1951	Dejar como está
+1952	Se puede completar la parte que falta (quedará borrosa) o ver lo que se ha encontrado.
+1953	Pincel de efecto
+1954	Efecto
+1955	Pintar el efecto
+1956	Borrar el efecto
+1957	Deshacer todo el efecto
+1958	El botón derecho deshace lo pintado
+1959	Aplicar primero un efecto o una corrección
+1960	Pinta el último efecto en los lugares elegidos o lo borra
+1961	Memoria insuficiente para conservar el efecto
+1962	No se puede abrir este archivo PICT porque contiene un dibujo vectorial o un tipo de imagen no compatible.
+1963	Colores de otra foto...
+1964	Colores de otra foto
+1965	Tomar el brillo, la saturación y el tono de color de otra foto
+1966	Cargar foto...
+1967	Tono de color:
+1968	Pincel de temperatura...
+1969	Pincel de temperatura
+1970	Hace más cálidos o más fríos los colores bajo el pincel
+1971	Más cálido
+1972	Más frío
+1973	Eliminación de sombra
+1974	Eliminación de sombra (experimental)...
+1975	Funciona mejor con libros y hojas de papel. Pinte la sombra a grandes rasgos, borre los huecos claros con el botón derecho. Intro aplica, Esc cancela.
+1976	Anchura del borde
+1977	Zona iluminada insuficiente alrededor de la sombra.
+1978	Pintar la sombra
+1979	Muestras
+1980	Haga clic en un lugar iluminado y después en la misma superficie en sombra. Arrastre para trazar una línea que la sombra no cruzará. El botón derecho borra, Intro aplica, Esc cancela.
+1981	Alcance
+1982	Tome cada par de muestras de la misma superficie: primero en la luz, después en la sombra.
+1983	La imagen es demasiado grande para procesarla en modo de 32 bits.
+1984	Aplicar
+1985	Mostrar efecto
+1986	Macintosh...
+1987	Macintosh
+1988	Convertir a una paleta del Macintosh clásico con difuminado
+1989	Blanco y negro
+1990	16 colores
+1991	256 colores
+1992	Eliminación de sombra (experimental)
+1993	Dedo en el objetivo (experimental)
+1994	Cómic – puntos
+1995	Orden inverso de las tintas
+1996	Teselas por fila: aprox. %s
+1997	Una sola ventana del programa
+1998	Pantalla del ordenador
+1999	256 × 192 píxeles y dos colores en cada celda de 8 × 8, como en la pantalla real
+2000	160 × 200 píxeles y cuatro colores en cada celda de 4 × 8, como en la pantalla real
+2001	Número de archivos que ya existen en la carpeta de destino: %d. ¿Qué hacer con ellos?
+2002	Guardar lista...
+2003	Omitidos (ya están en la carpeta de destino)
+2004	Mayús + rueda del ratón
+2005	Desactivada
+2006	La foto conserva sus dimensiones, los píxeles de la pantalla se amplían
+2007	Paleta Workbench 1.x (OCS)...
+2008	Paleta Workbench 2.x/3.x...
+2009	HAM6 - 16 colores + Hold-Modify...
+2010	HAM8 - 64 colores + Hold-Modify...
+2011	512 × 342 (primeros Macintosh)
+2012	Ángulo de la trama:
+2013	Lineatura:
+2014	Tamaño del papel:
+2015	Automática (según la foto)
+2016	Filas de puntos por pulgada en la copia impresa. Automática adapta el tamaño del punto a la foto.
+2017	La foto llena toda la hoja, en vertical o en horizontal.
+2018	La foto tiene muy pocos píxeles para esta trama. La más fina adecuada: %d LPI.
+2019	La foto tiene muy pocos píxeles para este tamaño de papel.
+2020	La función «%s» no se guarda en las macros.
+2021	La grabación no se ha interrumpido.
+2022	Granate
+2023	Verde oscuro
+2024	Verde pera
+2025	Tintas:
+2026	Dos tintas
+2027	Primera tinta
+2028	Segunda tinta
+2029	Verde oliva
+2030	Celeste
+2031	Plata envejecida
+2032	Plata
+2033	Oro

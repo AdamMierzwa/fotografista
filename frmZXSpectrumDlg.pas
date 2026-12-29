@@ -11,10 +11,12 @@ type
   TZXSpectrumDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
     rgDither: TRadioGroup;
+    chkScreen: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure rgDitherClick(Sender: TObject);
+    procedure chkScreenClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormCreate(Sender: TObject);
   private
@@ -78,7 +80,14 @@ begin
     // przyciski pod ostatnia ramka z odstepem - przy 12 pt ramka kleila sie
     // do przyciskow (pozycje z .dfm pod 9 pt)
     Dlg.FitRadioGroupHeight(Dlg.rgDither);
-    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.rgDither, Dlg.SectionGap);
+    // „Ekran komputera” pod ostatnia ramka, przyciski pod nim
+    Dlg.Canvas.Font.Assign(Dlg.chkScreen.Font);
+    Dlg.chkScreen.SetBounds(Dlg.rgDither.Left,
+      Dlg.StackBelow(Dlg.rgDither, Dlg.RowGap * 2),
+      Dlg.Canvas.TextWidth(Dlg.chkScreen.Caption) + GetSystemMetrics(SM_CXMENUCHECK) +
+      Dlg.CtrlGap * 2, Dlg.Canvas.TextHeight('Wg') + Dlg.CtrlGap);
+    Dlg.Canvas.Font.Assign(Dlg.Font);
+    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.chkScreen, Dlg.SectionGap);
     Dlg.btnCancel.Top := Dlg.btnOK.Top;
     Dlg.FitHeight(Dlg.SectionGap);
 
@@ -89,7 +98,8 @@ begin
       SW := TStopwatch.StartNew;
       Dlg.ApplyFull;
       gMacroPending.Code := 'ZXSPECTRUM';
-      gMacroPending.Params := IntToStr(Ord(Dlg.rgDither.ItemIndex = 0));   // 1 = roztrzasanie
+      gMacroPending.Params := IntToStr(Ord(Dlg.rgDither.ItemIndex = 0)) + '|' +
+        IntToStr(Ord(Dlg.chkScreen.Checked));   // roztrzasanie|ekran komputera
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -107,6 +117,7 @@ begin
   for I := 0 to rgDither.Items.Count - 1 do
     rgDither.Items[I] := T(rgDither.Items[I]);
   rgDither.ItemIndex := 0;
+  chkScreen.Hint := T('256 × 192 pixels and two colours in each 8 × 8 cell, as on the real screen');
 end;
 
 procedure TZXSpectrumDlg.FormDestroy(Sender: TObject);
@@ -120,17 +131,31 @@ begin
   ApplyPreview;
 end;
 
+procedure TZXSpectrumDlg.chkScreenClick(Sender: TObject);
+begin
+  ApplyPreview;
+end;
+
 procedure TZXSpectrumDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  ApplyZXSpectrum(FWorkingPreview, rgDither.ItemIndex = 0);
+  // ekran liczony z calego obrazu, zeby pola kolorow byly takie jak w wyniku
+  if chkScreen.Checked then
+    ApplyZXScreen(FSourceBmp, FWorkingPreview, rgDither.ItemIndex = 0)
+  else
+  begin
+    FWorkingPreview.Assign(FOriginalPreview);
+    ApplyZXSpectrum(FWorkingPreview, rgDither.ItemIndex = 0);
+  end;
   pboxPreview.Invalidate;
 end;
 
 procedure TZXSpectrumDlg.ApplyFull;
 begin
-  ApplyZXSpectrum(FSourceBmp, rgDither.ItemIndex = 0);
+  if chkScreen.Checked then
+    ApplyZXScreen(FSourceBmp, FSourceBmp, rgDither.ItemIndex = 0)
+  else
+    ApplyZXSpectrum(FSourceBmp, rgDither.ItemIndex = 0);
 end;
 
 procedure TZXSpectrumDlg.pboxPreviewPaint(Sender: TObject);

@@ -109,39 +109,50 @@ profile, noise reduction, sharpen, clarity, chromatic aberration correction,
 resize, fit to size with crop, change DPI.
 
 **Retouch** — blemish removal (spots, scratches and cracks), object removal
-with the background filled in, red eye removal, restoring the colours of
-faded old prints, background removal, eraser; brushes for cloning, painting,
-brightness, focus, saturation and colour replacement; bucket and protection
-mask.
+with the background filled in (also just the date stamped by a camera), shadow
+removal and finger over the lens (both experimental), red eye removal,
+restoring the colours of faded old prints, background removal, eraser; brushes
+for cloning, painting, brightness, focus, saturation, colour temperature and
+colour replacement; the effect brush, which paints the last effect in or wipes
+it off; bucket and protection mask.
 
 **Photography** — greyscale (also with colour filters), keep one colour,
 colourise, duotone, tritone, quad-tone, sepia, cyanotype, salt print,
 Autochrome, solarise, incorrect development, negative, Orton, looks from LUT
-files (ten built in, or your own `.cube`), film grain, vignette, spotlight,
-glow, graduated filter, star filter, blur, radial blur, motion blur, fake
-bokeh, tilt-shift.
+files (ten built in, or your own `.cube`), colours from another photo, film
+grain, vignette, spotlight, glow, graduated filter, star filter, blur, radial
+blur, motion blur, fake bokeh, tilt-shift.
 
 **Effects** — oil paint, charcoal, comic, mosaic with grout, image from
 letters, outline, edge detection, emboss, relief, black & white, threshold,
 posterise, pixelate, false-colour infrared, night vision, thermal, X-Ray,
-wind, glitch, and Effect Blend, which mixes two chosen effects.
+wind, glitch, and Effect Blend, which mixes two chosen effects. Relief is
+carved in plaster, marble, stone, sandstone, bronze, silver, old silver or
+gold.
 
 - *Distortions* — barrel, arc, swirl, water ripple, polar distortion, fisheye.
 - *Amiga* — Workbench 1.x (OCS) and 2.x/3.x palettes, OCS 32, EHB 64, AGA 256,
   Workbench 256 and MagicWB palettes, HAM6 and HAM8, Copper, a gradient in the
   style of Agony, and Amiga backgrounds.
 - *Other retro computers* — C64 (Pepto / Colodore), ZX Spectrum, Game Boy
-  (DMG / Pocket), NES (Nestopia).
+  (DMG / Pocket), NES (Nestopia), Macintosh (black and white, 16 or 256
+  colours).
+
+The Amiga palettes, HAM and the other retro computers can also draw the photo
+at the screen resolution of the original machine.
 
 **Print** — dot, line and cross rasters, raster CMYK, Poisson raster, pattern
 rasters (engraving, crosshatch, halftone, stipple, dice), linocut, mimeograph,
-screen print, multicolour screen print, ink palette, risograph (also with
-separation into inks for real printing), CMYK misregistration, T-Shirt Design.
+screen print, multicolour screen print (CMYK sets or any two of 18 inks), ink
+palette, risograph (also with separation into inks for real printing), CMYK
+misregistration, T-Shirt Design.
 
 **Tools** — selection (rectangle, ellipse, lasso, magic wand, smart lasso),
 select by colour or tones, selection size, crop to selection, frame and
-passe-partout, EXIF data frame, watermark, timelapse, tiling, image from dice,
-stereogram, compare two images, hidden message.
+passe-partout, photo print (like a print from an old family album, with a
+white border and a straight or deckled edge), EXIF data frame, watermark,
+timelapse, tiling, image from dice, stereogram, compare two images, hidden
+message, recovery from damaged files.
 
 **Macro** — record effects and play them back, batch processing of a whole
 folder (also format conversion and renaming), eight built-in macros, and
@@ -176,7 +187,7 @@ Keyboard shortcuts:
 |---|---|
 | Read and write | PNG, JPEG, BMP, GIF, TIFF, WebP |
 | Read, with a codec from the Microsoft Store | HEIC, HEIF, AVIF, JPEG XL (Windows 11 24H2 or later), camera RAW (DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF, PEF) |
-| Read only | TGA, PCX, Kodak Photo CD, SVG, Amiga IFF ILBM, ZX Spectrum, Commodore 64 (Koala Painter), Atari ST (DEGAS, NEOchrome) |
+| Read only | TGA, PCX, Kodak Photo CD (up to 3072 × 2048), SVG, Macintosh PICT and MacPaint, Amiga IFF ILBM, ZX Spectrum, Commodore 64 (Koala Painter), Atari ST (DEGAS, NEOchrome) |
 | Write only | SVG for black-and-white images, PDF, CMYK TIFF and JPEG |
 
 Timelapse writes an MP4 video using H.264 (it falls back to WMV3 in a `.wmv`
@@ -260,7 +271,7 @@ przy użyciu VCL.
   (profile ICC), GDI+ i WIC (odczyt i zapis plików).
 - **Obsługa obrazów:** odczyt i zapis PNG, JPEG, BMP, GIF, TIFF i WebP; odczyt
   RAW, HEIC, AVIF i JPEG XL przez kodeki systemu Windows, a także SVG, TGA,
-  PCX, Photo CD i formatów retro; zapis czarno-białego SVG.
+  PCX, Photo CD, PICT i formatów retro; zapis czarno-białego SVG.
 - **Podwójne buforowanie:** obraz rysowany najpierw w pamięci, potem na
   ekran, bez migotania.
 
@@ -271,8 +282,9 @@ przy użyciu VCL.
 - Korekcja kolorów: m.in. krzywe, poziomy, cienie i światła, balans bieli,
   balans kolorów, pliki LUT.
 - Efekty z podglądem na żywo, w tym na samym zaznaczeniu.
-- Retusz: usuwanie skaz i obiektów, odnawianie starych odbitek, klonowanie
-  i pozostałe pędzle.
+- Retusz: usuwanie skaz, obiektów, daty i cienia, odnawianie starych odbitek,
+  pędzel efektu, klonowanie i pozostałe pędzle.
+- Odzyskiwanie obrazów z uszkodzonych plików.
 - Makra i przetwarzanie wsadowe całych folderów.
 - Timelapse: eksport do MP4 (H.264, awaryjnie WMV3).
 - Eksport do PDF i CMYK, porównanie przed/po, podgląd wydruku.

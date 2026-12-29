@@ -18,24 +18,44 @@ type
 // Kwantyzacja median cut. Zgodne z Hollywood QuantizeBrush({Colors = N}).
 procedure DoQuantize(Bitmap: TBitmap; Colors: Integer; Dither: Boolean);
 
+// Mapowanie pikseli na najbliższe kolory gotowej palety (najwyżej 64 kolory).
+procedure MapToPalette(Bitmap: TBitmap; const Palette: TArray<TColor>; Dither: Boolean);
+
 // Zwraca paletę `Colors` kolorów wyliczoną median cut (bez modyfikowania Bitmap
 // i bez mapowania pikseli). Wykorzystywana do domyślnych kolorów DuoTone.
 function QuantizePalette(Bitmap: TBitmap; Colors: Integer): TArray<TColor>;
+
+type
+  PColorCount = ^TColorCount;
+  TColorCount = packed record
+    B, G, R, Rest: Byte;   // skladowe w kolejnosci bajtow klucza $00RRGGBB
+    C: Integer;            // liczba pikseli
+  end;
+
+  // pudelko = ciagly odcinek tablicy kolorow
+  TColorBox = record
+    First, Cnt: Integer;
+  end;
+
+  // Palety median cut jednego obrazu. Paleta N + 1 kolorów powstaje z palety N
+  // przez podział jednego pudełka, więc kolejne liczby kolorów (suwak w oknie
+  // Posteryzacja) nie wymagają liczenia od początku.
+  TMedianCut = class
+  private
+    FCols: array of TColorCount;
+    FBoxes: array of TColorBox;
+    FPals: array of TArray<TColor>;   // FPals[I] = paleta I + 1 kolorów
+    function BoxColor(const Box: TColorBox): TColor;
+    function SplitBox: Boolean;
+  public
+    constructor Create(Bitmap: TBitmap);   // obraz niepusty
+    function Palette(Colors: Integer): TArray<TColor>;
+  end;
 
 implementation
 
 uses
   System.Generics.Collections, System.Math;
-
-type
-  TColorCount = record
-    R, G, B, C: Integer;
-  end;
-
-  TRGBBox = record
-    Idxs: array of Integer;
-    Cnt: Integer;
-  end;
 
 function ClampByte(V: Integer): Byte; inline;
 begin
@@ -44,191 +64,201 @@ begin
   else Result := Byte(V);
 end;
 
-procedure QSortIds(var Idxs: array of Integer; Lo, Hi: Integer;
-  const Cols: array of TColorCount; Ch: Integer); forward;
+procedure QSortColors(Cols: PColorCount; Lo, Hi, Ofs: Integer); forward;
 
-function QuantizePalette(Bitmap: TBitmap; Colors: Integer): TArray<TColor>;
-// Median cut do palety — tylko histogram + podział na pudełka + średnia ważona,
-// bez mapowania pikseli. Identyczna logika jak w DoQuantize (kroki 1-3),
-// więc paleta odpowiada temu, co widzi nadruk przy Colors=64.
+constructor TMedianCut.Create(Bitmap: TBitmap);
+// Histogram unikalnych kolorów. Liczniki w stronach po 4096 kolorów, zakładanych
+// przy pierwszym użyciu: słownik dostaje każdy kolor raz, a nie raz na ciąg
+// pikseli. Słownik zostaje, bo od kolejności jego kluczy (kolejność wystąpienia
+// w obrazie) zależy wynik median cut.
 var
-  W, H, X, Y, I, J, N, BoxIdx, BestBox, BestCnt, SplitAt, Mid, CntSum: Integer;
+  X, Y, I, N: Integer;
   Row: PRGBTripleArray;
   Key: Cardinal;
   Hist: TDictionary<Cardinal, Integer>;
-  Cols: array of TColorCount;
-  Boxes: array of TRGBBox;
-  Pal: array of TColorCount;
-  Ch, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
-  Bi: Integer;
-  SumR, SumG, SumB: Int64;
+  Pages: array of array of Integer;
 begin
-  SetLength(Result, 0);
-  W := Bitmap.Width;
-  H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
+  inherited Create;
   if Bitmap.PixelFormat <> pf24bit then
     Bitmap.PixelFormat := pf24bit;
 
-  Colors := Max(2, Min(64, Colors));
-
+  SetLength(Pages, 4096);
   Hist := TDictionary<Cardinal, Integer>.Create;
   try
-    for Y := 0 to H - 1 do
+    for Y := 0 to Bitmap.Height - 1 do
     begin
       Row := Bitmap.ScanLine[Y];
-      for X := 0 to W - 1 do
+      for X := 0 to Bitmap.Width - 1 do
       begin
         Key := (Cardinal(Row[X].R) shl 16) or (Cardinal(Row[X].G) shl 8) or Cardinal(Row[X].B);
-        if Hist.ContainsKey(Key) then
-          Hist[Key] := Hist[Key] + 1
-        else
-          Hist.Add(Key, 1);
+        if Pages[Key shr 12] = nil then
+          SetLength(Pages[Key shr 12], 4096);
+        if Pages[Key shr 12][Key and $FFF] = 0 then
+          Hist.Add(Key, 0);
+        Inc(Pages[Key shr 12][Key and $FFF]);
       end;
     end;
 
     N := Hist.Count;
-    if N = 0 then Exit;
-
-    SetLength(Cols, N);
+    SetLength(FCols, N);
     I := 0;
     for Key in Hist.Keys do
     begin
-      Cols[I].R := (Key shr 16) and $FF;
-      Cols[I].G := (Key shr 8) and $FF;
-      Cols[I].B := Key and $FF;
-      Cols[I].C := Hist[Key];
+      PCardinal(@FCols[I])^ := Key;
+      FCols[I].C := Pages[Key shr 12][Key and $FFF];
       Inc(I);
     end;
-
-    SetLength(Boxes, 1);
-    SetLength(Boxes[0].Idxs, N);
-    Boxes[0].Cnt := N;
-    for I := 0 to N - 1 do
-      Boxes[0].Idxs[I] := I;
-
-    while Length(Boxes) < Colors do
-    begin
-      BestBox := 0; BestCnt := -1;
-      for I := 0 to Length(Boxes) - 1 do
-        if Boxes[I].Cnt > BestCnt then
-        begin
-          BestCnt := Boxes[I].Cnt;
-          BestBox := I;
-        end;
-      if BestCnt < 2 then Break;
-
-      Rmin := 255; Gmin := 255; Bmin := 255;
-      Rmax := 0; Gmax := 0; Bmax := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 1 do
-      begin
-        I := Boxes[BestBox].Idxs[J];
-        if Cols[I].R < Rmin then Rmin := Cols[I].R;
-        if Cols[I].G < Gmin then Gmin := Cols[I].G;
-        if Cols[I].B < Bmin then Bmin := Cols[I].B;
-        if Cols[I].R > Rmax then Rmax := Cols[I].R;
-        if Cols[I].G > Gmax then Gmax := Cols[I].G;
-        if Cols[I].B > Bmax then Bmax := Cols[I].B;
-      end;
-      Ch := 0;
-      if (Gmax - Gmin) > (Rmax - Rmin) then Ch := 1;
-      if (Bmax - Bmin) > (Gmax - Gmin) then Ch := 2;
-
-      QSortIds(Boxes[BestBox].Idxs, 0, Boxes[BestBox].Cnt - 1, Cols, Ch);
-
-      CntSum := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 1 do
-        CntSum := CntSum + Cols[Boxes[BestBox].Idxs[J]].C;
-      Mid := CntSum div 2;
-      SplitAt := 0; CntSum := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 2 do
-      begin
-        CntSum := CntSum + Cols[Boxes[BestBox].Idxs[J]].C;
-        if CntSum >= Mid then
-        begin
-          SplitAt := J + 1;
-          Break;
-        end;
-      end;
-      if SplitAt <= 0 then SplitAt := Boxes[BestBox].Cnt div 2;
-      if SplitAt <= 0 then SplitAt := 1;
-      if SplitAt >= Boxes[BestBox].Cnt then SplitAt := Boxes[BestBox].Cnt div 2;
-      if SplitAt <= 0 then Break;
-
-      BoxIdx := Length(Boxes);
-      SetLength(Boxes, BoxIdx + 1);
-      SetLength(Boxes[BoxIdx].Idxs, Boxes[BestBox].Cnt - SplitAt);
-      Boxes[BoxIdx].Cnt := Boxes[BestBox].Cnt - SplitAt;
-      for J := 0 to Boxes[BoxIdx].Cnt - 1 do
-        Boxes[BoxIdx].Idxs[J] := Boxes[BestBox].Idxs[SplitAt + J];
-      Boxes[BestBox].Cnt := SplitAt;
-      SetLength(Boxes[BestBox].Idxs, SplitAt);
-    end;
-
-    SetLength(Pal, Length(Boxes));
-    for I := 0 to Length(Boxes) - 1 do
-    begin
-      // sumy w Int64: 255 * liczba pikseli przekracza Integer juz przy
-      // ok. 8,5 mln jasnych pikseli w pudelku (przeglad Neona, porcja 11)
-      CntSum := 0; SumR := 0; SumG := 0; SumB := 0;
-      for J := 0 to Boxes[I].Cnt - 1 do
-      begin
-        Bi := Boxes[I].Idxs[J];
-        SumR := SumR + Int64(Cols[Bi].R) * Cols[Bi].C;
-        SumG := SumG + Int64(Cols[Bi].G) * Cols[Bi].C;
-        SumB := SumB + Int64(Cols[Bi].B) * Cols[Bi].C;
-        CntSum := CntSum + Cols[Bi].C;
-      end;
-      if CntSum > 0 then
-      begin
-        Pal[I].R := Integer(SumR div CntSum);
-        Pal[I].G := Integer(SumG div CntSum);
-        Pal[I].B := Integer(SumB div CntSum);
-      end
-      else
-        Pal[I] := Cols[Boxes[I].Idxs[0]];
-    end;
-
-    SetLength(Result, Length(Pal));
-    for I := 0 to Length(Pal) - 1 do
-      Result[I] := (Pal[I].B shl 16) or (Pal[I].G shl 8) or Pal[I].R;
   finally
     Hist.Free;
   end;
+
+  SetLength(FBoxes, 1);
+  FBoxes[0].First := 0;
+  FBoxes[0].Cnt := N;
+  SetLength(FPals, 1);
+  FPals[0] := [BoxColor(FBoxes[0])];
 end;
 
-function ChanVal(const C: TColorCount; Ch: Integer): Integer; inline;
+function TMedianCut.BoxColor(const Box: TColorBox): TColor;
+// średnia ważona kolorów w pudełku
+var
+  J, CntSum: Integer;
+  SumR, SumG, SumB: Int64;
 begin
-  case Ch of
-    0: Result := C.R;
-    1: Result := C.G;
-  else
-    Result := C.B;
+  // sumy w Int64: 255 * liczba pikseli przekracza Integer juz przy
+  // ok. 8,5 mln jasnych pikseli w pudelku (przeglad Neona, porcja 11)
+  CntSum := 0; SumR := 0; SumG := 0; SumB := 0;
+  for J := Box.First to Box.First + Box.Cnt - 1 do
+  begin
+    SumR := SumR + Int64(FCols[J].R) * FCols[J].C;
+    SumG := SumG + Int64(FCols[J].G) * FCols[J].C;
+    SumB := SumB + Int64(FCols[J].B) * FCols[J].C;
+    CntSum := CntSum + FCols[J].C;
+  end;
+  Result := (Integer(SumB div CntSum) shl 16) or (Integer(SumG div CntSum) shl 8) or
+    Integer(SumR div CntSum);
+end;
+
+function TMedianCut.SplitBox: Boolean;
+// Dzieli pudełko o największej liczbie kolorów wzdłuż najdłuższej osi i dopisuje
+// paletę o jeden kolor większą. False = nie ma już czego dzielić.
+var
+  I, J, First, BoxIdx, BestBox, BestCnt, SplitAt, Mid, CntSum: Integer;
+  Ofs, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
+  Pal: TArray<TColor>;
+begin
+  // pudełko do podziału = o największej liczbie kolorów
+  BestBox := 0; BestCnt := -1;
+  for I := 0 to Length(FBoxes) - 1 do
+    if FBoxes[I].Cnt > BestCnt then
+    begin
+      BestCnt := FBoxes[I].Cnt;
+      BestBox := I;
+    end;
+  if BestCnt < 2 then Exit(False);
+
+  Rmin := 255; Gmin := 255; Bmin := 255;
+  Rmax := 0; Gmax := 0; Bmax := 0;
+  First := FBoxes[BestBox].First;
+  for I := First to First + BestCnt - 1 do
+  begin
+    if FCols[I].R < Rmin then Rmin := FCols[I].R;
+    if FCols[I].G < Gmin then Gmin := FCols[I].G;
+    if FCols[I].B < Bmin then Bmin := FCols[I].B;
+    if FCols[I].R > Rmax then Rmax := FCols[I].R;
+    if FCols[I].G > Gmax then Gmax := FCols[I].G;
+    if FCols[I].B > Bmax then Bmax := FCols[I].B;
+  end;
+  // najdłuższa oś; Ofs = bajt składowej w TColorCount (2=R, 1=G, 0=B)
+  Ofs := 2;
+  if (Gmax - Gmin) > (Rmax - Rmin) then Ofs := 1;
+  if (Bmax - Bmin) > (Gmax - Gmin) then Ofs := 0;
+
+  QSortColors(@FCols[First], 0, BestCnt - 1, Ofs);
+
+  // punkt podziału — mediana ważona licznikami
+  CntSum := 0;
+  for J := 0 to BestCnt - 1 do
+    CntSum := CntSum + FCols[First + J].C;
+  Mid := CntSum div 2;
+  SplitAt := 0; CntSum := 0;
+  for J := 0 to BestCnt - 2 do
+  begin
+    CntSum := CntSum + FCols[First + J].C;
+    if CntSum >= Mid then
+    begin
+      SplitAt := J + 1;
+      Break;
+    end;
+  end;
+  if SplitAt <= 0 then SplitAt := BestCnt div 2;
+  if SplitAt <= 0 then SplitAt := 1;
+  if SplitAt >= BestCnt then SplitAt := BestCnt div 2;
+  if SplitAt <= 0 then Exit(False);
+
+  // nowe pudełko = prawa część
+  BoxIdx := Length(FBoxes);
+  SetLength(FBoxes, BoxIdx + 1);
+  FBoxes[BoxIdx].First := First + SplitAt;
+  FBoxes[BoxIdx].Cnt := BestCnt - SplitAt;
+  FBoxes[BestBox].Cnt := SplitAt;
+
+  Pal := Copy(FPals[High(FPals)]);
+  SetLength(Pal, BoxIdx + 1);
+  Pal[BestBox] := BoxColor(FBoxes[BestBox]);
+  Pal[BoxIdx] := BoxColor(FBoxes[BoxIdx]);
+  SetLength(FPals, BoxIdx + 1);
+  FPals[BoxIdx] := Pal;
+  Result := True;
+end;
+
+function TMedianCut.Palette(Colors: Integer): TArray<TColor>;
+begin
+  Colors := Max(2, Min(64, Colors));
+  while (Length(FPals) < Colors) and SplitBox do ;
+  Result := FPals[Min(Colors, Length(FPals)) - 1];
+end;
+
+function QuantizePalette(Bitmap: TBitmap; Colors: Integer): TArray<TColor>;
+var
+  Cut: TMedianCut;
+begin
+  SetLength(Result, 0);
+  if (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
+  Cut := TMedianCut.Create(Bitmap);
+  try
+    Result := Cut.Palette(Colors);
+  finally
+    Cut.Free;
   end;
 end;
 
-procedure QSortIds(var Idxs: array of Integer; Lo, Hi: Integer;
-  const Cols: array of TColorCount; Ch: Integer);
-// QuickSort wg kanału Ch — sortowanie w miejscu (median cut wymaga O(n log n),
-// insertion sort był O(n²) i zamulał przy dużych zdjęciach).
+procedure QSortColors(Cols: PColorCount; Lo, Hi, Ofs: Integer);
+// QuickSort wg składowej Ofs — sortowanie w miejscu (median cut wymaga O(n log n),
+// insertion sort był O(n²) i zamulał przy dużych zdjęciach). Kolejność zamian
+// wpływa na wynik median cut (równe wartości), więc jej nie zmieniać.
+{$POINTERMATH ON}
 var
-  I, J, Tmp: Integer;
-  Pivot: Integer;
+  I, J: Integer;
+  Pivot: Byte;
+  Tmp: TColorCount;
+  V: PByte;   // V[I * 8] = składowa koloru I
 begin
+  V := PByte(Cols) + Ofs;
   while Lo < Hi do
   begin
     I := Lo;
     J := Hi;
-    Pivot := ChanVal(Cols[Idxs[(Lo + Hi) div 2]], Ch);
+    Pivot := V[((Lo + Hi) div 2) * SizeOf(TColorCount)];
     while I <= J do
     begin
-      while ChanVal(Cols[Idxs[I]], Ch) < Pivot do Inc(I);
-      while ChanVal(Cols[Idxs[J]], Ch) > Pivot do Dec(J);
+      while V[I * SizeOf(TColorCount)] < Pivot do Inc(I);
+      while V[J * SizeOf(TColorCount)] > Pivot do Dec(J);
       if I <= J then
       begin
-        Tmp := Idxs[I];
-        Idxs[I] := Idxs[J];
-        Idxs[J] := Tmp;
+        Tmp := Cols[I];
+        Cols[I] := Cols[J];
+        Cols[J] := Tmp;
         Inc(I);
         Dec(J);
       end;
@@ -236,41 +266,37 @@ begin
     // mniejszą część rekurencyjnie, większą iteracyjnie
     if (J - Lo) < (Hi - I) then
     begin
-      QSortIds(Idxs, Lo, J, Cols, Ch);
+      QSortColors(Cols, Lo, J, Ofs);
       Lo := I;
     end
     else
     begin
-      QSortIds(Idxs, I, Hi, Cols, Ch);
+      QSortColors(Cols, I, Hi, Ofs);
       Hi := J;
     end;
   end;
 end;
+{$POINTERMATH OFF}
 
 procedure DoQuantize(Bitmap: TBitmap; Colors: Integer; Dither: Boolean);
 // Posteryzacja — kwantyzacja całego obrazu do `Colors` kolorów (łącznie),
 // algorytm median cut. Zgodne z Hollywood QuantizeBrush({Colors = N}).
+begin
+  if (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
+  MapToPalette(Bitmap, QuantizePalette(Bitmap, Colors), Dither);
+end;
+
+procedure MapToPalette(Bitmap: TBitmap; const Palette: TArray<TColor>; Dither: Boolean);
 // Dithering: Floyd–Steinberg rozprasza błąd między kolorami palety.
 var
-  W, H, X, Y, I, J, N, BoxIdx, BestBox, BestCnt, SplitAt, Mid, CntSum: Integer;
+  W, H, X, Y, I: Integer;
   Row: PRGBTripleArray;
-  Key: Cardinal;
-  Hist: TDictionary<Cardinal, Integer>;
-  Cols: array of TColorCount;
-  Boxes: array of TRGBBox;
-  Pal: array of TColorCount;
-  Ch: Integer;
+  Pal: array of record R, G, B: Integer; end;
   ErrLineR, ErrNextR, ErrLineG, ErrNextG, ErrLineB, ErrNextB: array of Integer;
-  R, G, B, QErrR, QErrG, QErrB, Rmin, Gmin, Bmin, Rmax, Gmax, Bmax: Integer;
+  R, G, B, QErrR, QErrG, QErrB: Integer;
   Bi, NewR, NewG, NewB: Integer;
-  SumR, SumG, SumB: Int64;
-  // 2026-12-15 przyspieszenie przy wyniku identycznym co do bajtu:
-  // histogram aktualizowany raz na ciag pikseli tego samego koloru (Add przy
-  // pierwszym wystapieniu, wiec kolejnosc kluczy w slowniku - a od niej
-  // zalezy median cut - bez zmian); najblizszy kolor palety z tablicy 2^24
-  // (przy wiekszym obrazie) i z przerywanym przeszukiwaniem.
-  PrevKey: Cardinal;
-  RunCnt, OldCnt: Integer;
+  // najblizszy kolor palety z tablicy 2^24 (przy wiekszym obrazie)
+  // i z przerywanym przeszukiwaniem; wynik bez zmian (2026-12-15)
   NearCache: array of Byte;  // $FF = jeszcze nie liczone (paleta <= 64)
 
   function NearestRaw(RR, GG, BB: Integer): Integer;
@@ -308,238 +334,98 @@ var
     Result := NearCache[K];
   end;
 
-  procedure FlushRun;
-  begin
-    if RunCnt = 0 then Exit;
-    if Hist.TryGetValue(PrevKey, OldCnt) then
-      Hist[PrevKey] := OldCnt + RunCnt
-    else
-      Hist.Add(PrevKey, RunCnt);
-    RunCnt := 0;
-  end;
-
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
-  if (W = 0) or (H = 0) then Exit;
+  if (W = 0) or (H = 0) or (Length(Palette) = 0) then Exit;
 
   if Bitmap.PixelFormat <> pf24bit then
     Bitmap.PixelFormat := pf24bit;
 
-  Colors := Max(2, Min(64, Colors));
+  SetLength(Pal, Length(Palette));
+  for I := 0 to High(Palette) do
+  begin
+    Pal[I].R := Palette[I] and $FF;
+    Pal[I].G := (Palette[I] shr 8) and $FF;
+    Pal[I].B := (Palette[I] shr 16) and $FF;
+  end;
 
-  // 1. Histogram unikalnych kolorów
-  Hist := TDictionary<Cardinal, Integer>.Create;
-  try
-    PrevKey := 0;
-    RunCnt := 0;
+  // Mapowanie pikseli do najbliższego koloru palety
+  // (tablica 16 MB tylko przy wiekszym obrazie - przy podgladzie sie nie oplaca)
+  if W * H >= 256 * 1024 then
+  begin
+    SetLength(NearCache, 1 shl 24);
+    FillChar(NearCache[0], Length(NearCache), $FF);
+  end;
+  if Dither then
+  begin
+    SetLength(ErrLineR, W + 2); SetLength(ErrNextR, W + 2);
+    SetLength(ErrLineG, W + 2); SetLength(ErrNextG, W + 2);
+    SetLength(ErrLineB, W + 2); SetLength(ErrNextB, W + 2);
+    for X := 0 to W + 1 do
+    begin
+      ErrLineR[X] := 0; ErrNextR[X] := 0;
+      ErrLineG[X] := 0; ErrNextG[X] := 0;
+      ErrLineB[X] := 0; ErrNextB[X] := 0;
+    end;
+
     for Y := 0 to H - 1 do
     begin
       Row := Bitmap.ScanLine[Y];
       for X := 0 to W - 1 do
       begin
-        Key := (Cardinal(Row[X].R) shl 16) or (Cardinal(Row[X].G) shl 8) or Cardinal(Row[X].B);
-        if (RunCnt > 0) and (Key = PrevKey) then
-          Inc(RunCnt)
-        else
-        begin
-          FlushRun;
-          PrevKey := Key;
-          RunCnt := 1;
-        end;
+        R := Row[X].R + ErrLineR[X] div 16;
+        G := Row[X].G + ErrLineG[X] div 16;
+        B := Row[X].B + ErrLineB[X] div 16;
+        if R < 0 then R := 0 else if R > 255 then R := 255;
+        if G < 0 then G := 0 else if G > 255 then G := 255;
+        if B < 0 then B := 0 else if B > 255 then B := 255;
+
+        // najbliższy kolor palety
+        Bi := Nearest(R, G, B);
+        NewR := Pal[Bi].R; NewG := Pal[Bi].G; NewB := Pal[Bi].B;
+        QErrR := R - NewR; QErrG := G - NewG; QErrB := B - NewB;
+
+        Row[X].R := ClampByte(NewR);
+        Row[X].G := ClampByte(NewG);
+        Row[X].B := ClampByte(NewB);
+
+        ErrLineR[X + 1] := ErrLineR[X + 1] + QErrR * 7;
+        if X > 0 then ErrNextR[X - 1] := ErrNextR[X - 1] + QErrR * 3;
+        ErrNextR[X] := ErrNextR[X] + QErrR * 5;
+        ErrNextR[X + 1] := ErrNextR[X + 1] + QErrR;
+
+        ErrLineG[X + 1] := ErrLineG[X + 1] + QErrG * 7;
+        if X > 0 then ErrNextG[X - 1] := ErrNextG[X - 1] + QErrG * 3;
+        ErrNextG[X] := ErrNextG[X] + QErrG * 5;
+        ErrNextG[X + 1] := ErrNextG[X + 1] + QErrG;
+
+        ErrLineB[X + 1] := ErrLineB[X + 1] + QErrB * 7;
+        if X > 0 then ErrNextB[X - 1] := ErrNextB[X - 1] + QErrB * 3;
+        ErrNextB[X] := ErrNextB[X] + QErrB * 5;
+        ErrNextB[X + 1] := ErrNextB[X + 1] + QErrB;
       end;
-    end;
-    FlushRun;
-
-    N := Hist.Count;
-    if N = 0 then Exit;
-
-    SetLength(Cols, N);
-    I := 0;
-    for Key in Hist.Keys do
-    begin
-      Cols[I].R := (Key shr 16) and $FF;
-      Cols[I].G := (Key shr 8) and $FF;
-      Cols[I].B := Key and $FF;
-      Cols[I].C := Hist[Key];
-      Inc(I);
-    end;
-
-    // 2. Median cut — dziel pudełko o największej liczbie kolorów
-    //    wzdłuż najdłuższej osi, w medianie ważonej licznikami.
-    SetLength(Boxes, 1);
-    SetLength(Boxes[0].Idxs, N);
-    Boxes[0].Cnt := N;
-    for I := 0 to N - 1 do
-      Boxes[0].Idxs[I] := I;
-
-    while Length(Boxes) < Colors do
-    begin
-      // pudełko do podziału = o największej liczbie kolorów
-      BestBox := 0; BestCnt := -1;
-      for I := 0 to Length(Boxes) - 1 do
-        if Boxes[I].Cnt > BestCnt then
-        begin
-          BestCnt := Boxes[I].Cnt;
-          BestBox := I;
-        end;
-      if BestCnt < 2 then Break;
-
-      // najdłuższa oś (0=R, 1=G, 2=B)
-      Rmin := 255; Gmin := 255; Bmin := 255;
-      Rmax := 0; Gmax := 0; Bmax := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 1 do
-      begin
-        I := Boxes[BestBox].Idxs[J];
-        if Cols[I].R < Rmin then Rmin := Cols[I].R;
-        if Cols[I].G < Gmin then Gmin := Cols[I].G;
-        if Cols[I].B < Bmin then Bmin := Cols[I].B;
-        if Cols[I].R > Rmax then Rmax := Cols[I].R;
-        if Cols[I].G > Gmax then Gmax := Cols[I].G;
-        if Cols[I].B > Bmax then Bmax := Cols[I].B;
-      end;
-      Ch := 0;
-      if (Gmax - Gmin) > (Rmax - Rmin) then Ch := 1;
-      if (Bmax - Bmin) > (Gmax - Gmin) then Ch := 2;
-
-      // sortowanie w pudełku wg osi Ch (QuickSort)
-      QSortIds(Boxes[BestBox].Idxs, 0, Boxes[BestBox].Cnt - 1, Cols, Ch);
-
-      // punkt podziału — mediana ważona licznikami
-      CntSum := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 1 do
-        CntSum := CntSum + Cols[Boxes[BestBox].Idxs[J]].C;
-      Mid := CntSum div 2;
-      SplitAt := 0; CntSum := 0;
-      for J := 0 to Boxes[BestBox].Cnt - 2 do
-      begin
-        CntSum := CntSum + Cols[Boxes[BestBox].Idxs[J]].C;
-        if CntSum >= Mid then
-        begin
-          SplitAt := J + 1;
-          Break;
-        end;
-      end;
-      if SplitAt <= 0 then SplitAt := Boxes[BestBox].Cnt div 2;
-      if SplitAt <= 0 then SplitAt := 1;
-      if SplitAt >= Boxes[BestBox].Cnt then SplitAt := Boxes[BestBox].Cnt div 2;
-      if SplitAt <= 0 then Break;
-
-      // nowe pudełko = prawa część
-      BoxIdx := Length(Boxes);
-      SetLength(Boxes, BoxIdx + 1);
-      SetLength(Boxes[BoxIdx].Idxs, Boxes[BestBox].Cnt - SplitAt);
-      Boxes[BoxIdx].Cnt := Boxes[BestBox].Cnt - SplitAt;
-      for J := 0 to Boxes[BoxIdx].Cnt - 1 do
-        Boxes[BoxIdx].Idxs[J] := Boxes[BestBox].Idxs[SplitAt + J];
-      Boxes[BestBox].Cnt := SplitAt;
-      SetLength(Boxes[BestBox].Idxs, SplitAt);
-    end;
-
-    // 3. Paleta — średnia ważona kolorów w każdym pudełku
-    SetLength(Pal, Length(Boxes));
-    for I := 0 to Length(Boxes) - 1 do
-    begin
-      // sumy w Int64: 255 * liczba pikseli przekracza Integer juz przy
-      // ok. 8,5 mln jasnych pikseli w pudelku (przeglad Neona, porcja 11)
-      CntSum := 0; SumR := 0; SumG := 0; SumB := 0;
-      for J := 0 to Boxes[I].Cnt - 1 do
-      begin
-        Bi := Boxes[I].Idxs[J];
-        SumR := SumR + Int64(Cols[Bi].R) * Cols[Bi].C;
-        SumG := SumG + Int64(Cols[Bi].G) * Cols[Bi].C;
-        SumB := SumB + Int64(Cols[Bi].B) * Cols[Bi].C;
-        CntSum := CntSum + Cols[Bi].C;
-      end;
-      if CntSum > 0 then
-      begin
-        Pal[I].R := Integer(SumR div CntSum);
-        Pal[I].G := Integer(SumG div CntSum);
-        Pal[I].B := Integer(SumB div CntSum);
-      end
-      else
-        Pal[I] := Cols[Boxes[I].Idxs[0]];
-    end;
-
-    // 4. Mapowanie pikseli do najbliższego koloru palety
-    // (tablica 16 MB tylko przy wiekszym obrazie - przy podgladzie sie nie oplaca)
-    if W * H >= 256 * 1024 then
-    begin
-      SetLength(NearCache, 1 shl 24);
-      FillChar(NearCache[0], Length(NearCache), $FF);
-    end;
-    if Dither then
-    begin
-      SetLength(ErrLineR, W + 2); SetLength(ErrNextR, W + 2);
-      SetLength(ErrLineG, W + 2); SetLength(ErrNextG, W + 2);
-      SetLength(ErrLineB, W + 2); SetLength(ErrNextB, W + 2);
       for X := 0 to W + 1 do
       begin
-        ErrLineR[X] := 0; ErrNextR[X] := 0;
-        ErrLineG[X] := 0; ErrNextG[X] := 0;
-        ErrLineB[X] := 0; ErrNextB[X] := 0;
-      end;
-
-      for Y := 0 to H - 1 do
-      begin
-        Row := Bitmap.ScanLine[Y];
-        for X := 0 to W - 1 do
-        begin
-          R := Row[X].R + ErrLineR[X] div 16;
-          G := Row[X].G + ErrLineG[X] div 16;
-          B := Row[X].B + ErrLineB[X] div 16;
-          if R < 0 then R := 0 else if R > 255 then R := 255;
-          if G < 0 then G := 0 else if G > 255 then G := 255;
-          if B < 0 then B := 0 else if B > 255 then B := 255;
-
-          // najbliższy kolor palety
-          Bi := Nearest(R, G, B);
-          NewR := Pal[Bi].R; NewG := Pal[Bi].G; NewB := Pal[Bi].B;
-          QErrR := R - NewR; QErrG := G - NewG; QErrB := B - NewB;
-
-          Row[X].R := ClampByte(NewR);
-          Row[X].G := ClampByte(NewG);
-          Row[X].B := ClampByte(NewB);
-
-          ErrLineR[X + 1] := ErrLineR[X + 1] + QErrR * 7;
-          if X > 0 then ErrNextR[X - 1] := ErrNextR[X - 1] + QErrR * 3;
-          ErrNextR[X] := ErrNextR[X] + QErrR * 5;
-          ErrNextR[X + 1] := ErrNextR[X + 1] + QErrR;
-
-          ErrLineG[X + 1] := ErrLineG[X + 1] + QErrG * 7;
-          if X > 0 then ErrNextG[X - 1] := ErrNextG[X - 1] + QErrG * 3;
-          ErrNextG[X] := ErrNextG[X] + QErrG * 5;
-          ErrNextG[X + 1] := ErrNextG[X + 1] + QErrG;
-
-          ErrLineB[X + 1] := ErrLineB[X + 1] + QErrB * 7;
-          if X > 0 then ErrNextB[X - 1] := ErrNextB[X - 1] + QErrB * 3;
-          ErrNextB[X] := ErrNextB[X] + QErrB * 5;
-          ErrNextB[X + 1] := ErrNextB[X + 1] + QErrB;
-        end;
-        for X := 0 to W + 1 do
-        begin
-          ErrLineR[X] := ErrNextR[X]; ErrNextR[X] := 0;
-          ErrLineG[X] := ErrNextG[X]; ErrNextG[X] := 0;
-          ErrLineB[X] := ErrNextB[X]; ErrNextB[X] := 0;
-        end;
-      end;
-    end
-    else
-    begin
-      for Y := 0 to H - 1 do
-      begin
-        Row := Bitmap.ScanLine[Y];
-        for X := 0 to W - 1 do
-        begin
-          Bi := Nearest(Row[X].R, Row[X].G, Row[X].B);
-          Row[X].R := ClampByte(Pal[Bi].R);
-          Row[X].G := ClampByte(Pal[Bi].G);
-          Row[X].B := ClampByte(Pal[Bi].B);
-        end;
+        ErrLineR[X] := ErrNextR[X]; ErrNextR[X] := 0;
+        ErrLineG[X] := ErrNextG[X]; ErrNextG[X] := 0;
+        ErrLineB[X] := ErrNextB[X]; ErrNextB[X] := 0;
       end;
     end;
-  finally
-    Hist.Free;
+  end
+  else
+  begin
+    for Y := 0 to H - 1 do
+    begin
+      Row := Bitmap.ScanLine[Y];
+      for X := 0 to W - 1 do
+      begin
+        Bi := Nearest(Row[X].R, Row[X].G, Row[X].B);
+        Row[X].R := ClampByte(Pal[Bi].R);
+        Row[X].G := ClampByte(Pal[Bi].G);
+        Row[X].B := ClampByte(Pal[Bi].B);
+      end;
+    end;
   end;
 end;
 

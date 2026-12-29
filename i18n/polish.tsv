@@ -168,7 +168,7 @@
 171	Kropki o wielkości zależnej od jasności
 172	Kropkowanie — gęstość kropek zależnie od jasności
 173	Kostkowanie — oczka kostki do gry
-174	Sitodruk wielobarwny — gotowe zestawy farb, przesunięte warstwy
+174	Sitodruk wielobarwny — zestawy CMYK albo dowolne dwie z 18 farb
 175	Sitodruk jednokolorowy — skala szarości i raster półtonowy na tle
 176	Zniekształcenie beczkowate / poduszkowe
 177	Zniekształcenie łukowe — zginanie obrazu
@@ -342,7 +342,7 @@
 408	Kąt
 409	Wielkość komórki
 410	Grubość
-411	Wielkość kropkek
+411	Wielkość kropek
 413	Promień
 414	Nieznany
 415	Informacja
@@ -374,8 +374,7 @@
 444	Jaśniejszy
 445	Tło (oryginał)
 446	Karmazyn + Cyjan
-447	Czerń + Żółty
-448	Niebieski + Pomarańczowy
+447	Czarny + Żółty
 449	Karmazyn + Cyjan + Żółty
 450	Czerń + Karmazyn + Żółty
 451	CMYK (4 kolory)
@@ -601,14 +600,14 @@
 694	Cyan
 695	Magenta
 696	Żółty
-699	Pomarańczowa
-701	Różowa
-702	Granatowa
-703	Fioletowa
-704	Turkusowa
-705	Koralowa
+699	Pomarańczowy
+701	Różowy
+702	Granatowy
+703	Fioletowy
+704	Turkusowy
+705	Koralowy
 706	Burgund
-707	Miętowa
+707	Miętowy
 709	Paleta farb...
 710	Liczba warstw:
 711	Warstwa 1...
@@ -726,7 +725,7 @@
 837	Wypełnij wszystkie pola.
 838	Przetworzono
 839	błędów
-840	Makro zawiera krok zmiany rozmiaru. Połączenie go ze skalowaniem wsadowym może dać nieoczekiwane rezultaty.
+840	Makro zawiera krok „Dopasowanie do rozmiaru z przycięciem”. Przy włączonym skalowaniu ten krok jest pomijany: zdjęcia zmienią rozmiar, ale nie zostaną przycięte. Kontynuować?
 841	Skaluj do dłuższego boku
 842	px:
 843	Bez wykonywania makra
@@ -873,24 +872,14 @@
 989	  Najcięższym wyzwaniem okazał się: %s
 990	Cyjan + Magenta
 991	Cyjan + Żółty
-992	Cyjan + Czarny
+992	Czarny + Cyjan
 993	Magenta + Żółty
-994	Magenta + Czarny
-995	Żółty + Czarny
+994	Czarny + Magenta
 996	Cyjan + Magenta + Żółty
-997	Cyjan + Magenta + Czarny
-998	Cyjan + Żółty + Czarny
-999	Magenta + Żółty + Czarny
-1000	Cyjan + Magenta + Żółty + Czarny
-1001	Zielony + Różowy
-1002	Granatowy + Żółty
-1003	Fioletowy + Żółty
-1004	Turkusowy + Koralowy
-1005	Bordowy + Miętowy
-1006	Granatowy + Różowy
-1007	Zielony + Pomarańczowy
-1008	Fioletowy + Koralowy
-1009	Turkusowy + Żółty
+997	Czarny + Cyjan + Magenta
+998	Czarny + Cyjan + Żółty
+999	Czarny + Magenta + Żółty
+1000	Czarny + Cyjan + Magenta + Żółty
 1010	Przesuwanie obrazu
 1011	Spacja + LPM
 1012	lub ŚPM
@@ -1120,7 +1109,7 @@
 1233	Rybie oko — uwypukla środek zdjęcia
 1234	Koło
 1235	Usuwanie czerwonych oczu
-1236	Najpierw należy zaznaczyć źrenicę.
+1236	Zaznacz najpierw oko albo oboje oczu. Program sam znajdzie czerwone źrenice.
 1237	Rozjaśnienie (0–100):
 1238	Pamięć: %s wolne
 1239	Za mało pamięci — usunięte najstarsze kroki cofania: %d
@@ -1164,8 +1153,8 @@
 1278	Kreska
 1279	Raster:
 1280	Brak
-1281	Gruby (53 lpi)
-1282	Drobny (106 lpi)
+1281	Gruby (53 LPI)
+1282	Drobny (106 LPI)
 1283	Gęstość:
 1284	Poziom skanowania:
 1285	Bieżący wygląd
@@ -1215,7 +1204,7 @@
 1331	%d × %d pikseli, %s KB
 1332	Kolor %d-bitowy
 1333	Paleta (%d kolorów)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(fragment)
 1336	Skrócona instrukcja
 1337	Otwórz skróconą instrukcję w przeglądarce
@@ -1390,9 +1379,9 @@
 1507	Zapis SVG działa tylko dla obrazów czarno-białych. Najpierw użyj Linorytu albo Progu.
 1508	Obraz ma zbyt wiele drobnych punktów (raster, roztrząsanie albo szum po Progu). Plik SVG byłby za duży dla programów wektorowych. Najpierw użyj Linorytu.
 1509	Edytor grafik rastrowych dla Windows
-1510	Napisany w Delphi (Object Pascal/VCL) jako kod natywny.
-1511	Nie wymaga .NET, Javy ani żadnych dodatkowych instalacji.
-1512	Praca bez warstw — suwaki i podgląd efektów na żywo.
+1510	Napisany w Delphi (Object Pascal/VCL) jako kod natywny
+1511	Nie wymaga .NET, Javy ani żadnych dodatkowych instalacji
+1512	Praca bez warstw — suwaki i podgląd efektów na żywo
 1513	Obsługa plików SVG: biblioteka Skia
 1514	Cienie i światła...
 1515	Cienie i światła
@@ -1742,3 +1731,171 @@
 1863	Niebieskie cienie
 1864	Pliki JPEG XL wymagają systemu Windows 11 24H2 lub nowszego.
 1865	Przytrzymany klawisz P pokazuje zdjęcie bez tego efektu
+1866	Przerwano
+1867	Plik z makrami był uszkodzony. Makra zostały odtworzone z kopii zapasowej; może brakować ostatnich zmian.
+1868	Plik z makrami był uszkodzony i części makr nie udało się odczytać.
+1869	Zdjęcia są jeszcze przetwarzane. Przerwać i zamknąć program?
+1870	Rozmiar obrazu jest za duży. Największy możliwy to %d megapikseli.
+1871	Nie znaleziono czerwonej źrenicy. Należy zaznaczyć samą źrenicę, możliwie najciaśniej.
+1872	Plik „%s” jest w formacie %s. Zmienić rozszerzenie na %s?
+1873	Nie pytaj więcej
+1874	Nie udało się zmienić rozszerzenia pliku: %s
+1875	Pytaj o zmianę błędnego rozszerzenia pliku
+1876	Chroń jasne niebo
+1877	Zaznacz, gdy jasne niebo ciemnieje po usunięciu mgły
+1878	Odbitka...
+1879	Odbitka
+1880	Odbitka jak dawniej: format, papier i brzeg prosty albo ząbkowany
+1881	Papier
+1882	Gładki półmatowy
+1883	Twardy z fakturą
+1884	Brzeg
+1885	Prosty
+1886	Ząbkowany
+1887	Utnij jeszcze raz
+1888	Palec na obiektywie (eksperymentalne)...
+1889	Palec na obiektywie
+1890	Odzyskuje zdjęcie spod nieostrego brzegu palca
+1891	Palec
+1892	Linia graniczna
+1893	Kliknij palec na podglądzie.
+1894	Kliknij kilka punktów wzdłuż brzegu palca. Punkt można przeciągnąć myszą, a prawym przyciskiem usunąć. Kropkowane końce linii dorysowują się same. Aby zobaczyć wynik, zjedź kursorem ze zdjęcia.
+1895	Tu nie widać palca. Kliknij środek palca, który dotyka krawędzi zdjęcia.
+1896	Odzyskiwanie brzegu:
+1897	Przyciemnienie zasłoniętej części:
+1898	Wypełnienie fakturą otoczenia
+1899	Źródło faktury
+1900	Kliknij miejsce, z którego ma być wzięta faktura. Jego obrys widać na podglądzie.
+1901	Stąd nie da się wziąć faktury. Kliknij większe jednolite miejsce z dala od palca.
+1902	Obok palca nie ma jednolitego miejsca. Kliknij miejsce, z którego ma być wzięta faktura.
+1903	Przytnij zasłoniętą część
+1904	Przeciągnij linię na podglądzie, aby ustawić miejsce cięcia.
+1905	Tylko data
+1906	W zamalowanym miejscu nie znaleziono daty.
+1907	Film w zdjęciu
+1908	Mapa HDR
+1909	ginie przy zapisie
+1910	Pochodzenie
+1911	niezweryfikowane
+1912	wygenerowane przez AI
+1913	częściowo wygenerowane przez AI
+1914	Odzyskiwanie z uszkodzonych plików...
+1915	Odzyskiwanie z uszkodzonych plików
+1916	Znajduje to, co zostało ze zdjęcia w uszkodzonym pliku
+1917	Wybierz plik...
+1918	Wybierz folder...
+1919	Zapisz...
+1920	Otwórz w programie
+1921	Znalezione:
+1922	Mniejsze zdjęcie
+1923	Okładka płyty
+1924	Inny obraz
+1925	nic nie znaleziono
+1926	nie zapisano
+1927	odzyskane
+1928	Ten plik nie jest uszkodzony.
+1929	Zdjęcie jest uszkodzone, ocalała tylko część.
+1930	Tego pliku nie da się otworzyć.
+1931	Udało się odczytać tylko część pliku. Dysk albo karta pamięci może być uszkodzona.
+1932	Znaleziono całą miniaturę zdjęcia: %s.
+1933	Znaleziono całe zdjęcie w mniejszym rozmiarze: %s.
+1934	Nie znaleziono zdjęcia. Jest tylko okładka płyty z pliku MP3: %s.
+1935	Znaleziono obraz, który może nie należeć do tego zdjęcia: %s.
+1936	Innego obrazu w pliku nie ma.
+1937	W tym pliku nie ma nic do odzyskania.
+1938	Zapisano:
+1939	Sprawdzono plików: %d. Uszkodzone: %d. Odzyskano obrazów: %d.
+1940	Nie sprawdzono z braku kodeka: %d.
+1941	Niepełna miniatura
+1942	Znaleziono część miniatury zdjęcia: %s.
+1943	Pokaż, co znaleziono...
+1944	Nie sprawdzono, bo aparat nie jest obsługiwany: %d.
+1945	Nie można było sprawdzić plików RAW: %d. Zapisać także znalezione w nich obrazy?
+1946	Uzupełnij brakującą część
+1947	Brakującą część można uzupełnić, ale będzie nieostra.
+1948	Odzyskane i zapisane: %d
+1949	Pozostałe obrazy, niezapisane: %d
+1950	Nic nie znaleziono: %d
+1951	Zostaw bez zmian
+1952	Można uzupełnić brakującą część (będzie nieostra) albo zobaczyć, co znaleziono.
+1953	Pędzel efektu
+1954	Efekt
+1955	Wmaluj efekt
+1956	Zetrzyj efekt
+1957	Cofnij efekt z całości
+1958	Prawy przycisk cofa malowanie
+1959	Najpierw zastosuj efekt lub korektę
+1960	Wmalowuje ostatni efekt w wybrane miejsca albo go ściera
+1961	Za mało pamięci, żeby zapamiętać efekt
+1962	Tego pliku PICT nie da się otworzyć, bo zawiera rysunek wektorowy albo nieobsługiwany rodzaj obrazu.
+1963	Kolorystyka ze zdjęcia...
+1964	Kolorystyka ze zdjęcia
+1965	Przejmuje jasność, nasycenie i barwę z innego zdjęcia
+1966	Wczytaj zdjęcie...
+1967	Barwa:
+1968	Pędzel temperatury...
+1969	Pędzel temperatury
+1970	Ociepla albo ochładza kolory pod pędzlem
+1971	Ocieplanie
+1972	Ochładzanie
+1973	Usuwanie cienia
+1974	Usuwanie cienia (eksperymentalne)...
+1975	Najlepiej działa na książkach i kartkach. Zamaluj cień z grubsza, jasne prześwity zetrzyj prawym przyciskiem. Enter zatwierdza, Esc rezygnuje.
+1976	Szerokość brzegu
+1977	Zbyt mało oświetlonego miejsca wokół cienia.
+1978	Zamalowanie
+1979	Próbki
+1980	Kliknij miejsce w świetle, potem to samo tło w cieniu. Przeciągnięciem narysuj linię, której cień nie przekroczy. Prawy przycisk kasuje, Enter zatwierdza, Esc rezygnuje.
+1981	Zasięg
+1982	Każdą parę próbek weź z tego samego tła: najpierw w świetle, potem w cieniu.
+1983	Obraz jest za duży do przetworzenia w trybie 32-bitowym.
+1984	Zastosuj
+1985	Pokaż efekt
+1986	Macintosh...
+1987	Macintosh
+1988	Mapowanie do palety dawnego Macintosha z roztrząsaniem
+1989	Czarno-biała
+1990	16 kolorów
+1991	256 kolorów
+1992	Usuwanie cienia (eksperymentalne)
+1993	Palec na obiektywie (eksperymentalne)
+1994	Komiks — kropki
+1995	Odwrotna kolejność farb
+1996	Płytek w rzędzie: ok. %s
+1997	Tylko jedno okno programu
+1998	Ekran komputera
+1999	256 × 192 piksele i dwa kolory w każdym polu 8 × 8, jak na prawdziwym ekranie
+2000	160 × 200 pikseli i cztery kolory w każdym polu 4 × 8, jak na prawdziwym ekranie
+2001	Liczba plików, które już są w folderze docelowym: %d. Co z nimi zrobić?
+2002	Zapisz listę...
+2003	Pominięte (są już w folderze docelowym)
+2004	Shift + kółko myszy
+2005	Wyłączony
+2006	Zdjęcie zachowuje wymiary, powiększone są piksele ekranu
+2007	Paleta Workbench 1.x (OCS)...
+2008	Paleta Workbench 2.x/3.x...
+2009	HAM6 — 16 kolorów + Hold-Modify...
+2010	HAM8 — 64 kolory + Hold-Modify...
+2011	512 × 342 (pierwsze Macintoshe)
+2012	Kąt sita:
+2013	Sito:
+2014	Kartka:
+2015	Automatyczne (do zdjęcia)
+2016	Liczba rzędów kropek na cal odbitki. Automatyczne dobiera wielkość kropki do zdjęcia.
+2017	Zdjęcie wypełnia całą kartkę, pionowo albo poziomo.
+2018	Zdjęcie ma za mało pikseli na to sito. Najdrobniejsze odpowiednie: %d LPI.
+2019	Zdjęcie ma za mało pikseli na kartkę tej wielkości.
+2020	Funkcja „%s” nie jest zapisywana w makrach.
+2021	Nagrywanie nie zostało przerwane.
+2022	Bordowy
+2023	Ciemnozielony
+2024	Gruszkowy
+2025	Farby:
+2026	Dwie farby
+2027	Pierwsza farba
+2028	Druga farba
+2029	Oliwkowy
+2030	Błękitny
+2031	Stare srebro
+2032	Srebro
+2033	Złoto

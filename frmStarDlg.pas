@@ -31,6 +31,8 @@ type
 
   TStarDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
+    pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
     lblArms: TLabel;
     tbArms: TTrackBar;
     lblArmsVal: TLabel;
@@ -55,6 +57,7 @@ type
   private
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
+    FZoom: TFullZoom;   // podglad 100% (uPreviewFit)
     function Params: TStarParams;
     procedure ApplyPreview;
     procedure UpdateReadouts;
@@ -382,7 +385,13 @@ begin
     Dlg.FWorkingPreview.PixelFormat := pf24bit;
     Dlg.FWorkingPreview.SetSize(pw, ph);
 
-    FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    // polozenie wszystkiego liczy RefitButtons (LayoutDualPreview)
+    Dlg.pboxPreview.Width := pw;
+    Dlg.pboxPreview.Height := ph;
+    Dlg.DoubleBuffered := True;
+    HookPreviewThrottle(Dlg, Dlg.pboxPreview);
+    Dlg.FZoom := TFullZoom.Create(Dlg, Dlg.pboxPreview, Dlg.pboxZoom,
+      Dlg.chkZoom2, Bitmap, nil, '');
     Dlg.ApplyPreview;
 
     if Dlg.ShowModal = mrOk then
@@ -393,6 +402,7 @@ begin
       gStarThr := P.Thr;
       gStarBright := P.Bright;
       gStarRot := P.Rot;
+      Dlg.FZoom.Stop;
       SW := TStopwatch.StartNew;
       DoStarFilter(Bitmap, P);
       gMacroPending.Code := 'STARFILTER';
@@ -458,18 +468,27 @@ begin
 end;
 
 procedure TStarDlg.ApplyPreview;
+var
+  P: TStarParams;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoStarFilter(FWorkingPreview, Params);
+  P := Params;
+  DoStarFilter(FWorkingPreview, P);
   pboxPreview.Invalidate;
+  if FZoom <> nil then
+    FZoom.Recalc(
+      procedure(Work: TBitmap; const Cancelled: TFunc<Boolean>)
+      begin
+        DoStarFilter(Work, P);
+      end);
 end;
 
 procedure TStarDlg.RefitButtons;
 begin
   inherited;
-  if (pboxPreview = nil) or (tbArms = nil) then Exit;
-  LayoutRowsPreviewRight(Self, pboxPreview, nil,
+  if FZoom = nil then Exit;   // podglady nie maja jeszcze wymiarow
+  LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
     [lblArms, lblLen, lblThr, lblBright, lblRot],
     [tbArms, tbLen, tbThr, tbBright, tbRot],
     [lblArmsVal, lblLenVal, lblThrVal, lblBrightVal, lblRotVal],
@@ -500,6 +519,8 @@ begin
       (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH),
       BeforeView(FWorkingPreview, FOriginalPreview));
   end;
+  if FZoom <> nil then
+    FZoom.DrawFrame;
 end;
 
 end.

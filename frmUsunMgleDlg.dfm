@@ -51,6 +51,17 @@
     Caption = '100'
     StyleElements = [seClient, seBorder]
   end
+  object chkSky: TCheckBox
+    Left = 15
+    Top = 378
+    Width = 394
+    Height = 17
+    Hint = 'Select this if a bright sky turns dark after haze removal'
+    ShowHint = True
+    Caption = 'Protect bright sky'
+    TabOrder = 1
+    OnClick = chkSkyClick
+  end
   object chkClip: TCheckBox
     Left = 15
     Top = 400
@@ -59,7 +70,7 @@
     Hint = 'Red — clipped highlights; blue — pure black'
     ShowHint = True
     Caption = 'Show pure white and black'
-    TabOrder = 1
+    TabOrder = 2
     OnClick = chkClipClick
   end
   object btnOK: TButton
@@ -70,7 +81,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 326
@@ -80,6 +91,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

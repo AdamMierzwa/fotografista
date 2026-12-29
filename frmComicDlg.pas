@@ -69,7 +69,7 @@ type
     FFullBmp: TBitmap;      // wynik efektu na pelnym obrazie (zrodlo podgladu 100%);
                             // wskazuje obraz z FCache, nie zwalniac osobno
     // ostatni pelny wynik kazdego stylu - powrot do stylu bez liczenia od nowa
-    FCache: array[0..3] of record
+    FCache: array[0..4] of record   // tyle, ile stylow w cComicStyles
       Bmp: TBitmap;
       Params: TComicParams;
       Layers: TComicLayers;   // tylko Ben-Day - kolor
@@ -119,7 +119,8 @@ function ComicMacroDetails(const Params: string): TArray<string>;
 implementation
 
 uses
-  uComicCzarnoBialy, uComicGazeta, uComicKomiks1, uComicKomiks2, uEffectScale;
+  uComicCzarnoBialy, uComicGazeta, uComicKomiks1, uComicKomiks2, uComicSiatka,
+  uEffectScale;
 
 type
   TComicStyleProc = procedure(Bitmap: TBitmap; Colors, EdgePct, ThickPct: Integer);
@@ -166,11 +167,12 @@ const
   // Pop-art - dwie farby z wyborem farby). 2026-10-24: Pop-art - czern / dwie
   // farby przemianowane na Ben-Day - czern / kolor (czern + jeden kolor, nie
   // dwie farby do wyboru; "pop-art" to nazwa potoczna).
-  cComicStyles: array[0..3] of TComicStyle = (
+  cComicStyles: array[0..4] of TComicStyle = (
     (Name: 'Ben-Day – black';    Translate: True;  Proc: DoComicCzarnoBialy; UsesColors: False; UsesThick: True; UsesAccent: False),
     (Name: 'Ben-Day – colour';   Translate: True;  Proc: ComicGazetaProc;    UsesColors: False; UsesThick: True; UsesAccent: True),
     (Name: 'PRL – soft';         Translate: True;  Proc: DoComic1;           UsesColors: True;  UsesThick: True; UsesAccent: False),
-    (Name: 'PRL – halftone';     Translate: True;  Proc: DoComic2;           UsesColors: True;  UsesThick: True; UsesAccent: False));
+    (Name: 'PRL – halftone';     Translate: True;  Proc: DoComic2;           UsesColors: True;  UsesThick: True; UsesAccent: False),
+    (Name: 'Comic – dots';       Translate: True;  Proc: DoComicKropki;      UsesColors: True;  UsesThick: True; UsesAccent: False));
 
   // pozycje ramki Kolor tuszu (klucze EN dla T(); kolejnosc = cGazetaInks w uComicGazeta)
   cComicAccentNames: array[0..3] of string = ('Red', 'Green', 'Blue', 'Yellow');
@@ -307,6 +309,10 @@ begin
   try
     Dlg := TComicDlg.Create(Application);
     Dlg.FSourceBmp := Bitmap;
+    // klucze bez dwukropka sa wspolne z innymi miejscami; tu podpisy suwakow
+    // jak lblEdge. Po Create, bo tam okno jest tlumaczone
+    Dlg.lblColors.Caption := T('Colours') + LabelColon;
+    Dlg.lblThick.Caption := T('Thickness') + LabelColon;
 
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;

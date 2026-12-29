@@ -20,7 +20,7 @@
 // stopka TRUEVISION-XFILE i obszar rozszerzen: autor, komentarz, data,
 // zadanie, program z wersja, proporcje piksela, typ alfy), IFF ILBM (BMHD,
 // CMAP, CAMG wg graphics/view.h, CRNG/CCRT, NAME, AUTH, (c), ANNO), retro
-// (ZX Spectrum .scr, Koala .koa, DEGAS .pi1, NEOchrome .neo) i SVG (atrybuty
+// (ZX Spectrum .scr, Koala .koa, DEGAS .pi1-.pc3, NEOchrome .neo, MacPaint .pntg) i SVG (atrybuty
 // elementu svg, title/desc, metadane Dublin Core, generator).
 
 interface
@@ -79,7 +79,7 @@ implementation
 
 uses
   System.SysUtils, System.Classes, System.ZLib, System.StrUtils,
-  System.RegularExpressions;
+  System.RegularExpressions, uRetro;
 
 const
   cMaxText = 64 * 1024;      // dluzsze bloki tekstowe pomijane
@@ -910,7 +910,9 @@ var
   B: TBytes;
   Res: Integer;
   S: string;
+  Compressed: Boolean;
 begin
+  Compressed := False;
   if AExt = '.scr' then
   begin
     if FS.Size <> 6912 then Exit;
@@ -933,9 +935,11 @@ begin
     SetLength(B, 128);
     FS.Position := 0;
     FS.ReadBuffer(B[0], 128);
-    if AExt = '.pi1' then
+    if IsDegasExt(AExt) then
     begin
       Res := BE16(B, 0);
+      Compressed := Res >= $8000;   // DEGAS Elite
+      Res := Res and 3;
       D.Software := 'DEGAS';
     end
     else
@@ -950,7 +954,7 @@ begin
     D.Computer := 'Atari ST';
     case Res of
       0: begin D.ScreenMode := 'ST Low 320 × 200'; D.Bitplanes := 4; end;
-      1: begin D.ScreenMode := 'ST Medium 640 × 200'; D.Bitplanes := 2; end;
+      1: begin D.ScreenMode := 'ST Medium 640 × 200'; D.Bitplanes := 2; D.PixelAspect := '1:2'; end;
       2: begin D.ScreenMode := 'ST High 640 × 400'; D.Bitplanes := 1; end;
     end;
     if D.Bitplanes > 0 then
@@ -962,7 +966,10 @@ begin
   if D.HdrColors > 0 then
   begin
     D.HdrMode := fdmPalette;
-    D.HdrComp := 'none';
+    if Compressed then
+      D.HdrComp := 'PackBits'
+    else
+      D.HdrComp := 'none';
   end;
 end;
 
@@ -1106,7 +1113,7 @@ begin
     try
       N := FS.Read(Sig, SizeOf(Sig));
       if N < 6 then Exit;
-      if (Ext = '.scr') or (Ext = '.koa') or (Ext = '.pi1') or (Ext = '.neo') then
+      if (Ext = '.scr') or (Ext = '.koa') or IsDegasExt(Ext) or (Ext = '.neo') then
         ReadRetro(FS, Ext, Result)
       else if Ext = '.tga' then
         ReadTga(FS, Result)
@@ -1132,7 +1139,16 @@ begin
         ReadBmp(FS, Result)
       else if (N = 8) and (Sig[0] = Ord('F')) and (Sig[1] = Ord('O')) and
               (Sig[2] = Ord('R')) and (Sig[3] = Ord('M')) then
-        ReadIff(FS, Result);
+        ReadIff(FS, Result)
+      else if IsMacPaintExt(Ext) or IsMacPaintFile(APath) then
+      begin
+        Result.Computer := 'Macintosh';
+        Result.Software := 'MacPaint';
+        Result.HdrMode := fdmPalette;
+        Result.HdrColors := 2;
+        Result.HdrBitDepth := 1;
+        Result.HdrComp := 'PackBits';
+      end;
     finally
       FS.Free;
     end;

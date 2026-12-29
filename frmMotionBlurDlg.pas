@@ -16,6 +16,9 @@ uses
 type
   TMotionBlurDlg = class(TFotoForm)
     pboxPreview: TPaintBox;
+    pboxZoom: TPaintBox;
+    chkZoom2: TCheckBox;
+    lblStatus: TLabel;
     lblAngle: TLabel;
     tbAngle: TTrackBar;
     lblAngleVal: TLabel;
@@ -35,6 +38,7 @@ type
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
     FWind: Boolean;
+    FZoom: TFullZoom;   // podglad 100% (uPreviewFit), tylko Wiatr
     procedure ApplyTo(Bmp: TBitmap);
     procedure ApplyPreview;
     procedure UpdateReadouts;
@@ -47,8 +51,10 @@ function ShowMotionBlurDlg(Bitmap: TBitmap; Wind: Boolean;
   out ElapsedSec: Double): Boolean;
 // Angle 0..359 (0 = w prawo, 90 = do gory), Len 1..100
 procedure DoMotionBlur(Bitmap: TBitmap; Angle, Len: Integer);
-// Angle - kierunek, w ktory wieje wiatr; Density 1..100
-procedure DoWind(Bitmap: TBitmap; Angle, Len, Density: Integer);
+// Angle - kierunek, w ktory wieje wiatr; Density 1..100. Cancelled (podglad
+// w tle) - przerwanie, obraz zostaje wtedy niepelny.
+procedure DoWind(Bitmap: TBitmap; Angle, Len, Density: Integer;
+  const Cancelled: TFunc<Boolean> = nil);
 // najdluzsza smuga (suwak 100) w pikselach dla zdjecia W x H - margines
 // wycinka zaznaczenia w fMain
 function MotionMaxLenPx(W, H: Integer): Integer;
@@ -206,7 +212,7 @@ end;
 
 // maska tla 0..1 (opis przy DoWind, punkt 1)
 function BuildWindMask(const LumA: TArray<Single>; W, H: Integer;
-  MinS: Double): TArray<Single>;
+  MinS: Double; const Cancelled: TFunc<Boolean>): TArray<Single>;
 var
   K, SW, SH, X, Y, I, J, X1, Y1, XA, YA, R, Half, Acc, Bin, Cnt, O, A, B,
     DX, DY: Integer;
@@ -256,6 +262,7 @@ begin
       end;
       Med[J * SW + I] := Bin;
     end;
+  if Assigned(Cancelled) and Cancelled() then Exit;
   // powiekszenie dwuliniowe i progowanie
   SetLength(M, W * H);
   for Y := 0 to H - 1 do
@@ -275,6 +282,7 @@ begin
       M[Y * W + X] := Ord(Abs(LumA[Y * W + X] - Bg) < cWindMaskT);
     end;
   end;
+  if Assigned(Cancelled) and Cancelled() then Exit;
   // otwarcie: male plamki tla wypadaja
   O := Max(1, Round(MinS * cWindOpenR));
   if O > 1 then
@@ -282,8 +290,10 @@ begin
     A := O div 2;
     B := O - 1 - A;
     WindMorph(M, W, H, A, B, False);
+    if Assigned(Cancelled) and Cancelled() then Exit;
     WindMorph(M, W, H, A, B, True);
   end;
+  if Assigned(Cancelled) and Cancelled() then Exit;
   // zmiekczenie 3x3
   SetLength(Result, W * H);
   for Y := 0 to H - 1 do
@@ -303,7 +313,8 @@ end;
 // zmiane (wynik - oryginal) rozmyc gaussem wzdluz kolumn (Vertical) albo
 // wierszy; pomijane miejsca bez zmian w promieniu
 procedure WindSoften(const Rows: array of PRGBTripleArray; const Orig: TBytes;
-  W, H: Integer; Vertical: Boolean; Sigma: Double);
+  W, H: Integer; Vertical: Boolean; Sigma: Double;
+  const Cancelled: TFunc<Boolean>);
 var
   R, LineLen, LineCount, L, K, D, Q, X, Y: Integer;
   SumW, SR, SG, SB: Double;
@@ -336,6 +347,7 @@ begin
   SetLength(Cnt, LineLen + 1);
   for L := 0 to LineCount - 1 do
   begin
+    if Assigned(Cancelled) and Cancelled() then Exit;
     Cnt[0] := 0;
     for K := 0 to LineLen - 1 do
     begin
@@ -386,7 +398,8 @@ begin
   end;
 end;
 
-procedure DoWind(Bitmap: TBitmap; Angle, Len, Density: Integer);
+procedure DoWind(Bitmap: TBitmap; Angle, Len, Density: Integer;
+  const Cancelled: TFunc<Boolean>);
 var
   W, H, NMaj, NMin, SM, M0, I, J, J0, J1, N, KMin, KMax, NL, X, Y, Idx,
     OffMin, OffMax, OrgMaj, OrgMin, PosG, LineG, Stride: Integer;
@@ -423,7 +436,8 @@ begin
   MinS := EffectMinSide(W, H);
   LenPx := EnsureRange(Len, 1, 100) / 100 * cWindLenMax * MinS;
   Prob := 0.75 * Power(EnsureRange(Density, 1, 100) / 100, 1.1);
-  MaskA := BuildWindMask(LumA, W, H, MinS);
+  MaskA := BuildWindMask(LumA, W, H, MinS, Cancelled);
+  if Assigned(Cancelled) and Cancelled() then Exit;
   // kierunek wiatru w pikselach, os Y w dol: 0 = w prawo, 90 = do gory
   UX := Cos(DegToRad(Angle));
   UY := -Sin(DegToRad(Angle));
@@ -468,6 +482,7 @@ begin
 
   for I := 0 to NMaj - 1 do
   begin
+    if Assigned(Cancelled) and Cancelled() then Exit;
     // linie J, ktore w tym kroku leza w obrazie: 0 <= KMin + J + Offs[I] < NMin
     J0 := Max(0, -Offs[I] - KMin);
     J1 := Min(NL - 1, NMin - 1 - Offs[I] - KMin);
@@ -523,7 +538,7 @@ begin
       Alive[J] := True;
     end;
   end;
-  WindSoften(Rows, Orig, W, H, MajorX, Max(0.6, MinS / 900));
+  WindSoften(Rows, Orig, W, H, MajorX, Max(0.6, MinS / 900), Cancelled);
 end;
 
 function ShowMotionBlurDlg(Bitmap: TBitmap; Wind: Boolean;
@@ -554,6 +569,9 @@ begin
       Dlg.tbAngle.Position := gMBAngle;
       Dlg.tbLen.Position := gMBLen;
       Dlg.tbDensity.Visible := False;
+      Dlg.pboxZoom.Visible := False;
+      Dlg.chkZoom2.Visible := False;
+      Dlg.lblStatus.Visible := False;
     end;
     Dlg.UpdateReadouts;
 
@@ -572,11 +590,24 @@ begin
     Dlg.FWorkingPreview.PixelFormat := pf24bit;
     Dlg.FWorkingPreview.SetSize(pw, ph);
 
-    FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    if Wind then
+    begin
+      // polozenie wszystkiego liczy RefitButtons (LayoutDualPreview)
+      Dlg.pboxPreview.Width := pw;
+      Dlg.pboxPreview.Height := ph;
+      Dlg.DoubleBuffered := True;
+      HookPreviewThrottle(Dlg, Dlg.pboxPreview);
+      Dlg.FZoom := TFullZoom.Create(Dlg, Dlg.pboxPreview, Dlg.pboxZoom,
+        Dlg.chkZoom2, Bitmap, Dlg.lblStatus, T('Processing...'));
+    end
+    else
+      FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
     Dlg.ApplyPreview;
 
     if Dlg.ShowModal = mrOk then
     begin
+      if Dlg.FZoom <> nil then
+        Dlg.FZoom.Stop;
       SW := TStopwatch.StartNew;
       Dlg.ApplyTo(Bitmap);
       if Wind then
@@ -642,17 +673,37 @@ begin
 end;
 
 procedure TMotionBlurDlg.ApplyPreview;
+var
+  A, L, D: Integer;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
   ApplyTo(FWorkingPreview);
   pboxPreview.Invalidate;
+  if FZoom = nil then Exit;
+  A := tbAngle.Position;
+  L := tbLen.Position;
+  D := tbDensity.Position;
+  FZoom.Recalc(
+    procedure(Work: TBitmap; const Cancelled: TFunc<Boolean>)
+    begin
+      DoWind(Work, A, L, D, Cancelled);
+    end);
 end;
 
 procedure TMotionBlurDlg.RefitButtons;
 begin
   inherited;
   if (pboxPreview = nil) or (tbAngle = nil) then Exit;
+  if FZoom <> nil then
+  begin
+    LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
+      [lblAngle, lblLen, lblDensity],
+      [tbAngle, tbLen, tbDensity],
+      [lblAngleVal, lblLenVal, lblDensityVal],
+      btnOK, btnCancel, [DualCell(nil, lblStatus)], 0);
+    Exit;
+  end;
   LayoutRowsPreviewRight(Self, pboxPreview, nil,
     [lblAngle, lblLen, lblDensity],
     [tbAngle, tbLen, tbDensity],
@@ -684,6 +735,8 @@ begin
       (TargetW - NewW) div 2 + NewW, (TargetH - NewH) div 2 + NewH),
       BeforeView(FWorkingPreview, FOriginalPreview));
   end;
+  if FZoom <> nil then
+    FZoom.DrawFrame;
 end;
 
 end.

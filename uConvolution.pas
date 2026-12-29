@@ -41,7 +41,8 @@ procedure BoxBlur(const Src: TBitmap; Dst: TBitmap; Radius: Integer);
 var
   Bmp32: TBitmap32;
 begin
-  if (Radius < 1) or (Src.Width < 1) or (Src.Height < 1) then
+  // bok 1 px: Blur32 wychodzi poza bufor i program sie zamyka
+  if (Radius < 1) or (Src.Width < 2) or (Src.Height < 2) then
   begin
     Dst.Assign(Src);
     Exit;

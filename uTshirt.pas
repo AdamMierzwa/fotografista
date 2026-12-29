@@ -32,10 +32,10 @@ function TshirtRegionSizes(Map: TBitmap): TArray<Integer>;
 procedure TshirtWhiteToFabric(Bitmap: TBitmap);
 
 // Raster nadruku — kwantyzacja 64 kolorów (spójna z POSTERIZE) + najbliższa
-//    farba z piksela SKWANTOWANEGO + sitodruk radialny (własny TTshirtTile,
+//    farba z piksela SKWANTOWANEGO + sitodruk radialny (własny TshirtTile,
 //    kąt 45°, znormalizowany Dmax2 dla obrotu 45°, niezależny od wspólnego
 //    TScreenTile): pokrycie Coverage = 1 - Lum/255 z jasności piksela
-//    kwantowanego; piksel malowany, gdy Coverage >= progu kropki (TshirtThresh)
+//    kwantowanego; piksel malowany, gdy Coverage >= progu kropki (ScreenThresh)
 //    — ciemne obszary wypełnione w całości (lite plamy), jasne przejścia mają
 //    strukturę punktu. CellMult = korektor (bias) Coverage, ±0.6: 0,25 -> więcej
 //    tkaniny, 1,0 -> naturalne krycie, 4,0 -> pełne krycie. Podział: najbliższy
@@ -45,7 +45,7 @@ procedure TshirtWhiteToFabric(Bitmap: TBitmap);
 //    rastrze każda kropka sita była osobną wyspą i znikała. Zwraca liczbę
 //    przemalowanych pikseli mapy; MinArea <= 1 = bez czyszczenia.
 function TshirtRender(Bitmap: TBitmap; const Palette, Inks: TShirtColors; CellMult: Double;
-  MinArea: Integer = 0): Integer;
+  const Setup: TScreenSetup; MinArea: Integer = 0): Integer;
 
 // Full-res apply (nielimitowana wersja posteryzacji) — QuantizeBrush(64),
 //    każdy piksel -> najbliższa WYBRANA farba. Farby dyktują podział,
@@ -683,39 +683,26 @@ end;
 // Coverage=1.0 pokrywa 100% kafla (bez dziur).
 // To OSOBNA logika nadruku — wspólny rdzeń uPixelEngine pozostaje nietknięty.
 
-type
-  TTshirtTile = record
-    T: Integer;
-    Center: Double;
-    Dmax2: Double;
-  end;
-
-function TshirtInitTile(T: Integer): TTshirtTile;
+// Kafelek nadruku: jak ScreenTileFor (uPixelEngine), ale przy sicie
+// automatycznym z wlasna granica promienia.
+function TshirtTile(W, H, T: Integer; const Setup: TScreenSetup): TScreenTile;
 begin
-  Result.T := T;
-  Result.Center := (T - 1) / 2.0;
+  Result := ScreenTileFor(W, H, T, Setup);
+  if Setup.Lpi > 0 then Exit;
   // Analityczna GÓRNA granica odległości^2 fazy od środka: |Fu-Center| <
   // T-Center (faza zawsze < T), więc maksimum = 2*Sqr(T-Center). Gwarantuje,
   // że próg nigdy nie przekroczy 1.0 i Coverage=1.0 pokrywa 100% kafla.
   Result.Dmax2 := 2 * Sqr(T - Result.Center);
-end;
-
-function TshirtThresh(const Tile: TTshirtTile; X, Y: Integer): Double;
-const
-  SinA = 0.7071067811865475;
-  CosA = 0.7071067811865475;
-var
-  U, V, Fu, Fv: Double;
-begin
-  U := CosA * X + SinA * Y;
-  V := -SinA * X + CosA * Y;
-  Fu := U - Tile.T * Floor(U / Tile.T);
-  Fv := V - Tile.T * Floor(V / Tile.T);
-  Result := (Sqr(Fu - Tile.Center) + Sqr(Fv - Tile.Center)) / Tile.Dmax2;
+  if Setup.Angle10 = 450 then
+  begin
+    // te same liczby co przed 2.1 (wynik bez zmian)
+    Result.SinA := 0.7071067811865475;
+    Result.CosA := 0.7071067811865475;
+  end;
 end;
 
 function TshirtRender(Bitmap: TBitmap; const Palette, Inks: TShirtColors; CellMult: Double;
-  MinArea: Integer = 0): Integer;
+  const Setup: TScreenSetup; MinArea: Integer = 0): Integer;
 var
   GOX, GOY: Integer;
   W, H, X, Y, N, I, BestI, T: Integer;
@@ -727,7 +714,7 @@ var
   // osobnej kopii zrodla (SrcBmp) - Bitmap jest juz pf24bit. Przy 12000 x 8000
   // ok. 0,5 GB mniej, wersja 32-bitowa (przeglad Neona, porcja 5)
   InkIdx: array of ShortInt;
-  Tile: TTshirtTile;
+  Tile: TScreenTile;
   Painted: Boolean;
   Qpx, Mpx: Cardinal;
 begin
@@ -741,7 +728,7 @@ begin
   if (W = 0) or (H = 0) or (N < 2) then Exit;
   Bitmap.PixelFormat := pf24bit;
 
-  // Sitodruk radialny (własny TTshirtTile, kąt 45°) — bez siatki kwadratów.
+  // Sitodruk radialny (TshirtTile, kąt i sito z Setup) — bez siatki kwadratów.
   // Krycie Coverage = 1 - Lum/255 z jasności piksela kwantowanego: ciemne
   // obszary dążą do 100% wypełnienia (lite plamy). CellMult działa jako
   // KOREKTOR (bias) dodawany do Coverage — przesunięcie, nie mnożenie,
@@ -750,7 +737,7 @@ begin
   // obrazu) i niezależny od suwaka.
   // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
   T := Max(4, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * 4);
-  Tile := TshirtInitTile(T);
+  Tile := TshirtTile(W, H, T, Setup);
   Bias := (CellMult - 1.0) * 0.6;                // korektor krycia, ±0.6
 
   SetLength(InkRgb, N);
@@ -838,11 +825,11 @@ begin
         end;
     end;
 
-    // Raster sitodruku radialnego (TTshirtTile, kąt 45°): kropka w farbie
+    // Raster sitodruku radialnego (TshirtTile): kropka w farbie
     // InkRgb[BestI] z oczyszczonej mapy. Pokrycie
     // Coverage = 1 - Lum/255 z jasności piksela kwantowanego skorygowane
     // suwakiem (Bias, przesunięcie — nie mnożenie, więc cienie nie znikają);
-    // piksel malowany, gdy Coverage >= progu kropki (TshirtThresh). Kolor
+    // piksel malowany, gdy Coverage >= progu kropki (ScreenThresh). Kolor
     // farby = posteryzacja (BestI), tkanina w prześwicie.
     for Y := 0 to H - 1 do
     begin
@@ -859,7 +846,7 @@ begin
           Coverage := Coverage + Bias;
           if Coverage < 0 then Coverage := 0;
           if Coverage > 1 then Coverage := 1;
-          Painted := Coverage >= TshirtThresh(Tile, X + GOX, Y + GOY);
+          Painted := Coverage >= ScreenThresh(Tile, X + GOX, Y + GOY);
           if Painted then
             SetPixel(DstLines[Y], X, InkRgb[BestI]);
         end;

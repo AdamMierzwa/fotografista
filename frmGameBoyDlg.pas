@@ -12,11 +12,14 @@ type
     pboxPreview: TPaintBox;
     rgPal: TRadioGroup;
     rgDither: TRadioGroup;
+    lblScreen: TLabel;
+    cbScreen: TComboBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure rgPalClick(Sender: TObject);
     procedure rgDitherClick(Sender: TObject);
+    procedure cbScreenChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormCreate(Sender: TObject);
   private
@@ -43,6 +46,7 @@ var
   pw, ph: Integer;
   Scaled: TBitmap;
   SW: TStopwatch;
+  I, CbW: Integer;
 begin
   ElapsedSec := 0;
   Result := False;
@@ -82,7 +86,19 @@ begin
     Dlg.FitRadioGroupHeight(Dlg.rgPal);
     Dlg.rgDither.Top := Dlg.StackBelow(Dlg.rgPal, Dlg.RowGap * 2);
     Dlg.FitRadioGroupHeight(Dlg.rgDither);
-    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.rgDither, Dlg.SectionGap);
+    // „Ekran komputera” w jednym wierszu: etykieta, obok lista (jak w oknie palet)
+    Dlg.Canvas.Font.Assign(Dlg.cbScreen.Font);
+    CbW := 0;
+    for I := 0 to Dlg.cbScreen.Items.Count - 1 do
+      CbW := Max(CbW, Dlg.Canvas.TextWidth(Dlg.cbScreen.Items[I]));
+    Dlg.Canvas.Font.Assign(Dlg.Font);
+    Dlg.cbScreen.Top := Dlg.StackBelow(Dlg.rgDither, Dlg.SectionGap);
+    Dlg.lblScreen.Left := Dlg.rgDither.Left;
+    Dlg.lblScreen.Top := Dlg.cbScreen.Top +
+      (Dlg.cbScreen.Height - Dlg.lblScreen.Height) div 2;
+    Dlg.cbScreen.Left := Dlg.lblScreen.Left + Dlg.lblScreen.Width + Dlg.CtrlGap * 2;
+    Dlg.cbScreen.Width := CbW + GetSystemMetrics(SM_CXVSCROLL) + Dlg.CtrlGap * 4;
+    Dlg.btnOK.Top := Dlg.StackBelow(Dlg.cbScreen, Dlg.SectionGap);
     Dlg.btnCancel.Top := Dlg.btnOK.Top;
     Dlg.FitHeight(Dlg.SectionGap);
 
@@ -94,7 +110,8 @@ begin
       Dlg.ApplyFull;
       gMacroPending.Code := 'GAMEBOY';
       gMacroPending.Params := IntToStr(Dlg.rgPal.ItemIndex) + '|' +
-        IntToStr(Ord(Dlg.rgDither.ItemIndex = 0));   // 1 = roztrzasanie
+        IntToStr(Ord(Dlg.rgDither.ItemIndex = 0)) + '|' +
+        IntToStr(Ord(Dlg.cbScreen.ItemIndex = 1));   // na koncu roztrzasanie|ekran
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -115,6 +132,12 @@ begin
   for I := 0 to rgDither.Items.Count - 1 do
     rgDither.Items[I] := T(rgDither.Items[I]);
   rgDither.ItemIndex := 0;
+  lblScreen.Caption := T('Computer screen') + LabelColon;
+  cbScreen.Items.Clear;
+  cbScreen.Items.Add(T('Off'));
+  cbScreen.Items.Add('160 × 144');
+  cbScreen.ItemIndex := 0;
+  cbScreen.Hint := T('The photo keeps its size, the screen pixels are enlarged');
 end;
 
 procedure TGameBoyDlg.FormDestroy(Sender: TObject);
@@ -133,17 +156,25 @@ begin
   ApplyPreview;
 end;
 
+procedure TGameBoyDlg.cbScreenChange(Sender: TObject);
+begin
+  ApplyPreview;
+end;
+
 procedure TGameBoyDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  ApplyGameBoy(FWorkingPreview, rgPal.ItemIndex, rgDither.ItemIndex = 0);
+  // ekran liczony z calego obrazu, zeby piksele byly takie jak w wyniku
+  ApplyGameBoyScreen(FSourceBmp, FWorkingPreview, rgPal.ItemIndex, rgDither.ItemIndex = 0,
+    cbScreen.ItemIndex = 1);
   pboxPreview.Invalidate;
 end;
 
 procedure TGameBoyDlg.ApplyFull;
 begin
-  ApplyGameBoy(FSourceBmp, rgPal.ItemIndex, rgDither.ItemIndex = 0);
+  ApplyGameBoyScreen(FSourceBmp, FSourceBmp, rgPal.ItemIndex, rgDither.ItemIndex = 0,
+    cbScreen.ItemIndex = 1);
 end;
 
 procedure TGameBoyDlg.pboxPreviewPaint(Sender: TObject);

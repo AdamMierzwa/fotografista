@@ -64,7 +64,7 @@ const
   // Zakresy suwakow w oknach efektow, tylko do kontroli obcych plikow - wlasnych
   // makr nie dotyczy. Suwak dostal wiekszy zakres: zmienic takze tutaj.
   // Efekty, ktore same ograniczaja wartosci, moga tu nie wystepowac.
-  cRanges: array[0..130] of TMacroRange = (
+  cRanges: array[0..155] of TMacroRange = (
     (Code: 'AUTOCHROME'; Idx: 0; Lo: 0; Hi: 3),
     (Code: 'AUTOCHROME'; Idx: 1; Lo: 0; Hi: 200),
     (Code: 'AUTOCHROME'; Idx: 2; Lo: 50; Hi: 200),
@@ -96,6 +96,7 @@ const
     (Code: 'CROSSHATCH'; Idx: 0; Lo: 4; Hi: 256),
     (Code: 'CROSSHATCH'; Idx: 1; Lo: 1; Hi: 128),
     (Code: 'DEHAZE'; Idx: 0; Lo: 0; Hi: 100),
+    (Code: 'DEHAZE'; Idx: 1; Lo: 0; Hi: 1),
     (Code: 'DICE'; Idx: 0; Lo: 4; Hi: 64),
     (Code: 'EDGE'; Idx: 0; Lo: 1; Hi: 100),
     (Code: 'EMBOSS'; Idx: 0; Lo: 1; Hi: 100),
@@ -147,6 +148,13 @@ const
     (Code: 'OLDPRINT'; Idx: 1; Lo: -100; Hi: 100),
     (Code: 'OLDPRINT'; Idx: 2; Lo: 0; Hi: 200),
     (Code: 'OUTLINE'; Idx: 0; Lo: 1; Hi: 100),
+    (Code: 'PHOTOLOOK'; Idx: 0; Lo: 0; Hi: 100),
+    (Code: 'PHOTOLOOK'; Idx: 1; Lo: 0; Hi: 100),
+    (Code: 'PHOTOLOOK'; Idx: 2; Lo: 0; Hi: 100),
+    (Code: 'PHOTOPRINT'; Idx: 0; Lo: 0; Hi: 2),
+    (Code: 'PHOTOPRINT'; Idx: 1; Lo: 0; Hi: 1),
+    (Code: 'PHOTOPRINT'; Idx: 2; Lo: 0; Hi: 1),
+    (Code: 'PHOTOPRINT'; Idx: 3; Lo: 1; Hi: 9999),
     (Code: 'PIXELATE'; Idx: 0; Lo: 1; Hi: 100),
     (Code: 'POISSON'; Idx: 0; Lo: 1; Hi: 100),
     (Code: 'POISSON'; Idx: 1; Lo: 10; Hi: 500),
@@ -176,7 +184,19 @@ const
     (Code: 'RELIEF'; Idx: 0; Lo: 1; Hi: 100),
     (Code: 'RESIZECROP'; Idx: 0; Lo: 1; Hi: 65535),
     (Code: 'RESIZECROP'; Idx: 1; Lo: 1; Hi: 65535),
+    (Code: 'RISO1'; Idx: 2; Lo: 0; Hi: 900),
+    (Code: 'RISO1'; Idx: 3; Lo: 0; Hi: 100),
+    (Code: 'RISO1'; Idx: 4; Lo: 0; Hi: 2),
+    (Code: 'RISO2'; Idx: 2; Lo: 0; Hi: 900),
+    (Code: 'RISO2'; Idx: 3; Lo: 0; Hi: 100),
+    (Code: 'RISO2'; Idx: 4; Lo: 0; Hi: 2),
+    (Code: 'RISO4'; Idx: 2; Lo: 0; Hi: 900),
+    (Code: 'RISO4'; Idx: 3; Lo: 0; Hi: 100),
+    (Code: 'RISO4'; Idx: 4; Lo: 0; Hi: 2),
     (Code: 'SCREENPRINT'; Idx: 2; Lo: -128; Hi: 128),
+    (Code: 'SCREENPRINT'; Idx: 3; Lo: 0; Hi: 900),
+    (Code: 'SCREENPRINT'; Idx: 4; Lo: 0; Hi: 100),
+    (Code: 'SCREENPRINT'; Idx: 5; Lo: 0; Hi: 2),
     (Code: 'SEPIA'; Idx: 0; Lo: 0; Hi: 100),
     (Code: 'SOLARIZE'; Idx: 0; Lo: 0; Hi: 100),
     (Code: 'STEREOGRAM'; Idx: 1; Lo: 40; Hi: 100),
@@ -184,6 +204,11 @@ const
     (Code: 'STIPPLE'; Idx: 0; Lo: 3; Hi: 85),
     (Code: 'TSHIRT'; Idx: 2; Lo: 1; Hi: 16),
     (Code: 'TSHIRT'; Idx: 3; Lo: 0; Hi: 50),
+    (Code: 'TSHIRT2'; Idx: 2; Lo: 1; Hi: 16),
+    (Code: 'TSHIRT2'; Idx: 3; Lo: 0; Hi: 50),
+    (Code: 'TSHIRT2'; Idx: 4; Lo: 0; Hi: 900),
+    (Code: 'TSHIRT2'; Idx: 5; Lo: 0; Hi: 100),
+    (Code: 'TSHIRT2'; Idx: 6; Lo: 0; Hi: 2),
     (Code: 'VIGNETTE'; Idx: 0; Lo: 1; Hi: 100),
     (Code: 'VIVID'; Idx: 0; Lo: 0; Hi: 100),
     (Code: 'VIVID'; Idx: 1; Lo: 0; Hi: 100),
@@ -198,6 +223,12 @@ const
     (Code: 'WHITEBAL'; Idx: 4; Lo: -100; Hi: 100)
   );
 
+// Sama nazwa pliku, takze ze sciezki z ukosnikami /.
+function BareName(const APath: string): string;
+begin
+  Result := ExtractFileName(StringReplace(APath, '/', '\', [rfReplaceAll]));
+end;
+
 // Kopia makra z samymi nazwami plikow (logo, .cube), bez sciezek z dysku.
 function PortableMacro(const M: TMacro): TMacro;
 var
@@ -207,7 +238,7 @@ begin
   // kopia krokow: tablica w rekordzie jest wspoldzielona z lista makr
   SetLength(Result.Steps, Length(Result.Steps));
   for I := 0 to High(Result.Steps) do
-    SetMacroStepFile(Result.Steps[I], ExtractFileName(MacroStepFile(Result.Steps[I])));
+    SetMacroStepFile(Result.Steps[I], BareName(MacroStepFile(Result.Steps[I])));
 end;
 
 function SameMacro(const A, B: TMacro): Boolean;
@@ -239,7 +270,7 @@ begin
     finally
       Obj.Free;
     end;
-    Tmp := APath + '.tmp';
+    Tmp := TempBeside(APath, '.tmp');
     try
       S.SaveToFile(Tmp, TEncoding.UTF8);
       MoveOver(Tmp, APath);
@@ -285,21 +316,24 @@ begin
   Result := True;
 end;
 
-// Wartosci spoza zakresu suwaka sprowadzane do granicy.
-procedure ClampStep(var Step: TMacroStep);
+// Wartosci spoza zakresu suwaka sprowadzane do granicy. False = zamiast liczby
+// jest cos innego (puste = wartosc domyslna, jak przy odtwarzaniu).
+function ClampStep(var Step: TMacroStep): Boolean;
 var
   P: TArray<string>;
   I, V, C: Integer;
   Changed: Boolean;
 begin
+  Result := True;
   // dawny zapis Fal wodnych: gestosc w %, poza zakresem obecnego suwaka
   if SameText(Step.Code, 'WATERRIPPLE') and IsOldRipple(Step.Params) then Exit;
   P := Step.Params.Split(['|']);
   Changed := False;
   for I := Low(cRanges) to High(cRanges) do
     if SameText(cRanges[I].Code, Step.Code) and (cRanges[I].Idx <= High(P)) and
-      TryStrToInt(P[cRanges[I].Idx], V) then
+      (P[cRanges[I].Idx] <> '') then
     begin
+      if not TryStrToInt(P[cRanges[I].Idx], V) then Exit(False);
       C := EnsureRange(V, cRanges[I].Lo, cRanges[I].Hi);
       if C <> V then
       begin
@@ -382,9 +416,8 @@ begin
       Exit;
     end;
     // sama nazwa: obca sciezka, takze sieciowa, nigdy nie jest otwierana
-    SetMacroStepFile(M.Steps[I],
-      ExtractFileName(StringReplace(F, '/', '\', [rfReplaceAll])));
-    ClampStep(M.Steps[I]);
+    SetMacroStepFile(M.Steps[I], BareName(F));
+    if not ClampStep(M.Steps[I]) then Exit;
   end;
   AError := '';
   Result := True;

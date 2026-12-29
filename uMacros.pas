@@ -74,11 +74,14 @@ function MacroToJson(const M: TMacro): TJSONObject;
 function MacroFromJson(V: TJSONValue; out M: TMacro): Boolean;
 function MacroFilePath: string;
 procedure MacrosLoadFromFile;
+// Zapis razem ze zmianami, ktore w tym czasie zapisal drugi uruchomiony program.
 procedure MacrosSaveToFile;
 // False = macros.json jest, ale nadal nie da sie go odczytac (zajety przez inny
 // program). Zapis jest wtedy zablokowany, zeby nie skasowac makr z pliku.
 function MacrosReady: Boolean;
 function MacrosUnreadMessage: string;
+// Komunikat o uszkodzonym macros.json; '' = brak, zwracany raz.
+function MacrosTakeNotice: string;
 procedure MacrosAdd(const M: TMacro);
 procedure MacrosDelete(Index: Integer);
 procedure MacroDeleteStep(MacroIndex, StepIndex: Integer);
@@ -97,8 +100,8 @@ function MacrosGet(Index: Integer): TMacro;
 implementation
 
 uses
-  System.IOUtils, uPrefs, frmComicDlg, frmReliefDlg, frmAutochromeDlg, uRiso, uWatermark, uLut3D,
-  frmSelectiveColourDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmColorKeyDlg, frmRadialBlurDlg, frmClarityDlg, frmCanvasSizeDlg, frmExifFrameDlg, frmAsciiArtDlg, frmColorBalanceDlg, uImageIO, uDistortOld;
+  System.IOUtils, System.SyncObjs, uPrefs, frmComicDlg, frmReliefDlg, frmAutochromeDlg, uRiso, uWatermark, uLut3D,
+  frmSelectiveColourDlg, frmCurvesDlg, frmShadowHighDlg, frmChromaAberDlg, frmGrayMixDlg, frmColorKeyDlg, frmRadialBlurDlg, frmClarityDlg, frmCanvasSizeDlg, frmExifFrameDlg, frmPhotoPrintDlg, frmAsciiArtDlg, frmColorBalanceDlg, uImageIO, uDistortOld, uPixelEngine, uScreenSetup;
 
 type
   TLabelRec = record
@@ -107,7 +110,7 @@ type
   end;
 
 const
-  cMacroLabels: array[0..132] of TLabelRec = (
+  cMacroLabels: array[0..136] of TLabelRec = (
     (Code: 'BLUR';          LabelEN: 'Blur'),
     (Code: 'BRIGHTNESS';    LabelEN: 'Brightness'),
     (Code: 'GAMMA';         LabelEN: 'Gamma correction'),
@@ -167,6 +170,7 @@ const
     (Code: 'POISSON';       LabelEN: 'Poisson raster'),   // dawny sposob liczenia
     (Code: 'POISSON2';      LabelEN: 'Poisson raster'),
     (Code: 'TSHIRT';        LabelEN: 'T-Shirt Design'),
+    (Code: 'TSHIRT2';       LabelEN: 'T-Shirt Design'),   // z katem sita, sitem i kartka
     (Code: 'HALFTONE';      LabelEN: 'Halftone'),
     (Code: 'STIPPLE';       LabelEN: 'Stipple'),
     (Code: 'DICE';          LabelEN: 'Dice'),
@@ -199,6 +203,7 @@ const
     (Code: 'AUTOBRIGHT';    LabelEN: 'Auto brightness'),
     (Code: 'CANVAS';        LabelEN: 'Frame and passe-partout'),
     (Code: 'EXIFFRAME';     LabelEN: 'EXIF data frame'),
+    (Code: 'PHOTOPRINT';    LabelEN: 'Photo print'),
     (Code: 'SETDPI';        LabelEN: 'Change DPI'),
     (Code: 'COLORBAL';      LabelEN: 'Colour balance'),
     (Code: 'CHROMAB';       LabelEN: 'Chromatic aberration correction'),
@@ -210,6 +215,7 @@ const
     (Code: 'MIMEOGRAPH';    LabelEN: 'Mimeograph'),
     (Code: 'C64';           LabelEN: 'C64 — Pepto / Colodore'),
     (Code: 'ZXSPECTRUM';    LabelEN: 'ZX Spectrum'),
+    (Code: 'MACINTOSH';     LabelEN: 'Macintosh'),
     (Code: 'GAMEBOY';       LabelEN: 'Game Boy — DMG / Pocket'),
     (Code: 'NES';           LabelEN: 'NES (Nestopia)'),
     // BARREL, ARC, SWIRL: kroki z list wyboru sprzed 2026-10-31 (uDistortOld)
@@ -231,6 +237,7 @@ const
     (Code: 'LINOCUT2';      LabelEN: 'Linocut'),
     (Code: 'WATERMARK';     LabelEN: 'Watermark'),
     (Code: 'LUT3D';         LabelEN: 'Look from LUT file (.cube)'),
+    (Code: 'PHOTOLOOK';     LabelEN: 'Colours from a photo'),
     (Code: 'AGONY';         LabelEN: 'Agony (gradient)'),
     (Code: 'AMIGAGRADIENT'; LabelEN: 'Copper'),
     (Code: 'AMIGABG';       LabelEN: 'Amiga background'),
@@ -248,6 +255,13 @@ var
   gRecorder: TMacroRecorder;
   gMacros: array of TMacro;
   gMacrosUnread: Boolean = False;   // plik jest, ale odczyt sie nie udal
+  // plik uszkodzony: najblizszy zapis nie robi z niego kopii .bak
+  gMacrosDamaged: Boolean = False;
+  gMacrosRestored: Boolean = False;  // brakujace makra wziete z .bak
+  gMacrosNotice: Boolean = False;    // komunikat o uszkodzeniu do pokazania
+  // zawartosc pliku przy ostatnim odczycie albo zapisie: tekst i makra w JSON
+  gDiskText: string;
+  gDisk: TArray<string>;
 
 function MacroRecorder: TMacroRecorder;
 begin
@@ -379,11 +393,14 @@ const
     'Kodak in Fuji developer', 'Fuji in Kodak developer', 'ECN-2 in C-41');
   cRippleSources: array[0..4] of string = ('Centre', 'Top-left', 'Bottom-left',
     'Top-right', 'Bottom-right');
-  // Pozycje list wyboru okien C64 / Game Boy (frmC64Dlg.dfm, frmGameBoyDlg.dfm)
+  // Pozycje list wyboru okien C64 / Game Boy / Macintosh (frmC64Dlg.dfm,
+  // frmGameBoyDlg.dfm, frmMacintoshDlg.dfm)
   cC64Palettes: array[0..1] of string = ('Pepto', 'Colodore');
   cC64Dither: array[0..2] of string = ('Floyd–Steinberg (smooth)',
     'Without dither', 'Pattern (retro)');
   cGameBoyPalettes: array[0..1] of string = ('DMG (green)', 'Pocket (grey)');
+  cMacPalettes: array[0..2] of string = ('Black and white', '16 colours',
+    '256 colours');
   // Naroznik Dopasuj z przycieciem - numeracja ImageResizeCrop (uTransform),
   // nie kolejnosc pozycji w oknie (frmResizeCropDlg.VisualToCorner)
   cCropCorners: array[0..3] of string = ('Top-left', 'Top-right',
@@ -410,13 +427,26 @@ var
       Add(StripColon(T(LabelEN)) + LabelColon + P[Idx]);
   end;
 
-  // roztrzasanie zapisane jako 1/0 (ZX Spectrum, Game Boy, NES)
+  // roztrzasanie zapisane jako 1/0 (ZX Spectrum, Macintosh, Game Boy, NES)
   procedure DitherOnOff(Idx: Integer);
   begin
     if P[Idx] = '0' then
       Add(T('Dithering') + LabelColon + T('Disabled'))
     else
       Add(T('Dithering') + LabelColon + T('Enabled'));
+  end;
+
+  // kat sita x 10|lpi|kartka od P[Idx] (uScreenSetup); domyslne - nic
+  procedure AddScreen(Idx: Integer);
+  var
+    S: TScreenSetup;
+  begin
+    S := ScreenSetupFromParams(P, Idx);
+    if ScreenSetupToStr(S) = '' then Exit;
+    Add(StripColon(T('Screen angle:')) + LabelColon + ScreenAngleText(S.Angle10));
+    if S.Lpi = 0 then Exit;
+    Add(StripColon(T('Screen ruling:')) + LabelColon + IntToStr(S.Lpi) + ' LPI');
+    Add(StripColon(T('Paper size:')) + LabelColon + ScreenPaperText(S.Paper));
   end;
 
   procedure Colors(const Keys: array of string);
@@ -566,13 +596,37 @@ begin
   begin
     Pick('Palette:', cC64Palettes, 0);
     Pick('Dithering', cC64Dither, 1);
+    if (Length(P) > 2) and (P[2] = '1') then
+      Add(T('Computer screen') + LabelColon + T('Yes'));
   end
-  else if SameText(Code, 'ZXSPECTRUM') or SameText(Code, 'NES') then
-    DitherOnOff(0)
+  else if SameText(Code, 'ZXSPECTRUM') then
+  begin
+    DitherOnOff(0);
+    if (Length(P) > 1) and (P[1] = '1') then
+      Add(T('Computer screen') + LabelColon + T('Yes'));
+  end
+  else if SameText(Code, 'NES') then
+  begin
+    DitherOnOff(0);
+    if (Length(P) > 1) and (P[1] = '1') then
+      Add(T('Computer screen') + LabelColon + '256 × 240');
+  end
+  else if SameText(Code, 'MACINTOSH') then
+  begin
+    Pick('Palette:', cMacPalettes, 0);
+    DitherOnOff(1);
+    if Length(P) > 2 then
+      if P[2] = '1' then
+        Add(T('Computer screen') + LabelColon + '512 × 342')
+      else if P[2] = '2' then
+        Add(T('Computer screen') + LabelColon + '640 × 480');
+  end
   else if SameText(Code, 'GAMEBOY') then
   begin
     Pick('Palette:', cGameBoyPalettes, 0);
     DitherOnOff(1);
+    if (Length(P) > 2) and (P[2] = '1') then
+      Add(T('Computer screen') + LabelColon + '160 × 144');
   end
   else if SameText(Code, 'BARREL') then
   begin
@@ -706,7 +760,7 @@ begin
   else if SameText(Code, 'EMERGO') and (Length(P) > 1) then
     // zapis: intensywnosc|rozjasnienie
     Nums(['Intensity (0-100):', 'Brightening (0-100):'])
-  else if SameText(Code, 'TSHIRT') then
+  else if SameText(Code, 'TSHIRT') or SameText(Code, 'TSHIRT2') then
   begin
     // zapis: kolory|raster|mnoznik (pozycja suwaka 1..16, x0,25)|min. obszar
     Nums(['Number of colours:']);
@@ -714,10 +768,17 @@ begin
     Add(MacroParamLabel('Dot size multiplier:') + LabelColon +
       FormatFloat('0.00×', StrToIntDef(P[2], 4) * 0.25));
     Nums(['Min. area (px):'], 3);
-    // od P[4]: farby wybrane recznie w oknie; puste = kolor palety zdjecia
-    for Ik := 4 to High(P) do
-      if (Ik <= 9) and (P[Ik] <> '') then
-        Add(T('Assign ink ' + IntToStr(Ik - 3)) + LabelColon + MacroColorStr(P[Ik]));
+    // od P[4] (TSHIRT2: od P[7], przed nimi kat x 10|lpi|kartka): farby
+    // wybrane recznie w oknie; puste = kolor palety zdjecia
+    N := 4;
+    if SameText(Code, 'TSHIRT2') then
+    begin
+      AddScreen(4);
+      N := 7;
+    end;
+    for Ik := N to High(P) do
+      if (Ik <= N + 5) and (P[Ik] <> '') then
+        Add(T('Assign ink ' + IntToStr(Ik - N + 1)) + LabelColon + MacroColorStr(P[Ik]));
   end
   else if SameText(Code, 'RASTRCMYK') then
     Nums(['Cell size (px):', 'Dot scale (%):'])
@@ -736,11 +797,13 @@ begin
     Add(T('Ink colour') + LabelColon + MacroColorStr(P[0]));
     Add(T('Paper colour') + LabelColon + MacroColorStr(P[1]));
     Nums(['Ink amount (lighter = less):'], 2);
+    AddScreen(3);
   end
   else if SameText(Code, 'RISO1') or SameText(Code, 'RISO2') or
     SameText(Code, 'RISO4') then
   begin
-    // zapis: numer palety (frmRisoDlg, lista z uRiso); kod kroku = podzial
+    // zapis: numer palety (CMYK albo para farb, uRiso.RisoPairIndex)|odwrotna kolejnosc
+    // farb 0/1 (od 2.1, brak = 0); kod kroku = podzial
     // na farby (RISO1 wg jasnosci, RISO2 wg barwy, RISO4 wg kolorow)
     if SameText(Code, 'RISO1') then
       Add(StripColon(T('Ink separation:')) + LabelColon + T('By brightness'))
@@ -749,10 +812,13 @@ begin
     else
       Add(StripColon(T('Ink separation:')) + LabelColon + T('Operator''s choice'));
     N := StrToIntDef(P[0], -1);
-    if (N >= 0) and (N < GetRisoPaletteCount) then
+    if RisoPaletteValid(N) then
       Add(StripColon(T('Palette:')) + LabelColon + GetRisoPaletteName(N))
     else
       Add(StripColon(T('Palette:')) + LabelColon + P[0]);
+    if P[1] = '1' then
+      Add(T('Reverse ink order') + LabelColon + T('Yes'));
+    AddScreen(2);
   end
   else if SameText(Code, 'RISO3') then
   begin
@@ -826,6 +892,16 @@ begin
       Result := Result + [T('Shadow under text') + LabelColon + T('No')];
 end;
 
+// „Ekran komputera” w krokach amigowych; wylaczony = bez wiersza
+function AmigaScreenDetails(const S: string): TArray<string>;
+begin
+  Result := nil;
+  if S = '1' then
+    Result := [T('Computer screen') + LabelColon + '320 × 256']
+  else if S = '2' then
+    Result := [T('Computer screen') + LabelColon + '640 × 512'];
+end;
+
 // Wiersze panelu szczegolow wybranego kroku: Komiks z etykietami
 // (frmComicDlg), efekty z jednym suwakiem z etykieta suwaka, kroki z kilkoma
 // parametrami (MultiParamDetails); nieznane - parametry numerowane.
@@ -838,6 +914,9 @@ begin
     Exit(ComicMacroDetails(Step.Params));
   Result := nil;
   if Step.Params = '' then Exit;
+  // parametr rozroznia tylko dawne i nowe obliczenia (uAutoCorrect)
+  if SameText(Step.Code, 'AUTOBRIGHT') or SameText(Step.Code, 'AUTOTONE') or
+    SameText(Step.Code, 'AUTOCOLOR') then Exit;
   if SameText(Step.Code, 'WATERMARK') then
     Exit(WatermarkMacroDetails(Step.Params));
   // Wyglad z pliku LUT: sciezka|sila (frmLutDlg)
@@ -848,6 +927,16 @@ begin
       Result := [T('File') + LabelColon + LutDisplayName(LutUnesc(P[0]))];
     if Length(P) > 1 then
       Result := Result + [StripColon(T('Strength:')) + LabelColon + P[1] + '%'];
+    Exit;
+  end;
+  // Kolorystyka ze zdjecia: same suwaki, pomiar wzorca pominiety (uPhotoLook)
+  if SameText(Step.Code, 'PHOTOLOOK') then
+  begin
+    P := Step.Params.Split(['|']);
+    if Length(P) > 2 then
+      Result := [StripColon(T('Brightness:')) + LabelColon + P[0],
+        StripColon(T('Saturation:')) + LabelColon + P[1],
+        StripColon(T('Colour tint:')) + LabelColon + P[2]];
     Exit;
   end;
   if SameText(Step.Code, 'CURVES') then
@@ -868,6 +957,9 @@ begin
   // Ramka z danymi EXIF: margines|napis|czarna (frmExifFrameDlg)
   if SameText(Step.Code, 'EXIFFRAME') then
     Exit(ExifFrameMacroDetails(Step.Params));
+  // Odbitka: format|papier|brzeg|ciecie (frmPhotoPrintDlg)
+  if SameText(Step.Code, 'PHOTOPRINT') then
+    Exit(PhotoPrintMacroDetails(Step.Params));
   // Zmien DPI: sama liczba (fMain.mnuChangeDpiClick)
   if SameText(Step.Code, 'SETDPI') then
   begin
@@ -884,6 +976,17 @@ begin
   begin
     Result := [MacroParamLabel('Intensity (1-50):') + LabelColon + P[0],
       StripColon(T('Grain size (%):')) + LabelColon + P[1]];
+    Exit;
+  end;
+  // Usuwanie mgly z ochrona jasnego nieba: sila|1 (frmUsunMgleDlg); sama
+  // sila - jak dotad, z tabeli cMacroParamLabels
+  if SameText(Step.Code, 'DEHAZE') and (Length(P) >= 2) then
+  begin
+    Result := [MacroParamLabel('Strength (0-100):') + LabelColon + P[0]];
+    if P[1] = '1' then
+      Result := Result + [T('Protect bright sky') + LabelColon + T('Yes')]
+    else
+      Result := Result + [T('Protect bright sky') + LabelColon + T('No')];
     Exit;
   end;
   // Obraz z kostek: mm|cm|zamalowane jedynki (frmDiceImgDlg); sama komorka
@@ -930,18 +1033,23 @@ begin
       Result := Result + [T('Random seed') + LabelColon + T('No') + ' (' + P[3] + ')'];
     Exit;
   end;
-  // palety Amigi (fMain: Params := IntToStr(Ord(UseDither))) - nie maja
-  // suwaka, jedyny parametr to pole wyboru Dithering z okna palety
-  if (Length(P) = 1) and (SameText(Step.Code, 'OCS32') or SameText(Step.Code, 'EHB64')
+  // palety i HAM Amigi (fMain.RunAmigaEffect): roztrzasanie|ekran, a efekty
+  // bez roztrzasania sam ekran; ekran 0 albo brak (makra sprzed 2.1) = wylaczony
+  if SameText(Step.Code, 'OCS32') or SameText(Step.Code, 'EHB64')
     or SameText(Step.Code, 'AGA256') or SameText(Step.Code, 'WB256')
-    or SameText(Step.Code, 'MAGICWB')) then
+    or SameText(Step.Code, 'MAGICWB') then
   begin
     if P[0] = '1' then
       Result := [T('Dithering') + LabelColon + T('Yes')]
     else
       Result := [T('Dithering') + LabelColon + T('No')];
+    if Length(P) > 1 then
+      Result := Result + AmigaScreenDetails(P[1]);
     Exit;
   end;
+  if SameText(Step.Code, 'WB1') or SameText(Step.Code, 'WB2')
+    or SameText(Step.Code, 'HAM6') or SameText(Step.Code, 'HAM8') then
+    Exit(AmigaScreenDetails(P[0]));
   if Length(P) = 1 then
     for i := 0 to High(cMacroParamLabels) do
       if SameText(cMacroParamLabels[i].Code, Step.Code) then
@@ -1005,7 +1113,7 @@ type
   end;
 
 const
-  cMinParams: array[0..31] of TMinParams = (
+  cMinParams: array[0..36] of TMinParams = (
     (Code: 'AUTOCHROME'; Count: 4),
     (Code: 'AGONY'; Count: 3),
     (Code: 'AMIGABG'; Count: 3),
@@ -1024,9 +1132,13 @@ const
     (Code: 'GLITCH'; Count: 6),
     (Code: 'HSB'; Count: 3),
     (Code: 'LEVELS'; Count: 3),
+    (Code: 'MACINTOSH'; Count: 2),
     (Code: 'MAKIETA'; Count: 4),
     (Code: 'MIMEOGRAPH'; Count: 5),
     (Code: 'POISSON2'; Count: 2),
+    (Code: 'RISO1'; Count: 2),
+    (Code: 'RISO2'; Count: 2),
+    (Code: 'RISO4'; Count: 2),
     (Code: 'QUADTONE'; Count: 4),
     (Code: 'QUANTIZE'; Count: 2),
     (Code: 'RASTERKRZ2'; Count: 4),
@@ -1037,6 +1149,7 @@ const
     (Code: 'STEREOGRAM'; Count: 4),
     (Code: 'SWIRL2'; Count: 2),
     (Code: 'TRITONE'; Count: 3),
+    (Code: 'TSHIRT2'; Count: 7),
     (Code: 'VIVID'; Count: 4)
   );
 
@@ -1117,77 +1230,147 @@ begin
   Result := True;
 end;
 
-// Tekst pliku. False = plik zajety albo niedostepny, mimo ponowien przez
-// ok. sekunde. Zle kodowanie to uszkodzony plik - wyjatek idzie wyzej.
-function ReadMacroText(S: TStringList): Boolean;
+type
+  TMacroRead = (mrdOK, mrdBusy, mrdDamaged);
+
+function MacroJsonText(const M: TMacro): string;
 var
-  Attempt: Integer;
+  Obj: TJSONObject;
 begin
-  Result := False;
-  for Attempt := 1 to 10 do
-  begin
-    try
-      S.LoadFromFile(MacroFilePath, TEncoding.UTF8);
-      Exit(True);
-    except
-      on EStreamError do
-        Sleep(100);
-    end;
+  Obj := MacroToJson(M);
+  try
+    Result := Obj.ToJSON;
+  finally
+    Obj.Free;
   end;
 end;
 
-procedure MacrosLoadFromFile;
+function MacroJsonList(const L: array of TMacro): TArray<string>;
+var
+  i: Integer;
+begin
+  SetLength(Result, Length(L));
+  for i := 0 to High(L) do
+    Result[i] := MacroJsonText(L[i]);
+end;
+
+// Makra z pliku. mrdBusy = plik zajety albo niedostepny, mimo ponowien przez
+// ok. sekunde. mrdDamaged = zle kodowanie, JSON albo wpis; w L makra, ktore
+// dalo sie odczytac.
+function ReadMacroList(const APath: string; out AText: string;
+  out L: TArray<TMacro>): TMacroRead;
 var
   S: TStringList;
   V: TJSONValue;
-  Root: TJSONArray;
   M: TMacro;
-  i: Integer;
-  Bad: Boolean;
+  Attempt, i: Integer;
+  Loaded: Boolean;
 begin
-  SetLength(gMacros, 0);
-  gMacrosUnread := False;
-  if not FileExists(MacroFilePath) then Exit;
-  Bad := False;
+  AText := '';
+  L := nil;
+  Result := mrdDamaged;
   S := TStringList.Create;
   try
-    { Wolane z initialization: wyjatek z uszkodzonego macros.json blokowalby
-      start programu. Uszkodzony wpis jest pomijany, reszta makr sie wczytuje;
-      caly plik idzie wtedy do macros.json.bad, bo nastepny MacrosSaveToFile
-      zapisze liste bez tego wpisu. }
     try
-      if not ReadMacroText(S) then
+      Loaded := False;
+      for Attempt := 1 to 10 do
       begin
-        gMacrosUnread := True;
-        Exit;
+        try
+          S.LoadFromFile(APath, TEncoding.UTF8);
+          Loaded := True;
+          Break;
+        except
+          on EStreamError do
+            Sleep(100);
+        end;
       end;
-      V := TJSONObject.ParseJSONValue(S.Text);
+      if not Loaded then Exit(mrdBusy);
+      AText := S.Text;
+      V := TJSONObject.ParseJSONValue(AText);
       try
-        if V is TJSONArray then
-        begin
-          Root := TJSONArray(V);
-          for i := 0 to Root.Count - 1 do
-            if MacroFromJson(Root.Items[i], M) then
-              MacrosAdd(M)
-            else
-              Bad := True;
-        end
-        else
-          Bad := True;
+        if not (V is TJSONArray) then Exit;
+        Result := mrdOK;
+        for i := 0 to TJSONArray(V).Count - 1 do
+          if MacroFromJson(TJSONArray(V).Items[i], M) then
+            L := L + [M]
+          else
+            Result := mrdDamaged;
       finally
         V.Free;
       end;
     except
-      Bad := True;
+      Result := mrdDamaged;
     end;
-    if Bad then
-      try
-        TFile.Copy(MacroFilePath, MacroFilePath + '.bad', True);
-      except
-      end;
   finally
     S.Free;
   end;
+end;
+
+procedure KeepDamagedFile;
+begin
+  gMacrosDamaged := True;
+  try
+    TFile.Copy(MacroFilePath, MacroFilePath + '.bad', True);
+  except
+  end;
+end;
+
+{ Wolane z initialization: wyjatek z uszkodzonego macros.json blokowalby start
+  programu. Uszkodzony wpis jest pomijany, reszta makr sie wczytuje; caly plik
+  idzie do macros.json.bad, a brakujace makra sa brane z kopii .bak. }
+procedure MacrosLoadFromFile;
+var
+  L, Bak: TArray<TMacro>;
+  Txt: string;
+  Res: TMacroRead;
+  i, k: Integer;
+  Known: Boolean;
+begin
+  SetLength(gMacros, 0);
+  gMacrosUnread := False;
+  gDiskText := '';
+  gDisk := nil;
+  if not FileExists(MacroFilePath) then Exit;
+  Res := ReadMacroList(MacroFilePath, Txt, L);
+  if Res = mrdBusy then
+  begin
+    gMacrosUnread := True;
+    Exit;
+  end;
+  gDiskText := Txt;
+  gDisk := MacroJsonList(L);
+  for i := 0 to High(L) do
+    MacrosAdd(L[i]);
+  if Res = mrdOK then Exit;
+
+  KeepDamagedFile;
+  gMacrosNotice := True;
+  gMacrosRestored := False;
+  if not FileExists(MacroFilePath + '.bak') then Exit;
+  ReadMacroList(MacroFilePath + '.bak', Txt, Bak);
+  for i := 0 to High(Bak) do
+  begin
+    Known := False;
+    for k := 0 to High(L) do
+      if AnsiSameText(L[k].Name, Bak[i].Name) then
+        Known := True;
+    if Known then Continue;
+    MacrosAdd(Bak[i]);
+    gMacrosRestored := True;
+  end;
+end;
+
+function MacrosTakeNotice: string;
+begin
+  Result := '';
+  if not gMacrosNotice then Exit;
+  gMacrosNotice := False;
+  if gMacrosRestored then
+    Result := T('The macro file was damaged. The macros were restored from a backup copy; the most recent changes may be missing.')
+  else
+    Result := T('The macro file was damaged and some macros could not be read.');
+  if FileExists(MacroFilePath + '.bad') then
+    Result := Result + sLineBreak + MacroFilePath + '.bad';
 end;
 
 function MacrosUnreadMessage: string;
@@ -1196,22 +1379,94 @@ begin
     sLineBreak + MacroFilePath;
 end;
 
-// Ponowny odczyt, gdy przy starcie sie nie udal. Makra dodane w miedzyczasie
-// (nagrane) ida za makra z pliku i od razu na dysk.
-function MacrosReady: Boolean;
+// Wyjmuje S z listy. False = nie ma.
+function TakeText(var A: TArray<string>; const S: string): Boolean;
 var
-  Added: TArray<TMacro>;
   i: Integer;
 begin
-  if not gMacrosUnread then Exit(True);
-  SetLength(Added, Length(gMacros));
+  for i := 0 to High(A) do
+    if A[i] = S then
+    begin
+      Delete(A, i, 1);
+      Exit(True);
+    end;
+  Result := False;
+end;
+
+// Zmiany zapisane w pliku przez drugi uruchomiony program (gDisk = plik, jaki
+// znal ten program): makra tam usuniete znikaja, o ile tutaj ich nie zmieniono,
+// makra tam dodane albo zmienione dochodza na koncu. To samo makro zmienione
+// w obu programach zostaje w obu wersjach.
+procedure MergeFromDisk(const L: TArray<TMacro>);
+var
+  Theirs, New, Gone, Mine: TArray<string>;
+  i, N: Integer;
+begin
+  Theirs := MacroJsonList(L);
+  New := Copy(Theirs);
+  Gone := nil;
+  for i := 0 to High(gDisk) do
+    if not TakeText(New, gDisk[i]) then
+      Gone := Gone + [gDisk[i]];
+  Mine := MacroJsonList(gMacros);
+  N := 0;
   for i := 0 to High(gMacros) do
-    Added[i] := gMacros[i];
-  MacrosLoadFromFile;
-  for i := 0 to High(Added) do
-    MacrosAdd(Added[i]);
-  Result := not gMacrosUnread;
-  if Result and (Length(Added) > 0) then
+    if not TakeText(Gone, Mine[i]) then
+    begin
+      gMacros[N] := gMacros[i];
+      Inc(N);
+    end;
+  SetLength(gMacros, N);
+  for i := 0 to High(L) do
+    if TakeText(New, Theirs[i]) and not TakeText(Mine, Theirs[i]) then
+      MacrosAdd(L[i]);
+  gDisk := Theirs;
+end;
+
+// Lista w pamieci zgodna z plikiem. False = plik zajety. AAdded = sa makra
+// dodane, gdy pliku nie dalo sie odczytac; ida za makra z pliku.
+function SyncMacros(out AAdded: Boolean): Boolean;
+var
+  Added, L: TArray<TMacro>;
+  Txt: string;
+  i: Integer;
+begin
+  AAdded := False;
+  if gMacrosUnread then
+  begin
+    SetLength(Added, Length(gMacros));
+    for i := 0 to High(gMacros) do
+      Added[i] := gMacros[i];
+    MacrosLoadFromFile;
+    for i := 0 to High(Added) do
+      MacrosAdd(Added[i]);
+    AAdded := Length(Added) > 0;
+    Exit(not gMacrosUnread);
+  end;
+  // skasowany plik: makra z pamieci zostaja i wroca przy zapisie
+  if not FileExists(MacroFilePath) then Exit(True);
+  case ReadMacroList(MacroFilePath, Txt, L) of
+    mrdBusy: Exit(False);
+    mrdDamaged:
+      if not gMacrosDamaged then
+        KeepDamagedFile;     // makra z pamieci sa pelniejsze
+  else
+    if Txt <> gDiskText then
+      MergeFromDisk(L);
+    gMacrosDamaged := False;
+  end;
+  gDiskText := Txt;
+  Result := True;
+end;
+
+function MacrosReady: Boolean;
+var
+  Added, WasUnread: Boolean;
+begin
+  WasUnread := gMacrosUnread;
+  // plik zajety na chwile: wystarcza makra z pamieci, o ile byly odczytane
+  Result := SyncMacros(Added) or not WasUnread;
+  if Result and Added then
     MacrosSaveToFile;
 end;
 
@@ -1221,37 +1476,55 @@ var
   S: TStringList;
   i: Integer;
   TmpPath: string;
+  Lock: TMutex;
+  Added: Boolean;
 begin
-  if not MacrosReady then
-    raise Exception.Create(MacrosUnreadMessage);
-  Root := TJSONArray.Create;
+  // drugi uruchomiony program nie moze zapisac miedzy odczytem a zapisem
   try
+    Lock := TMutex.Create(nil, False, 'Fotografista_macros_json');
+  except
+    Lock := nil;
+  end;
+  if Lock <> nil then
+    if not (Lock.WaitFor(5000) in [TWaitResult.wrSignaled,
+      TWaitResult.wrAbandoned]) then
+      FreeAndNil(Lock);
+  Root := TJSONArray.Create;
+  S := TStringList.Create;
+  try
+    if not SyncMacros(Added) then
+      raise Exception.Create(MacrosUnreadMessage);
     for i := 0 to High(gMacros) do
       Root.Add(MacroToJson(gMacros[i]));
     ForceDirectories(ExtractFilePath(MacroFilePath));
-    S := TStringList.Create;
+    S.Text := Root.ToJSON;
+    // plik tymczasowy i podmiana - nieudany zapis nie kasuje starych makr
+    TmpPath := TempBeside(MacroFilePath, '.tmp');
     try
-      S.Text := Root.ToJSON;
-      // plik tymczasowy i podmiana - nieudany zapis nie kasuje starych makr
-      TmpPath := MacroFilePath + '.tmp';
-      try
-        S.SaveToFile(TmpPath, TEncoding.UTF8);
-        // poprzednia wersja makr; nieudana kopia nie blokuje zapisu
-        if FileExists(MacroFilePath) then
-          try
-            TFile.Copy(MacroFilePath, MacroFilePath + '.bak', True);
-          except
-          end;
-        MoveOver(TmpPath, MacroFilePath);
-      finally
-        if FileExists(TmpPath) then
-          System.SysUtils.DeleteFile(TmpPath);
-      end;
+      S.SaveToFile(TmpPath, TEncoding.UTF8);
+      // poprzednia wersja makr; nieudana kopia nie blokuje zapisu, a plik
+      // uszkodzony nie zastepuje dobrej kopii
+      if FileExists(MacroFilePath) and not gMacrosDamaged then
+        try
+          TFile.Copy(MacroFilePath, MacroFilePath + '.bak', True);
+        except
+        end;
+      MoveOver(TmpPath, MacroFilePath);
     finally
-      S.Free;
+      if FileExists(TmpPath) then
+        System.SysUtils.DeleteFile(TmpPath);
     end;
+    gMacrosDamaged := False;
+    gDiskText := S.Text;
+    gDisk := MacroJsonList(gMacros);
   finally
+    S.Free;
     Root.Free;
+    if Lock <> nil then
+    begin
+      Lock.Release;
+      Lock.Free;
+    end;
   end;
 end;
 

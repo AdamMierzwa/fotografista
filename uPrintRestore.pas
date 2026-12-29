@@ -31,6 +31,7 @@ type
     FD: TArray<Single>;           // gestosc: R, potem G, potem B
     FE: TArray<Single>;           // jak FD, po poprawce zagiecia
     FBlack, FWhite: TArray<Double>;
+    FUse: TArray<Boolean>;        // piksele zaznaczenia; pusta = cala kopia
     FHasFold, FHoriz, FBefore: Boolean;
     FMain, FCross: Integer;       // dlugosc wzdluz i w poprzek linii
     FT0, FT1: Integer;            // poczatek i koniec linii (wzdluz)
@@ -56,6 +57,7 @@ type
     function PatchMedian(AChan, AX, AY, ARad: Integer): Double;
     procedure SpreadTint(const ACondX, ACondY, ADiag, ARhs: TArray<Double>;
       AChan: Integer);
+    procedure SpreadChannels(const ACondX, ACondY, ADiag, ARhs: TArray<Double>);
     procedure BuildTint;
     function NearEdge(AMainPos, ACross: Double): Boolean;
     procedure SnapLine;
@@ -66,7 +68,10 @@ type
     procedure BuildLut(AStrength, ATemp, ABright: Integer);
     procedure ApplyRows(ALo, AHi: Integer);
   public
-    procedure Analyse(Bmp: TBitmap);
+    // AMask (AMaskW x AMaskH, krycie 0..255) = zaznaczenie w Bmp: czern i biel
+    // tylko z niego. Pusta = z calego obrazu.
+    procedure Analyse(Bmp: TBitmap; const AMask: TArray<Byte>;
+      AMaskW, AMaskH: Integer);
     // Punkty zagiecia jako ulamki szerokosci i wysokosci (0..1); mniej niz dwa
     // rozne = bez zagiecia.
     procedure SetFold(const AX, AY: TArray<Double>);
@@ -99,11 +104,12 @@ const
   cEdgeNear = 0.04;            // klik tak blisko brzegu = linia do brzegu
   cLocalReach = 0.2;           // zasieg poprawki krotkiej linii (dluzszy bok)
   cEndFade = 0.05;             // zanikanie za koncem krotkiej linii
+  cEndRun = 0.05;              // najkrotszy odcinek, ktory wyznacza przedluzenie
   cTintLong = 250;             // siatka poprawki koloru (dluzszy bok)
   cTintRad = 0.014;            // promien probki wokol punktu (dluzszy bok)
   cTintEdge = 0.1;             // roznica gestosci, ktora zatrzymuje poprawke
   cTintRest = 0.001;           // z dala od punktow poprawka zanika
-  cTintHold = 0.1;             // jak mocno punkt trzyma swoj kolor
+  cTintHold = 1.0;             // jak mocno punkt trzyma swoj kolor (0.1 dawalo 70%)
   cOpen = 3;                   // jasne drobiazgi (rozdarcia) nie sa biela
 
 function ByteDensity(AValue: Double): Double;
@@ -230,12 +236,14 @@ begin
       end);
 end;
 
-procedure TPrintRestorer.Analyse(Bmp: TBitmap);
+procedure TPrintRestorer.Analyse(Bmp: TBitmap; const AMask: TArray<Byte>;
+  AMaskW, AMaskH: Integer);
 var
   X, Y, Sx, Sy, X0, X1, Y0, Y1, Long, SumR, SumG, SumB, Cnt, I: Integer;
   Row: PPrintRow;
   Fine: TArray<Single>;
   AccR, AccG, AccB: TArray<Integer>;
+  InSel: TArray<Boolean>;
 begin
   SetLength(FDens, 256);
   for I := 0 to 255 do
@@ -303,6 +311,32 @@ begin
     end;
   end;
 
+  FUse := nil;
+  if (Length(AMask) > 0) and (Length(AMask) = AMaskW * AMaskH) then
+  begin
+    SetLength(FUse, FN);
+    SetLength(InSel, FN);
+    for Y := 0 to FH - 1 do
+    begin
+      Sy := Min(AMaskH - 1, Trunc((Y + 0.5) * AMaskH / FH));
+      for X := 0 to FW - 1 do
+      begin
+        Sx := Min(AMaskW - 1, Trunc((X + 0.5) * AMaskW / FW));
+        InSel[Y * FW + X] := AMask[Sy * AMaskW + Sx] >= 128;
+      end;
+    end;
+    // skrajny piksel zaznaczenia odpada: Box3 usrednia go z otoczeniem
+    for Y := 0 to FH - 1 do
+      for X := 0 to FW - 1 do
+      begin
+        I := Y * FW + X;
+        FUse[I] := InSel[I];
+        for Sy := Max(0, Y - 1) to Min(FH - 1, Y + 1) do
+          for Sx := Max(0, X - 1) to Min(FW - 1, X + 1) do
+            if not InSel[Sy * FW + Sx] then FUse[I] := False;
+      end;
+  end;
+
   FHasFold := False;
   FHasTint := False;
   FTintX := nil;
@@ -321,12 +355,17 @@ end;
 
 // Czesc poprawki gestosci dla punktu. Zagiecie od brzegu do brzegu: 1 po
 // zagietej stronie, 0 po drugiej, na linii lagodne przejscie. Linia konczaca
-// sie w obrazie: po polowie z obu stron, zanika z odlegloscia i za koncem.
+// sie w obrazie: po polowie z obu stron, zanika z odlegloscia i za koncem,
+// a przejscie robi sie tam coraz lagodniejsze (bez szwu za koncem linii).
 function TPrintRestorer.FoldWeight(AMainPos, ACross, ALine, AFeather: Double): Double;
 var
-  D, Past, Size: Double;
+  D, Past, Size, Soft: Double;
 begin
-  D := (ALine - ACross) / AFeather;
+  Past := 0.0;
+  if FLocal then
+    Past := Max(0.0, Max(FT0 - AMainPos, AMainPos - FT1));
+  Soft := AFeather + 0.5 * Past;
+  D := (ALine - ACross) / Soft;
   if not FBefore then D := -D;
   if D > 8.0 then
     Result := 1.0
@@ -336,7 +375,6 @@ begin
     Result := 1.0 / (1.0 + Exp(-D));
   if not FLocal then Exit;
   Size := Max(FW, FH);
-  Past := Max(0.0, Max(FT0 - AMainPos, AMainPos - FT1));
   D := Sqr((ALine - ACross) / (cLocalReach * Size)) + Sqr(Past / (cEndFade * Size));
   if D > 12.0 then
     Result := 0.0
@@ -389,7 +427,9 @@ begin
     Prev[O] := Cost[FT0 * N + O];
   for M := FT0 + 1 to FT1 do
   begin
-    D0 := Round(FLine[M]) - Round(FLine[M - 1]);
+    // odcinek stromszy niz 45 stopni: nachylenie ponad 1 bierze sama linia,
+    // inaczej sciezka nie nadaza i konczy na brzegu korytarza
+    D0 := EnsureRange(Round(FLine[M]) - Round(FLine[M - 1]), -1, 1);
     for O := 0 to N - 1 do
     begin
       BestV := 1E9;
@@ -587,10 +627,13 @@ begin
 end;
 
 procedure TPrintRestorer.FindEnds;
+const
+  cMinUse = 64;                // mniej pikseli zaznaczenia = z calej kopii
 var
   Hist, HistW: TArray<Integer>;
   Soft, Dark: TArray<Single>;
   K, M, C, I, J, Cnt, Skip: Integer;
+  OnlySel, Again: Boolean;
 begin
   SetLength(FBlack, 3);
   SetLength(FWhite, 3);
@@ -605,22 +648,28 @@ begin
   begin
     Box3(FE, K * FN, FW, FH, Soft);
     MaxFilter(Soft, FW, FH, Min(cOpen, Min(FW, FH) div 8), Dark);
-    Hist := nil;
-    HistW := nil;
-    SetLength(Hist, cBins);
-    SetLength(HistW, cBins);
-    Cnt := 0;
-    for M := 0 to FMain - 1 do
-      for C := 0 to FCross - 1 do
-      begin
-        if FHasFold and (M >= FT0) and (M <= FT1) and (Abs(C - FLine[M]) < Skip) then Continue;
-        I := PixelAt(M, C);
-        J := BinOf(Soft[I]);
-        Hist[J] := Hist[J] + 1;
-        J := BinOf(Dark[I]);
-        HistW[J] := HistW[J] + 1;
-        Cnt := Cnt + 1;
-      end;
+    OnlySel := Length(FUse) > 0;
+    repeat
+      Hist := nil;
+      HistW := nil;
+      SetLength(Hist, cBins);
+      SetLength(HistW, cBins);
+      Cnt := 0;
+      for M := 0 to FMain - 1 do
+        for C := 0 to FCross - 1 do
+        begin
+          if FHasFold and (M >= FT0) and (M <= FT1) and (Abs(C - FLine[M]) < Skip) then Continue;
+          I := PixelAt(M, C);
+          if OnlySel and not FUse[I] then Continue;
+          J := BinOf(Soft[I]);
+          Hist[J] := Hist[J] + 1;
+          J := BinOf(Dark[I]);
+          HistW[J] := HistW[J] + 1;
+          Cnt := Cnt + 1;
+        end;
+      Again := OnlySel and (Cnt < cMinUse);
+      OnlySel := False;
+    until not Again;
     FWhite[K] := RangeMean(HistW, Cnt, 0.002, 0.02);
     FBlack[K] := RangeMean(Hist, Cnt, 0.97, 0.995);
   end;
@@ -636,7 +685,7 @@ end;
 procedure TPrintRestorer.SetFold(const AX, AY: TArray<Double>);
 var
   Pm, Pc: TArray<Double>;
-  N, I, J, M: Integer;
+  N, I, J, M, K0, K1: Integer;
   MinX, MaxX, MinY, MaxY, U, V, Area, T: Double;
 begin
   FHasFold := False;
@@ -700,14 +749,29 @@ begin
     if J >= 2 then
     begin
       SetLength(FLine, FMain);
+      // przedluzenie nie z dwoch bliskich klikniec - ich kierunek jest przypadkowy
+      K0 := 1;
+      while (K0 < J - 1) and (Pm[K0] - Pm[0] < cEndRun * FMain) do
+        K0 := K0 + 1;
+      K1 := J - 2;
+      while (K1 > 0) and (Pm[J - 1] - Pm[K1] < cEndRun * FMain) do
+        K1 := K1 - 1;
       I := 0;
       for M := 0 to FMain - 1 do
       begin
         while (I < J - 2) and (M > Pm[I + 1]) do
           I := I + 1;
-        // poza skrajnymi punktami linia biegnie dalej prosto
-        T := (M - Pm[I]) / (Pm[I + 1] - Pm[I]);
-        FLine[M] := Pc[I] + (Pc[I + 1] - Pc[I]) * T;
+        // poza skrajnymi punktami linia biegnie dalej prosto (K0, K1)
+        if M < Pm[0] then
+          FLine[M] := Pc[0] + (Pc[K0] - Pc[0]) * (M - Pm[0]) / (Pm[K0] - Pm[0])
+        else if M > Pm[J - 1] then
+          FLine[M] := Pc[J - 1] + (Pc[J - 1] - Pc[K1]) * (M - Pm[J - 1]) /
+            (Pm[J - 1] - Pm[K1])
+        else
+        begin
+          T := (M - Pm[I]) / (Pm[I + 1] - Pm[I]);
+          FLine[M] := Pc[I] + (Pc[I + 1] - Pc[I]) * T;
+        end;
       end;
       FT0 := 0;
       FT1 := FMain - 1;
@@ -785,6 +849,7 @@ end;
 
 // Rozlanie poprawki jednego kanalu po siatce: uklad rownan z przewodnosciami
 // ACondX/ACondY (do sasiada z prawej i z dolu), metoda gradientow sprzezonych.
+// ARhs: 3 kanaly po kolei. Pisze tylko do swojej czesci FTint (watki).
 procedure TPrintRestorer.SpreadTint(const ACondX, ACondY, ADiag, ARhs: TArray<Double>;
   AChan: Integer);
 var
@@ -801,7 +866,7 @@ begin
   for I := 0 to N - 1 do
   begin
     Sol[I] := 0.0;
-    Res[I] := ARhs[I];
+    Res[I] := ARhs[AChan * N + I];
     Dir[I] := Res[I] / ADiag[I];
     Rz := Rz + Res[I] * Dir[I];
   end;
@@ -845,6 +910,22 @@ begin
   end;
   for I := 0 to N - 1 do
     FTint[AChan * N + I] := Sol[I];
+end;
+
+// Trzy kanaly sa od siebie niezalezne, wiec licza sie rownolegle.
+procedure TPrintRestorer.SpreadChannels(const ACondX, ACondY, ADiag, ARhs: TArray<Double>);
+var
+  Cx, Cy, Dg, Rh: TArray<Double>;
+begin
+  Cx := ACondX;
+  Cy := ACondY;
+  Dg := ADiag;
+  Rh := ARhs;
+  TParallel.For(0, 2,
+    procedure(K: Integer)
+    begin
+      SpreadTint(Cx, Cy, Dg, Rh, K);
+    end);
 end;
 
 // Kolor punktu = mediana gestosci wokol niego, wspolny kolor = mediana
@@ -891,7 +972,7 @@ begin
   SetLength(CondX, NC);
   SetLength(CondY, NC);
   SetLength(Diag, NC);
-  SetLength(Rhs, NC);
+  SetLength(Rhs, 3 * NC);
   for I := 0 to NC - 1 do
   begin
     CondX[I] := 0.0;
@@ -955,14 +1036,14 @@ begin
     end;
     Common := 0.5 * (Sorted[(N - 1) div 2] + Sorted[N div 2]);
     for I := 0 to NC - 1 do
-      Rhs[I] := 0.0;
+      Rhs[K * NC + I] := 0.0;
     for P := 0 to N - 1 do
       for I := 0 to NC - 1 do
         if Sqr(I mod FTW + 0.5 - FTintX[P] * FTW) +
            Sqr(I div FTW + 0.5 - FTintY[P] * FTH) <= R2 then
-          Rhs[I] := Rhs[I] + cTintHold * (Common - Tone[P]);
-    SpreadTint(CondX, CondY, Diag, Rhs, K);
+          Rhs[K * NC + I] := Rhs[K * NC + I] + cTintHold * (Common - Tone[P]);
   end;
+  SpreadChannels(CondX, CondY, Diag, Rhs);
 end;
 
 procedure TPrintRestorer.BuildLut(AStrength, ATemp, ABright: Integer);
@@ -1215,7 +1296,7 @@ begin
   if (Bitmap = nil) or (Bitmap.Width = 0) or (Bitmap.Height = 0) then Exit;
   Restorer := TPrintRestorer.Create;
   try
-    Restorer.Analyse(Bitmap);
+    Restorer.Analyse(Bitmap, nil, 0, 0);
     Restorer.Apply(Bitmap, Strength, Temp, Bright);
   finally
     Restorer.Free;

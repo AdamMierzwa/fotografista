@@ -168,7 +168,7 @@
 171	Punkte, deren Größe von der Helligkeit abhängt
 172	Punktierung - Punktedichte basierend auf Helligkeit
 173	Würfel - Würfelaugen-Muster
-174	Mehrfarbiger Siebdruck — fertige Farbsätze, versetzte Schichten
+174	Mehrfarbiger Siebdruck — CMYK-Sätze oder zwei beliebige von 18 Farben
 175	Einfarbiger Siebdruck - Graustufen + Raster auf Hintergrund
 176	Tonnen- / Kissenverzerrung
 177	Bogenverzerrung - Bild biegen
@@ -375,7 +375,6 @@
 445	Hintergrund (Original)
 446	Cyjan + Magenta
 447	Schwarz + Gelb
-448	Blau + Orange
 449	Cyjan + Magenta + Gelb
 450	Schwarz + Magenta + Gelb
 451	CMYK (4 Farben)
@@ -608,7 +607,7 @@
 704	Türkis
 705	Koralle
 706	Burgunderrot
-707	Mint
+707	Minze
 709	Druckfarbenpalette...
 710	Anzahl der Ebenen:
 711	Ebene 1...
@@ -726,7 +725,7 @@
 837	Alle Felder ausfüllen.
 838	Verarbeitet
 839	Fehler
-840	Makro enthält einen Größenänderungsschritt. Die Kombination mit Stapelskalierung kann unerwartete Ergebnisse erzeugen.
+840	Das Makro enthält den Schritt „An Größe anpassen mit Zuschneiden“. Bei aktivierter Skalierung wird dieser Schritt übersprungen: Die Fotos werden in der Größe geändert, aber nicht zugeschnitten. Fortfahren?
 841	Auf lange Kante skalieren
 842	px:
 843	Makro nicht ausführen
@@ -873,24 +872,14 @@
 989	  Die größte Herausforderung war: %s
 990	Cyan + Magenta
 991	Cyan + Gelb
-992	Cyan + Schwarz
+992	Schwarz + Cyan
 993	Magenta + Gelb
-994	Magenta + Schwarz
-995	Gelb + Schwarz
+994	Schwarz + Magenta
 996	Cyan + Magenta + Gelb
-997	Cyan + Magenta + Schwarz
-998	Cyan + Gelb + Schwarz
-999	Magenta + Gelb + Schwarz
-1000	Cyan + Magenta + Gelb + Schwarz
-1001	Grün + Rosa
-1002	Marineblau + Gelb
-1003	Lila + Gelb
-1004	Türkis + Koralle
-1005	Weinrot + Minze
-1006	Marineblau + Rosa
-1007	Grün + Orange
-1008	Lila + Koralle
-1009	Türkis + Gelb
+997	Schwarz + Cyan + Magenta
+998	Schwarz + Cyan + Gelb
+999	Schwarz + Magenta + Gelb
+1000	Schwarz + Cyan + Magenta + Gelb
 1010	Bild verschieben
 1011	Leertaste + LMB
 1012	oder MMB
@@ -1120,7 +1109,7 @@
 1233	Fischauge - wölbt die Bildmitte
 1234	Kreis
 1235	Rote Augen entfernen
-1236	Wählen Sie zuerst die Pupille aus.
+1236	Wählen Sie zuerst ein Auge oder beide Augen aus. Das Programm findet die roten Pupillen selbst.
 1237	Aufhellung (0-100):
 1238	Speicher: %s frei
 1239	Zu wenig Speicher – älteste Rückgängig-Schritte entfernt: %d
@@ -1164,8 +1153,8 @@
 1278	Strich
 1279	Raster:
 1280	Keiner
-1281	Grob (53 lpi)
-1282	Fein (106 lpi)
+1281	Grob (53 LPI)
+1282	Fein (106 LPI)
 1283	Dichte:
 1284	Scanstufe:
 1285	Aktuelles Aussehen
@@ -1215,7 +1204,7 @@
 1331	%d × %d Pixel, %s KB
 1332	%d-Bit-Farbe
 1333	Palette (%d Farben)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(Ausschnitt)
 1336	Kurzanleitung
 1337	Kurzanleitung im Webbrowser öffnen
@@ -1390,9 +1379,9 @@
 1507	Das Speichern als SVG funktioniert nur bei Schwarz-Weiß-Bildern. Verwenden Sie zuerst Linolschnitt oder Schwellwert.
 1508	Das Bild enthält zu viele kleine Punkte (Raster, Dithering oder Rauschen nach Schwellwert). Die SVG-Datei wäre für Vektorprogramme zu groß. Verwenden Sie zuerst Linolschnitt.
 1509	Rastergrafik-Editor für Windows
-1510	In Delphi (Object Pascal/VCL) als nativer Code geschrieben.
-1511	Benötigt weder .NET noch Java oder sonstige Installationen.
-1512	Arbeit ohne Ebenen — Schieberegler und Live-Vorschau der Effekte.
+1510	In Delphi (Object Pascal/VCL) als nativer Code geschrieben
+1511	Benötigt weder .NET noch Java oder sonstige Installationen
+1512	Arbeit ohne Ebenen — Schieberegler und Live-Vorschau der Effekte
 1513	SVG-Unterstützung: Skia-Bibliothek
 1514	Tiefen und Lichter...
 1515	Tiefen und Lichter
@@ -1742,3 +1731,171 @@
 1863	Blaue Schatten
 1864	JPEG-XL-Dateien erfordern Windows 11 24H2 oder höher.
 1865	Halten Sie die Taste P gedrückt, um das Foto ohne diesen Effekt zu sehen
+1866	Abgebrochen
+1867	Die Makrodatei war beschädigt. Die Makros wurden aus einer Sicherungskopie wiederhergestellt; die letzten Änderungen können fehlen.
+1868	Die Makrodatei war beschädigt und einige Makros konnten nicht gelesen werden.
+1869	Die Fotos werden noch verarbeitet. Abbrechen und das Programm schließen?
+1870	Die Bildgröße ist zu groß. Maximal möglich sind %d Megapixel.
+1871	Keine rote Pupille gefunden. Wählen Sie nur die Pupille aus, möglichst eng.
+1872	Die Datei „%s“ hat das Format %s. Dateiendung in %s ändern?
+1873	Nicht mehr fragen
+1874	Die Dateiendung konnte nicht geändert werden: %s
+1875	Bei falscher Dateiendung nach Änderung fragen
+1876	Hellen Himmel schützen
+1877	Aktivieren, wenn ein heller Himmel nach dem Entfernen von Dunst dunkel wird
+1878	Papierabzug...
+1879	Papierabzug
+1880	Abzug wie früher: Format, Papier und gerader Rand oder Büttenrand
+1881	Papier
+1882	Glatt, halbmatt
+1883	Fest, strukturiert
+1884	Rand
+1885	Gerade
+1886	Büttenrand
+1887	Neu schneiden
+1888	Finger vor dem Objektiv (experimentell)...
+1889	Finger vor dem Objektiv
+1890	Holt das Foto unter dem unscharfen Rand eines Fingers zurück
+1891	Finger
+1892	Grenzlinie
+1893	Klicken Sie in der Vorschau auf den Finger.
+1894	Klicken Sie einige Punkte entlang des Fingerrands an. Ein Punkt lässt sich mit der Maus verschieben und mit der rechten Taste entfernen. Die gepunkteten Enden der Linie werden automatisch ergänzt. Bewegen Sie den Mauszeiger aus dem Foto, um das Ergebnis zu sehen.
+1895	Hier wurde kein Finger gefunden. Klicken Sie in die Mitte eines Fingers, der den Bildrand berührt.
+1896	Rand wiederherstellen:
+1897	Verdeckten Teil abdunkeln:
+1898	Mit umgebender Struktur füllen
+1899	Quelle der Struktur
+1900	Klicken Sie auf die Stelle, von der die Struktur genommen werden soll. Ihr Umriss ist in der Vorschau sichtbar.
+1901	Von hier kann keine Struktur genommen werden. Klicken Sie auf eine größere gleichmäßige Fläche abseits des Fingers.
+1902	Neben dem Finger gibt es keine gleichmäßige Fläche. Klicken Sie auf die Stelle, von der die Struktur genommen werden soll.
+1903	Verdeckten Teil abschneiden
+1904	Ziehen Sie die Linie in der Vorschau an die Stelle, an der das Foto beschnitten wird.
+1905	Nur Datum
+1906	Im übermalten Bereich wurde kein Datum gefunden.
+1907	Video im Foto
+1908	HDR-Gain-Map
+1909	geht beim Speichern verloren
+1910	Herkunft
+1911	nicht überprüft
+1912	KI-generiert
+1913	teilweise KI-generiert
+1914	Wiederherstellung aus beschädigten Dateien...
+1915	Wiederherstellung aus beschädigten Dateien
+1916	Findet, was von einem Foto in einer beschädigten Datei übrig ist
+1917	Datei wählen...
+1918	Ordner wählen...
+1919	Speichern...
+1920	Im Programm öffnen
+1921	Gefunden:
+1922	Kleineres Foto
+1923	Albumcover
+1924	Anderes Bild
+1925	nichts gefunden
+1926	nicht gespeichert
+1927	wiederhergestellt
+1928	Diese Datei ist nicht beschädigt.
+1929	Das Foto ist beschädigt, nur ein Teil ist erhalten.
+1930	Diese Datei lässt sich nicht öffnen.
+1931	Nur ein Teil der Datei konnte gelesen werden. Der Datenträger oder die Speicherkarte ist möglicherweise defekt.
+1932	Ein vollständiges Vorschaubild des Fotos wurde gefunden: %s.
+1933	Das vollständige Foto wurde in kleinerer Größe gefunden: %s.
+1934	Kein Foto gefunden. Es gibt nur ein Albumcover aus einer MP3-Datei: %s.
+1935	Ein Bild wurde gefunden, das möglicherweise nicht zu diesem Foto gehört: %s.
+1936	Die Datei enthält kein weiteres Bild.
+1937	In dieser Datei gibt es nichts wiederherzustellen.
+1938	Gespeichert:
+1939	Geprüfte Dateien: %d. Beschädigt: %d. Wiederhergestellte Bilder: %d.
+1940	Nicht geprüft, Codec fehlt: %d.
+1941	Unvollständiges Vorschaubild
+1942	Ein Teil des Vorschaubilds des Fotos wurde gefunden: %s.
+1943	Fund anzeigen...
+1944	Nicht geprüft, Kamera nicht unterstützt: %d.
+1945	RAW-Dateien, die nicht geprüft werden konnten: %d. Auch die darin gefundenen Bilder speichern?
+1946	Fehlenden Teil ergänzen
+1947	Der fehlende Teil lässt sich ergänzen, wird aber unscharf.
+1948	Wiederhergestellt und gespeichert: %d
+1949	Weitere Bilder, nicht gespeichert: %d
+1950	Nichts gefunden: %d
+1951	Unverändert lassen
+1952	Der fehlende Teil lässt sich ergänzen (er wird unscharf), oder der Fund lässt sich ansehen.
+1953	Effektpinsel
+1954	Effekt
+1955	Effekt einmalen
+1956	Effekt wegwischen
+1957	Gesamten Effekt rückgängig machen
+1958	Rechte Taste macht das Malen rückgängig
+1959	Zuerst einen Effekt oder eine Korrektur anwenden
+1960	Malt den letzten Effekt an gewählten Stellen ein oder wischt ihn weg
+1961	Zu wenig Speicher, um den Effekt zu behalten
+1962	Diese PICT-Datei kann nicht geöffnet werden, weil sie eine Vektorzeichnung oder eine nicht unterstützte Bildart enthält.
+1963	Farben aus einem Foto...
+1964	Farben aus einem Foto
+1965	Helligkeit, Sättigung und Farbstimmung von einem anderen Foto übernehmen
+1966	Foto laden...
+1967	Farbstimmung:
+1968	Temperaturpinsel...
+1969	Temperaturpinsel
+1970	Macht die Farben unter dem Pinsel wärmer oder kälter
+1971	Wärmer
+1972	Kälter
+1973	Schatten entfernen
+1974	Schatten entfernen (experimentell)...
+1975	Funktioniert am besten bei Büchern und Papierseiten. Schatten grob übermalen, helle Lücken mit der rechten Taste wegradieren. Enter übernimmt, Esc bricht ab.
+1976	Randbreite
+1977	Zu wenig beleuchtete Fläche um den Schatten.
+1978	Übermalen
+1979	Proben
+1980	Klicken Sie auf eine beleuchtete Stelle, dann auf dieselbe Oberfläche im Schatten. Durch Ziehen entsteht eine Linie, die der Schatten nicht überschreitet. Die rechte Taste löscht, Enter übernimmt, Esc bricht ab.
+1981	Reichweite
+1982	Nehmen Sie jedes Probenpaar von derselben Oberfläche: zuerst im Licht, dann im Schatten.
+1983	Das Bild ist zu groß für die Verarbeitung im 32-Bit-Modus.
+1984	Übernehmen
+1985	Effekt anzeigen
+1986	Macintosh...
+1987	Macintosh
+1988	Auf eine Palette des klassischen Macintosh mit Dithering abbilden
+1989	Schwarzweiß
+1990	16 Farben
+1991	256 Farben
+1992	Schatten entfernen (experimentell)
+1993	Finger vor dem Objektiv (experimentell)
+1994	Comic – Punkte
+1995	Umgekehrte Farbreihenfolge
+1996	Fliesen pro Reihe: ca. %s
+1997	Nur ein Programmfenster
+1998	Computerbildschirm
+1999	256 × 192 Pixel und zwei Farben je 8 × 8-Feld, wie auf dem echten Bildschirm
+2000	160 × 200 Pixel und vier Farben je 4 × 8-Feld, wie auf dem echten Bildschirm
+2001	Anzahl der Dateien, die im Zielordner bereits vorhanden sind: %d. Was soll mit ihnen geschehen?
+2002	Liste speichern...
+2003	Übersprungen (bereits im Zielordner)
+2004	Umschalt + Mausrad
+2005	Aus
+2006	Das Foto behält seine Größe, die Bildschirmpixel werden vergrößert
+2007	Workbench 1.x Palette (OCS)...
+2008	Workbench 2.x/3.x Palette...
+2009	HAM6 - 16 Farben + Hold-Modify...
+2010	HAM8 - 64 Farben + Hold-Modify...
+2011	512 × 342 (früher Macintosh)
+2012	Rasterwinkel:
+2013	Rasterweite:
+2014	Papierformat:
+2015	Automatisch (passend zum Foto)
+2016	Punktreihen pro Zoll im Druck. Automatisch richtet die Punktgröße nach dem Foto.
+2017	Das Foto füllt das ganze Blatt, hoch oder quer.
+2018	Das Foto hat zu wenige Pixel für dieses Raster. Das feinste geeignete: %d LPI.
+2019	Das Foto hat zu wenige Pixel für dieses Papierformat.
+2020	Die Funktion „%s“ wird nicht in Makros gespeichert.
+2021	Die Aufnahme wurde nicht unterbrochen.
+2022	Weinrot
+2023	Dunkelgrün
+2024	Birnengrün
+2025	Farben:
+2026	Zwei Farben
+2027	Erste Farbe
+2028	Zweite Farbe
+2029	Olivgrün
+2030	Hellblau
+2031	Altsilber
+2032	Silber
+2033	Gold

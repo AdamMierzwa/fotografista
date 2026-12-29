@@ -219,7 +219,7 @@ end;
 // OK/Anuluj do prawej. Odstepy z czcionki.
 procedure TCompareDlg.RefitButtons;
 var
-  Margin, LabelW, EdW, ColCtrl, MinW: Integer;
+  Margin, LabelW, EdW, ColCtrl, ChkW, MinW: Integer;
 begin
   inherited;
   Canvas.Font.Assign(Font);
@@ -251,10 +251,14 @@ begin
   lblRight.Top := btnRightChoice.Top +
     (btnRightChoice.Height - lblRight.Height) div 2;
 
-  // Wiersz 3: kratki ukladu i rozmiarow, pod nimi wymiar wyniku.
-  chkStacked.SetBounds(ColCtrl, StackBelow(btnRightChoice, RowGap * 2), EdW,
+  // Wiersz 3: kratki ukladu i rozmiarow, pod nimi wymiar wyniku. Szerokosc
+  // z napisu - tlumaczenie bywa dluzsze niz pole sciezki.
+  ChkW := Max(EdW, GetSystemMetrics(SM_CXMENUCHECK) + CtrlGap * 2 +
+    Max(Canvas.TextWidth(chkStacked.Caption),
+    Canvas.TextWidth(chkKeepSizes.Caption)));
+  chkStacked.SetBounds(ColCtrl, StackBelow(btnRightChoice, RowGap * 2), ChkW,
     Max(chkStacked.Height, Canvas.TextHeight('Wy') + CtrlGap));
-  chkKeepSizes.SetBounds(ColCtrl, StackBelow(chkStacked, RowGap), EdW,
+  chkKeepSizes.SetBounds(ColCtrl, StackBelow(chkStacked, RowGap), ChkW,
     Max(chkKeepSizes.Height, Canvas.TextHeight('Wy') + CtrlGap));
   lblLimit.Left := ColCtrl;
   lblLimit.Top := StackBelow(chkKeepSizes, RowGap);

@@ -47,6 +47,7 @@ type
     procedure LoadIcons;
     procedure CMStyleChanged(var Message: TMessage); message CM_STYLECHANGED;
     procedure FitButtons;
+    procedure UpdateButtons;
   public
     procedure RefreshZoom;
   end;
@@ -128,6 +129,7 @@ begin
   LoadIcons;
   FitButtons;
   RefreshZoom;
+  UpdateButtons;
 end;
 
 // Ikony przez TImageCollection + TVirtualImageList (PNG z kanalem alfa,
@@ -204,6 +206,28 @@ procedure TLauncherDlg.TimerTimer(Sender: TObject);
 begin
   RefreshZoom;
   FitButtons;
+  UpdateButtons;
+end;
+
+// Przycisk, ktorego nie da sie teraz uzyc, jest wyszarzony, jak w menu
+// (2026-12-29). Otworz dziala zawsze, Makra jak pozycja menu (nie w czasie
+// nagrywania ani bez obrazu).
+procedure TLauncherDlg.UpdateButtons;
+var
+  HasImage: Boolean;
+begin
+  if (frmMain = nil) or not frmMain.HandleAllocated then Exit;
+  HasImage := frmMain.HasPicture;
+  sbSave.Enabled := HasImage;
+  sbCopy.Enabled := HasImage;
+  sbPaste.Enabled := frmMain.CanPasteNow;
+  sbMacro.Enabled := frmMain.mnuMacroManage.Enabled;
+  sbCompare.Enabled := frmMain.CanCompareNow;
+  btnZoomOut.Enabled := frmMain.CanZoomOutNow;
+  btnZoomIn.Enabled := frmMain.CanZoomInNow;
+  btnZoomFit.Enabled := HasImage;
+  btnUndo.Enabled := frmMain.CanUndoNow;
+  btnRevert.Enabled := frmMain.CanRevertNow;
 end;
 
 // Dopasowuje szerokosc przyciskow do najdluzszego tlumaczonego tekstu.

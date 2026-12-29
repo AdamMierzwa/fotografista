@@ -168,7 +168,7 @@
 171	Halftoon - groeiende kolletjies volgens helderheid
 172	Stippeling - puntdigtheid volgens helderheid
 173	Dobbelstene - dobbelsteenpatroon
-174	Veelkleurige sifdruk — klaargemaakte inkstelle, verskuifde lae
+174	Veelkleurige sifdruk — CMYK-stelle of enige twee van 18 inkte
 175	Enkelkleur-sifdruk - grysskaal + halftoon op agtergrond
 176	Vat- / kussingvervorming
 177	Boogvervorming - buig die beeld
@@ -375,7 +375,6 @@
 445	Agtergrond (oorspronklik)
 446	Karmosyn + Siaan
 447	Swart + Geel
-448	Blou + Oranje
 449	Karmosyn + Siaan + Geel
 450	Swart + Karmosyn + Geel
 451	CMYK (4 kleure)
@@ -507,7 +506,7 @@
 595	Onthou venstergrootte en posisie
 596	Aantal onlangse lêers:
 597	Sluit sonder om veranderinge te stoor
-598	Reliëf...
+598	Bas-reliëf...
 599	Materiaal-basreliëf van beeldluminessensie
 600	Diepte (1-100):
 601	Pleister / wit klip
@@ -608,7 +607,7 @@
 704	Turkoois
 705	Koraal
 706	Bourgondië
-707	Munt
+707	Ment
 709	Inkpalet...
 710	Aantal lae:
 711	Laag 1...
@@ -726,7 +725,7 @@
 837	Vul alle velde in.
 838	Verwerk
 839	foute
-840	Makro bevat ’n grootteveranderingsstap. Kombinasie met bondelskalering kan onverwagte resultate gee.
+840	Die makro bevat die stap "Pas by grootte met snoei". Wanneer skalering aan is, word hierdie stap oorgeslaan: die foto’s se grootte verander, maar hulle word nie gesnoei nie. Gaan voort?
 841	Skaleer na lang kant
 842	px:
 843	Moenie die makro uitvoer nie
@@ -873,24 +872,14 @@
 989	  Die swaarste uitdaging was: %s
 990	Siaan + Magenta
 991	Siaan + Geel
-992	Siaan + Swart
+992	Swart + Siaan
 993	Magenta + Geel
-994	Magenta + Swart
-995	Geel + Swart
+994	Swart + Magenta
 996	Siaan + Magenta + Geel
-997	Siaan + Magenta + Swart
-998	Siaan + Geel + Swart
-999	Magenta + Geel + Swart
-1000	Siaan + Magenta + Geel + Swart
-1001	Groen + Pienk
-1002	Vlootblou + Geel
-1003	Pers + Geel
-1004	Turkoois + Koraal
-1005	Bordo + Ment
-1006	Vlootblou + Pienk
-1007	Groen + Oranje
-1008	Pers + Koraal
-1009	Turkoois + Geel
+997	Swart + Siaan + Magenta
+998	Swart + Siaan + Geel
+999	Swart + Magenta + Geel
+1000	Swart + Siaan + Magenta + Geel
 1010	Skuif beeld
 1011	Spatiebalk + LMB
 1012	of MMB
@@ -901,7 +890,7 @@
 1017	Geen TIFF-enkodeerder in die stelsel nie.
 1018	Fout by die stoor van TIFF
 1019	Ongesteunde stoorformaat: %s
-933	Reliëf
+933	Bas-reliëf
 934	Vals bokeh
 829	Kantel-skuif (miniatuur)
 830	Uitvoergehalte
@@ -1120,7 +1109,7 @@
 1233	Visoog - bol die middel van die foto uit
 1234	Sirkel
 1235	Verwyder rooi oë
-1236	Kies eers die pupil.
+1236	Kies eers een oog of albei oë. Die program sal self die rooi pupille vind.
 1237	Verheldering (0-100):
 1238	Geheue: %s vry
 1239	Te min geheue – oudste Ontdoen-stappe verwyder: %d
@@ -1164,8 +1153,8 @@
 1278	Lyn
 1279	Raster:
 1280	Geen
-1281	Grof (53 lpi)
-1282	Fyn (106 lpi)
+1281	Grof (53 LPI)
+1282	Fyn (106 LPI)
 1283	Digtheid:
 1284	Skandeervlak:
 1285	Huidige voorkoms
@@ -1215,7 +1204,7 @@
 1331	%d × %d piksels, %s KB
 1332	%d-bis-kleur
 1333	Palet (%d kleure)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(fragment)
 1336	Vinnige gids
 1337	Maak die vinnige gids in die webblaaier oop
@@ -1358,10 +1347,10 @@
 1475	Nuwe grootte
 1476	Kleurbalans...
 1477	Kleurbalans
-1478	Skuif die kleur van skaduwees, middeltone en hooglige afsonderlik
+1478	Skuif die kleur van skaduwees, middeltone en hoogligte afsonderlik
 1479	Skaduwees
 1480	Middeltone
-1481	Hooglige
+1481	Hoogligte
 1482	Behou helderheid
 1483	Fotobeskrywing
 1484	Titel
@@ -1390,13 +1379,13 @@
 1507	SVG-stoor werk slegs vir swart-wit beelde. Gebruik eers Linosnee of Drempel.
 1508	Die beeld het te veel klein kolletjies (raster, ditering of geraas ná Drempel). Die SVG-lêer sou te groot wees vir vektorprogramme. Gebruik eers Linosnee.
 1509	Rastergrafiese redigeerder vir Windows
-1510	Geskryf in Delphi (Object Pascal/VCL) as inheemse kode.
-1511	Benodig nie .NET, Java of enige bykomende installasies nie.
-1512	Werk sonder lae — skuifbalke en lewendige voorskou van effekte.
+1510	Geskryf in Delphi (Object Pascal/VCL) as inheemse kode
+1511	Benodig nie .NET, Java of enige bykomende installasies nie
+1512	Werk sonder lae — skuifbalke en lewendige voorskou van effekte
 1513	SVG-lêerondersteuning: Skia-biblioteek
-1514	Skaduwees en hooglige...
-1515	Skaduwees en hooglige
-1516	Verhelder of verdonker hooglige, middeltone en skaduwees afsonderlik
+1514	Skaduwees en hoogligte...
+1515	Skaduwees en hoogligte
+1516	Verhelder of verdonker hoogligte, middeltone en skaduwees afsonderlik
 1517	Histogramskaal
 1518	Korreksie van chromatiese aberrasie...
 1519	Korreksie van chromatiese aberrasie
@@ -1408,9 +1397,9 @@
 1525	Wys teen 10%-skaal
 1526	Wys teen 800%-skaal
 1527	Wys teen 1600%-skaal
-1528	Wys keuse
+1528	Wys seleksie
 1529	Die program op die hele skerm, sonder titelbalk
-1530	Wys of versteek die omlyning van die keuse
+1530	Wys of versteek die omlyning van die seleksie
 1531	Wys of versteek die arsering van die beskermingsmasker
 1532	Verander DPI...
 1533	Verander DPI
@@ -1742,3 +1731,171 @@
 1863	Blou skaduwees
 1864	JPEG XL-lêers vereis Windows 11 24H2 of later.
 1865	Hou P in om die foto sonder hierdie effek te sien
+1866	Gestop
+1867	Die makrolêer was beskadig. Die makro’s is uit ’n rugsteunkopie herstel; die jongste veranderinge kan ontbreek.
+1868	Die makrolêer was beskadig en sommige makro’s kon nie gelees word nie.
+1869	Die foto’s word nog verwerk. Stop en maak die program toe?
+1870	Die beeldgrootte is te groot. Die maksimum is %d megapieksels.
+1871	Geen rooi pupil gevind nie. Kies net die pupil, so nou as moontlik.
+1872	Die lêer "%s" is in %s-formaat. Verander die uitbreiding na %s?
+1873	Moenie weer vra nie
+1874	Die lêeruitbreiding kon nie verander word nie: %s
+1875	Vra of 'n verkeerde lêeruitbreiding verander moet word
+1876	Beskerm helder lug
+1877	Merk dit as 'n helder lug donker word nadat waas verwyder is
+1878	Foto-afdruk...
+1879	Foto-afdruk
+1880	Afdruk soos in die ou dae: formaat, papier en ’n reguit of getande rand
+1881	Papier
+1882	Glad, halfmat
+1883	Swaar, met tekstuur
+1884	Rand
+1885	Reguit
+1886	Getand
+1887	Sny weer
+1888	Vinger voor die lens (eksperimenteel)...
+1889	Vinger voor die lens
+1890	Herwin die foto onder die dowwe rand van ’n vinger
+1891	Vinger
+1892	Grenslyn
+1893	Klik op die vinger in die voorskou.
+1894	Klik ’n paar punte langs die rand van die vinger. Sleep ’n punt om dit te skuif, regskliek daarop om dit te verwyder. Die gestippelde ente van die lyn word outomaties bygevoeg. Skuif die wyser van die foto af om die resultaat te sien.
+1895	Geen vinger hier gevind nie. Klik in die middel van ’n vinger wat aan die rand van die foto raak.
+1896	Randherwinning:
+1897	Verdonkering van die bedekte deel:
+1898	Vul met omliggende tekstuur
+1899	Tekstuurbron
+1900	Klik op die plek waarvandaan die tekstuur geneem moet word. Die omtrek is in die voorskou sigbaar.
+1901	Geen tekstuur kan hier geneem word nie. Klik op ’n groter egalige area weg van die vinger.
+1902	Daar is geen egalige area langs die vinger nie. Klik op die plek waarvandaan die tekstuur geneem moet word.
+1903	Sny die bedekte deel af
+1904	Sleep die lyn in die voorskou om te kies waar die foto gesny word.
+1905	Slegs datum
+1906	Geen datum in die geverfde area gevind nie.
+1907	Video in die foto
+1908	HDR-kaart
+1909	gaan verlore by stoor
+1910	Oorsprong
+1911	nie geverifieer nie
+1912	deur KI gegenereer
+1913	gedeeltelik deur KI gegenereer
+1914	Herwinning uit beskadigde lêers...
+1915	Herwinning uit beskadigde lêers
+1916	Vind wat van ’n foto in ’n beskadigde lêer oorbly
+1917	Kies lêer...
+1918	Kies vouer...
+1919	Stoor...
+1920	Maak in die program oop
+1921	Gevind:
+1922	Kleiner foto
+1923	Albumomslag
+1924	Ander beeld
+1925	niks gevind nie
+1926	nie gestoor nie
+1927	herwin
+1928	Hierdie lêer is nie beskadig nie.
+1929	Die foto is beskadig, net ’n deel daarvan het behoue gebly.
+1930	Hierdie lêer kan nie oopgemaak word nie.
+1931	Net ’n deel van die lêer kon gelees word. Die skyf of geheuekaart is dalk foutief.
+1932	’n Volledige kleinkiekie van die foto is gevind: %s.
+1933	Die volledige foto is in ’n kleiner grootte gevind: %s.
+1934	Geen foto gevind nie. Daar is net ’n albumomslag uit ’n MP3-lêer: %s.
+1935	’n Beeld wat dalk nie by hierdie foto hoort nie, is gevind: %s.
+1936	Daar is geen ander beeld in die lêer nie.
+1937	Daar is niks om uit hierdie lêer te herwin nie.
+1938	Gestoor:
+1939	Lêers nagegaan: %d. Beskadig: %d. Beelde herwin: %d.
+1940	Nie nagegaan nie, kodek ontbreek: %d.
+1941	Onvolledige kleinkiekie
+1942	’n Deel van die foto se kleinkiekie is gevind: %s.
+1943	Wys wat gevind is...
+1944	Nie nagegaan nie, kamera word nie ondersteun nie: %d.
+1945	RAW-lêers wat nie nagegaan kon word nie: %d. Stoor ook die beelde wat daarin gevind is?
+1946	Vul ontbrekende deel in
+1947	Die ontbrekende deel kan ingevul word, maar dit sal onskerp wees.
+1948	Herwin en gestoor: %d
+1949	Ander beelde, nie gestoor nie: %d
+1950	Niks gevind nie: %d
+1951	Laat onveranderd
+1952	Die ontbrekende deel kan ingevul word (dit sal onskerp wees), of 'n mens kan kyk wat gevind is.
+1953	Effekkwas
+1954	Effek
+1955	Verf effek in
+1956	Vee effek af
+1957	Ontdoen die hele effek
+1958	Regterknoppie maak die verfwerk ongedaan
+1959	Pas eers ’n effek of ’n regstelling toe
+1960	Verf die laaste effek op gekose plekke in of vee dit af
+1961	Te min geheue om die effek te bewaar
+1962	Hierdie PICT-lêer kan nie oopgemaak word nie, want dit bevat ’n vektortekening of ’n beeldtipe wat nie ondersteun word nie.
+1963	Kleure uit 'n foto...
+1964	Kleure uit 'n foto
+1965	Neem die helderheid, versadiging en kleurtint van 'n ander foto oor
+1966	Laai foto...
+1967	Kleurtint:
+1968	Temperatuurkwas...
+1969	Temperatuurkwas
+1970	Maak die kleure onder die kwas warmer of koeler
+1971	Warmer
+1972	Koeler
+1973	Verwyder skaduwee
+1974	Verwyder skaduwee (eksperimenteel)...
+1975	Werk die beste op boeke en velle papier. Verf rofweg oor die skaduwee, vee helder openinge met die regterknoppie uit. Enter pas toe, Esc kanselleer.
+1976	Randbreedte
+1977	Te min verligte area rondom die skaduwee.
+1978	Verf oor
+1979	Monsters
+1980	Klik op ’n verligte plek, dan op dieselfde oppervlak in die skaduwee. Sleep om ’n lyn te trek wat die skaduwee nie sal oorsteek nie. Die regterknoppie vee uit, Enter pas toe, Esc kanselleer.
+1981	Reikwydte
+1982	Neem elke paar monsters van dieselfde oppervlak: eers in die lig, dan in die skaduwee.
+1983	Die beeld is te groot om in 32-bis-modus te verwerk.
+1984	Pas toe
+1985	Wys effek
+1986	Macintosh...
+1987	Macintosh
+1988	Karteer na 'n klassieke Macintosh-palet met dither
+1989	Swart en wit
+1990	16 kleure
+1991	256 kleure
+1992	Verwyder skaduwee (eksperimenteel)
+1993	Vinger voor die lens (eksperimenteel)
+1994	Strokiesprent – kolletjies
+1995	Omgekeerde inkvolgorde
+1996	Teëls per ry: ongeveer %s
+1997	Slegs een programvenster
+1998	Rekenaarskerm
+1999	256 × 192 pixels en twee kleure in elke 8 × 8-blok, soos op die regte skerm
+2000	160 × 200 pixels en vier kleure in elke 4 × 8-blok, soos op die regte skerm
+2001	Aantal lêers wat reeds in die uitvoervouer is: %d. Wat moet daarmee gedoen word?
+2002	Stoor lys...
+2003	Oorgeslaan (reeds in die uitvoervouer)
+2004	Shift + muiswiel
+2005	Af
+2006	Die foto behou sy afmetings, die skerm se pixels word vergroot
+2007	Workbench 1.x-palet (OCS)...
+2008	Workbench 2.x/3.x-palet...
+2009	HAM6 - 16 kleure + Hou-Wysig...
+2010	HAM8 - 64 kleure + Hou-Wysig...
+2011	512 × 342 (vroeë Macintosh)
+2012	Rasterhoek:
+2013	Rasterfynheid:
+2014	Papiergrootte:
+2015	Outomaties (pas by die foto)
+2016	Rye kolletjies per duim op die afdruk. Outomaties kies die kolgrootte volgens die foto.
+2017	Die foto vul die hele vel, regop of dwars.
+2018	Die foto het te min pixels vir hierdie raster. Die fynste wat pas: %d LPI.
+2019	Die foto het te min pixels vir hierdie papiergrootte.
+2020	Die funksie "%s" word nie in makro's gestoor nie.
+2021	Die opname is nie onderbreek nie.
+2022	Bordo
+2023	Donkergroen
+2024	Peergroen
+2025	Ink:
+2026	Twee inkte
+2027	Eerste ink
+2028	Tweede ink
+2029	Olyfgroen
+2030	Ligblou
+2031	Ou silwer
+2032	Silwer
+2033	Goud

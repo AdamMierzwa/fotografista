@@ -30,6 +30,7 @@ type
   private
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
+    FMaskPreview: TBitmap;   // pomniejszona maska przezroczystosci; nil = brak
     function Kind: Integer;
     procedure ApplyPreview;
   public
@@ -37,8 +38,9 @@ type
   end;
 
 // Kind: 0 tony, 1 kontrast, 2 kolory, 3 jasnosc.
-procedure DoAutoCorrect(Bitmap: TBitmap; Kind: Integer);
-function ShowAutoCorrectDlg(Bitmap: TBitmap; out ElapsedSec: Double;
+// Mask = maska przezroczystosci zdjecia (nil = brak), jak w uAutoCorrect.
+procedure DoAutoCorrect(Bitmap, Mask: TBitmap; Kind: Integer);
+function ShowAutoCorrectDlg(Bitmap, Mask: TBitmap; out ElapsedSec: Double;
   out Kind: Integer): Boolean;
 
 implementation
@@ -55,23 +57,24 @@ const
   cAutoCodes: array[0..3] of string = ('AUTOTONE', 'AUTOCONTRAST', 'AUTOCOLOR',
     'AUTOBRIGHT');
 
-procedure DoAutoCorrect(Bitmap: TBitmap; Kind: Integer);
+procedure DoAutoCorrect(Bitmap, Mask: TBitmap; Kind: Integer);
 begin
   case Kind of
-    0: DoAutoTone(Bitmap);
-    1: DoAutoContrast(Bitmap);
-    3: DoAutoBrightness(Bitmap);
+    0: DoAutoTone(Bitmap, Mask);
+    1: DoAutoContrast(Bitmap, Mask);
+    3: DoAutoBrightness(Bitmap, Mask);
   else
-    DoAutoColor(Bitmap);
+    DoAutoColor(Bitmap, Mask);
   end;
 end;
 
-function ShowAutoCorrectDlg(Bitmap: TBitmap; out ElapsedSec: Double;
+function ShowAutoCorrectDlg(Bitmap, Mask: TBitmap; out ElapsedSec: Double;
   out Kind: Integer): Boolean;
 var
   Dlg: TAutoCorrectDlg;
   Scale: Double;
-  pw, ph: Integer;
+  pw, ph, X, Y: Integer;
+  S, D: PByte;
   SW: TStopwatch;
 begin
   ElapsedSec := 0;
@@ -93,6 +96,20 @@ begin
     Dlg.FWorkingPreview := TBitmap.Create;
     Dlg.FWorkingPreview.PixelFormat := pf24bit;
     Dlg.FWorkingPreview.SetSize(pw, ph);
+    if (Mask <> nil) and (Mask.PixelFormat = pf8bit) and
+       (Mask.Width = Bitmap.Width) and (Mask.Height = Bitmap.Height) then
+    begin
+      Dlg.FMaskPreview := TBitmap.Create;
+      Dlg.FMaskPreview.PixelFormat := pf8bit;
+      Dlg.FMaskPreview.SetSize(pw, ph);
+      for Y := 0 to ph - 1 do
+      begin
+        S := Mask.ScanLine[Y * Mask.Height div ph];
+        D := Dlg.FMaskPreview.ScanLine[Y];
+        for X := 0 to pw - 1 do
+          D[X] := S[X * Mask.Width div pw];
+      end;
+    end;
 
     case gLastAutoKind of
       1: Dlg.rbContrast.Checked := True;
@@ -109,9 +126,11 @@ begin
       Kind := Dlg.Kind;
       gLastAutoKind := Kind;
       SW := TStopwatch.StartNew;
-      DoAutoCorrect(Bitmap, Kind);
+      DoAutoCorrect(Bitmap, Mask, Kind);
       gMacroPending.Code := cAutoCodes[Kind];
       gMacroPending.Params := '';
+      if Kind <> 1 then   // bez parametru = obliczenia sprzed 2.1 (uAutoCorrect)
+        gMacroPending.Params := '1';
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -138,6 +157,7 @@ procedure TAutoCorrectDlg.FormDestroy(Sender: TObject);
 begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
+  FMaskPreview.Free;
 end;
 
 function TAutoCorrectDlg.Kind: Integer;
@@ -161,7 +181,7 @@ procedure TAutoCorrectDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) then Exit;
   FWorkingPreview.Assign(FOriginalPreview);
-  DoAutoCorrect(FWorkingPreview, Kind);
+  DoAutoCorrect(FWorkingPreview, FMaskPreview, Kind);
   pboxPreview.Invalidate;
 end;
 

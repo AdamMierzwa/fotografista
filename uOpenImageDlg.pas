@@ -24,9 +24,11 @@ type
     FChkPartial: TCheckBox;
     FPartialLoad: Boolean;
     FShownFile: string;
+    FReserveH: Integer;
     procedure ThumbPaint(Sender: TObject);
     procedure LayoutPanel;
     procedure PlacePanel;
+    procedure FitToDialog;
     procedure ClearInfo;
     procedure ShowInfo(const AFile: string);
     function DlgItemRect(AItem: Integer): TRect;
@@ -48,8 +50,8 @@ implementation
 {$R openimage.res}
 
 uses
-  System.Math, Winapi.ActiveX, Winapi.ShlObj, Winapi.Wincodec, Winapi.Dlgs,
-  Vcl.Forms, Vcl.Themes, uI18n, uRetro, uTGA, uSVG, uImageIO, uPcdPcx, uILBM;
+  Winapi.CommCtrl, System.Math, Winapi.ActiveX, Winapi.ShlObj, Winapi.Wincodec, Winapi.Dlgs,
+  Vcl.Forms, Vcl.Themes, uI18n, uRetro, uTGA, uSVG, uImageIO, uPcdPcx, uPict, uILBM;
 
 const
   cInfoLines = 5;
@@ -65,9 +67,9 @@ begin
   else if IsEqualGUID(AGuid, GUID_ContainerFormatBmp) then Result := 'BMP'
   else if IsEqualGUID(AGuid, GUID_ContainerFormatGif) then Result := 'GIF'
   else if IsEqualGUID(AGuid, GUID_ContainerFormatTiff) then Result := 'TIFF'
-  else if SameText(ExtractFileExt(APath), '.jxl') then Result := 'JPEG XL'
+  else if (ContentExt(APath) = '.jxl') then Result := 'JPEG XL'
   else
-    Result := UpperCase(Copy(ExtractFileExt(APath), 2, MaxInt));
+    Result := UpperCase(Copy(ContentExt(APath), 2, MaxInt));
 end;
 
 function IsGrayFormat(const F: TGUID): Boolean;
@@ -159,7 +161,7 @@ begin
   DpiX := 0;
   DpiY := 0;
   if Succeeded(Frame.GetResolution(DpiX, DpiY)) and (DpiX > 0) and (DpiY > 0) then
-    ALines[3] := Format(T('%d × %d dpi'), [Round(DpiX), Round(DpiY)]);
+    ALines[3] := Format(T('%d × %d DPI'), [Round(DpiX), Round(DpiY)]);
   Result := True;
 end;
 
@@ -302,15 +304,16 @@ begin
 end;
 
 // PCX i Kodak Photo CD - Windows ich nie zna; wymiary i glebia z naglowka
-// (PCX: 128 bajtow; PCD: obraz BASE 768x512, obrot w bajcie $0E02).
+// (PCX: 128 bajtow; PCD: najwieksza rozdzielczosc w pliku, z uPcdPcx).
 // Przed ReadTGAInfo: bajt 2 PCX (kompresja = 1) wyglada jak typ TGA.
 function ReadPcdPcxInfo(const APath: string; AFileSize: Int64;
   out ALines: TArray<string>): Boolean;
 var
   Ext: string;
   FS: TFileStream;
-  H: array[0..$0E02] of Byte;
-  N, W, Ht, Bpp, Planes, Rot: Integer;
+  H: array[0..127] of Byte;
+  PcHdr: TPcdPcxHeader;
+  N, W, Ht, Bpp, Planes: Integer;
 begin
   Result := False;
   SetLength(ALines, cInfoLines);
@@ -328,13 +331,8 @@ begin
   end;
   if Ext = '.pcd' then
   begin
-    if (N < SizeOf(H)) or (H[$800] <> Ord('P')) or (H[$801] <> Ord('C')) or
-       (H[$802] <> Ord('D')) then Exit;
-    Rot := H[$0E02] and 3;
-    if (Rot = 1) or (Rot = 3) then
-      ALines[1] := SizeText(512, 768, AFileSize)
-    else
-      ALines[1] := SizeText(768, 512, AFileSize);
+    if not ReadPcdPcxHeader(APath, PcHdr) then Exit;
+    ALines[1] := SizeText(PcHdr.Width, PcHdr.Height, AFileSize);
     ALines[0] := Format(T('%d-bit colour'), [24]);
     ALines[2] := 'Kodak Photo CD';
   end
@@ -356,7 +354,44 @@ begin
   Result := True;
 end;
 
-// Formaty retro (ZX, Koala, Degas, NEOchrome), TGA, SVG, PCX, Photo CD i IFF
+// PICT z Macintosha, takze bez rozszerzenia. Rysunek wektorowy (nie do otwarcia)
+// ma sama nazwe formatu, bez wymiarow.
+function ReadPictInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+var
+  Hdr: TPictHeader;
+begin
+  Result := ContentExt(APath) = '.pict';
+  if not Result then Exit;
+  SetLength(ALines, cInfoLines);
+  ALines[2] := 'PICT';
+  if ReadPictHeader(APath, Hdr) then
+  begin
+    ALines[1] := SizeText(Hdr.Width, Hdr.Height, AFileSize);
+    if Hdr.Gray then
+      ALines[0] := T('Greyscale')
+    else if Hdr.Colors > 0 then
+      ALines[0] := Format(T('Palette (%d colours)'), [Hdr.Colors])
+    else
+      ALines[0] := Format(T('%d-bit colour'), [Hdr.BitDepth]);
+  end
+  else
+    ALines[1] := FormatFloat('#,##0', Round(AFileSize / 1024)) + ' KB';
+end;
+
+// MacPaint z Macintosha, takze bez rozszerzenia; wymiary i kolory zawsze te same.
+function ReadMacPaintInfo(const APath: string; AFileSize: Int64;
+  out ALines: TArray<string>): Boolean;
+begin
+  Result := ContentExt(APath) = '.pntg';
+  if not Result then Exit;
+  SetLength(ALines, cInfoLines);
+  ALines[0] := Format(T('Palette (%d colours)'), [2]);
+  ALines[1] := SizeText(576, 720, AFileSize);
+  ALines[2] := 'MacPaint';
+end;
+
+// Formaty retro (ZX, Koala, Degas, NEOchrome, MacPaint), TGA, SVG, PCX, Photo CD, PICT i IFF
 // ILBM nie maja miniatury powloki Windows - dekodujemy je tym samym czytnikiem
 // co przy otwieraniu.
 function DecodedThumbnail(const APath: string; ASize: Integer): TBitmap;
@@ -365,18 +400,23 @@ var
   Dummy: TBitmap;
 begin
   Result := nil;
-  Ext := LowerCase(ExtractFileExt(APath));
-  if (Ext <> '.scr') and (Ext <> '.koa') and (Ext <> '.pi1') and
+  Ext := ContentExt(APath);
+  if (Ext <> '.pict') and (Ext <> '.pntg') then
+    Ext := LowerCase(ExtractFileExt(APath));
+  if (Ext <> '.scr') and (Ext <> '.koa') and not IsDegasExt(Ext) and
      (Ext <> '.neo') and (Ext <> '.tga') and (Ext <> '.svg') and
      (Ext <> '.pcd') and (Ext <> '.pcx') and (Ext <> '.pcc') and
-     (Ext <> '.iff') and (Ext <> '.ilbm') and (Ext <> '.lbm') then Exit;
+     (Ext <> '.iff') and (Ext <> '.ilbm') and (Ext <> '.lbm') and
+     (Ext <> '.pict') and (Ext <> '.pntg') then Exit;
   try
     if Ext = '.svg' then
       Result := LoadSvgThumbnail(APath, ASize)
     else if (Ext = '.iff') or (Ext = '.ilbm') or (Ext = '.lbm') then
       Result := LoadILBM(APath)
     else if (Ext = '.pcd') or (Ext = '.pcx') or (Ext = '.pcc') then
-      Result := LoadPcdPcx(APath)
+      Result := LoadPcdPcx(APath, True)
+    else if Ext = '.pict' then
+      Result := LoadPict(APath)
     else if Ext = '.tga' then
       Result := LoadTGAImage(APath, False, Dummy)
     else
@@ -529,21 +569,51 @@ end;
 // Otworz. Wolane w DoShow i przy kazdej zmianie rozmiaru okna (WM_SIZE):
 // w DoShow Windows nie ulozyl jeszcze przyciskow, a okno pamieta rozmiar
 // i daje sie rozciagac - ramka zostawala waska (2026-12-15).
+// Gora liczona od dolu okna (FReserveH): stc32 z szablonu nie przesuwa sie
+// przy zmianie rozmiaru i ramka nachodzila na pola okna (2026-12-27).
 procedure TOpenImageDialog.PlacePanel;
 var
-  R, StaticRect, LabelRect, OKRect: TRect;
+  R, LabelRect, OKRect: TRect;
 begin
   GetClientRect(Handle, R);
-  StaticRect := GetStaticRect;
   LabelRect := DlgItemRect(stc3);
   OKRect := DlgItemRect(IDOK);
   if LabelRect.Right > LabelRect.Left then R.Left := LabelRect.Left;
   if OKRect.Right > OKRect.Left then R.Right := OKRect.Right;
-  R.Top := StaticRect.Bottom + 4;
+  R.Top := R.Bottom - FReserveH + 4;
   Dec(R.Bottom, 4);
   if (R.Right <= R.Left) or (R.Bottom <= R.Top) then Exit;
   FPanel.BoundsRect := R;
   LayoutPanel;
+end;
+
+// Windows przy zmianie rozmiaru okna plikow przesuwa swoje kontrolki, ale
+// naszego okna-dziecka nie powieksza i nie wysyla mu WM_SIZE (sprawdzone
+// 2026-12-27) - rozmiar dopasowywany tutaj, a ramke uklada potem WM_SIZE
+// dziecka (WndProc).
+procedure TOpenImageDialog.FitToDialog;
+var
+  R: TRect;
+begin
+  if Handle = 0 then Exit;
+  GetClientRect(GetParent(Handle), R);
+  if (R.Right <= 0) or (R.Bottom <= 0) then Exit;
+  SetWindowPos(Handle, 0, 0, 0, R.Right, R.Bottom,
+    SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE);
+end;
+
+// Podpiete pod okno plikow w DoShow; najpierw uklada Windows, potem my.
+function OpenDlgSubclassProc(Wnd: HWND; Msg: UINT; WP: WPARAM; LP: LPARAM;
+  uIdSubclass: UINT_PTR; dwRefData: DWORD_PTR): LRESULT; stdcall;
+begin
+  Result := DefSubclassProc(Wnd, Msg, WP, LP);
+  case Msg of
+    WM_SIZE:
+      if WP <> SIZE_MINIMIZED then
+        TOpenImageDialog(dwRefData).FitToDialog;
+    WM_NCDESTROY:
+      RemoveWindowSubclass(Wnd, @OpenDlgSubclassProc, uIdSubclass);
+  end;
 end;
 
 procedure TOpenImageDialog.WndProc(var Message: TMessage);
@@ -559,16 +629,29 @@ end;
 procedure TOpenImageDialog.DoShow;
 var
   I: Integer;
+  R: TRect;
 begin
+  // miejsce pod standardowymi kontrolkami, stale przy kazdym rozmiarze okna
+  GetClientRect(Handle, R);
+  FReserveH := R.Bottom - GetStaticRect.Bottom;
   FPanel.Font.Assign(Application.DefaultFont);
   FGroup.Caption := T('File information');
   FChkPartial.Caption := T('Partial load');
   FChkPartial.Checked := FPartialLoad;
+  // okno-dziecko z szablonu nie ma WS_CLIPCHILDREN: przy kazdej zmianie rozmiaru
+  // zamalowywalo tlem panel, zanim ten sie odrysowal (migotanie, 2026-12-27)
+  SetWindowLong(Handle, GWL_STYLE,
+    GetWindowLong(Handle, GWL_STYLE) or Integer(WS_CLIPCHILDREN));
   FPanel.ParentWindow := Handle;
   if TStyleManager.IsCustomStyleActive and (shDialogs in TStyleManager.SystemHooks) then
     FPanel.Color := StyleServices.GetStyleColor(scWindow)
   else
     FPanel.Color := clBtnFace;
+  // Bez migotania: przy motywie ramke buforuje sam motyw, przy stylu Windows
+  // wlaczamy bufor tutaj. FPanel NIE moze miec DoubleBuffered: ramka i pole
+  // biora od niego tlo i wychodzily biale (2026-12-27).
+  FGroup.ParentBackground := TStyleManager.IsCustomStyleActive;
+  FGroup.DoubleBuffered := not TStyleManager.IsCustomStyleActive;
   // etykiety bez seFont rysuja kolorem z Font.Color (czarny clWindowText);
   // okna programu dostaja kolor z motywu w ApplyThemeLabelColors (fMain.pas),
   // ten panel nie jest formularzem, wiec kolor nadawany tutaj
@@ -576,6 +659,7 @@ begin
     for I := 0 to cInfoLines - 1 do
       FInfo[I].Font.Color := StyleServices.GetStyleFontColor(sfTextLabelNormal);
   PlacePanel;
+  SetWindowSubclass(GetParent(Handle), @OpenDlgSubclassProc, 1, DWORD_PTR(Self));
   FShownFile := '';
   ClearInfo;
   inherited DoShow;
@@ -619,12 +703,14 @@ begin
   if not ReadWICInfo(AFile, Size, Lines) then
     if not ReadILBMInfo(AFile, Size, Lines) then
       if not ReadPcdPcxInfo(AFile, Size, Lines) then
-        if not ReadTGAInfo(AFile, Size, Lines) then
-          if not ReadSvgInfo(AFile, Size, Lines) then
-          begin
-            SetLength(Lines, cInfoLines);
-            Lines[1] := FormatFloat('#,##0', Round(Size / 1024)) + ' KB';
-          end;
+        if not ReadPictInfo(AFile, Size, Lines) then
+          if not ReadMacPaintInfo(AFile, Size, Lines) then
+            if not ReadTGAInfo(AFile, Size, Lines) then
+              if not ReadSvgInfo(AFile, Size, Lines) then
+              begin
+                SetLength(Lines, cInfoLines);
+                Lines[1] := FormatFloat('#,##0', Round(Size / 1024)) + ' KB';
+              end;
   if FileAge(AFile, Age) then
     Lines[4] := FormatDateTime('ddddd hh:nn:ss', Age);
   for I := 0 to cInfoLines - 1 do

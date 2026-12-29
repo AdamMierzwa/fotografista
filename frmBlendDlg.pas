@@ -48,7 +48,7 @@ procedure DoInvert(Bitmap: TBitmap);
 implementation
 
 uses
-  frmEdgeDlg, frmEmbossDlg, frmBlurDlg, uDuotone;
+  frmEdgeDlg, frmEmbossDlg, frmBlurDlg, uDuotone, uAutochrome;
 
 {$R *.dfm}
 
@@ -83,6 +83,13 @@ const
   FX_EDGE       = 13;
   FX_EMBOSS     = 14;
   FX_BLUR       = 15;
+  // 2026-12-27: Macintosh czarno-bialy z roztrzasaniem Atkinsona; Autochrom
+  // z ustawieniami domyslnymi okna (Dobrze zachowana, 100, 100, 100).
+  FX_MACINTOSH  = 16;
+  FX_AUTOCHROME = 17;
+  // staly wzor ziarna Autochromu - losowany zmienialby sie przy kazdym ruchu
+  // suwaka i bylby inny w podgladzie niz w wyniku
+  BLEND_AUTOCHROME_SEED = 1907;
 
   // Tryby mieszania (lista "Tryb:", 2026-10-23; klucze i18n 438-441 zostaly
   // po usunietych Warstwach). Wynik trybu M(A, B), potem suwak:
@@ -173,6 +180,8 @@ begin
     FX_EDGE: DoEdge(Bitmap, 50);
     FX_EMBOSS: DoEmboss(Bitmap, 30);
     FX_BLUR: DoBlur(Bitmap, 20);
+    FX_MACINTOSH: ApplyMacintosh(Bitmap, 0, True);
+    FX_AUTOCHROME: DoAutochrome(Bitmap, 0, 100, 100, 100, BLEND_AUTOCHROME_SEED);
   end;
 end;
 
@@ -341,6 +350,8 @@ begin
   cbEffectA.Items.Add(T('Edge detection'));
   cbEffectA.Items.Add(T('Emboss'));
   cbEffectA.Items.Add(T('Blur'));
+  cbEffectA.Items.Add(T('Macintosh'));
+  cbEffectA.Items.Add(T('Autochrome'));
   cbEffectB.Items.Assign(cbEffectA.Items);
   cbEffectA.ItemIndex := FX_ORIGINAL;
   cbEffectB.ItemIndex := FX_GRAY;   // domyslnie: oryginal vs szarosc

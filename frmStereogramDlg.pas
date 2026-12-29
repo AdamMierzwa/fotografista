@@ -34,6 +34,7 @@ type
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
     procedure LayoutDialog(pw, ph: Integer);
+    procedure PlaceValue(AVal, ALabel: TLabel; ATrack: TTrackBar);
     procedure ApplyPreview;
     procedure ApplyFull;
     procedure UpdateSliderState;
@@ -137,6 +138,13 @@ begin
   FWorkingPreview.Free;
 end;
 
+// Wartosc na srodku nad suwakiem, ale nigdy na podpisie.
+procedure TStereogramDlg.PlaceValue(AVal, ALabel: TLabel; ATrack: TTrackBar);
+begin
+  AVal.Left := Max(ATrack.Left + (ATrack.Width - AVal.Width) div 2,
+    ALabel.Left + ALabel.Width + CtrlGap);
+end;
+
 procedure TStereogramDlg.LayoutDialog(pw, ph: Integer);
 // Jawny layout runtime — wołany po Create, bo TFotoForm.AfterConstruction
 // (ReflowTrackBarRows w uTitleBar) centruje TPaintBox poziomo i psiuje
@@ -172,8 +180,10 @@ begin
   ColW := MaxW + RadioPadding;
   if ColW < tbPeriod.Width then ColW := tbPeriod.Width;
   if ColW < tbDepth.Width then ColW := tbDepth.Width;
-  if ColW < lblPeriod.Width then ColW := lblPeriod.Width;
-  if ColW < lblDepth.Width then ColW := lblDepth.Width;
+  // wartosc suwaka stoi na srodku kolumny: przy dlugim podpisie (ES, PT)
+  // odsunieta za podpis, kolumna miesci oba
+  ColW := Max(ColW, lblPeriod.Width + CtrlGap + Self.Canvas.TextWidth('000'));
+  ColW := Max(ColW, lblDepth.Width + CtrlGap + Self.Canvas.TextWidth('000'));
   // pole wyboru mierzone z napisu; w tym samym wierszu po prawej pole liczby -
   // kolumna musi zmiescic oba (AF przy 12 pt nachodzily; kontrola ukladu 2026-11-08)
   Self.Canvas.Font.Assign(chkRandomSeed.Font);
@@ -194,20 +204,20 @@ begin
 
   lblPeriod.Left := ColLeft;
   lblPeriod.Top := RowTop;
-  lblPeriodVal.Left := ColLeft + (ColW - lblPeriodVal.Width) div 2;
   lblPeriodVal.Top := RowTop;
   tbPeriod.Left := ColLeft;
   tbPeriod.Top := StackBelow(lblPeriod, RowGap);
   tbPeriod.Width := ColW;
+  PlaceValue(lblPeriodVal, lblPeriod, tbPeriod);
   RowTop := StackBelow(tbPeriod, SectionGap);
 
   lblDepth.Left := ColLeft;
   lblDepth.Top := RowTop;
-  lblDepthVal.Left := ColLeft + (ColW - lblDepthVal.Width) div 2;
   lblDepthVal.Top := RowTop;
   tbDepth.Left := ColLeft;
   tbDepth.Top := StackBelow(lblDepth, RowGap);
   tbDepth.Width := ColW;
+  PlaceValue(lblDepthVal, lblDepth, tbDepth);
   RowTop := StackBelow(tbDepth, SectionGap);
 
   chkRandomSeed.Left := ColLeft;
@@ -259,14 +269,14 @@ end;
 procedure TStereogramDlg.tbPeriodChange(Sender: TObject);
 begin
   lblPeriodVal.Caption := IntToStr(tbPeriod.Position);
-  lblPeriodVal.Left := tbPeriod.Left + (tbPeriod.Width - lblPeriodVal.Width) div 2;
+  PlaceValue(lblPeriodVal, lblPeriod, tbPeriod);
   ApplyPreview;
 end;
 
 procedure TStereogramDlg.tbDepthChange(Sender: TObject);
 begin
   lblDepthVal.Caption := IntToStr(tbDepth.Position);
-  lblDepthVal.Left := tbDepth.Left + (tbDepth.Width - lblDepthVal.Width) div 2;
+  PlaceValue(lblDepthVal, lblDepth, tbDepth);
   ApplyPreview;
 end;
 

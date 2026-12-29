@@ -106,6 +106,67 @@
     Caption = '100'
     StyleElements = [seClient, seBorder]
   end
+  object lblReach: TLabel
+    Left = 12
+    Top = 170
+    Width = 31
+    Height = 15
+    Caption = 'Reach'
+    Visible = False
+    StyleElements = [seClient, seBorder]
+  end
+  object tbrReach: TTrackBar
+    Left = 12
+    Top = 188
+    Width = 170
+    Height = 25
+    Max = 100
+    Min = 1
+    Position = 50
+    TabOrder = 14
+    Visible = False
+    OnChange = tbrReachChange
+  end
+  object lblReachVal: TLabel
+    Left = 188
+    Top = 190
+    Width = 24
+    Height = 15
+    Alignment = taCenter
+    AutoSize = True
+    Caption = '50'
+    Visible = False
+    StyleElements = [seClient, seBorder]
+  end
+  object lblEdge: TLabel
+    Left = 12
+    Top = 170
+    Width = 57
+    Height = 15
+    Caption = 'Edge width'
+    StyleElements = [seClient, seBorder]
+  end
+  object tbrEdge: TTrackBar
+    Left = 12
+    Top = 188
+    Width = 170
+    Height = 25
+    Max = 100
+    Min = 1
+    Position = 25
+    TabOrder = 15
+    OnChange = tbrEdgeChange
+  end
+  object lblEdgeVal: TLabel
+    Left = 188
+    Top = 190
+    Width = 24
+    Height = 15
+    Alignment = taCenter
+    AutoSize = True
+    Caption = '25'
+    StyleElements = [seClient, seBorder]
+  end
   object lblSoftness: TLabel
     Left = 12
     Top = 170
@@ -251,13 +312,23 @@
     TabOrder = 11
     OnClick = btnClearProtClick
   end
+  object chkDateOnly: TCheckBox
+    Left = 12
+    Top = 76
+    Width = 130
+    Height = 17
+    Caption = 'Date only'
+    TabOrder = 13
+    Visible = False
+    OnClick = chkDateOnlyClick
+  end
   object btnObjRemove: TButton
     Left = 12
     Top = 76
     Width = 85
     Height = 25
     Caption = 'Remove'
-    TabOrder = 13
+    TabOrder = 16
     Visible = False
     OnClick = btnObjRemoveClick
   end
@@ -267,8 +338,28 @@
     Width = 85
     Height = 25
     Caption = 'Clear'
-    TabOrder = 14
+    TabOrder = 17
     Visible = False
     OnClick = btnObjClearClick
+  end
+  object btnEffectRevert: TButton
+    Left = 12
+    Top = 76
+    Width = 85
+    Height = 25
+    Caption = 'Undo the whole effect'
+    TabOrder = 18
+    Visible = False
+    OnClick = btnEffectRevertClick
+  end
+  object btnShadowShow: TButton
+    Left = 12
+    Top = 48
+    Width = 85
+    Height = 25
+    Caption = 'Show effect'
+    TabOrder = 15
+    Visible = False
+    OnClick = btnShadowShowClick
   end
 end

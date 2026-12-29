@@ -13,6 +13,9 @@
 //      co przywraca kontrast tam, gdzie mgle odjeto.
 // Gdzie w okolicy jest czern (np. ciemne ubranie), B ~ 0 i ciemne miejsca
 // zostaja prawie bez zmian - inaczej niz przy globalnym punkcie czerni.
+// Jasne niebo tez wyglada jak mgla i przy pelnej sile czernialo (50 z 271
+// zdjec z Londynu) - pole "Chron jasne niebo" (2026-12-25), domyslnie
+// wylaczone, bo oslabia tez usuwanie jasnego odblasku.
 
 interface
 
@@ -27,11 +30,13 @@ type
     lblStrength: TLabel;
     tbStrength: TTrackBar;
     lblValStrength: TLabel;
+    chkSky: TCheckBox;
     chkClip: TCheckBox;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
     procedure tbStrengthChange(Sender: TObject);
+    procedure chkSkyClick(Sender: TObject);
     procedure chkClipClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -45,7 +50,9 @@ type
 
 function ShowUsunMgleDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
 // Strength 0-100: udzial mapy mgly w lokalnym punkcie czerni (0 = bez zmian).
-procedure DoUsunMgle(Bitmap: TBitmap; Strength: Integer);
+// ProtectSky: jasne, gladkie miejsca (niebo) nie ciemnieja.
+procedure DoUsunMgle(Bitmap: TBitmap; Strength: Integer;
+  ProtectSky: Boolean = False);
 
 implementation
 
@@ -73,6 +80,8 @@ const
   cHazePatch = 0.045;    // okolica minimum: ulamek dluzszego boku
   cHazeEps = 2e-3;       // filtr prowadzony: regularyzacja
   cHazeMax = 0.98;       // najwyzszy punkt czerni (mianownik 1 - B > 0)
+  cSkyLo = 0.30;         // ochrona nieba: od tej jasnosci okolicy narasta,
+  cSkyHi = 0.85;         // od tej jest pelna
 
 // minimum w oknie [J-R, J+R], krawedzie powielone (van Herk / Gil-Werman)
 procedure MinLine(var Line, Pad, G, Hh: TSingleArray; N, R: Integer);
@@ -147,8 +156,31 @@ begin
   else Result := Byte(V);
 end;
 
+// Ochrona jasnego nieba: punkt czerni ograniczony tak, zeby okolica o sredniej
+// jasnosci M nie spadla ponizej K * M; K rosnie od 0 (cSkyLo) do 1 (cSkyHi).
+// Mean = jasnosc usredniona w okolicy R, tu usredniana drugi raz.
+procedure LimitSky(var Hz: THazeMap; var Mean: TSingleArray; W, H, R: Integer);
+var
+  I, C: Integer;
+  M, K, Lim, Lvl: Double;
+begin
+  Filter2D(Mean, W, H, R, loBox);
+  for I := 0 to W * H - 1 do
+  begin
+    M := Mean[I];
+    K := EnsureRange((M - cSkyLo) / (cSkyHi - cSkyLo), 0.0, 1.0);
+    K := K * K * (3.0 - 2.0 * K);
+    Lim := (M - K * M) / (1.0 - K * M + 1e-6);
+    Lvl := (Hz[0][I] + Hz[1][I] + Hz[2][I]) / 3.0 + 1e-6;
+    if Lvl > Lim then
+      for C := 0 to 2 do
+        Hz[C][I] := Hz[C][I] * Lim / Lvl;
+  end;
+end;
+
 // Mapa mgly per kanal (0..cHazeMax) na obrazie roboczym SW x SH.
-procedure HazeMap(Bitmap: TBitmap; out SW, SH: Integer; out Hz: THazeMap);
+procedure HazeMap(Bitmap: TBitmap; ProtectSky: Boolean; out SW, SH: Integer;
+  out Hz: THazeMap);
 var
   W, H, D, N, X, Y, I, C, Patch, RGauss, RGuide, Pass: Integer;
   Row: PRGBTripleArray;
@@ -248,9 +280,11 @@ begin
       Hz[C][I] := V;
     end;
   end;
+  if ProtectSky then
+    LimitSky(Hz, MI, SW, SH, RGuide);
 end;
 
-procedure DoUsunMgle(Bitmap: TBitmap; Strength: Integer);
+procedure DoUsunMgle(Bitmap: TBitmap; Strength: Integer; ProtectSky: Boolean);
 var
   W, H, SW, SH, X, Y, C, Y0, Y1, I0, I1: Integer;
   Hz: THazeMap;
@@ -264,7 +298,7 @@ begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   S := Min(Strength, 100) / 100.0;
-  HazeMap(Bitmap, SW, SH, Hz);
+  HazeMap(Bitmap, ProtectSky, SW, SH, Hz);
 
   // interpolacja liniowa mapy do pelnego rozmiaru (rogi do rogow)
   SetLength(XA, W);
@@ -351,6 +385,12 @@ begin
     end;
 
     FitPreviewToDialog(Dlg, Dlg.pboxPreview, pw, ph);
+    // chkSky pod suwakiem, chkClip pod nim (PlaceCheckRow: pod najnizsza)
+    Dlg.Canvas.Font.Assign(Dlg.chkSky.Font);
+    Dlg.chkSky.Height := Dlg.Canvas.TextHeight('Wg') + Dlg.CtrlGap;
+    Dlg.Canvas.Font.Assign(Dlg.Font);
+    Dlg.chkSky.Top := Max(Dlg.tbStrength.Top + Dlg.tbStrength.Height,
+      Dlg.lblValStrength.Top + Dlg.lblValStrength.Height) + Dlg.CtrlGap * 3;
     PlaceCheckRow(Dlg, Dlg.chkClip, Dlg.btnOK, Dlg.btnCancel);
 
     Dlg.ApplyPreview;
@@ -361,6 +401,8 @@ begin
       Dlg.ApplyFull;
       gMacroPending.Code := 'DEHAZE';
       gMacroPending.Params := IntToStr(Dlg.tbStrength.Position);
+      if Dlg.chkSky.Checked then   // bez pola zapis jak dawniej: sama sila
+        gMacroPending.Params := gMacroPending.Params + '|1';
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
     end;
@@ -377,6 +419,11 @@ begin
   lblValStrength.Caption := '100';
 
   chkClip.Checked := Prefs.ShowClipping;
+end;
+
+procedure TUsunMgleDlg.chkSkyClick(Sender: TObject);
+begin
+  ApplyPreview;
 end;
 
 procedure TUsunMgleDlg.chkClipClick(Sender: TObject);
@@ -402,13 +449,13 @@ end;
 procedure TUsunMgleDlg.ApplyPreview;
 begin
   FWorkingPreview.Assign(FOriginalPreview);
-  DoUsunMgle(FWorkingPreview, tbStrength.Position);
+  DoUsunMgle(FWorkingPreview, tbStrength.Position, chkSky.Checked);
   pboxPreview.Invalidate;
 end;
 
 procedure TUsunMgleDlg.ApplyFull;
 begin
-  DoUsunMgle(FSourceBmp, tbStrength.Position);
+  DoUsunMgle(FSourceBmp, tbStrength.Position, chkSky.Checked);
 end;
 
 procedure TUsunMgleDlg.pboxPreviewPaint(Sender: TObject);

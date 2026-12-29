@@ -466,8 +466,8 @@ begin
     Old := cmbScreen.ItemIndex;
     cmbScreen.Items.Clear;
     cmbScreen.Items.Add(T('None'));
-    cmbScreen.Items.Add(T('Coarse (53 lpi)'));
-    cmbScreen.Items.Add(T('Fine (106 lpi)'));
+    cmbScreen.Items.Add(T('Coarse (53 LPI)'));
+    cmbScreen.Items.Add(T('Fine (106 LPI)'));
     cmbScreen.ItemIndex := Old;
 
     Old := cmbScale.ItemIndex;

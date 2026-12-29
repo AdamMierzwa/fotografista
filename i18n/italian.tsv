@@ -168,7 +168,7 @@
 171	Mezzitoni - punti di dimensione variabile in base alla luminosità
 172	Puntinatura - densità dei punti in base alla luminosità
 173	Dadi - motivo con punti da dado
-174	Serigrafia multicolore — set di inchiostri pronti, livelli sfalsati
+174	Serigrafia multicolore — serie CMYK o due inchiostri qualsiasi tra 18
 175	Serigrafia monocromatica - scala di grigi + mezzitoni sullo sfondo
 176	Distorsione a barilotto / cuscinetto
 177	Distorsione ad arco - incurva l'immagine
@@ -375,7 +375,6 @@
 445	Sfondo (originale)
 446	Cremisi + Ciano
 447	Nero + Giallo
-448	Blu + Arancione
 449	Cremisi + Ciano + Giallo
 450	Nero + Cremisi + Giallo
 451	CMYK (4 colori)
@@ -507,7 +506,7 @@
 595	Ricorda dimensione e posizione della finestra
 596	Numero di file recenti:
 597	Esci senza salvare le modifiche
-598	Rilievo...
+598	Bassorilievo...
 599	Rilievo del materiale dalla luminanza dell'immagine
 600	Profondità (1-100):
 601	Gesso / pietra bianca
@@ -603,7 +602,7 @@
 696	Giallo
 699	Arancione
 701	Rosa
-702	Blu navy
+702	Blu marino
 703	Viola
 704	Turchese
 705	Corallo
@@ -660,9 +659,9 @@
 765	Scurisce una riga sì e una no al rapporto PAL: valore più alto = spazi più scuri
 766	Sito del programma
 767	Apri il sito web di Fotografista nel tuo browser
-768	Cimeografo...
-769	Cimeografo: bordi a inchiostro su sfondo bianco
-770	Cimeografo
+768	Mimeografo...
+769	Mimeografo: bordi a inchiostro su sfondo bianco
+770	Mimeografo
 771	Granularità:
 772	Sensibilità dei bordi:
 773	Intensità del toner:
@@ -726,7 +725,7 @@
 837	Compilare tutti i campi.
 838	Elaborate
 839	errori
-840	La macro contiene un passaggio di ridimensionamento. Combinarlo con la scalatura batch può produrre risultati imprevisti.
+840	La macro contiene il passaggio «Adatta alle dimensioni con ritaglio». Con il ridimensionamento attivo questo passaggio viene saltato: le foto cambieranno dimensioni, ma non saranno ritagliate. Continuare?
 841	Scala al lato lungo
 842	px:
 843	Non eseguire la macro
@@ -873,24 +872,14 @@
 989	  La sfida più pesante è stata: %s
 990	Ciano + Magenta
 991	Ciano + Giallo
-992	Ciano + Nero
+992	Nero + Ciano
 993	Magenta + Giallo
-994	Magenta + Nero
-995	Giallo + Nero
+994	Nero + Magenta
 996	Ciano + Magenta + Giallo
-997	Ciano + Magenta + Nero
-998	Ciano + Giallo + Nero
-999	Magenta + Giallo + Nero
-1000	Ciano + Magenta + Giallo + Nero
-1001	Verde + Rosa
-1002	Blu marino + Giallo
-1003	Viola + Giallo
-1004	Turchese + Corallo
-1005	Bordo + Menta
-1006	Blu marino + Rosa
-1007	Verde + Arancione
-1008	Viola + Corallo
-1009	Turchese + Giallo
+997	Nero + Ciano + Magenta
+998	Nero + Ciano + Giallo
+999	Nero + Magenta + Giallo
+1000	Nero + Ciano + Magenta + Giallo
 1010	Sposta immagine
 1011	Spazio + LMB
 1012	o MMB
@@ -901,7 +890,7 @@
 1017	Nessun codificatore TIFF nel sistema.
 1018	Errore di salvataggio TIFF
 1019	Formato di salvataggio non supportato: %s
-933	Rilievo
+933	Bassorilievo
 934	Falso bokeh
 829	Tilt-shift (miniatura)
 830	Qualità di esportazione
@@ -910,7 +899,7 @@
 774	Game Boy — DMG / Pocket
 749	NES (Nestopia)
 748	Lingua
-1020	Reticolo CMYK...
+1020	Retino CMYK...
 1021	Timelapse...
 1022	Stereogramma...
 1023	Rimozione sfondo...
@@ -999,7 +988,7 @@
 1110	Pennello sostituzione colore
 1111	Colore da sostituire
 1112	Colore di sostituzione
-1113	Mantieni le ombreggiatura
+1113	Mantieni le ombreggiature
 1114	Proteggi la selezione dagli effetti
 1115	Rimuovi la protezione dalla selezione
 1116	Mostra le aree protette con una sovrapposizione rossa diagonale
@@ -1081,7 +1070,7 @@
 1194	Semplificazione:
 1195	Linoleografia - grandi campiture con bordi di taglio lisci
 1196	Usa la scheda grafica dove possibile
-1197	Reticolo CMYK
+1197	Retino CMYK
 1198	Tavolozza MagicWB (8 colori)
 1199	Scheda grafica:
 1200	Nessun codificatore video hardware (video codificato dal processore)
@@ -1120,7 +1109,7 @@
 1233	Occhio di pesce - gonfia il centro della foto
 1234	Cerchio
 1235	Rimozione occhi rossi
-1236	Seleziona prima la pupilla.
+1236	Seleziona prima un occhio o entrambi gli occhi. Il programma troverà da solo le pupille rosse.
 1237	Schiarimento (0-100):
 1238	Memoria: %s libera
 1239	Memoria insufficiente – rimossi i passi Annulla più vecchi: %d
@@ -1164,8 +1153,8 @@
 1278	Tratto
 1279	Retino:
 1280	Nessuno
-1281	Grossolano (53 lpi)
-1282	Fine (106 lpi)
+1281	Grossolano (53 LPI)
+1282	Fine (106 LPI)
 1283	Densità:
 1284	Livello di scansione:
 1285	Aspetto attuale
@@ -1215,7 +1204,7 @@
 1331	%d × %d pixel, %s KB
 1332	Colore a %d bit
 1333	Tavolozza (%d colori)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(ritaglio)
 1336	Guida rapida
 1337	Apri la guida rapida nel browser web
@@ -1258,9 +1247,9 @@
 1374	Cancella selezione
 1375	L'unità %s non è disponibile. Collegarla e riprovare.
 1376	Rimuoverlo dall'elenco dei file recenti?
-1377	Vista ridotta levigata o con la trama del reticolo visibile
+1377	Vista ridotta levigata o con la trama del retino visibile
 1378	Bagliore — le zone chiare dell'immagine irradiano luce
-1379	Reticolo CMYK — scomposizione in quattro retini di stampa
+1379	Retino CMYK — scomposizione in quattro retini di stampa
 1380	Design per magliette — immagine divisa in aree d'inchiostro per la serigrafia
 1381	Pannello Selezione e maschera di protezione (Z)
 1382	Pannello Ritocco — pennelli e strumenti (R)
@@ -1390,9 +1379,9 @@
 1507	Il salvataggio SVG funziona solo per immagini in bianco e nero. Applicare prima Linoleografia o Soglia.
 1508	L'immagine contiene troppi piccoli punti (retino, dithering o rumore dopo Soglia). Il file SVG sarebbe troppo grande per i programmi vettoriali. Applicare prima Linoleografia.
 1509	Editor di grafica raster per Windows
-1510	Scritto in Delphi (Object Pascal/VCL) come codice nativo.
-1511	Non richiede .NET, Java né altre installazioni.
-1512	Lavoro senza livelli — cursori e anteprima degli effetti in tempo reale.
+1510	Scritto in Delphi (Object Pascal/VCL) come codice nativo
+1511	Non richiede .NET, Java né altre installazioni
+1512	Lavoro senza livelli — cursori e anteprima degli effetti in tempo reale
 1513	Supporto dei file SVG: libreria Skia
 1514	Ombre e luci...
 1515	Ombre e luci
@@ -1742,3 +1731,171 @@
 1863	Ombre blu
 1864	I file JPEG XL richiedono Windows 11 24H2 o versioni successive.
 1865	Tenere premuto il tasto P per vedere la foto senza questo effetto
+1866	Interrotto
+1867	Il file delle macro era danneggiato. Le macro sono state ripristinate da una copia di backup; le ultime modifiche potrebbero mancare.
+1868	Il file delle macro era danneggiato e non è stato possibile leggere alcune macro.
+1869	Le foto sono ancora in elaborazione. Interrompere e chiudere il programma?
+1870	Le dimensioni dell’immagine sono eccessive. Il massimo è di %d megapixel.
+1871	Nessuna pupilla rossa trovata. Seleziona solo la pupilla, il più strettamente possibile.
+1872	Il file «%s» è in formato %s. Cambiare l'estensione in %s?
+1873	Non chiedere più
+1874	Impossibile cambiare l'estensione del file: %s
+1875	Chiedi se cambiare un'estensione di file errata
+1876	Proteggi il cielo chiaro
+1877	Da selezionare se un cielo chiaro si scurisce dopo la rimozione della foschia
+1878	Stampa su carta...
+1879	Stampa su carta
+1880	Stampa come una volta: formato, carta e bordo dritto o dentellato
+1881	Carta
+1882	Liscia semiopaca
+1883	Pesante goffrata
+1884	Bordo
+1885	Dritto
+1886	Dentellato
+1887	Taglia di nuovo
+1888	Dito sull'obiettivo (sperimentale)...
+1889	Dito sull'obiettivo
+1890	Recupera la foto sotto il bordo sfocato di un dito
+1891	Dito
+1892	Linea di confine
+1893	Fare clic sul dito nell'anteprima.
+1894	Fare clic su alcuni punti lungo il bordo del dito. Trascinare un punto per spostarlo, fare clic con il pulsante destro per rimuoverlo. Le estremità punteggiate della linea vengono aggiunte automaticamente. Spostare il puntatore fuori dalla foto per vedere il risultato.
+1895	Qui non è stato trovato alcun dito. Fare clic al centro di un dito che tocca il bordo della foto.
+1896	Recupero del bordo:
+1897	Scurimento della parte coperta:
+1898	Riempi con la trama circostante
+1899	Origine della trama
+1900	Fare clic sul punto da cui prendere la trama. Il contorno è visibile nell'anteprima.
+1901	Da qui non si può prendere una trama. Fare clic su una zona uniforme più grande, lontano dal dito.
+1902	Accanto al dito non c’è una zona uniforme. Fare clic sul punto da cui prendere la trama.
+1903	Ritaglia la parte coperta
+1904	Trascinare la linea nell'anteprima per scegliere dove tagliare la foto.
+1905	Solo la data
+1906	Nessuna data trovata nell’area dipinta.
+1907	Video nella foto
+1908	Mappa di guadagno HDR
+1909	si perde al salvataggio
+1910	Origine
+1911	non verificato
+1912	generato con IA
+1913	parzialmente generato con IA
+1914	Recupero da file danneggiati...
+1915	Recupero da file danneggiati
+1916	Trova ciò che resta di una foto in un file danneggiato
+1917	Scegli file...
+1918	Scegli cartella...
+1919	Salva...
+1920	Apri nel programma
+1921	Trovati:
+1922	Foto più piccola
+1923	Copertina di un album
+1924	Altra immagine
+1925	nessun risultato
+1926	non salvata
+1927	recuperato
+1928	Questo file non è danneggiato.
+1929	La foto è danneggiata, se ne è salvata solo una parte.
+1930	Impossibile aprire questo file.
+1931	È stato possibile leggere solo una parte del file. Il disco o la scheda di memoria potrebbe essere difettoso.
+1932	È stata trovata una miniatura completa della foto: %s.
+1933	È stata trovata la foto completa in dimensioni ridotte: %s.
+1934	Nessuna foto trovata. C’è solo la copertina di un album da un file MP3: %s.
+1935	È stata trovata un’immagine che potrebbe non appartenere a questa foto: %s.
+1936	Nel file non ci sono altre immagini.
+1937	In questo file non c’è nulla da recuperare.
+1938	Salvato:
+1939	File controllati: %d. Danneggiati: %d. Immagini recuperate: %d.
+1940	Non controllati, codec mancante: %d.
+1941	Miniatura incompleta
+1942	È stata trovata una parte della miniatura della foto: %s.
+1943	Mostra che cosa è stato trovato...
+1944	Non controllati, fotocamera non supportata: %d.
+1945	File RAW che non è stato possibile controllare: %d. Salvare anche le immagini trovate al loro interno?
+1946	Completa la parte mancante
+1947	La parte mancante si può completare, ma sarà sfocata.
+1948	Recuperate e salvate: %d
+1949	Altre immagini, non salvate: %d
+1950	Nessun risultato: %d
+1951	Lascia com'è
+1952	Si può completare la parte mancante (sarà sfocata) oppure vedere che cosa è stato trovato.
+1953	Pennello effetto
+1954	Effetto
+1955	Dipingi effetto
+1956	Cancella effetto
+1957	Annulla tutto l’effetto
+1958	Il pulsante destro annulla la pittura
+1959	Applicare prima un effetto o una correzione
+1960	Dipinge l’ultimo effetto nei punti scelti o lo cancella
+1961	Memoria insufficiente per conservare l’effetto
+1962	Impossibile aprire questo file PICT perché contiene un disegno vettoriale o un tipo di immagine non supportato.
+1963	Colori da una foto...
+1964	Colori da una foto
+1965	Riprendere luminosità, saturazione e tinta da un'altra foto
+1966	Carica foto...
+1967	Tinta:
+1968	Pennello temperatura...
+1969	Pennello temperatura
+1970	Rende più caldi o più freddi i colori sotto il pennello
+1971	Riscalda
+1972	Raffredda
+1973	Rimozione ombra
+1974	Rimozione ombra (sperimentale)...
+1975	Dà i risultati migliori su libri e fogli di carta. Dipingi grossolanamente sull’ombra, cancella gli spazi chiari con il pulsante destro. Invio applica, Esc annulla.
+1976	Larghezza del bordo
+1977	Area illuminata insufficiente intorno all’ombra.
+1978	Dipingi sull’ombra
+1979	Campioni
+1980	Fai clic su un punto illuminato, poi sulla stessa superficie in ombra. Trascina per tracciare una linea che l’ombra non supererà. Il pulsante destro cancella, Invio applica, Esc annulla.
+1981	Estensione
+1982	Prendi ogni coppia di campioni dalla stessa superficie: prima in luce, poi in ombra.
+1983	L’immagine è troppo grande per essere elaborata in modalità a 32 bit.
+1984	Applica
+1985	Mostra effetto
+1986	Macintosh...
+1987	Macintosh
+1988	Converti in una tavolozza del Macintosh classico con retinatura
+1989	Bianco e nero
+1990	16 colori
+1991	256 colori
+1992	Rimozione ombra (sperimentale)
+1993	Dito sull'obiettivo (sperimentale)
+1994	Fumetto – punti
+1995	Ordine inverso degli inchiostri
+1996	Tessere per fila: circa %s
+1997	Una sola finestra del programma
+1998	Schermo del computer
+1999	256 × 192 pixel e due colori in ogni riquadro 8 × 8, come sullo schermo reale
+2000	160 × 200 pixel e quattro colori in ogni riquadro 4 × 8, come sullo schermo reale
+2001	Numero di file già presenti nella cartella di destinazione: %d. Che cosa farne?
+2002	Salva elenco...
+2003	Ignorati (già presenti nella cartella di destinazione)
+2004	Maiusc + rotellina del mouse
+2005	Disattivato
+2006	La foto mantiene le sue dimensioni, i pixel dello schermo vengono ingranditi
+2007	Tavolozza Workbench 1.x (OCS)...
+2008	Tavolozza Workbench 2.x/3.x...
+2009	HAM6 - 16 colori + Hold-Modify...
+2010	HAM8 - 64 colori + Hold-Modify...
+2011	512 × 342 (primi Macintosh)
+2012	Angolo del retino:
+2013	Lineatura:
+2014	Formato carta:
+2015	Automatica (in base alla foto)
+2016	File di punti per pollice sulla stampa. Automatica adatta la dimensione del punto alla foto.
+2017	La foto riempie tutto il foglio, in verticale o in orizzontale.
+2018	La foto ha troppo pochi pixel per questo retino. Il più fine adatto: %d LPI.
+2019	La foto ha troppo pochi pixel per questo formato carta.
+2020	La funzione «%s» non viene salvata nelle macro.
+2021	La registrazione non è stata interrotta.
+2022	Bordo
+2023	Verde scuro
+2024	Verde pera
+2025	Inchiostri:
+2026	Due inchiostri
+2027	Primo inchiostro
+2028	Secondo inchiostro
+2029	Verde oliva
+2030	Azzurro
+2031	Argento antico
+2032	Argento
+2033	Oro

@@ -37,7 +37,7 @@ implementation
 // (w tym porcie Dopasuj do okna to Ctrl+0, nie Ctrl+O).
 // Dane w bazie EN (klucze i18n); T() w LoadData podmienia na aktywny jezyk.
 const
-  DATA: array[0..56] of string = (
+  DATA: array[0..58] of string = (
     '##File',
     'Ctrl+O', 'Open...',
     'PgDn', 'Next photo',
@@ -66,6 +66,7 @@ const
     '##Tools',
     'W', 'Launcher',
     'R', 'Retouch',
+    'Shift + mouse wheel', 'Brush size:',
     'Z', 'Selection',
     'I', 'Colour under the cursor (hold)',
     'P', 'Previous state (hold)');
@@ -89,7 +90,7 @@ begin
       begin
         SetLength(Items, Length(Items) + 1);
         Items[High(Items)].Key := T(DATA[I]);
-        Items[High(Items)].Cmd := T(DATA[I + 1]);
+        Items[High(Items)].Cmd := StripLabelColon(T(DATA[I + 1]));
       end;
       Inc(I);
     end;

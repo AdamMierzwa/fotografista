@@ -11,7 +11,8 @@ type
   TfrmAbout = class(TFotoForm)
     procedure FormCreate(Sender: TObject);
   private
-    imgRetro: TImage;
+    imgPicture: TImage;
+    imgDelphi: TImage;
     lblTitle: TLabel;
     lblVersion: TLabel;
     lblSubtitle: TLabel;
@@ -46,7 +47,7 @@ const
   // Podbijać TYLKO przy realnej, funkcjonalnej zmianie (nowa funkcja / poprawka).
   // Niezależna od numeru paczki MSIX (licznik Store) - ten podbija się przy każdej
   // submisji, nawet przy odbiciu, i nie ma wpływu na tę stałą.
-  RealAppVersion = '2.0.0';
+  RealAppVersion = '2.1.1';
 
 procedure TfrmAbout.FormCreate(Sender: TObject);
 begin
@@ -56,22 +57,18 @@ begin
   BorderIcons := [biSystemMenu];
   BorderStyle := bsSingle;  // było: bsDialog — TEST
 
-  // Lewy panel graficzny (miejsce na grafikę retro)
-  imgRetro := TImage.Create(Self);
-  imgRetro.Parent := Self;
-  imgRetro.Left := 12;
-  imgRetro.Top := 12;
-  imgRetro.Width := 150;
-  imgRetro.Height := 220;
-  imgRetro.Proportional := True;
-  imgRetro.Center := True;
+  // Obraz po lewej: Vermeer w palecie MagicWB z programu (222 x 222). Zawsze
+  // piksel w piksel - skalowanie psuje wzor roztrzasania.
+  imgPicture := TImage.Create(Self);
+  imgPicture.Parent := Self;
+  imgPicture.AutoSize := True;
+  imgPicture.Picture.Bitmap.LoadFromResourceName(HInstance, 'ABOUT_PICTURE');
 
-  try
-    imgRetro.Picture.Bitmap.LoadFromResourceName(HInstance, 'ABOUT_LOGO');
-  except
-    if FileExists(ExtractFilePath(ParamStr(0)) + 'about_logo.bmp') then
-      imgRetro.Picture.LoadFromFile(ExtractFilePath(ParamStr(0)) + 'about_logo.bmp');
-  end;
+  // Znaczek "Powered by Delphi" w stopce, na lewo od copyrightu
+  imgDelphi := TImage.Create(Self);
+  imgDelphi.Parent := Self;
+  imgDelphi.AutoSize := True;
+  imgDelphi.Picture.Bitmap.LoadFromResourceName(HInstance, 'ABOUT_LOGO');
 
   // Nagłówek programu
   lblTitle := TLabel.Create(Self);
@@ -98,20 +95,20 @@ begin
   lblSubtitle.Parent := Self;
   lblSubtitle.Left := 180;
   lblSubtitle.Top := lblTitle.Top + lblTitle.Height + 4;  // <<< klucz
-  // tekst tabliczki od 1.9.0 (2026-12-15, autor): podtytul, trzy zdania o
-  // programie, biblioteka SVG i strona programu
+  // uklad od 2.1 (2026-12-26, autor): podtytul i strona programu, trzy wiersze
+  // o programie, biblioteki; wiersze nad linia bez kropek na koncu
   lblSubtitle.Caption := T('Raster graphics editor for Windows');
   lblSubtitle.Font.Color := clNavy;
 
-  // Opis programu: trzy zdania w jednej etykiecie, ze zwykla interlinia
+  // Opis programu: trzy wiersze w jednej etykiecie, ze zwykla interlinia
   // (jak copyright pod linia), zamiast trzech etykiet z odstepami
   lblTech1 := TLabel.Create(Self);
   lblTech1.Parent := Self;
   lblTech1.Left := 180;
   lblTech1.Top := lblSubtitle.Top + lblSubtitle.Height + SectionGap;
-  lblTech1.Caption := T('Written in Delphi (Object Pascal/VCL) as native code.') + sLineBreak +
-    T('Requires no .NET, Java or any additional installation.') + sLineBreak +
-    T('No layers — sliders and live preview of effects.');
+  lblTech1.Caption := T('Written in Delphi (Object Pascal/VCL) as native code') + sLineBreak +
+    T('Requires no .NET, Java or any additional installation') + sLineBreak +
+    T('No layers — sliders and live preview of effects');
 
   lblDesc := TLabel.Create(Self);
   lblDesc.Parent := Self;
@@ -179,11 +176,11 @@ end;
 // Uklad z zawartosci (2026-10-21; wczesniej kolumna tekstu na stalym Left = 180,
 // linia 496 px, prawy margines stale 12 px - dlugi wiersz dotykal krawedzi,
 // copyright na Left = 26). Jeden margines z czcionki z obu stron; kolumna
-// tekstu zaraz za logo; linia i copyright od lewego marginesu na cala
-// szerokosc tresci; OK do prawej.
+// tekstu zaraz za obrazem; linia od lewego marginesu na cala szerokosc tresci,
+// pod nia znaczek Delphi i copyright; OK do prawej.
 procedure TfrmAbout.LayoutAbout;
 var
-  Margin, X, Y, MaxRight: Integer;
+  Margin, X, Y, FooterTop, FooterHeight, MaxRight: Integer;
 
   procedure Row(L: TLabel; Gap: Integer);
   begin
@@ -194,18 +191,11 @@ var
   end;
 
 begin
-  if (imgRetro = nil) or (btnOK = nil) then Exit;
+  if (imgPicture = nil) or (btnOK = nil) then Exit;
   Margin := SectionGap;
-  // pole logo = rozmiar obrazka z zasobow (bez pustego pola wokol, ktore
-  // przy wysrodkowaniu dawalo szerszy lewy margines niz prawy)
-  if (imgRetro.Picture.Graphic <> nil) and not imgRetro.Picture.Graphic.Empty then
-  begin
-    imgRetro.Width := imgRetro.Picture.Width;
-    imgRetro.Height := imgRetro.Picture.Height;
-  end;
-  imgRetro.Left := Margin;
+  imgPicture.Left := Margin;
 
-  X := imgRetro.Left + imgRetro.Width + SectionGap;
+  X := imgPicture.Left + imgPicture.Width + SectionGap;
   MaxRight := 0;
   lblTitle.Left := X;
   lblTitle.Top := Margin;
@@ -214,10 +204,8 @@ begin
   MaxRight := Max(MaxRight, lblVersion.Left + lblVersion.Width);
   Y := lblTitle.Top + lblTitle.Height;
   Row(lblSubtitle, CtrlGap);
-  // trzy grupy: tytul z podtytulem, opis, SVG i strona - ciasno w grupie,
-  // SectionGap miedzy grupami
-  Row(lblTech1, SectionGap);
-  Row(lblDesc, SectionGap);
+  // trzy grupy: tytul z podtytulem i strona, opis, biblioteki - ciasno
+  // w grupie, SectionGap miedzy grupami
   Row(lblSite, 0);
   // adres w tym samym wierszu, zaraz za dwukropkiem (szerokosc z tekstu,
   // bo koncowa spacja dwukropka nie zawsze wchodzi do szerokosci etykiety)
@@ -225,19 +213,25 @@ begin
   lblSiteUrl.Left := lblSite.Left + Canvas.TextWidth(lblSite.Caption);
   lblSiteUrl.Top := lblSite.Top;
   MaxRight := Max(MaxRight, lblSiteUrl.Left + lblSiteUrl.Width);
-  // logo wysrodkowane w pionie wzgledem bloku tekstu
-  imgRetro.Top := Margin + Max(0, (Y - Margin - imgRetro.Height) div 2);
-  Y := Max(Y, imgRetro.Top + imgRetro.Height);
+  Row(lblTech1, SectionGap);
+  Row(lblDesc, SectionGap);
+  // obraz wysrodkowany w pionie wzgledem bloku tekstu
+  imgPicture.Top := Margin + Max(0, (Y - Margin - imgPicture.Height) div 2);
+  Y := Max(Y, imgPicture.Top + imgPicture.Height);
 
-  // linia i copyright od lewego marginesu
+  // stopka: znaczek i copyright wysrodkowane wzgledem siebie w pionie
   Bevel1.Left := Margin;
   Bevel1.Top := Y + SectionGap;
-  lblCopyright.Left := Margin;
-  lblCopyright.Top := Bevel1.Top + Bevel1.Height + SectionGap;
+  FooterTop := Bevel1.Top + Bevel1.Height + SectionGap;
+  FooterHeight := Max(imgDelphi.Height, lblCopyright.Height);
+  imgDelphi.Left := Margin;
+  imgDelphi.Top := FooterTop + (FooterHeight - imgDelphi.Height) div 2;
+  lblCopyright.Left := imgDelphi.Left + imgDelphi.Width + SectionGap;
+  lblCopyright.Top := FooterTop + (FooterHeight - lblCopyright.Height) div 2;
   MaxRight := Max(MaxRight, lblCopyright.Left + lblCopyright.Width);
 
   FitButton(btnOK);
-  btnOK.Top := lblCopyright.Top + lblCopyright.Height + SectionGap;
+  btnOK.Top := FooterTop + FooterHeight + SectionGap;
   ClientWidth := Max(MaxRight, Margin + btnOK.Width) + Margin;
   ClientHeight := btnOK.Top + btnOK.Height + Margin + TitleBarGap;
   Bevel1.Width := ClientWidth - Margin * 2;

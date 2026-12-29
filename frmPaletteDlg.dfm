@@ -36,6 +36,25 @@
     ItemIndex = 0
     TabOrder = 0
   end
+  object lblScreen: TLabel
+    Left = 15
+    Top = 408
+    Width = 100
+    Height = 15
+    Caption = 'Computer screen'
+    StyleElements = [seClient, seBorder]
+  end
+  object cbScreen: TComboBox
+    Left = 130
+    Top = 404
+    Width = 200
+    Height = 23
+    Style = csDropDownList
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 1
+    OnChange = cbScreenChange
+  end
   object btnOK: TButton
     Left = 240
     Top = 391
@@ -44,7 +63,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 1
+    TabOrder = 2
   end
   object btnCancel: TButton
     Left = 331
@@ -54,6 +73,6 @@
     Caption = 'Cancel'
     Cancel = True
     ModalResult = 2
-    TabOrder = 2
+    TabOrder = 3
   end
 end

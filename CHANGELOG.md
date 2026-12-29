@@ -1,5 +1,773 @@
 ﻿# Changelog — Fotografista (wersja Delphi)
 
+## [29-12.2026] — wersja 2.1.1
+
+### Added
+
+**Sitodruk wielobarwny: dowolne dwie farby** (`uRiso.pas`, `frmRisoDlg`,
+`fMain.pas`, `uMacros.pas`, `i18n/*.tsv`, `tools/i18n_common.ps1`) — wybór
+„CMYK” albo „Dwie farby” zamiast jednej długiej listy.
+- CMYK: dotychczasowe 11 zestawów.
+- Dwie farby: listy „Pierwsza farba” i „Druga farba”, na każdej te same 18 farb
+  od najciemniejszej do najjaśniejszej, z kwadracikiem koloru. Farba wybrana na
+  jednej liście jest na drugiej wyszarzona.
+- Żywsze odcienie: żółta (255, 220, 0), pomarańczowa (245, 125, 20)
+  i zielona (0, 160, 75).
+- Strzałki w górę i w dół zmieniają zestaw albo farbę, w lewo i w prawo
+  przechodzą między CMYK, pierwszą i drugą farbą; podgląd 100%
+  zostaje wtedy na tym samym fragmencie.
+- Nowe farby: ciemnozielona, brązowa, gruszkowa, czerwona, oliwkowa i błękitna;
+  czarną można łączyć z każdą farbą z listy.
+- Dymek w menu i instrukcja w 9 językach opisują nowy wybór farb.
+- Makra zapisują numery obu farb; dawne makra z parami farb działają jak
+  dotąd.
+
+**Płaskorzeźba: stare srebro, srebro i złoto** (`frmReliefDlg.pas`,
+`i18n/*.tsv`, `tools/i18n_common.ps1`,
+`instrukcja/skrocona-instrukcja.html`) — trzy nowe materiały na końcu listy:
+bryła, błysk na krawędziach zwróconych do światła, ciemniejsze zagłębienia;
+stare srebro ma ciemny nalot.
+
+### Changed
+
+**Płaskorzeźba: nowy „Brąz / medal”** (`frmReliefDlg.pas`) — ma połysk
+i bryłę; dawny wyglądał jak kamień w kolorze brązu. Numer materiału bez zmian,
+więc makra z brązem dają nowy wygląd.
+
+**Polecenia, których nie można użyć, są wyszarzone** (`fMain.pas`,
+`frmLauncherDlg.pas`):
+- Wklej — gdy w schowku nie ma obrazu;
+- Przycięcie do zaznaczenia — gdy nie ma zaznaczenia;
+- Zaznaczenie i Retusz w menu Pomoc (także klawisze Z i R) — bez obrazu;
+- Powiększ i Pomniejsz — gdy skala jest już największa albo najmniejsza;
+- Eksport porównania — gdy nie ma oryginału do porównania;
+- przyciski Wyrzutni — według tych samych warunków co menu.
+
+**Błąd: czarna plama na oku bez czerwieni** (`uDistort.pas`) — po
+zaznaczeniu zdrowego oka razem ze skórą program brał czasem skórę za bladą
+źrenicę i zamalowywał środek; w 2.1 poprawione tylko częściowo. Teraz zdjęcie
+zostaje bez zmian i jest komunikat. Zaczerwieniony kącik oka nie jest już brany
+za czerwoną źrenicę (czarna plamka w kąciku).
+
+**Prawdziwe farby CMYK w Sitodruku wielobarwnym** (`uRiso.pas`) — cyjan
+(0, 158, 224), magenta (230, 0, 126) zamiast czerwonej i cytrynowa żółta
+(255, 237, 0). W podziale według jasności czarna trafia w cienie, a nie
+w najjaśniejsze miejsca. Dotyczy 11 zestawów CMYK, także w dawnych makrach.
+Farby spoza CMYK mają własną, cieplejszą żółtą.
+
+**Czytelniejsze nazwy zestawów w Sitodruku wielobarwnym** (`uRiso.pas`,
+`i18n/*.tsv`) — nazwa podaje farby od cieni do świateł, więc czarna jest w niej
+pierwsza („Czarny + Cyjan”).
+
+**LPI i DPI dużymi literami** (`fMain.pas`, `frmDuplicatorDlg.pas`,
+`frmFileInfoDlg.pas`, `uMacros.pas`, `uOpenImageDlg.pas`, `uScreenSetup.pas`,
+`i18n/*.tsv`, instrukcja) — dawniej LPI i część DPI były małymi.
+
+**Usuwanie czerwonych oczu bez zaznaczenia** (`fMain.pas`, `i18n/*.tsv`) —
+komunikat mówi, że wystarczy zaznaczyć oko albo oboje oczu, a czerwone źrenice
+program znajdzie sam; polecenie celowo nie jest wyszarzone.
+
+**Błąd: po cofnięciu pierwszego Wklej nie dało się go ponowić** (`fMain.pas`)
+— obraz wklejony do pustego okna znikał po Cofnij, a Ponów było wyszarzone.
+
+**Błąd: po zamknięciu obrazu nie dało się zakończyć nagrywania makra**
+(`fMain.pas`) — Zatrzymaj i zapisz oraz Anuluj nagrywanie były wyszarzone.
+
+## [29-12.2026] — wersja 2.1
+
+### Added
+
+**Kąt sita, sito w lpi i kartka w sitodruku** (nowe `uScreenSetup.pas`;
+`uPixelEngine.pas`, `uRiso.pas`, `uTshirt.pas`, `frmScreenPrintDlg.pas`,
+`frmRisoDlg.pas`, `frmTshirtDlg.pas`, `uMacros.pas`, `uMacroExchange.pas`,
+`fMain.pas`, `Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — trzy listy w oknach Sitodruk, Sitodruk wielobarwny
+i Tworzenie nadruku (etap 4).
+- Kąt sita: 0°, 15°, 22,5° (domyślnie), 30°, 45° (dawny), 60°, 75°; wspólny
+  dla wszystkich farb. Przy 22,5° powtarzające się romby na gładkim tle są
+  słabsze niż przy 45°.
+- Sito: automatyczne (domyślnie, kropka dobrana do zdjęcia) albo 15, 25, 35,
+  45, 55, 65 lpi na kartce A4, A3 lub A2. Zdjęcie jest wpisane w całą kartkę,
+  jego wymiary się nie zmieniają.
+- Gdy zdjęcie ma za mało pikseli, okno podaje najdrobniejsze odpowiednie sito.
+  OK działa mimo ostrzeżenia.
+- Przy sicie w lpi farby Sitodruku wielobarwnego są spasowane, a pełna czerń
+  drukuje się bez jasnych kropek. Przy automatycznym bez zmian.
+- W makrach nowe wartości na końcu kroku, a dla nadruku nowy kod `TSHIRT2`.
+  Starsze makra bez zapisanego kąta liczą jak dawniej, z kątem 45°.
+
+**Ekran komputera w efektach amigowych** (`uRetroScreen.pas`,
+`frmPaletteDlg`, `fMain.pas`, `fMain.dfm`, `uMacros.pas`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — lista w oknach palet Workbench, OCS, EHB, AGA,
+MagicWB oraz HAM6 i HAM8: wyłączony, 320 × 256 (PAL) albo 640 × 512
+(Double PAL).
+- Zdjęcie zachowuje wymiary, rosną tylko piksele, z ostrymi krawędziami także
+  w druku. Na dużym zdjęciu roztrząsanie nie zamienia się w drobny szum.
+- Workbench 1.x i 2.x/3.x, HAM6 i HAM8 mają teraz okno z podglądem; dawniej
+  działały od razu po wybraniu z menu.
+- W makrach nowa wartość na końcu kroku; starsze makra i ustawienie
+  „Wyłączony” dają wynik jak dawniej.
+
+**Przetwarzanie wsadowe — dokończenie przerwanej serii i lista błędów**
+(`fMain.pas`, `i18n/*.tsv`, `tools/i18n_common.ps1`)
+- Gdy w folderze docelowym są już wyniki, jedno pytanie przed startem ma
+  przyciski Nadpisz, Pomiń i Anuluj (dawniej tylko zgoda na nadpisanie).
+  Pomiń przelicza same brakujące zdjęcia; podsumowanie podaje, ile pominięto.
+- Podsumowanie z błędami ma przycisk „Zapisz listę...”: plik TXT (UTF-8 z BOM)
+  ze wszystkimi nieudanymi zdjęciami, pełną ścieżką i powodem. W oknie nadal
+  najwyżej 10.
+- Samo kopiowanie idzie przez plik tymczasowy, jak zapis zdjęć, więc przerwana
+  kopia nie zostaje pod właściwą nazwą.
+
+**Shift + kółko myszy — wielkość pędzla** (`fMain.pas`, `frmToolsDlg.pas`,
+`frmShortcutsDlg.pas`, `i18n/*.tsv`) — przy pędzlach, gumce, masce ochronnej,
+usuwaniu obiektów i zamalowywaniu cienia.
+- Krok ok. 1/10 bieżącej wielkości; okrąg pod kursorem i suwak w oknie Retusz
+  zmieniają się od razu. W trakcie pociągnięcia bez zmian.
+- Samo kółko powiększa jak dawniej, a przy narzędziach bez pędzla także
+  z klawiszem Shift. Skrót jest w oknie Skróty klawiszowe.
+
+**Tylko jedno okno programu** (nowe `uSingleInstance.pas`; `fMain.pas`,
+`uPrefs.pas`, `frmInterfaceDlg`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`, `tools/i18n_common.ps1`) — pole w Ustawienia → Interfejs,
+domyślnie wyłączone.
+- Zdjęcie albo makro podane przy uruchomieniu przejmuje okno, które już działa,
+  i to ono wychodzi na wierzch. O niezapisane zmiany pyta tak samo jak Otwórz.
+- Przy otwartym oknie efektu i w trakcie przetwarzania wsadowego program tylko
+  wychodzi na wierzch, obraz zostaje.
+- Pole wyłączone: każde uruchomienie ma własne okno, jak dawniej.
+- W tym samym oknie „Kolor tła kanwy” stoi teraz pod wyborem motywu, bo działa
+  tylko z motywem „Windows”.
+
+**Fotografista w „Otwórz za pomocą”** (`tools/setup_win64.iss`,
+`tools/setup_win32.iss`, `packaging/x64/AppxManifest.xml`) — instalator EXE
+i paczka ze Sklepu zgłaszają systemowi obsługiwane typy plików.
+- Zdjęcie da się otworzyć dwuklikiem, gdy użytkownik wybierze program jako
+  domyślny; sam instalator niczego nie przestawia.
+- Bez RAW, HEIC, AVIF i JPEG XL (wymagają kodeka ze Sklepu) i bez `.scr`
+  (w Windows to wygaszacz ekranu). Photo CD tylko w instalatorze EXE.
+- Także makra `.fmacro`.
+
+**Ekran w Game Boy i NES** (`uRetroScreen.pas`, `uAmiga.pas`,
+`frmGameBoyDlg`, `frmNESDlg`, `fMain.pas`, `uMacros.pas`) — lista „Ekran
+komputera”: wyłączony albo 160 × 144 (Game Boy) i 256 × 240 (NES).
+- Zdjęcie zachowuje wymiary, rosną piksele; w zaznaczeniu siatka jak na całym
+  zdjęciu. Sama rozdzielczość, bez limitu kolorów w polu, który miał NES.
+- W makrach nowa wartość na końcu kroków `GAMEBOY` i `NES`; starsze makra
+  dają wynik jak dawniej.
+
+**Ekran komputera w ZX Spectrum i C64** (nowe `uRetroScreen.pas`; `uAmiga.pas`,
+`frmZXSpectrumDlg`, `frmC64Dlg`, `fMain.pas`, `uMacros.pas`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`) — nowe pole w obu
+oknach: zamiast samej palety prawdziwe ograniczenia ekranu.
+- ZX Spectrum: 256 × 192 piksele i dwa kolory w polu 8 × 8. C64: 160 × 200
+  szerokich pikseli i cztery kolory w polu 4 × 8, w tym jeden wspólny.
+- Wymiary zdjęcia bez zmian, rosną tylko piksele. W zaznaczeniu siatka jak na
+  całym zdjęciu.
+- W makrach kolejna wartość na końcu kroków `ZXSPECTRUM` i `C64`; starsze makra
+  i pole wyłączone dają wynik jak dawniej.
+
+**Komiks — kropki** (nowe `uComicSiatka.pas`; `frmComicDlg.pas`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — nowy styl w oknie Komiks: żywe kolory pocięte na
+płaskie plamy, czarny kontur i skośny raster kropek, który przyciemnia kolor.
+- Im ciemniejsze miejsce, tym większa kropka; czysta biel zostaje bez wzoru.
+- Chmury i inne białe obiekty dostają własny kontur, drobna faktura (np. trawa)
+  nie zamienia się w czarne plamki.
+- Kolory, czułość krawędzi i grubość konturu jak w pozostałych stylach.
+- Wielkość kropek zależy od rozmiaru zdjęcia, a wynik w zaznaczeniu jest taki
+  sam jak w tym miejscu na całym zdjęciu.
+- W makrach krok `COMIC`, jak pozostałe style.
+
+**Macintosh** (`uAmiga.pas`, nowe `frmMacintoshDlg`; `fMain`, `uMacros.pas`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — Efekty → Inne retrokomputery → Macintosh: zdjęcie
+w palecie dawnego Macintosha.
+- Paleta czarno-biała (pierwsze Macintoshe, MacPaint), 16 albo 256 kolorów;
+  obie kolorowe to standardowe palety systemu Macintosha.
+- Roztrząsanie włączone albo wyłączone. W czarno-białej metoda Atkinsona:
+  czyste biele, głębokie czernie, mocny kontrast. W kolorowych takie jak
+  w pozostałych efektach retro.
+- Lista „Ekran komputera” (`uRetroScreen.pas`): wyłączony, 512 × 342
+  (pierwsze Macintoshe, tylko przy palecie czarno-białej) albo 640 × 480
+  (Macintosh II). Zdjęcie zachowuje wymiary,
+  rosną piksele; w zaznaczeniu siatka jak na całym zdjęciu. W makrach trzecia
+  wartość kroku, starsze makra dają wynik jak dawniej.
+- W zaznaczeniu, z maską ochronną, w makrach (krok `MACINTOSH`)
+  i przetwarzaniu wsadowym.
+
+**Usuwanie cienia** (nowe `uShadowRemoval.pas`, `uShadowPaint.pas`; `fMain`,
+`frmToolsDlg`, `Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — Retusz → Usuwanie cienia i pozycja na liście panelu
+Retusz: usuwa cień rzucony na ziemię, ścianę albo kartkę, np. cień fotografa.
+- W menu i na liście panelu z dopiskiem „(eksperymentalne)”.
+- Dwa sposoby do wyboru w panelu: Zamalowanie i Próbki.
+- Zamalowanie: najlepiej na książkach i kartkach. Cień zamalowuje się
+  z grubsza, a program odczytuje jego siłę z jasności papieru między literami,
+  więc działa także na cienie miękkie i szerokie. Prawy przycisk ściera zamalowanie, także jasne prześwity w cieniu
+  (między ręką a tułowiem).
+- Próbki: klik w świetle i klik w cieniu na tym samym tle, program sam znajduje
+  resztę cienia. Par może być kilka, np. osobno mur i bruk. Przeciągnięcie
+  rysuje linię, której cień nie przekroczy (np. przy butach). Prawy przycisk
+  kasuje parę albo linię, suwak Zasięg zwiększa lub zmniejsza cień.
+- Malowanie i klikanie próbek niczego nie liczy. Pokaż efekt liczy na
+  oryginale, a zamalowanie i próbki zostają, więc wynik można poprawiać od
+  zdjęcia sprzed usunięcia.
+- Suwaki działają na pomniejszonej kopii, bez liczenia całego zdjęcia.
+- Zastosuj albo Enter zatwierdza (w razie potrzeby licząc na oryginale),
+  Wyczyść albo Esc rezygnuje. Po Cofnij zamalowanie i próbki zostają.
+- Barwa cienia mierzona osobno w R, G i B, bez założeń
+  o świetle: cień od słońca bywa niebieski, od lampy brązowy.
+- Suwak Siła 0–150: działa równomiernie w całym zakresie, 100 = tyle, ile
+  wyszło z pomiaru, więcej = jaśniej.
+- Próbki: ciemny krawężnik albo inny ciemny materiał nie jest
+  brany za cień, a barwa i kontrast dopasowują się do podobnych miejsc
+  w świetle. Piksele pochodzą tylko z samego cienia, nic nie jest kopiowane.
+- Próbki: przy brzegu cienia poprawiane miejsce nie bywa jaśniejsze od jasnych
+  miejsc w pobliżu.
+- Próbki: ostry brzeg liczony w większym rozmiarze; barwna obwódka krawędzi (wada
+  obiektywu, wyostrzanie aparatu) wyrównana osobno w każdym kolorze.
+- Omija maskę ochronną i miejsca przezroczyste.
+
+**Pędzel temperatury** (`fMain`, `frmToolsDlg`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — Retusz → Pędzel temperatury i pozycja na liście
+panelu Retusz: ociepla albo ochładza kolory pod pędzlem.
+- Przełącznik Ocieplanie / Ochładzanie; wielkość pędzla, siła i miękkość
+  krawędzi jak w pozostałych pędzlach. Siła domyślnie 50.
+- Te same obliczenia co suwak Temperatura w Balansie bieli; siła 100 = koniec
+  tego suwaka. Szarości zachowują jasność.
+- Jedno pociągnięcie nie sumuje się, mocniej działa następne.
+- Prawy przycisk ściera malowanie: przybliża kolory do zdjęcia sprzed niego
+  o tyle, ile ustawia siła (100 = od razu do końca). Działa do następnej
+  poprawki innym narzędziem (`uUndo.pas`: `UndoTopRun`).
+- Działa w zaznaczeniu, omija maskę ochronną.
+
+**Kolorystyka ze zdjęcia** (nowe `uPhotoLook.pas`, `frmPhotoLookDlg`; `fMain`,
+`uMacros.pas`, `uMacroExchange.pas`, `Fotografista.dpr`, `Fotografista.dproj`,
+`i18n/*.tsv`, `tools/i18n_common.ps1`) — Fotografia → Kolorystyka ze zdjęcia:
+jasność, nasycenie i barwa przejęte z innego, wczytanego zdjęcia.
+- Miniatura zdjęcia wzorcowego i trzy suwaki 0–100: Jasność, Nasycenie, Barwa.
+  0 = nic ze wzorca, 100 = wszystko.
+- Barwa przejmowana osobno w cieniach, półtonach i światłach. Kolor, którego
+  sRGB nie pokaże, traci nasycenie, a nie odcień.
+- Wzorzec i suwaki pamiętane do zamknięcia programu.
+- W zaznaczeniu, z maską ochronną, w makrach i przetwarzaniu wsadowym. Krok
+  makra `PHOTOLOOK` zapisuje pomiar wzorca, więc działa bez pliku wzorcowego.
+
+**Pędzel efektu** (`fMain`, `frmToolsDlg`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — Retusz → Pędzel efektu i pozycja na liście panelu
+Retusz: ostatni efekt albo korektę można wmalować w wybrane miejsca zdjęcia
+lub zetrzeć z fragmentu.
+- „Wmaluj efekt” i „Zetrzyj efekt”; prawy przycisk maluje odwrotnie. Po
+  cofnięciu efektu (Ctrl+Z) panel otwiera się na wmalowywaniu, przy efekcie
+  na zdjęciu — na ścieraniu.
+- „Cofnij efekt z całości” przywraca zdjęcie sprzed efektu jako zwykły krok
+  historii i przechodzi na wmalowywanie.
+- Wielkość pędzla, siła i miękkość krawędzi jak w pozostałych pędzlach; wynik
+  widać w trakcie malowania. Działa w zaznaczeniu, omija maskę ochronną.
+- Efekt jest pamiętany niezależnie od Cofnij i Ponów, do następnego efektu,
+  zmiany wymiarów, obrotu, odbicia, przypisania profilu kolorów albo otwarcia
+  innego zdjęcia.
+- Bez makr i przetwarzania wsadowego, bo miejsca trzeba wskazać ręcznie.
+
+**Palec na obiektywie** (nowe `uFingerFix.pas`, `frmFingerDlg`; `fMain`,
+`Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`, `tools/i18n_common.ps1`)
+— Retusz → Palec na obiektywie: po kliknięciu w palec obraz spod jego
+nieostrego brzegu jest odzyskiwany, a zasłonięta część wypełniana.
+- W menu i w tytule okna z dopiskiem „(eksperymentalne)”.
+- Suwaki „Odzyskiwanie brzegu” i „Przyciemnienie zasłoniętej części”.
+- Zamiast kliknięcia w palec można wskazać jego brzeg linią z kilku kliknięć:
+  linia sama wyznacza palec, wypełnienie za nią nie przechodzi, a poświata
+  palca jest usuwana po obu stronach. Przepalona biel, która zaczyna się
+  przed palcem, zostaje biała. Punkty można przeciągać, a prawym przyciskiem
+  usuwać. Wynik widać po zjechaniu kursorem ze zdjęcia.
+- Przycięcie zasłoniętej części jest osobnym krokiem historii: Cofnij wraca
+  najpierw do całego zdjęcia bez palca.
+- Zasłonięta część domyślnie jak za matową szybą: gładkie przejście barw
+  otoczenia z ziarnem zdjęcia. Do włączenia: wypełnienie fakturą
+  z jednolitego miejsca obok palca albo wskazanego kliknięciem.
+- Pole „Przytnij zasłoniętą część” z przesuwaną linią cięcia.
+- Bez makr i przetwarzania wsadowego, bo palec trzeba wskazać.
+
+**Odzyskiwanie z uszkodzonych plików** (nowe `uPreviewRecovery.pas`,
+`frmRecoverDlg.pas`; `fMain`, `uImageIO.pas`, `Fotografista.dpr`,
+`Fotografista.dproj`, `i18n/*.tsv`, `tools/i18n_common.ps1`) — Narzędzia →
+Odzyskiwanie z uszkodzonych plików: szuka w uszkodzonym pliku miniatury albo
+mniejszej wersji zdjęcia i mówi, co znalazło.
+- Zapis bez ponownej kompresji: oryginalne bajty z pliku.
+- Miniatura ucięta razem z plikiem też jest odzyskiwana, jeśli została z niej
+  co najmniej czwarta część; cały obraz ma zawsze pierwszeństwo.
+- Cały folder: z każdego uszkodzonego pliku zapisywany jest jeden, najlepszy
+  obraz. Pozostałe, a także okładki płyt z MP3 i obrazy niepewne, są na liście
+  z dopiskiem „nie zapisano”; każdy można obejrzeć i zapisać. Lista ma trzy
+  grupy z nagłówkami: zapisane, niezapisane i pliki bez żadnego obrazu.
+- Uszkodzone pliki RAW: zapisywany jest największy JPEG z wnętrza pliku, także
+  gdy zniszczony jest początek pliku. RAW, którego Windows nie umie otworzyć
+  (nieznany aparat albo brak rozszerzenia), a który wygląda na cały, nie jest
+  liczony jako uszkodzony. Jest na liście, a po przejrzeniu folderu program
+  pyta raz, czy zapisać także obrazy z takich plików.
+- „Otwórz w programie” otwiera znaleziony obraz jako nowy, bez ścieżki.
+- Przy zwykłym otwieraniu uszkodzonego zdjęcia program mówi, że ocalała tylko
+  część albo że pliku nie da się otworzyć, i proponuje odzyskanie znalezionego
+  obrazu. Przeglądanie folderu nie pyta.
+- „Uzupełnij brakującą część” (nowe `uPreviewFill.pas`): w miejsce szarego dołu
+  uszkodzonego zdjęcia wchodzi powiększona miniatura z tego samego pliku,
+  z kolorami dopasowanymi do ocalałej części. Miniatura, która do niej nie
+  pasuje, jest odrzucana. Uzupełniona część zostaje zaznaczona, a Cofnij
+  przywraca szarość. Działa przy zwykłym otwieraniu i w oknie odzyskiwania,
+  także dla zdjęć zepsutych w środku pliku.
+- Komunikat o uszkodzonym zdjęciu: „Zostaw bez zmian” zamiast „Anuluj”, bo
+  zdjęcie jest już otwarte, i „Pokaż, co znaleziono…” zamiast „Odzyskaj…”;
+  komunikat zapowiada obie możliwości.
+- Tryb wiersza poleceń do prób: `/odzysk <plik> <folder>`,
+  `/uzupelnij <plik> <wynik.png>`.
+
+**Odbitka** (`uPhotoPrint.pas`, `frmPhotoPrintDlg.pas`, `fMain`, `uMacros.pas`,
+`uMacroExchange.pas`, `Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`) —
+Narzędzia → Odbitka: zdjęcie na dawnym papierze fotograficznym.
+- Format 4,5 × 6, 6 × 9 albo 9 × 14 cm; papier gładki półmatowy albo twardy
+  z wytłoczoną fakturą; brzeg prosty albo ząbkowany.
+- Ząbki i faktura mają stały rozmiar w milimetrach, niezależny od liczby
+  pikseli zdjęcia. Ostrza gilotyn odtworzone z prawdziwych odbitek: osobne dla
+  małych formatów i dla pocztówkowego.
+- Lamówka nierówna i lekko krzywa, jak przy cięciu ręką; zdjęcie nie jest
+  nadcinane. „Utnij jeszcze raz” daje inne cięcie.
+- Linia cięcia lekko postrzępiona, jak we włóknistym papierze; granica zdjęcia
+  z lamówką miękka na ok. 0,2 mm, jak pod powiększalnikiem.
+- Zdjęcie nie jest skalowane, tylko kadrowane do proporcji formatu; poza
+  ząbkami przezroczystość; DPI odpowiada rozmiarowi w centymetrach.
+- W makrach i przetwarzaniu wsadowym (krok `PHOTOPRINT`); w serii każde zdjęcie
+  jest ucięte inaczej.
+
+**Pole „Tylko data” w Usuwaniu obiektów** (nowy `uDateMask.pas`; `fMain.pas`,
+`frmToolsDlg`, `Fotografista.dpr`, `Fotografista.dproj`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — do daty wpisanej w zdjęcie przez aparat.
+- Napis zamalowuje się z grubsza; program rozpoznaje w tym miejscu rząd cyfr
+  i liter i usuwa tylko je, a tło między nimi zostaje ze zdjęcia.
+- Znaki jasne na ciemnym i ciemne na jasnym, także pochyłe i pionowe; działa
+  również na tablicy rejestracyjnej: znikają znaki, tablica zostaje.
+- Gładkie tło (tablica, szyld) wypełniane kolorem tuż przy znaku, tło
+  z fakturą wzorem z okolicy.
+- Niczego nie szuka z dala od zamalowania; znak zamalowany w większej części
+  znika cały.
+- Gdy napisu nie znaleziono, jest komunikat, a zdjęcie i zamalowanie zostają.
+- Domyślnie wyłączone; bez zaznaczenia Usuwanie obiektów działa jak dotąd.
+
+**Pytanie o błędne rozszerzenie pliku** (`fMain.pas`, `uImageIO.pas`,
+`uPrefs.pas`, `frmInterfaceDlg`, `i18n/*.tsv`) — po otwarciu pliku, którego
+zawartość jest w innym formacie, niż mówi nazwa (np. WebP zapisany jako .jpg),
+program proponuje zmianę rozszerzenia na dysku. Zdjęcie zostaje bez zmian,
+istniejący plik nie jest nadpisywany. Pole „Nie pytaj więcej”; pytanie włącza
+się z powrotem w Ustawienia → Interfejs. Przeglądanie folderu, wsad i makra nie
+pytają.
+
+**Film, mapa HDR i pochodzenie zdjęcia w Informacji o obrazie** (nowy
+`uPhotoExtras.pas`; `frmFileInfoDlg.pas`, `Fotografista.dpr`,
+`Fotografista.dproj`, `i18n/*.tsv`, `tools/i18n_common.ps1`) — w sekcji
+Szczegóły formatu, tylko gdy plik je ma:
+- film dołączony przez telefon, z rozmiarem, oraz mapa HDR, z uwagą, że zapis
+  w programie ich nie zachowuje; decyduje zawartość pliku, nie sam opis w XMP;
+- pochodzenie zapisane w pliku (C2PA albo XMP): aparat, wygenerowane przez AI,
+  częściowo wygenerowane przez AI; podpis nie jest sprawdzany i okno to mówi.
+
+**Pole „Chroń jasne niebo” w oknie Usuwanie mgły** (`frmUsunMgleDlg`,
+`fMain.pas`, `uMacros.pas`, `uMacroExchange.pas`, `i18n/*.tsv`) — przy pełnej
+sile jasne niebo potrafiło sczernieć (na 50 z 271 zdjęć próbnych); po
+zaznaczeniu zostaje jasne. Domyślnie wyłączone, bo osłabia też usuwanie
+jasnego odblasku; bez zaznaczenia wynik jak dotąd, także w starych makrach.
+
+**Odczyt PICT z Macintosha** (nowy `uPict.pas`; `uImageIO.pas`,
+`uOpenImageDlg.pas`, `frmFileInfoDlg.pas`, `fMain.pas`, `Fotografista.dpr`,
+`Fotografista.dproj`, `i18n/*.tsv`, `tools/i18n_common.ps1`) — Plik → Otwórz
+czyta `.pct`, `.pict` i `.pic`: od czarno-białych do 32 bitów, bez kompresji,
+PackBits i JPEG zapisany przez QuickTime.
+- Obraz pocięty na pasy jest składany w całość, w pikselach obrazu, także gdy
+  ramka pliku jest podana w punktach.
+- Plik bez rozszerzenia, jak na płytach z Macintosha, jest rozpoznawany po
+  zawartości; program proponuje dopisanie `.pict`. W oknie Otwórz doszła
+  pozycja „Wszystkie pliki”.
+- Rysunek wektorowy nie jest odtwarzany: program podaje powód zamiast
+  pokazać część obrazu.
+- Podgląd i wymiary w oknie Otwórz, tryb kolorów, głębia, kompresja
+  i rozdzielczość w Informacji o obrazie, przeglądanie folderu i wsad (we
+  wsadzie tylko pliki z rozszerzeniem).
+- Pliki o nazwie zaczynającej się od `._` (dodatkowe dane Macintosha, nie
+  zdjęcia) są pomijane przy przeglądaniu folderu, we wsadzie, w Timelapse
+  i w Odzyskiwaniu z uszkodzonych plików (`IsMacSidecar` w `uImageIO.pas`,
+  `frmTimelapseDlg.pas`, `frmRecoverDlg.pas`).
+
+**Odczyt MacPaint z Macintosha** (`uRetro.pas`, `uImageIO.pas`,
+`uOpenImageDlg.pas`, `uFormatDetails.pas`, `frmFileInfoDlg.pas`,
+`frmTimelapseDlg.pas`, `fMain.pas`) — Plik → Otwórz, grupa Retro, czyta
+czarno-białe obrazy 576 × 720 z plików `.mac`, `.pntg` i `.pnt`.
+- Plik bez rozszerzenia albo z rozszerzeniem `.pic` jest rozpoznawany po
+  zawartości; program proponuje dopisanie `.pntg`.
+- Czytane są też pliki z nagłówkiem MacBinary i urwane (brakujący dół
+  zostaje biały).
+- Podgląd w oknie Otwórz, Informacja o obrazie, przeglądanie folderu,
+  Timelapse i wsad (wynik w PNG, tylko pliki z rozszerzeniem).
+
+**DEGAS z Atari ST: wszystkie odmiany** (te same pliki co MacPaint) — oprócz
+`.pi1` także `.pi2`, `.pi3` i skompresowane `.pc1`, `.pc2`, `.pc3`.
+- Średnia rozdzielczość 640 × 200 (4 kolory) i wysoka 640 × 400 (czarno-biała),
+  bez skalowania; Informacja o obrazie podaje proporcje piksela.
+- Rozdzielczość i kompresję podaje sam plik, rozszerzenie może być inne.
+- Skompresowany plik z ubytkiem w środku nie rozjeżdża się do końca obrazu:
+  program odnajduje dalszy zdrowy ciąg, a brakujące wiersze powtarza z wiersza
+  wyżej. Pomaga przy niewielkich ubytkach; utraconych sektorów dyskietki nie
+  odtwarza. Sprawne pliki czytane są jak dotąd.
+- Poprawione kolory obrazów z paletą Atari STe (4 bity na kanał): bity były
+  czytane w złej kolejności, więc biel wychodziła żółtawa, a inne barwy za
+  ciemne. Dotyczyło też `.pi1` od wersji 1.8.
+
+### Changed
+
+**Mieszanie efektów i Risografia przy nagrywaniu makra** (`fMain.pas`,
+`i18n/*.tsv`, `tools/i18n_common.ps1`) — po OK komunikat, że funkcja nie jest
+zapisywana w makrach, a nagrywanie nie zostało przerwane. Dawniej krok był pomijany bez informacji.
+
+**Start programu z usuniętym motywem** (`fMain.pas`) — gdy motywu zapisanego
+w ustawieniach nie ma już w programie (np. jednego z 20 usuniętych przed wersją
+1.5.0), program uruchamia się z wyglądem Windows i go zapamiętuje. Dawniej przy
+każdym starcie pokazywał komunikat o błędzie.
+
+**Wiatr i Filtr gwiazdkowy: podgląd 100%** (`uPreviewFit.pas`,
+`frmMotionBlurDlg`, `frmStarDlg`) — obok całego zdjęcia fragment w prawdziwej
+wielkości, z polem 200%, jak w Sitodruku i Risografii. Na małym podglądzie
+smugi wiatru wyglądały na mocniejsze niż na gotowym zdjęciu, a część gwiazdek
+wypadała w innych miejscach.
+- Fragment pochodzi z całego policzonego zdjęcia, więc jest taki jak po OK.
+- Liczenie w tle, po zatrzymaniu suwaka: okno nie czeka, a zmiana ustawienia
+  przerywa poprzednie. W Wietrze w tym czasie napis „Przetwarzanie…”.
+- Wynik obu efektów bez zmian. Rozmycie ruchu (to samo okno co Wiatr) bez zmian.
+
+**Mieszanie efektów: Macintosh i Autochrom** (`frmBlendDlg.pas`) — dwa nowe
+efekty na listach A i B:
+- Macintosh: czarno-biały, z roztrząsaniem Atkinsona;
+- Autochrom: płyta dobrze zachowana, pozostałe ustawienia domyślne; wzór ziarna
+  jest stały, więc nie zmienia się przy ruchu suwaka.
+
+**Sitodruk wielobarwny: Odwrotna kolejność farb** (`uRiso.pas`,
+`frmRisoDlg.pas`, `frmRisoDlg.dfm`, `fMain.pas`, `uMacros.pas`, `i18n/*.tsv`,
+`tools/i18n_common.ps1`) — nowe pole pod podglądem zamienia farby zestawu
+miejscami.
+- Dwie farby zamieniają się ze sobą; przy trzech i czterech kolejność biegnie
+  od końca.
+- Działa przy wszystkich trzech podziałach na farby; podział, raster
+  i przesunięcia warstw bez zmian.
+- W makrach drugie ustawienie kroków `RISO1`, `RISO2` i `RISO4`; bez niego
+  wynik jest taki jak dotąd.
+
+**Kodak Photo CD do 3072 × 2048** (`uPcdPcx.pas`, `uImageIO.pas`,
+`uOpenImageDlg.pas`):
+- pliki `.pcd` otwierają się w rozdzielczości 3072 × 2048, a gdy plik jej nie
+  ma, w 1536 × 1024; wcześniej zawsze 768 × 512. Z pliku uciętego czytana jest
+  największa rozdzielczość, która ocalała w całości;
+- najwyższa rozdzielczość Photo CD, 6144 × 4096 z płyt Pro Photo CD (Base 64,
+  osobne pliki), nie jest obsługiwana;
+- światła jaśniejsze niż biel, które Kodak zapisuje w pliku, zachowują
+  szczegóły (chmury, jasny piasek, lampy); wcześniej były obcinane do bieli;
+- jasność według krzywej Kodaka, odtworzonej z obrazów zapisanych w PaintShop
+  Pro (biblioteka Kodaka): średnie i jasne tony są trochę ciemniejsze niż
+  w 2.0, cienie prawie bez zmian;
+- okno Otwórz i Informacja o obrazie podają wymiary największego obrazu,
+  Informacja o obrazie także kompresję (stratna, Huffman).
+
+**Okno O programie: nowy układ** (`AboutBoxUnit.pas`,
+`about_logo.rc`, nowy `about_picture.bmp`, `i18n/*.tsv`) — adres
+strony stoi pod nazwą i opisem programu, a biblioteki (Skia, LittleCMS) osobno;
+wiersze nad linią bez kropek na końcu.
+Po lewej „Dziewczyna z perłą” Vermeera w palecie MagicWB z programu, znaczek
+„Powered by Delphi” w stopce obok copyrightu.
+
+**Przejrzystość otwiera się z Siłą +40** (`frmClarityDlg.pas`) — przy zerze
+samo OK nic nie zmieniało i wyglądało to na niedziałający efekt.
+
+**Eksport PDF** (`fMain.pas`) — zdjęcie poziome trafia na stronę poziomą;
+na pionowej zajmowało około połowy kartki.
+
+**Przerywanie przetwarzania wsadowego i Timelapse** (`fMain.pas`,
+`frmTimelapseDlg.pas`, `i18n/*.tsv`):
+- krzyżyk w oknie postępu przetwarzania wsadowego przerywa serię, jak Anuluj;
+  wcześniej chował okno, a seria szła do końca; Alt+F4 działa tak samo,
+  także w Timelapse;
+- drugiej serii nie da się włączyć w trakcie pierwszej;
+- zamknięcie programu w trakcie serii wywołuje pytanie.
+
+**Mozaika z fugą: liczba płytek w rzędzie** (`frmMosaicDlg.pas`,
+`frmMosaicDlg.dfm`, `i18n/*.tsv`, `tools/i18n_common.ps1`) — pod suwakami
+napis „Płytek w rzędzie: ok. …”, który zmienia się razem z suwakiem Wielkość
+płytek. Liczba dotyczy szerokości całego zdjęcia, także przy zaznaczeniu.
+Wynik efektu i makra bez zmian.
+
+### Fixed
+
+**Błąd: Eksport porównania otwierał się bez nazwy i w folderze używanym
+ostatnio** (`fMain.pas`) — teraz w folderze zdjęcia, z nazwą zdjęcia i dopiskiem
+„_porównanie”; dla obrazu ze schowka nazwa zostaje pusta, jak w Zapisz jako.
+
+**Błąd: „[NAGRYWANIE]” w tytule okna po polsku we wszystkich językach**
+(`fMain.pas`) — teraz „Nagrywanie makra” w języku programu.
+
+**Błąd: po nagrywaniu makra z paska stanu znikała nazwa zdjęcia** (`fMain.pas`)
+— wraca po zatrzymaniu i po anulowaniu, a napis „Nagrywanie makra…” zostaje
+na pasku przez całe nagrywanie, także po obrocie i zmianie rozmiaru.
+
+**Błąd: brak czasu na pasku stanu** (`fMain.pas`) po Lustrze, Obrocie 180°,
+Zmianie rozmiaru, Dopasowaniu do rozmiaru z przycięciem, Kafelkowaniu
+i przycięciu.
+
+**Błąd: Ponów czynne w menu Edycja, gdy nie było czego ponawiać** (`fMain.pas`).
+
+**Błąd: w oknie Stereogram wartość Głębi nachodziła na podpis**
+(`frmStereogramDlg.pas`) — po hiszpańsku i portugalsku.
+
+**Błąd: ucięte napisy w oknach Jakość zapisu i Porównanie dwóch obrazów**
+(`frmQualityDlg.pas`, `frmCompareDlg.pas`) — w Jakości zapisu po angielsku,
+niemiecku, czesku i afrykanersku brakowało końca listy formatów w ramce
+z informacjami o zdjęciu; w Porównaniu dwóch obrazów po hiszpańsku, włosku
+i portugalsku nie mieścił się napis pola o pierwotnych rozmiarach.
+
+**Błąd: czarne rogi po obrocie bardzo szerokiej panoramy** (`uTransform.pas`,
+`fMain.pas`) — „Przytnij do prostokąta” przy kącie do 10° nie przycinało
+obrazu, gdy z wysokości albo szerokości zostałaby najwyżej połowa, choć podgląd
+pokazywał przycięty. Dotyczy też maski ochronnej i makr; zwykłe zdjęcia bez
+zmian.
+
+**Błąd: czarne piksele w rogach po Obrocie o dowolny kąt** (`uTransform.pas`) —
+przy „Przytnij do prostokąta” i kącie do 10° w rogach zostawały kreski z
+czarnego tła, tym dłuższe, im mniejszy kąt. Teraz jest tam powielony brzeg
+zdjęcia; rozmiar wyniku bez zmian, także w makrach.
+
+**Błąd: ramka „Informacje o pliku” zasłaniała pola w oknie Otwórz**
+(`uOpenImageDlg.pas`) — po powiększeniu okna ramka zostawała na dawnej
+wysokości i nachodziła na „Nazwa pliku” i „Pliki typu”. Teraz przesuwa się
+razem z oknem i dopasowuje szerokość, z mniejszym migotaniem.
+
+**Błąd: po makrze i po Powtórz pasek stanu nie pokazywał czasu** (`fMain.pas`)
+— po makrze jest teraz łączny czas kroków, po Edycja → Powtórz czas operacji.
+
+**Komiks: podpisy Kolory i Grubość z dwukropkiem** (`frmComicDlg.pas`) — jak
+Czułość krawędzi obok.
+
+**Błąd: Eksport porównania odmawiał, gdy obraz był wklejony ze schowka**
+(`fMain.pas`) — po lewej jest teraz obraz z chwili wklejenia, ten sam, który
+przywraca Przywróć oryginał. Tak samo dla innych obrazów bez pliku (otwarty
+fragment, odzyskany obraz).
+
+**Błąd: w opisie XMP zostawała miniatura sprzed zmian** (`uImageIO.pas`) — przy
+zapisie z zachowaniem informacji o zdjęciu przechodziła do nowego pliku stara
+miniatura (`xmp:Thumbnails`), także z miejscami później zamalowanymi; teraz
+jest usuwana, a reszta opisu zostaje.
+
+**Błąd: maska ochronna zaczynała od „Odkryj”** (`fMain.pas`) — po uruchomieniu
+programu pierwsze malowanie maski nic nie robiło; teraz na początku wybrane
+jest „Zakryj”.
+
+**Błąd: czarna plama po usuwaniu czerwonych oczu przy zbyt dużej ramce**
+(`uDistort.pas`) — ramka na oboje oczu zostawiała czerwone źrenice i czarną
+plamę między nimi, a na całym oku czerniało całe oko; teraz program sam
+znajduje czerwone źrenice w ramce.
+
+**Błąd: usuwanie czerwonych oczu zamalowywało tęczówkę** (`uDistort.pas`) —
+czarny krążek był większy od źrenicy, miał ostry brzeg i zmniejszał biały
+błysk; teraz program odejmuje samą czerwień, a tęczówka, miękki brzeg i błysk
+zostają ze zdjęcia. Bardzo blade źrenice i oczy zwierząt po staremu.
+
+**Błąd: czarna plama na oku bez czerwieni** (`uDistort.pas`, `fMain.pas`,
+`i18n/*.tsv`) — gdy w zaznaczeniu nie było czerwonej źrenicy, polecenie
+zamalowywało cały środek; teraz zdjęcie zostaje bez zmian i jest komunikat.
+Żółta tęczówka i ruda sierść nie są już brane za czerwone źrenice (warunek
+barwy w `FindRedPupils`); oczy kota działają przy zaznaczonej samej źrenicy.
+
+**Błąd: Obrót o dowolny kąt ustawiony na 180° rozmywał zdjęcie** (`fMain.pas`)
+— w wersji 64-bitowej ginęło ok. 17% drobnych szczegółów; teraz równe 90°
+i 180° dają co do piksela to samo, co zwykłe obroty, w obu wersjach.
+
+**Błąd: zapis JPEG, PNG i WebP na pełnym dysku niszczył poprzedni plik**
+(`uImageIO.pas`) — pusty albo ucięty plik zastępował dobry, a program nie
+zgłaszał błędu; teraz poprzedni plik zostaje i jest komunikat.
+
+**Błąd: schodkowy i ciemny brzeg wyciętego obiektu po zmianie rozmiaru**
+(`uTransform.pas`, `fMain.pas`) — przezroczystość nie była wygładzana,
+a w brzeg wchodził kolor ukryty pod wymazanym tłem; dotyczyło też dopasowania
+do rozmiaru z przycięciem, obrotu o dowolny kąt i perspektywy, a sam kolor
+brzegu także przetwarzania wsadowego. Półprzezroczyste miejsca widać teraz
+na ekranie na tle szachownicy; wcześniej wyglądały na nieprzezroczyste.
+
+**Błąd: Automatyczna jasność robiła z czerni szarość z ziarnem**
+(`uAutoCorrect.pas`, `frmAutoCorrectDlg.pas`, `fMain.pas`, `uMacros.pas`) —
+rozjaśnianie obejmowało także czerń; teraz czerń zostaje czarna.
+
+**Błąd: Automatyczna jasność ściemniała dobrze naświetlone jasne zdjęcia**
+(te same pliki) — biała ściana i kartka szarzały, a twarz pod światło
+ciemniała; teraz przyciemniane są tylko zdjęcia prześwietlone. Makra nagrane
+wcześniej dają ten sam wynik co dotąd.
+
+**Błąd: rozmazana plama po Usuwaniu obiektów** (`uObjectRemoval.pas`) — gdy
+zaznaczenie dotykało czegoś dużo jaśniejszego albo ciemniejszego, kolor
+rozlewał się na wypełnione miejsce; teraz granica zostaje ostra.
+
+**Błąd: czerwone ziarno po Automatycznych tonach i kolorach** (te same pliki) —
+na zdjęciu prawie bez czerwieni, np. z niebieskiego akwarium, czerwień była
+wzmacniana nawet 18 razy; teraz najwyżej 3 razy mocniej niż pozostałe kolory.
+Makra nagrane wcześniej dają ten sam wynik co dotąd.
+
+**Błąd: Automatyczna korekta liczyła wymazane tło** (`uAutoCorrect.pas`,
+`frmAutoCorrectDlg.pas`, `fMain.pas`) — czerń pod przezroczystością była brana
+za cienie zdjęcia; tak samo w makrach i przetwarzaniu wsadowym.
+
+**Błąd: angielski komunikat przy za dużym rozmiarze** (`frmResizeDlg.pas`,
+`i18n/*.tsv`) — okno Zmiana rozmiaru podaje największy możliwy rozmiar
+i zostaje otwarte.
+
+**Błąd: angielskie tytuły okien komunikatów** (`fMain.pas`), np. „Information”
+— teraz „Fotografista”.
+
+**Błąd: bardzo wolne zniekształcenia** (`uDistort.pas`) — Dystorsja, Dystorsja
+łukowa, Wir, Rybie oko, Fale wodne i Zniekształcenie biegunowe trwały na
+zdjęciu 24 MP 15–21 sekund, bo lista wierszy zdjęcia była kopiowana przy każdym
+pikselu; wynik bez zmian.
+
+**Błąd: podgląd Posteryzacji pokazywał inne kolory niż wynik**
+(`frmQuantizeDlg.pas`, `uQuantize.pas`) — przy kilku kolorach paleta liczona
+z miniatury wypadała inaczej niż z całego zdjęcia; teraz podgląd i OK biorą tę
+samą, liczoną raz przy otwarciu okna. Wynik bez zmian, a przy wielu kolorach
+na dużym zdjęciu jest około dwa razy szybciej.
+
+**Błąd: rozmycie zamykało program przy obrazie o boku 1 piksela**
+(`uConvolution.pas`, `uMipMap.pas`) — także inne efekty z rozmyciem, np. Efekt
+Ortona i Linoryt.
+
+**Błąd: okno „Nie odpowiada” przy usuwaniu dużego obiektu** (`fMain.pas`) —
+liczenie trwające ponad 5 sekund wyglądało na zawieszenie programu.
+
+**Błąd: przesunięte kolory plików AVIF** (`uImageIO.pas`) — kodek Windows liczy
+je zawsze macierzą BT.709, także gdy plik podaje BT.601; program przelicza je po
+wczytaniu, o ile kodek nadal ma ten błąd.
+
+**Błąd: wyblakłe kolory plików PNG oznaczonych jako Display P3** (`uImageIO.pas`)
+— przestrzeń barw zapisana w bloku `cICP` była pomijana i zdjęcie szło jak
+sRGB; teraz jest przeliczane jak przy profilu ICC. PNG z HDR (PQ, HLG) bez zmian.
+
+**Błąd: zapisane zdjęcie z telefonu nadal mówiło o filmie i mapie HDR**
+(`uImageIO.pas`) — zapis nie przenosi filmu (Motion Photo), mapy HDR (Ultra HDR)
+ani mapy głębi, ale ich opis zostawał w XMP; teraz jest usuwany, reszta XMP
+zostaje.
+
+**Błąd: eksport PDF otwierał się bez nazwy pliku i w folderze używanym
+ostatnio** (`fMain.pas`), a nie w folderze zdjęcia.
+
+**Błąd: obraz WebP, AVIF, HEIC albo JPEG XL z końcówką innego formatu się nie
+otwierał** (`uImageIO.pas`, `uOpenImageDlg.pas`, `frmFileInfoDlg.pas`,
+`frmExifFrameDlg.pas`) — np. zdjęcie z internetu zapisane jako `.jpg`; format
+jest rozpoznawany po zawartości pliku.
+
+**Błąd: zdjęcie upuszczone na program przy otwartym oknie efektu podmieniało
+obraz, na którym to okno pracuje** (`fMain.pas`) — teraz jest pomijane.
+
+**Błąd: program otwierał się poza ekranem** (`uPrefs.pas`), gdy okno było na
+monitorze, który potem odłączono.
+
+**Błąd: „Zapisz jako” i eksport CMYK ucinały nazwę z kropkami** (`fMain.pas`) —
+`Wakacje 12.05.2024.jpg` zapisywało się jako `Wakacje 12.05.png`.
+
+**Błąd: „Zapisz jako” i eksport CMYK otwierały się w folderze używanym
+ostatnio** (`fMain.pas`), a nie w folderze zdjęcia — np. po otwarciu zdjęcia
+dwuklikiem albo z listy ostatnich plików.
+
+**Okno zapisu pamięta folder dla serii zdjęć** (`fMain.pas`) — następne zdjęcie
+z tego samego folderu zapisuje się tam, gdzie poprzednie; pierwsze i zdjęcie
+z innego folderu otwiera okno w folderze zdjęcia. Osobno dla Zapisz jako,
+eksportu CMYK i PDF, do zamknięcia programu.
+
+**Błąd: Cofnij po Wklej i po Porównaj dwa obrazy** (`fMain.pas`) przywracało
+obraz bez wymazań, bez maski ochronnej i bez nazwy pliku; wklejenie usuwa też
+zaznaczenie poprzedniego obrazu.
+
+**Błąd: nazwy z literami spoza języka systemu** (`uPrefs.pas`) psuły się na
+liście ostatnich plików, w nazwach własnych ustawień Duotone i w ścieżce
+profilu wydruku.
+
+**Błąd: „Usuń lokalizację (GPS)” zostawiało współrzędne w XMP** (`uImageIO.pas`):
+- usuwane są teraz wszystkie właściwości XMP o nazwie zaczynającej się od GPS,
+  także zapisane przez drony DJI (`drone-dji:GpsLatitude`), nie tylko `exif:GPS…`;
+- XMP w UTF-16 albo o uszkodzonej budowie jest przy tej opcji pomijany
+  w całości; bez niej przechodzi bez zmian.
+
+**Błąd: źle zakodowany znak w opisie XMP przerywał zapis zdjęcia**
+(`uImageIO.pas`) — zapis się udaje, a opis zostaje; dotyczyło też okna
+Informacje o obrazie.
+
+**Błąd: uszkodzony XMP w pliku TIFF zabierał też IPTC** (`uImageIO.pas`).
+
+**Błąd: bardzo długi zapis przy uszkodzonym XMP** (`uImageIO.pas`) — XMP jest
+czytany jednym przejściem zamiast wyrażeniami regularnymi.
+
+**Błąd: pasek o złej jasności przy krawędziach zdjęcia po Przejrzystości**
+(`frmClarityDlg.pas`) — wyrównane wagi przy brzegach; środek zdjęcia bez zmian.
+
+**Błąd: zapis nie udawał się, gdy inny program zajął plik na chwilę**
+(`uImageIO.pas`) — antywirus albo OneDrive mógł zablokować świeżo zapisany
+plik przed dopisaniem metadanych; próba jest teraz ponawiana przez ok. sekundę.
+
+**Błąd: zapis nie udawał się przy ścieżce od 247 znaków** (`uImageIO.pas`,
+`fMain.pas`, `frmTimelapseDlg.pas`) — pliki tymczasowe mają krótkie nazwy,
+więc działa każda ścieżka do 259 znaków; także PDF, CMYK i Timelapse.
+
+- Poprawka: komunikat po przerwaniu przetwarzania wsadowego i Timelapse
+  zaczynał się od „Anuluj”, teraz od „Przerwano” (`fMain.pas`,
+  `frmTimelapseDlg.pas`, `i18n/*.tsv`).
+
+**Błąd: przetwarzanie wsadowe mogło nadpisać oryginały** (`frmBatchDlg.pas`) —
+ten sam folder wskazany inną drogą (dysk sieciowy, SUBST, dowiązanie) jest
+teraz rozpoznawany.
+
+**Błąd: dwa uruchomione programy kasowały sobie makra** (`uMacros.pas`) — zapis
+łączy zmiany z obu; makro zmienione w obu zostaje w dwóch wersjach.
+
+**Błąd: uszkodzony `macros.json` zabierał makra bez ostrzeżenia** (`uMacros.pas`,
+`fMain.pas`, `i18n/*.tsv`) — brakujące makra wracają z kopii `.bak`, a program
+mówi o tym po starcie; uszkodzony plik zostaje jako `.bad` i nie zastępuje
+dobrej kopii.
+
+**Błąd: miękki brzeg zaznaczenia znikał w podglądzie efektów**
+(`uEffectScale.pas`, `fMain.pas`) — przy wtapianiu krawędzi każde odmalowanie
+okna mieszało brzeg od nowa; dotyczyło też podglądu 100%. Gotowe zdjęcie było
+poprawne.
+
+**Błąd: podgląd efektu nie pokazywał maski ochronnej bez zaznaczenia**
+(`fMain.pas`, `frmOldPrintDlg.pas`) — chronione miejsca wyglądały na zmienione,
+choć na gotowym zdjęciu zostawały bez zmian; Automatyczna korekta nie pokazywała
+w podglądzie także zaznaczenia.
+
+**Błąd: Odnawianie starej odbitki mierzyło kolory także obok zaznaczenia**
+(`uPrintRestore.pas`, `frmOldPrintDlg.pas`) — biała ramka skanera tuż za
+zaznaczeniem osłabiała wynik; bez zaznaczenia nic się nie zmienia.
+
+**Błędy w Linii zagięcia** (`uPrintRestore.pas`):
+- na odcinku stromszym niż 45° linia schodziła z zagięcia;
+- za końcem krótkiej linii zostawał widoczny szew;
+- dwa kliknięcia blisko siebie na końcu linii kierowały jej przedłużenie
+  w poprzek zdjęcia.
+
+**Miejsca o tym samym kolorze** (`uPrintRestore.pas`):
+- wskazane miejsca dostają prawie cały wspólny kolor (wcześniej ok. 70%),
+  więc te same kliknięcia dają mocniejsze wyrównanie niż w 2.0;
+- trzy kanały liczą się równolegle.
+
+- Poprawka: niedostępny folder w przetwarzaniu wsadowym daje jeden komunikat
+  z powodem (`fMain.pas`).
+- Poprawka: ostrzeżenie w przetwarzaniu wsadowym mówi wprost, że przy włączonym
+  skalowaniu przycięcie z makra jest pomijane (`frmBatchDlg.pas`, `i18n/*.tsv`).
+- Poprawka: przezroczystość po kroku „Obraz z kostek” w przetwarzaniu
+  wsadowym (`fMain.pas`).
+- Poprawka: lista w oknie makr zgadza się z makrami także po nieudanym zapisie
+  (`fMain.pas`).
+- Poprawka: eksport makra zapisuje samą nazwę pliku także przy ścieżce
+  z ukośnikami `/`, a import odrzuca makro z tekstem w miejscu liczby
+  (`uMacroExchange.pas`).
+
 ## [24-12.2026] — wersja 2.0
 
 ### Added
@@ -814,7 +1582,7 @@ którego dotyczą, a na dole okna zostają tylko OK i Anuluj.
   ekran jednym `Draw`; wcześniej przy każdym ruchu narożnika na ekranie
   pojawiało się szare tło przed obrazem i podgląd migał.
 
-## [1.9.0]
+## [19-12.2026] — wersja 1.9.0
 
 ### Added
 

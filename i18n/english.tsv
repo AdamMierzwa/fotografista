@@ -168,7 +168,7 @@
 171	Halftone - growing dots based on brightness
 172	Stipple - dot density based on brightness
 173	Dice - dice eyes pattern
-174	Multicolour screen print — ready ink sets, offset layers
+174	Multicolour screen print — CMYK sets or any two of 18 inks
 175	Single-colour screen print - greyscale + halftone on background
 176	Barrel / pincushion distortion
 177	Arc distortion - bend image
@@ -375,7 +375,6 @@
 445	Background (original)
 446	Crimson + Cyan
 447	Black + Yellow
-448	Blue + Orange
 449	Crimson + Cyan + Yellow
 450	Black + Crimson + Yellow
 451	CMYK (4 colours)
@@ -726,7 +725,7 @@
 837	Fill in all fields.
 838	Processed
 839	errors
-840	Macro contains a resize step. Combining it with batch scaling may give unexpected results.
+840	The macro contains the "Fit to size with crop" step. When scaling is on, this step is skipped: the photos will be resized but not cropped. Continue?
 841	Scale to long edge
 842	px:
 843	Do not run macro
@@ -873,24 +872,14 @@
 989	  The heaviest challenge was: %s
 990	Cyan + Magenta
 991	Cyan + Yellow
-992	Cyan + Black
+992	Black + Cyan
 993	Magenta + Yellow
-994	Magenta + Black
-995	Yellow + Black
+994	Black + Magenta
 996	Cyan + Magenta + Yellow
-997	Cyan + Magenta + Black
-998	Cyan + Yellow + Black
-999	Magenta + Yellow + Black
-1000	Cyan + Magenta + Yellow + Black
-1001	Green + Pink
-1002	Navy + Yellow
-1003	Purple + Yellow
-1004	Turquoise + Coral
-1005	Maroon + Mint
-1006	Navy + Pink
-1007	Green + Orange
-1008	Purple + Coral
-1009	Turquoise + Yellow
+997	Black + Cyan + Magenta
+998	Black + Cyan + Yellow
+999	Black + Magenta + Yellow
+1000	Black + Cyan + Magenta + Yellow
 1010	Move image
 1011	Space + LMB
 1012	or MMB
@@ -1120,7 +1109,7 @@
 1233	Fisheye - bulge the middle of the photo
 1234	Circle
 1235	Red eye removal
-1236	Select the pupil first.
+1236	Select one eye or both eyes first. The program will find the red pupils itself.
 1237	Brightening (0-100):
 1238	Memory: %s free
 1239	Not enough memory - oldest undo steps removed: %d
@@ -1164,8 +1153,8 @@
 1278	Line
 1279	Screen:
 1280	None
-1281	Coarse (53 lpi)
-1282	Fine (106 lpi)
+1281	Coarse (53 LPI)
+1282	Fine (106 LPI)
 1283	Density:
 1284	Scanning level:
 1285	Current appearance
@@ -1215,7 +1204,7 @@
 1331	%d × %d pixels, %s KB
 1332	%d-bit colour
 1333	Palette (%d colours)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(fragment)
 1336	Quick guide
 1337	Open the quick guide in your web browser
@@ -1390,9 +1379,9 @@
 1507	SVG saving works only for black-and-white images. Use Linocut or Threshold first.
 1508	The image has too many small dots (halftone, dithering or noise after Threshold). The SVG file would be too large for vector programs. Use Linocut first.
 1509	Raster graphics editor for Windows
-1510	Written in Delphi (Object Pascal/VCL) as native code.
-1511	Requires no .NET, Java or any additional installation.
-1512	No layers — sliders and live preview of effects.
+1510	Written in Delphi (Object Pascal/VCL) as native code
+1511	Requires no .NET, Java or any additional installation
+1512	No layers — sliders and live preview of effects
 1513	SVG file support: Skia library
 1514	Shadows and highlights...
 1515	Shadows and highlights
@@ -1742,3 +1731,171 @@
 1863	Blue shadows
 1864	JPEG XL files need Windows 11 24H2 or later.
 1865	Hold P to see the photo without this effect
+1866	Cancelled
+1867	The macro file was damaged. The macros were restored from a backup copy; the most recent changes may be missing.
+1868	The macro file was damaged and some macros could not be read.
+1869	Photos are still being processed. Stop and close the program?
+1870	The image size is too large. The maximum is %d megapixels.
+1871	No red pupil found. Select only the pupil, as tightly as possible.
+1872	The file "%s" is in %s format. Change its extension to %s?
+1873	Do not ask again
+1874	The file extension could not be changed: %s
+1875	Ask about changing a wrong file extension
+1876	Protect bright sky
+1877	Select this if a bright sky turns dark after haze removal
+1878	Photo print...
+1879	Photo print
+1880	Print from the old days: size, paper and a straight or deckled edge
+1881	Paper
+1882	Smooth semi-matte
+1883	Heavy textured
+1884	Edge
+1885	Straight
+1886	Deckled
+1887	Cut again
+1888	Finger over the lens (experimental)...
+1889	Finger over the lens
+1890	Recovers the photo from under the blurred edge of a finger
+1891	Finger
+1892	Boundary line
+1893	Click the finger in the preview.
+1894	Click a few points along the edge of the finger. Drag a point to move it, right-click it to remove it. The dotted ends of the line are added automatically. Move the pointer off the photo to see the result.
+1895	No finger found here. Click the middle of a finger that touches the edge of the photo.
+1896	Edge recovery:
+1897	Darkening of the covered part:
+1898	Fill with surrounding texture
+1899	Texture source
+1900	Click the place to take the texture from. Its outline is shown in the preview.
+1901	No texture can be taken here. Click a larger uniform area away from the finger.
+1902	No uniform area next to the finger. Click the place to take the texture from.
+1903	Crop off the covered part
+1904	Drag the line in the preview to set where the photo is cut.
+1905	Date only
+1906	No date found in the painted area.
+1907	Embedded video
+1908	HDR gain map
+1909	lost on saving
+1910	Origin
+1911	not verified
+1912	AI-generated
+1913	partly AI-generated
+1914	Recovery from damaged files...
+1915	Recovery from damaged files
+1916	Finds what is left of a photo in a damaged file
+1917	Choose file...
+1918	Choose folder...
+1919	Save...
+1920	Open in the program
+1921	Found:
+1922	Smaller photo
+1923	Album cover
+1924	Other image
+1925	nothing found
+1926	not saved
+1927	recovered
+1928	This file is not damaged.
+1929	The photo is damaged, only part of it has survived.
+1930	This file cannot be opened.
+1931	Only part of the file could be read. The disk or memory card may be failing.
+1932	A complete thumbnail of the photo was found: %s.
+1933	The complete photo was found in a smaller size: %s.
+1934	No photo found. There is only an album cover from an MP3 file: %s.
+1935	An image that may not belong to this photo was found: %s.
+1936	There is no other image in the file.
+1937	There is nothing to recover in this file.
+1938	Saved:
+1939	Files checked: %d. Damaged: %d. Images recovered: %d.
+1940	Not checked, no codec: %d.
+1941	Incomplete thumbnail
+1942	Part of the thumbnail of the photo was found: %s.
+1943	Show what was found...
+1944	Not checked, camera not supported: %d.
+1945	RAW files that could not be checked: %d. Save the images found in them as well?
+1946	Fill in missing part
+1947	The missing part can be filled in, but it will be blurry.
+1948	Recovered and saved: %d
+1949	Other images, not saved: %d
+1950	Nothing found: %d
+1951	Leave unchanged
+1952	You can fill in the missing part (it will be blurry) or see what was found.
+1953	Effect brush
+1954	Effect
+1955	Paint in effect
+1956	Wipe off effect
+1957	Undo the whole effect
+1958	Right button undoes the painting
+1959	Apply an effect or a correction first
+1960	Paints the last effect into chosen places or wipes it off
+1961	Not enough memory to keep the effect
+1962	This PICT file cannot be opened because it contains a vector drawing or an unsupported type of image.
+1963	Colours from a photo...
+1964	Colours from a photo
+1965	Take the brightness, saturation and colour tint from another photo
+1966	Load photo...
+1967	Colour tint:
+1968	Temperature brush...
+1969	Temperature brush
+1970	Warms or cools the colours under the brush
+1971	Warm up
+1972	Cool down
+1973	Shadow removal
+1974	Shadow removal (experimental)...
+1975	Works best on books and sheets of paper. Paint roughly over the shadow, erase bright gaps with the right button. Enter applies, Esc cancels.
+1976	Edge width
+1977	Too little lit area around the shadow.
+1978	Paint over
+1979	Samples
+1980	Click a lit place, then the same surface in the shadow. Drag to draw a line the shadow will not cross. The right button deletes, Enter applies, Esc cancels.
+1981	Reach
+1982	Take each pair of samples from the same surface: first in the light, then in the shadow.
+1983	The image is too large to process in 32-bit mode.
+1984	Apply
+1985	Show effect
+1986	Macintosh...
+1987	Macintosh
+1988	Map to a classic Macintosh palette with dithering
+1989	Black and white
+1990	16 colours
+1991	256 colours
+1992	Shadow removal (experimental)
+1993	Finger over the lens (experimental)
+1994	Comic – dots
+1995	Reverse ink order
+1996	Tiles per row: about %s
+1997	Only one program window
+1998	Computer screen
+1999	256 × 192 pixels and two colours in each 8 × 8 cell, as on the real screen
+2000	160 × 200 pixels and four colours in each 4 × 8 cell, as on the real screen
+2001	%d files already exist in the output folder. What should be done with them?
+2002	Save list...
+2003	Skipped (already in the output folder)
+2004	Shift + mouse wheel
+2005	Off
+2006	The photo keeps its size, the screen pixels are enlarged
+2007	Workbench 1.x palette (OCS)...
+2008	Workbench 2.x/3.x palette...
+2009	HAM6 - 16 colours + Hold-Modify...
+2010	HAM8 - 64 colours + Hold-Modify...
+2011	512 × 342 (early Macintosh)
+2012	Screen angle:
+2013	Screen ruling:
+2014	Paper size:
+2015	Automatic (fits the photo)
+2016	Rows of dots per inch of the print. Automatic chooses the dot size from the photo.
+2017	The photo fills the whole sheet, upright or sideways.
+2018	The photo has too few pixels for this screen. The finest that suits it: %d LPI.
+2019	The photo has too few pixels for this paper size.
+2020	The "%s" function is not saved in macros.
+2021	Recording has not been interrupted.
+2022	Maroon
+2023	Dark green
+2024	Pear
+2025	Inks:
+2026	Two inks
+2027	First ink
+2028	Second ink
+2029	Olive
+2030	Light blue
+2031	Old silver
+2032	Silver
+2033	Gold

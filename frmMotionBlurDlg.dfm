@@ -23,6 +23,12 @@
     Height = 300
     OnPaint = pboxPreviewPaint
   end
+  object pboxZoom: TPaintBox
+    Left = 750
+    Top = 15
+    Width = 400
+    Height = 300
+  end
   object lblAngle: TLabel
     Left = 15
     Top = 20
@@ -108,6 +114,23 @@
     Caption = '50'
     StyleElements = [seClient, seBorder]
   end
+  object lblStatus: TLabel
+    Left = 15
+    Top = 125
+    Width = 400
+    Height = 18
+    Alignment = taCenter
+    AutoSize = False
+    StyleElements = [seClient, seBorder]
+  end
+  object chkZoom2: TCheckBox
+    Left = 750
+    Top = 321
+    Width = 80
+    Height = 17
+    Caption = '200%'
+    TabOrder = 3
+  end
   object btnOK: TButton
     Left = 570
     Top = 420
@@ -116,7 +139,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 3
+    TabOrder = 4
   end
   object btnCancel: TButton
     Left = 661
@@ -126,6 +149,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 4
+    TabOrder = 5
   end
 end

@@ -168,7 +168,7 @@
 171	Tramage - points de taille variable selon la luminosité
 172	Pointillisme - densité des points selon la luminosité
 173	Dés - motif en points de dés
-174	Sérigraphie multicolore — jeux d’encres prêts, couches décalées
+174	Sérigraphie multicolore — jeux CMYK ou deux encres au choix parmi 18
 175	Sérigraphie monochrome - niveaux de gris + tramage sur fond
 176	Distorsion en barillet / en coussinet
 177	Distorsion en arc - courber l’image
@@ -375,7 +375,6 @@
 445	Arrière-plan (original)
 446	Cramoisi + Cyan
 447	Noir + Jaune
-448	Bleu + Orange
 449	Cramoisi + Cyan + Jaune
 450	Noir + Cramoisi + Jaune
 451	CMJN (4 couleurs)
@@ -603,7 +602,7 @@
 696	Jaune
 699	Orange
 701	Rose
-702	Marine
+702	Bleu marine
 703	Violet
 704	Turquoise
 705	Corail
@@ -709,7 +708,7 @@
 818	Fermer le programme
 819	Saisissez votre adresse e‑mail.
 820	Saisissez votre clé de licence.
-821	Traitement par lot…
+821	Traitement par lots…
 822	Appliquer un macro enregistré à toutes les images d’un dossier
 823	Dossier source :
 824	Dossier de sortie :
@@ -720,13 +719,13 @@
 831	Sélectionner le dossier source
 832	Sélectionner le dossier de sortie
 833	Aucun macro enregistré.
-834	Le traitement par lot est déjà en cours.
+834	Le traitement par lots est déjà en cours.
 835	Dossier vide.
 836	Aucune image trouvée dans le dossier source.
 837	Remplissez tous les champs.
 838	Traitées
 839	erreurs
-840	Le macro contient une étape de redimensionnement. Combiné avec la mise à l’échelle par lot, cela peut produire des résultats inattendus.
+840	La macro contient l’étape « Ajuster à la taille avec recadrage ». Lorsque la mise à l’échelle est activée, cette étape est ignorée : les photos seront redimensionnées, mais pas recadrées. Continuer ?
 841	Échelle sur le bord long
 842	px :
 843	Ne pas exécuter le macro
@@ -873,24 +872,14 @@
 989	  Le défi le plus lourd a été : %s
 990	Cyan + Magenta
 991	Cyan + Jaune
-992	Cyan + Noir
+992	Noir + Cyan
 993	Magenta + Jaune
-994	Magenta + Noir
-995	Jaune + Noir
+994	Noir + Magenta
 996	Cyan + Magenta + Jaune
-997	Cyan + Magenta + Noir
-998	Cyan + Jaune + Noir
-999	Magenta + Jaune + Noir
-1000	Cyan + Magenta + Jaune + Noir
-1001	Vert + Rose
-1002	Bleu marine + Jaune
-1003	Violet + Jaune
-1004	Turquoise + Corail
-1005	Bordeaux + Menthe
-1006	Bleu marine + Rose
-1007	Vert + Orange
-1008	Violet + Corail
-1009	Turquoise + Jaune
+997	Noir + Cyan + Magenta
+998	Noir + Cyan + Jaune
+999	Noir + Magenta + Jaune
+1000	Noir + Cyan + Magenta + Jaune
 1010	Déplacer l’image
 1011	Espace + LMB
 1012	ou MMB
@@ -1120,7 +1109,7 @@
 1233	Œil-de-poisson - bombe le centre de la photo
 1234	Cercle
 1235	Suppression des yeux rouges
-1236	Sélectionnez d'abord la pupille.
+1236	Sélectionnez d'abord un œil ou les deux yeux. Le programme trouvera lui-même les pupilles rouges.
 1237	Éclaircissement (0-100) :
 1238	Mémoire : %s libre
 1239	Mémoire insuffisante – étapes Annuler les plus anciennes supprimées : %d
@@ -1161,8 +1150,8 @@
 1278	Trait
 1279	Trame :
 1280	Aucune
-1281	Grossière (53 lpi)
-1282	Fine (106 lpi)
+1281	Grossière (53 LPI)
+1282	Fine (106 LPI)
 1283	Densité :
 1284	Niveau de numérisation :
 1285	Aspect actuel
@@ -1214,7 +1203,7 @@
 1331	%d × %d pixels, %s Ko
 1332	Couleurs %d bits
 1333	Palette (%d couleurs)
-1334	%d × %d ppp
+1334	%d × %d DPI
 1335	(fragment)
 1336	Guide rapide
 1337	Ouvrir le guide rapide dans le navigateur web
@@ -1390,9 +1379,9 @@
 1507	L’enregistrement SVG ne fonctionne que pour les images en noir et blanc. Utilisez d’abord Linogravure ou Seuil.
 1508	L’image contient trop de petits points (trame, tramage ou bruit après Seuil). Le fichier SVG serait trop volumineux pour les logiciels vectoriels. Utilisez d’abord Linogravure.
 1509	Éditeur d’images matricielles pour Windows
-1510	Écrit en Delphi (Object Pascal/VCL) en code natif.
-1511	Ne nécessite ni .NET, ni Java, ni aucune installation supplémentaire.
-1512	Travail sans calques — curseurs et aperçu des effets en direct.
+1510	Écrit en Delphi (Object Pascal/VCL) en code natif
+1511	Ne nécessite ni .NET, ni Java, ni aucune installation supplémentaire
+1512	Travail sans calques — curseurs et aperçu des effets en direct
 1513	Prise en charge des fichiers SVG : bibliothèque Skia
 1514	Ombres et hautes lumières…
 1515	Ombres et hautes lumières
@@ -1742,3 +1731,171 @@
 1863	Ombres bleues
 1864	Les fichiers JPEG XL nécessitent Windows 11 24H2 ou une version ultérieure.
 1865	Maintenez la touche P pour voir la photo sans cet effet
+1866	Interrompu
+1867	Le fichier des macros était endommagé. Les macros ont été restaurées à partir d’une copie de sauvegarde ; les dernières modifications peuvent manquer.
+1868	Le fichier des macros était endommagé et certaines macros n’ont pas pu être lues.
+1869	Les photos sont encore en cours de traitement. Interrompre et fermer le programme ?
+1870	La taille de l’image est trop grande. Le maximum est de %d mégapixels.
+1871	Aucune pupille rouge trouvée. Sélectionnez la pupille seule, au plus près.
+1872	Le fichier « %s » est au format %s. Changer son extension en %s ?
+1873	Ne plus demander
+1874	Impossible de modifier l’extension du fichier : %s
+1875	Proposer de corriger une extension de fichier erronée
+1876	Protéger le ciel clair
+1877	À cocher si un ciel clair s’assombrit après la suppression du voile
+1878	Tirage papier...
+1879	Tirage papier
+1880	Tirage à l’ancienne : format, papier et bord droit ou dentelé
+1881	Papier
+1882	Lisse semi-mat
+1883	Cartonné à grain
+1884	Bord
+1885	Droit
+1886	Dentelé
+1887	Recouper
+1888	Doigt sur l'objectif (expérimental)…
+1889	Doigt sur l'objectif
+1890	Récupère la photo sous le bord flou d'un doigt
+1891	Doigt
+1892	Ligne de limite
+1893	Cliquez sur le doigt dans l'aperçu.
+1894	Cliquez sur quelques points le long du bord du doigt. Faites glisser un point pour le déplacer, cliquez dessus avec le bouton droit pour le supprimer. Les extrémités en pointillé sont ajoutées automatiquement. Sortez le pointeur de la photo pour voir le résultat.
+1895	Aucun doigt trouvé ici. Cliquez au milieu d'un doigt qui touche le bord de la photo.
+1896	Récupération du bord :
+1897	Assombrissement de la partie cachée :
+1898	Remplir avec la texture environnante
+1899	Source de la texture
+1900	Cliquez à l'endroit où prendre la texture. Son contour est visible dans l'aperçu.
+1901	Impossible de prendre une texture ici. Cliquez sur une zone uniforme plus grande, loin du doigt.
+1902	Aucune zone uniforme à côté du doigt. Cliquez à l'endroit où prendre la texture.
+1903	Rogner la partie cachée
+1904	Faites glisser la ligne dans l'aperçu pour choisir où couper la photo.
+1905	Date uniquement
+1906	Aucune date trouvée dans la zone peinte.
+1907	Vidéo dans la photo
+1908	Carte de gain HDR
+1909	disparaît à l'enregistrement
+1910	Origine
+1911	non vérifié
+1912	généré par IA
+1913	partiellement généré par IA
+1914	Récupération depuis des fichiers endommagés…
+1915	Récupération depuis des fichiers endommagés
+1916	Trouve ce qui reste d’une photo dans un fichier endommagé
+1917	Choisir un fichier…
+1918	Choisir un dossier…
+1919	Enregistrer…
+1920	Ouvrir dans le programme
+1921	Trouvé :
+1922	Photo plus petite
+1923	Pochette d’album
+1924	Autre image
+1925	rien trouvé
+1926	non enregistré
+1927	récupéré
+1928	Ce fichier n’est pas endommagé.
+1929	La photo est endommagée, seule une partie a été préservée.
+1930	Ce fichier ne peut pas être ouvert.
+1931	Seule une partie du fichier a pu être lue. Le disque ou la carte mémoire est peut-être défectueux.
+1932	Une miniature complète de la photo a été trouvée : %s.
+1933	La photo complète a été trouvée dans une taille plus petite : %s.
+1934	Aucune photo trouvée. Il n’y a qu’une pochette d’album provenant d’un fichier MP3 : %s.
+1935	Une image qui n’appartient peut-être pas à cette photo a été trouvée : %s.
+1936	Le fichier ne contient aucune autre image.
+1937	Il n’y a rien à récupérer dans ce fichier.
+1938	Enregistré :
+1939	Fichiers vérifiés : %d. Endommagés : %d. Images récupérées : %d.
+1940	Non vérifiés, codec manquant : %d.
+1941	Miniature incomplète
+1942	Une partie de la miniature de la photo a été trouvée : %s.
+1943	Voir ce qui a été trouvé…
+1944	Non vérifiés, appareil photo non pris en charge : %d.
+1945	Fichiers RAW qui n’ont pas pu être vérifiés : %d. Enregistrer aussi les images trouvées dans ces fichiers ?
+1946	Compléter la partie manquante
+1947	La partie manquante peut être complétée, mais elle sera floue.
+1948	Récupérées et enregistrées : %d
+1949	Autres images, non enregistrées : %d
+1950	Rien trouvé : %d
+1951	Laisser tel quel
+1952	Il est possible de compléter la partie manquante (elle sera floue) ou de voir ce qui a été trouvé.
+1953	Pinceau d’effet
+1954	Effet
+1955	Peindre l’effet
+1956	Effacer l’effet
+1957	Annuler tout l’effet
+1958	Le bouton droit annule la peinture
+1959	Appliquer d’abord un effet ou une correction
+1960	Peint le dernier effet aux endroits choisis ou l’efface
+1961	Mémoire insuffisante pour conserver l’effet
+1962	Impossible d’ouvrir ce fichier PICT, car il contient un dessin vectoriel ou un type d’image non pris en charge.
+1963	Couleurs d’après une photo…
+1964	Couleurs d’après une photo
+1965	Reprendre la luminosité, la saturation et la teinte d’une autre photo
+1966	Charger une photo…
+1967	Teinte générale :
+1968	Pinceau de température…
+1969	Pinceau de température
+1970	Réchauffe ou refroidit les couleurs sous le pinceau
+1971	Réchauffer
+1972	Refroidir
+1973	Suppression d’ombre
+1974	Suppression d’ombre (expérimentale)…
+1975	Donne les meilleurs résultats sur les livres et les feuilles de papier. Peignez grossièrement sur l’ombre, effacez les trouées claires avec le bouton droit. Entrée applique, Échap annule.
+1976	Largeur du bord
+1977	Zone éclairée insuffisante autour de l’ombre.
+1978	Peindre sur l’ombre
+1979	Échantillons
+1980	Cliquez sur un endroit éclairé, puis sur la même surface dans l’ombre. Faites glisser pour tracer une ligne que l’ombre ne franchira pas. Le bouton droit efface, Entrée applique, Échap annule.
+1981	Étendue
+1982	Prenez chaque paire d’échantillons sur la même surface : d’abord dans la lumière, puis dans l’ombre.
+1983	L’image est trop grande pour être traitée en mode 32 bits.
+1984	Appliquer
+1985	Afficher l’effet
+1986	Macintosh…
+1987	Macintosh
+1988	Convertir vers une palette de Macintosh classique avec tramage
+1989	Noir et blanc
+1990	16 couleurs
+1991	256 couleurs
+1992	Suppression d’ombre (expérimentale)
+1993	Doigt sur l'objectif (expérimental)
+1994	Bande dessinée – points
+1995	Ordre des encres inversé
+1996	Carreaux par rangée : env. %s
+1997	Une seule fenêtre du programme
+1998	Écran d’ordinateur
+1999	256 × 192 pixels et deux couleurs par case de 8 × 8, comme sur le véritable écran
+2000	160 × 200 pixels et quatre couleurs par case de 4 × 8, comme sur le véritable écran
+2001	Nombre de fichiers déjà présents dans le dossier de sortie : %d. Que faut-il en faire ?
+2002	Enregistrer la liste…
+2003	Ignorés (déjà présents dans le dossier de sortie)
+2004	Maj + molette de la souris
+2005	Désactivé
+2006	La photo garde ses dimensions, les pixels de l’écran sont agrandis
+2007	Palette Workbench 1.x (OCS)…
+2008	Palette Workbench 2.x/3.x…
+2009	HAM6 - 16 couleurs + Hold-Modify…
+2010	HAM8 - 64 couleurs + Hold-Modify…
+2011	512 × 342 (premiers Macintosh)
+2012	Angle de trame :
+2013	Linéature :
+2014	Format du papier :
+2015	Automatique (selon la photo)
+2016	Nombre de rangées de points par pouce sur le tirage. Automatique adapte la taille du point à la photo.
+2017	La photo remplit toute la feuille, en hauteur ou en largeur.
+2018	La photo a trop peu de pixels pour cette trame. La plus fine qui convienne : %d LPI.
+2019	La photo a trop peu de pixels pour ce format de papier.
+2020	La fonction « %s » n’est pas enregistrée dans les macros.
+2021	L’enregistrement n’a pas été interrompu.
+2022	Bordeaux
+2023	Vert foncé
+2024	Vert poire
+2025	Encres :
+2026	Deux encres
+2027	Première encre
+2028	Seconde encre
+2029	Vert olive
+2030	Bleu clair
+2031	Vieil argent
+2032	Argent
+2033	Or

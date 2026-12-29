@@ -95,6 +95,8 @@ function ShowTimelapseDlg(out Opts: TTimelapseOptions): Boolean;
 // EncoderInfo: koder uzyty do zapisu (TVideoWriter.EncoderInfo), '' = brak.
 procedure RunTimelapse(const Opts: TTimelapseOptions; out ElapsedSec: Double;
   out EncoderInfo: string);
+// Przerywa film w trakcie zapisu, jak Anuluj (zamykanie programu).
+procedure AbortTimelapse;
 
 implementation
 
@@ -119,9 +121,27 @@ type
     procedure SetFile(const AName: string; Idx, Total: Integer);
     procedure FitToNames(const Names: array of string; Total: Integer);
     procedure AbortClick(Sender: TObject);
+  protected
+    procedure DoClose(var Action: TCloseAction); override;
   end;
 
+var
+  gProgress: TProgressForm = nil;   // okno postepu trwajacego zapisu filmu
+
+procedure AbortTimelapse;
+begin
+  if gProgress <> nil then
+    gProgress.Abort := True;
+end;
+
 { TProgressForm }
+
+// Alt+F4 dziala jak Anuluj; okno znika po zakonczeniu petli
+procedure TProgressForm.DoClose(var Action: TCloseAction);
+begin
+  Abort := True;
+  Action := caNone;
+end;
 
 constructor TProgressForm.Create(AOwner: TComponent);
 var
@@ -204,14 +224,16 @@ const
   // HEIC/HEIF/AVIF: zdjecia prosto z iPhone'a (wczytywane przez Skia);
   // JPEG XL: kodek ze Sklepu Microsoft;
   // IFF ILBM: obrazy Amigi (uILBM) - te same formaty co okno Otworz
-  Exts: array[0..20] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
+  Exts: array[0..28] of string = ('.bmp', '.jpg', '.jpeg', '.png', '.gif',
     '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.iff', '.ilbm', '.lbm',
-    '.jxl', '.tga', '.scr', '.koa', '.pi1', '.neo', '.svg');
+    '.jxl', '.tga', '.scr', '.koa', '.pi1', '.pi2', '.pi3', '.pc1', '.pc2', '.pc3', '.neo', '.svg',
+    '.mac', '.pntg', '.pnt');
 var
   E: string;
   i: Integer;
 begin
   Result := False;
+  if IsMacSidecar(AName) then Exit;
   E := LowerCase(ExtractFileExt(AName));
   for i := 0 to High(Exts) do
     if E = Exts[i] then
@@ -901,11 +923,11 @@ begin
   DstPath := IncludeTrailingPathDelimiter(Opts.DstDir) + Opts.FileName;
   // film powstaje w pliku tymczasowym obok i zastepuje stary dopiero gotowy:
   // przerwanie, blad kodera albo brak miejsca nie niszcza starego filmu
-  TmpPath := ChangeFileExt(DstPath, '') +
-    Format('.~%d', [GetCurrentProcessId]) + ExtractFileExt(DstPath);
+  TmpPath := TempBeside(DstPath, ExtractFileExt(DstPath));
 
   SW := TStopwatch.StartNew;
   Prog := TProgressForm.Create(nil);
+  gProgress := Prog;
   try
     Prog.Lbl.Caption := T('Processing...') + ' ' + IntToStr(0) + '/' + IntToStr(Length(Files));
     SetLength(Paths, Length(Files));
@@ -938,7 +960,7 @@ begin
     // Żadne zdjęcie się nie wczytało - TVideoWriter dostałby 0x0.
     if (TW < 2) or (TH < 2) then
     begin
-      Prog.Close;
+      Prog.Hide;
       MessageDlg(T('Processed') + LabelColon + '0/' + IntToStr(Length(Files)) + sLineBreak +
         T('errors') + LabelColon + IntToStr(Length(Files)), mtInformation, [mbOK], 0);
       Exit;
@@ -1005,9 +1027,10 @@ begin
         System.SysUtils.DeleteFile(ChangeFileExt(TmpPath, '.wmv'));
     end;
 
-    Prog.Close;
+    Prog.Hide;
   finally
     Aborted := Prog.Abort;
+    gProgress := nil;
     Prog.Free;
   end;
 
@@ -1018,7 +1041,7 @@ begin
   if ErrCount > 0 then
     Msg := Msg + sLineBreak + T('errors') + LabelColon + IntToStr(ErrCount);
   if Aborted then
-    Msg := T('Cancel') + sLineBreak + Msg
+    Msg := T('Cancelled') + sLineBreak + Msg
   else if OkCount > 0 then
     Msg := Msg + sLineBreak + DstPath;
   MessageDlg(Msg, mtInformation, [mbOK], 0);

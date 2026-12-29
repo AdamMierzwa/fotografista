@@ -30,6 +30,7 @@ type
     lblGroutBright: TLabel;
     tbGroutBright: TTrackBar;
     lblGroutBrightVal: TLabel;
+    lblTiles: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure pboxPreviewPaint(Sender: TObject);
@@ -39,6 +40,7 @@ type
   private
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
+    FFullW, FFullH: Integer;  // obraz efektu (nie podglad) - liczba plytek
     procedure ApplyPreview;
     procedure UpdateReadouts;
   public
@@ -86,6 +88,14 @@ var
 function MosaicMaxTilePx(W, H: Integer): Integer;
 begin
   Result := Ceil(cTileMax * Min(W, H) * 2) + 2;
+end;
+
+// Wielkosc plytki w pikselach dla obrazu W x H (w zaznaczeniu jak na calym
+// zdjeciu); wspolna dla efektu i napisu "Plytek w rzedzie".
+function MosaicTilePx(W, H, Size: Integer): Double;
+begin
+  Result := Max(3.0, EffectMinSide(W, H) * (cTileMin + (cTileMax - cTileMin) *
+    EnsureRange(Size, 1, 100) / 100));
 end;
 
 procedure DoMosaic(Bitmap: TBitmap; Size, Irreg, Grout, GroutBright: Integer);
@@ -136,9 +146,7 @@ begin
   if (W = 0) or (H = 0) then Exit;
   if Bitmap.PixelFormat <> pf24bit then
     Bitmap.PixelFormat := pf24bit;
-  S := EffectMinSide(W, H) * (cTileMin + (cTileMax - cTileMin) *
-    EnsureRange(Size, 1, 100) / 100);
-  S := Max(3.0, S);
+  S := MosaicTilePx(W, H, Size);
   J := EnsureRange(Irreg, 0, 100) / 100;
   HalfG := S * cGroutMax * EnsureRange(Grout, 0, 100) / 100 / 2;
   Gray := Round(EnsureRange(GroutBright, 0, 100) * 2.55);
@@ -231,6 +239,9 @@ begin
   if (Bitmap = nil) or (Bitmap.Width = 0) then Exit;
   Dlg := TMosaicDlg.Create(Application);
   try
+    Dlg.FFullW := Bitmap.Width;
+    Dlg.FFullH := Bitmap.Height;
+    Dlg.UpdateReadouts;
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
     pw := Max(1, Round(Bitmap.Width * Scale));
@@ -299,6 +310,11 @@ begin
   lblIrregVal.Caption := IntToStr(tbIrreg.Position);
   lblGroutVal.Caption := IntToStr(tbGrout.Position);
   lblGroutBrightVal.Caption := IntToStr(tbGroutBright.Position);
+  // FormCreate: wymiary zdjecia jeszcze nieznane
+  if FFullW > 0 then
+    lblTiles.Caption := Format(T('Tiles per row: about %s'),
+      [IntToStr(Max(1, Round(FFullW * gEffectRefScale /
+        MosaicTilePx(FFullW, FFullH, tbSize.Position))))]);
 end;
 
 procedure TMosaicDlg.ControlChange(Sender: TObject);
@@ -325,6 +341,14 @@ begin
     [tbSize, tbIrreg, tbGrout, tbGroutBright],
     [lblSizeVal, lblIrregVal, lblGroutVal, lblGroutBrightVal],
     btnOK, btnCancel);
+  // napis pod suwakami, w wolnym miejscu obok podgladu; przy niskim podgladzie
+  // (panorama) przyciski schodza pod napis
+  lblTiles.Left := lblGroutBright.Left;
+  lblTiles.Top := StackBelow(tbGroutBright, SectionGap);
+  btnOK.Top := Max(btnOK.Top, StackBelow(lblTiles, SectionGap));
+  btnCancel.Top := btnOK.Top;
+  FitToContent(SectionGap, CtrlGap * 3);
+  AlignButtonsRight([btnOK, btnCancel], CtrlGap * 3);
 end;
 
 procedure TMosaicDlg.pboxPreviewPaint(Sender: TObject);

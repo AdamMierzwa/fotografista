@@ -9,7 +9,7 @@ uses
   Vcl.StdCtrls, Vcl.ExtCtrls,
   Winapi.ActiveX,
   Winapi.GDIPAPI, Winapi.GDIPOBJ,
-  uI18n, uTitleBar, uImageIO;
+  uI18n, uTitleBar, uImageIO, uRetro;
 
 type
   TfrmFileInfo = class(TFotoForm)
@@ -45,7 +45,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Winapi.ShellAPI, Vcl.Clipbrd, uFormatDetails;
+  Winapi.ShellAPI, Vcl.Clipbrd, uFormatDetails, uPhotoExtras;
 
 type
   TExifRational = packed record Num, Den: Cardinal; end;
@@ -1070,10 +1070,11 @@ function IsOwnReaderFormat(const APath: string): Boolean;
 var
   E: string;
 begin
-  E := LowerCase(ExtractFileExt(APath));
+  E := ContentExt(APath);
   Result := (E = '.svg') or (E = '.tga') or (E = '.scr') or (E = '.koa') or
-    (E = '.pi1') or (E = '.neo') or (E = '.iff') or (E = '.ilbm') or
-    (E = '.lbm') or (E = '.pcd') or (E = '.pcx') or (E = '.pcc');
+    IsDegasExt(E) or (E = '.neo') or (E = '.iff') or (E = '.ilbm') or
+    (E = '.lbm') or (E = '.pcd') or (E = '.pcx') or (E = '.pcc') or
+    (E = '.pict') or (E = '.pntg');
 end;
 
 // Caly tekst okna do schowka, bez zaznaczania - np. do wklejenia na forum.
@@ -1194,6 +1195,7 @@ var
   IsFragment: Boolean;
   Desc: TPhotoDescription;
   Det: TFormatDetails;
+  Extras: TPhotoExtras;
 
   // 0x5090/0x5091 to tabele kwantyzacji JPEG (luminancja, chrominancja), które GDI+
   // zwraca jako właściwości każdego JPEG-a - to nie są metadane EXIF
@@ -1531,11 +1533,36 @@ var
       AddLine('  ' + Rows[K]);
   end;
 
+  // Film, mapa HDR i pochodzenie. Zapis w programie nie przenosi filmu, mapy
+  // ani C2PA; oznaczenie z samego XMP zostaje.
+  procedure AddPhotoExtras;
+  var
+    S, Lost: string;
+  begin
+    Lost := T('lost on saving');
+    if Extras.VideoSize > 0 then
+      AddVal(T('Embedded video'), BytesText(Extras.VideoSize) + ' (' + Lost + ')');
+    if Extras.HdrMap then
+      AddVal(T('HDR gain map'), T('Yes') + ' (' + Lost + ')');
+    if Extras.C2PA then
+      S := 'C2PA, ' + T('not verified') + ', ' + Lost
+    else
+      S := 'XMP, ' + T('not verified');
+    case Extras.Origin of
+      poCamera: AddVal(T('Origin'), T('Camera') + ' (' + S + ')');
+      poPartAI: AddVal(T('Origin'), T('partly AI-generated') + ' (' + S + ')');
+      poAI: AddVal(T('Origin'), T('AI-generated') + ' (' + S + ')');
+    else
+      if Extras.C2PA then
+        AddVal(T('Origin'), S);
+    end;
+  end;
+
   procedure AddFormatDetails;
   var
     K: Integer;
   begin
-    if not HasFormatDetails(Det) then Exit;
+    if not HasFormatDetails(Det) and not HasPhotoExtras(Extras) then Exit;
     AddLine('');
     AddLine(T('Format details'));
     AddLine('');
@@ -1591,6 +1618,7 @@ var
     // pozostale teksty PNG - nazwa taka, jak w pliku
     for K := 0 to High(Det.Others) do
       AddVal(Det.Others[K].Key, Det.Others[K].Value);
+    AddPhotoExtras;
   end;
 
   // opis zdjecia z XMP i IPTC (BR-17), uzupelniony tekstami z naglowka
@@ -1722,13 +1750,17 @@ begin
   else
     Info := Default(TFileImageInfo);
 
-  Ext := LowerCase(ExtractFileExt(Src));
+  Ext := ContentExt(Src);
   // dane programow i skanerow z naglowka pliku (PNG, GIF, TIFF)
   // RAW: jego "strony" to miniatury, a program i data sa na liscie EXIF
+  Extras := Default(TPhotoExtras);
   if IsRawFile(Src) then
     Det := Default(TFormatDetails)
   else
+  begin
     Det := ReadFormatDetails(Src);
+    Extras := ReadPhotoExtras(Src);
+  end;
   // PNG: GDI+ czyta pHYs, ale nie chunk eXIf
   ExifViaJpeg := (Ext = '.webp') or (Ext = '.heic') or (Ext = '.heif') or
     (Ext = '.avif') or (Ext = '.jxl') or (Ext = '.png') or IsRawFile(Src);
@@ -1818,9 +1850,9 @@ begin
       end;
       AddVal(T('Dimensions'), Format('%d × %d px', [FileW, FileH]));
       if Round(DpiX) = Round(DpiY) then
-        AddVal(T('Resolution'), Format('%d dpi', [Round(DpiX)]))
+        AddVal(T('Resolution'), Format('%d DPI', [Round(DpiX)]))
       else
-        AddVal(T('Resolution'), Format('%d × %d dpi', [Round(DpiX), Round(DpiY)]));
+        AddVal(T('Resolution'), Format('%d × %d DPI', [Round(DpiX), Round(DpiY)]));
       if (DpiX > 0) and (DpiY > 0) then
         if ADpi > 0 then
           AddVal(T('Print size'), FormatFloat('0.0', ABitmap.Width * 25.4 / DpiX, FS) +
@@ -1958,7 +1990,7 @@ begin
         DpiX := Info.Dpi;
       if DpiX > 0 then
       begin
-        AddVal(T('Resolution'), Format('%d dpi', [Round(DpiX)]));
+        AddVal(T('Resolution'), Format('%d DPI', [Round(DpiX)]));
         AddVal(T('Print size'), FormatFloat('0.0', ABitmap.Width * 25.4 / DpiX, FS) +
           ' × ' + FormatFloat('0.0', ABitmap.Height * 25.4 / DpiX, FS) + ' mm');
       end;

@@ -3,7 +3,7 @@
   Top = 0
   BorderStyle = bsDialog
   Caption = 'NES (Nestopia)'
-  ClientHeight = 406
+  ClientHeight = 451
   ClientWidth = 430
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -37,24 +37,43 @@
     TabOrder = 0
     OnClick = rgDitherClick
   end
+  object lblScreen: TLabel
+    Left = 15
+    Top = 390
+    Width = 100
+    Height = 15
+    Caption = 'Computer screen'
+    StyleElements = [seClient, seBorder]
+  end
+  object cbScreen: TComboBox
+    Left = 130
+    Top = 386
+    Width = 200
+    Height = 23
+    Style = csDropDownList
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 1
+    OnChange = cbScreenChange
+  end
   object btnOK: TButton
     Left = 240
-    Top = 376
+    Top = 421
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 1
+    TabOrder = 2
   end
   object btnCancel: TButton
     Left = 331
-    Top = 376
+    Top = 421
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 2
+    TabOrder = 3
   end
 end

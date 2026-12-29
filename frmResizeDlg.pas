@@ -4,7 +4,7 @@ interface
 
 uses
   Winapi.Windows,
-  System.SysUtils, System.Classes, System.Math,
+  System.SysUtils, System.UITypes, System.Classes, System.Math,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
   Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uTitleBar, uI18n, uTransform;
 
@@ -47,6 +47,7 @@ type
     procedure SyncAspectFromWidth;
     procedure SyncAspectFromHeight;
     function GetSampling: TResampleMethod;
+    procedure CheckSize(Sender: TObject; var CanClose: Boolean);
   public
     procedure LayoutDialog;
     property OrigWidth: Integer read FOrigW write FOrigW;
@@ -68,6 +69,22 @@ begin
   { Podmiana napisow musi sie odbyc przed LayoutDialog - tam sa mierzone
     szerokosci. Wzorzec: frmAmigaBGDlg, frmLauncherDlg. }
   TranslateForm(Self);
+end;
+
+// OK z rozmiarem, ktorego program nie policzy (literowka w polu): komunikat,
+// okno zostaje. Granica jak w TCustomBitmap32.ChangeSize (4 bajty na piksel).
+procedure TResizeDlg.CheckSize(Sender: TObject; var CanClose: Boolean);
+const
+  cMaxPixels = MaxInt div 4;
+begin
+  if ModalResult <> mrOk then Exit;
+  if Int64(Max(1, StrToIntDef(edWidth.Text, FOrigW))) *
+     Max(1, StrToIntDef(edHeight.Text, FOrigH)) > cMaxPixels then
+  begin
+    CanClose := False;
+    MessageDlg(Format(T('The image size is too large. The maximum is %d megapixels.'),
+      [cMaxPixels div 1000000]), mtWarning, [mbOK], 0);
+  end;
 end;
 
 function TResizeDlg.GetSampling: TResampleMethod;
@@ -216,6 +233,7 @@ begin
     Dlg.rbBicubic.Checked := True;
     Dlg.SetMode(False);
     Dlg.LayoutDialog;
+    Dlg.OnCloseQuery := Dlg.CheckSize;
     Result := Dlg.ShowModal = mrOk;
     if Result then
     begin

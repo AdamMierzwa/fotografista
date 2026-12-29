@@ -22,15 +22,21 @@ type
 
   TRisoPalette = array of TRisoBand;
 
-procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
-procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+// Reversed (2026-12-27) - „Odwrotna kolejnosc farb”: podzial na farby, raster
+// i przesuniecia warstw bez zmian, a warstwa B drukowana kolorem farby
+// N - 1 - B (dwie farby zamieniaja sie miejscami). Sama zmiana kolejnosci
+// w zestawie dzialalaby tylko w podziale wedlug jasnosci.
+procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette;
+  CellMult: Integer = 1; Reversed: Boolean = False);
+procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette;
+  CellMult: Integer = 1; Reversed: Boolean = False);
 // Podglad 100% (frmRisoDlg, 2026-12-07): komorke rastra i rog siatki podaje
 // wywolujacy, liczone z PELNEGO obrazu; wycinek wychodzi wtedy taki sam jak
 // ten fragment po zastosowaniu efektu do calego zdjecia.
 procedure DoRisoV1Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
 procedure DoRisoV2Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
 // Komorka rastra v1/v2 dla obrazu W x H (ten sam wzor co w DoRisoV1/V2).
 function RisoCell(W, H: Integer; CellMult: Integer = 1): Integer;
 // Sitodruk wielobarwny, podzial „Wedlug doboru operatora” (2026-12-07, krok makra
@@ -44,14 +50,41 @@ function RisoCell(W, H: Integer; CellMult: Integer = 1): Integer;
 // Proby odrzucone przez wlasciciela 2026-12-07: osobny kat kazdej farby
 // (rozety jak w offsecie) i farby kryjace bez nakladania (obraz caly w jednej
 // farbie). Prototyp: tools/tmp/sitodruk_kolory/operator.py.
-procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette);
+procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Reversed: Boolean = False);
 procedure DoRisoV4Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
+// Okno i makra (2026-12-28): podzial Kind = 1 wg jasnosci, 2 wg barwy,
+// 4 wg doboru operatora, z katem sita, sitem w lpi i kartka.
+procedure DoRiso(Bitmap: TBitmap; Kind: Integer; const Pal: TRisoPalette;
+  Reversed: Boolean; const Setup: TScreenSetup);
+// Fragment: kafelek (RisoTile) i rog siatki z calego zdjecia, jak *Cell wyzej.
+procedure DoRisoPart(Bitmap: TBitmap; Kind: Integer; const Pal: TRisoPalette;
+  Reversed: Boolean; const Setup: TScreenSetup; const Tile: TScreenTile;
+  GOX, GOY: Integer);
+// Kafelek rastra dla obrazu W x H.
+function RisoTile(W, H: Integer; const Setup: TScreenSetup;
+  CellMult: Integer = 1): TScreenTile;
 procedure DoRisoV3(Bitmap: TBitmap; const Layers: array of TRisoColor);
 
+const
+  // Farby do zestawow „Dwie farby” (2026-12-29): numery w RisoColors od
+  // najciemniejszej do najjasniejszej, w tej kolejnosci na listach okna.
+  cRisoInkCount = 18;
+  cRisoInkOrder: array[0..cRisoInkCount - 1] of Integer =
+    (3, 8, 15, 12, 4, 16, 9, 18, 6, 19, 10, 7, 11, 5, 20, 17, 13, 14);
+
+// Numer zestawu (okno i makra): 0..GetRisoPaletteCount - 1 zestawy CMYK,
+// 11..20 dawne pary z listy do 2.1.0 (tylko w makrach), od 10000 dwie dowolne
+// farby (RisoPairIndex).
 function GetRisoPaletteCount: Integer;
+function RisoPaletteValid(Idx: Integer): Boolean;
 function GetRisoPaletteName(Idx: Integer): string;
 function GetRisoPalette(Idx: Integer): TRisoPalette;
+// Zestaw z dwoch farb; numery farb jak w RisoColors.
+function RisoPairIndex(Ink1, Ink2: Integer): Integer;
+function RisoInkName(Ink: Integer): string;
+function RisoInkColor(Ink: Integer): TColor;
 
 implementation
 
@@ -86,45 +119,58 @@ type
   end;
 
 const
-  RisoColors: array[0..13] of TRisoColor = (
-    (R: 0;   G: 165; B: 195),
-    (R: 200; G: 55;  B: 70),
-    (R: 240; G: 200; B: 20),
+  // 0-3: farby drukarskie CMYK (2026-12-29). Czarna z lekkim odcieniem
+  // niebieskiego: w podziale wedlug barwy odcien cieply bilby sie z zolta.
+  // Numery sa w makrach: nowe farby tylko na koncu.
+  RisoColors: array[0..20] of TRisoColor = (
+    (R: 0;   G: 158; B: 224),
+    (R: 230; G: 0;   B: 126),
+    (R: 255; G: 237; B: 0),
     (R: 30;  G: 30;  B: 35),
     (R: 30;  G: 80;  B: 200),
-    (R: 220; G: 130; B: 30),
-    (R: 70;  G: 170; B: 80),
+    (R: 245; G: 125; B: 20),
+    (R: 0;   G: 160; B: 75),
     (R: 235; G: 80;  B: 170),
     (R: 35;  G: 55;  B: 140),
     (R: 120; G: 60;  B: 180),
     (R: 20;  G: 170; B: 180),
     (R: 235; G: 110; B: 90),
     (R: 120; G: 35;  B: 55),
-    (R: 140; G: 220; B: 180)
+    (R: 140; G: 220; B: 180),
+    (R: 255; G: 220; B: 0),    // 14: zolta zestawow spoza CMYK
+    (R: 15;  G: 85;  B: 50),   // 15: ciemnozielona
+    (R: 125; G: 65;  B: 35),   // 16: brazowa
+    (R: 180; G: 195; B: 70),   // 17: gruszkowa
+    (R: 225; G: 40;  B: 30),   // 18: czerwona
+    (R: 120; G: 125; B: 40),   // 19: oliwkowa
+    (R: 90;  G: 185; B: 235)   // 20: blekitna
   );
 
-  RisoPalDefs: array[0..20] of TRisoPalDef = (
+  // nazwy farb 3-20 (klucze tlumaczen); czarna (3) wspolna z zestawami CMYK
+  cRisoInkNames: array[3..20] of string = ('Black', 'Blue', 'Orange', 'Green', 'Pink',
+    'Navy', 'Purple', 'Turquoise', 'Coral', 'Maroon', 'Mint', 'Yellow',
+    'Dark green', 'Brown', 'Pear', 'Red', 'Olive', 'Light blue');
+
+  // pary z listy do 2.1.0, numery 11-20 w dawnych makrach
+  cRisoOldPairs: array[11..20, 0..1] of Integer = ((4, 5), (6, 7), (8, 14),
+    (9, 14), (10, 11), (12, 13), (8, 7), (6, 5), (9, 11), (10, 14));
+
+  cRisoPairBase = 10000;   // numer pary: 10000 + farba 1 * 100 + farba 2
+
+  // Kolejnosc farb, w nazwie taka sama: od cieni do swiatel (podzial wedlug
+  // jasnosci), dlatego czarna (3) stoi pierwsza.
+  RisoPalDefs: array[0..10] of TRisoPalDef = (
     (Name: 'Cyan + Magenta';                  Idx: (0, 1, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
     (Name: 'Cyan + Yellow';                    Idx: (0, 2, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Cyan + Black';                   Idx: (0, 3, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
+    (Name: 'Black + Cyan';                   Idx: (3, 0, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
     (Name: 'Magenta + Yellow';                  Idx: (1, 2, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Magenta + Black';                 Idx: (1, 3, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Yellow + Black';                   Idx: (2, 3, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
+    (Name: 'Black + Magenta';                 Idx: (3, 1, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
+    (Name: 'Black + Yellow';                   Idx: (3, 2, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
     (Name: 'Cyan + Magenta + Yellow';          Idx: (0, 1, 2, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
-    (Name: 'Cyan + Magenta + Black';         Idx: (0, 1, 3, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
-    (Name: 'Cyan + Yellow + Black';           Idx: (0, 2, 3, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
-    (Name: 'Magenta + Yellow + Black';         Idx: (1, 2, 3, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
-    (Name: 'Cyan + Magenta + Yellow + Black'; Idx: (0, 1, 2, 3);   Dx: (0, 2, -1, 1); Dy: (0, 1, 2, -2); Count: 4),
-    (Name: 'Blue + Orange';         Idx: (4, 5, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Green + Pink';                 Idx: (6, 7, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Navy + Yellow';                Idx: (8, 2, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Purple + Yellow';                Idx: (9, 2, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Turquoise + Coral';             Idx: (10, 11, 0, 0); Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Maroon + Mint';                Idx: (12, 13, 0, 0); Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Navy + Pink';               Idx: (8, 7, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Green + Orange';           Idx: (6, 5, 0, 0);   Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Purple + Coral';             Idx: (9, 11, 0, 0);  Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2),
-    (Name: 'Turquoise + Yellow';                Idx: (10, 2, 0, 0);  Dx: (0, 2, 0, 0);  Dy: (0, 1, 0, 0);  Count: 2)
+    (Name: 'Black + Cyan + Magenta';         Idx: (3, 0, 1, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
+    (Name: 'Black + Cyan + Yellow';           Idx: (3, 0, 2, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
+    (Name: 'Black + Magenta + Yellow';         Idx: (3, 1, 2, 0);   Dx: (0, 2, -1, 0); Dy: (0, 1, 2, 0);  Count: 3),
+    (Name: 'Black + Cyan + Magenta + Yellow'; Idx: (3, 0, 1, 2);   Dx: (0, 2, -1, 1); Dy: (0, 1, 2, -2); Count: 4)
   );
 
 procedure RGBToHSV(R, G, B: Byte; out H, S, V: Double);
@@ -175,15 +221,80 @@ begin
   Result := Length(RisoPalDefs);
 end;
 
-function GetRisoPaletteName(Idx: Integer): string;
+// Numery farb pary; False = zestaw CMYK albo zly numer.
+function PairInks(Idx: Integer; out Ink1, Ink2: Integer): Boolean;
 begin
-  Result := T(RisoPalDefs[Idx].Name);
+  Ink1 := 0;
+  Ink2 := 0;
+  if (Idx >= Low(cRisoOldPairs)) and (Idx <= High(cRisoOldPairs)) then
+  begin
+    Ink1 := cRisoOldPairs[Idx, 0];
+    Ink2 := cRisoOldPairs[Idx, 1];
+  end
+  else if Idx >= cRisoPairBase then
+  begin
+    Ink1 := (Idx - cRisoPairBase) div 100;
+    Ink2 := (Idx - cRisoPairBase) mod 100;
+  end;
+  Result := (Ink1 >= Low(cRisoInkNames)) and (Ink1 <= High(cRisoInkNames)) and
+    (Ink2 >= Low(cRisoInkNames)) and (Ink2 <= High(cRisoInkNames)) and
+    (Ink1 <> Ink2);
+end;
+
+function RisoPairIndex(Ink1, Ink2: Integer): Integer;
+begin
+  Result := cRisoPairBase + Ink1 * 100 + Ink2;
+end;
+
+function RisoInkName(Ink: Integer): string;
+begin
+  Result := T(cRisoInkNames[Ink]);
+end;
+
+function RisoInkColor(Ink: Integer): TColor;
+begin
+  Result := TColor(RisoColors[Ink].R or (RisoColors[Ink].G shl 8) or
+    (RisoColors[Ink].B shl 16));
+end;
+
+function RisoPaletteValid(Idx: Integer): Boolean;
+var
+  Ink1, Ink2: Integer;
+begin
+  Result := ((Idx >= 0) and (Idx < GetRisoPaletteCount)) or
+    PairInks(Idx, Ink1, Ink2);
+end;
+
+function GetRisoPaletteName(Idx: Integer): string;
+var
+  Ink1, Ink2: Integer;
+begin
+  if PairInks(Idx, Ink1, Ink2) then
+    Result := RisoInkName(Ink1) + ' + ' + RisoInkName(Ink2)
+  else
+    Result := T(RisoPalDefs[Idx].Name);
 end;
 
 function GetRisoPalette(Idx: Integer): TRisoPalette;
 var
-  N, I: Integer;
+  N, I, Ink1, Ink2: Integer;
 begin
+  if PairInks(Idx, Ink1, Ink2) then
+  begin
+    // druga farba przesunieta o (2, 1), jak w zestawach CMYK
+    SetLength(Result, 2);
+    Result[0].R := RisoColors[Ink1].R;
+    Result[0].G := RisoColors[Ink1].G;
+    Result[0].B := RisoColors[Ink1].B;
+    Result[0].Dx := 0;
+    Result[0].Dy := 0;
+    Result[1].R := RisoColors[Ink2].R;
+    Result[1].G := RisoColors[Ink2].G;
+    Result[1].B := RisoColors[Ink2].B;
+    Result[1].Dx := 2;
+    Result[1].Dy := 1;
+    Exit;
+  end;
   N := RisoPalDefs[Idx].Count;
   SetLength(Result, N);
   for I := 0 to N - 1 do
@@ -204,20 +315,36 @@ begin
   Result := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0) * CellMult);
 end;
 
-procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+// Kolory druku warstw: przy Reversed zestaw od konca, przesuniecia zostaja.
+function PrintInks(const Pal: TRisoPalette; Reversed: Boolean): TRisoPalette;
+var
+  I, K: Integer;
+begin
+  SetLength(Result, Length(Pal));
+  for I := 0 to High(Pal) do
+  begin
+    K := I;
+    if Reversed then K := High(Pal) - I;
+    Result[I] := Pal[K];
+    Result[I].Dx := Pal[I].Dx;
+    Result[I].Dy := Pal[I].Dy;
+  end;
+end;
+
+procedure DoRisoV1(Bitmap: TBitmap; const Pal: TRisoPalette;
+  CellMult: Integer = 1; Reversed: Boolean = False);
 begin
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  DoRisoV1Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height, CellMult),
-    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+  DoRisoV1Cell(Bitmap, Pal, RisoTile(Bitmap.Width, Bitmap.Height, cScreenSetupAuto, CellMult),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height), Reversed);
 end;
 
 procedure DoRisoV1Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
 var
   W, H, N, B, X, Y, Sx, Sy, BandIdx: Integer;
-  T: Integer;
   BandSpan, BandStart, Lum, BandPos: Double;
-  Tile: TScreenTile;
+  Ink: TRisoPalette;   // kolory druku warstw (PrintInks)
   Src: TBitmap;
   SrcLines, DstLines: array of PRGBTripleArray;
 begin
@@ -226,11 +353,9 @@ begin
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
+  Ink := PrintInks(Pal, Reversed);
 
   BandSpan := 256.0 / N;
-
-  T := 4 * Cell;
-  Tile := InitScreenTile(T);
 
   Src := TBitmap.Create;
   try
@@ -269,9 +394,9 @@ begin
               if BandPos > 1 then BandPos := 1;
               if BandPos < 1.0 - ScreenThresh(Tile, X + GOX, Y + GOY) then
               begin
-                DstLines[Y][X].R := Pal[B].R;
-                DstLines[Y][X].G := Pal[B].G;
-                DstLines[Y][X].B := Pal[B].B;
+                DstLines[Y][X].R := Ink[B].R;
+                DstLines[Y][X].G := Ink[B].G;
+                DstLines[Y][X].B := Ink[B].B;
               end;
             end;
           end;
@@ -290,15 +415,16 @@ end;
 // równych kanałów, a różnica o 1 poziom obraca barwę o kilkanaście stopni:
 // (21,18,25) H=266, (22,17,24) H=283 - inny dobór farb i inna wielkość kropki,
 // na powiększonym JPEG-u widoczne bloki. Próg z porównania na zdjęciach właściciela.
-procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette; CellMult: Integer = 1);
+procedure DoRisoV2(Bitmap: TBitmap; const Pal: TRisoPalette;
+  CellMult: Integer = 1; Reversed: Boolean = False);
 begin
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  DoRisoV2Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height, CellMult),
-    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+  DoRisoV2Cell(Bitmap, Pal, RisoTile(Bitmap.Width, Bitmap.Height, cScreenSetupAuto, CellMult),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height), Reversed);
 end;
 
 procedure DoRisoV2Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
 // 2026-12-14 przyspieszenie przy wyniku identycznym co do bajtu: farby w petli
 // wewnetrznej (kolejnosc nakladania na piksel ta sama, rosnace B), prog rastra
 // liczony raz na piksel, HSV liczone raz na piksel zrodla w buforze kilku
@@ -307,10 +433,11 @@ const
   cRisoV2LowChroma = 20.0 / 255.0;
 var
   W, H, N, B, X, Y, Sx, Sy, DarkInk: Integer;
-  T, Slot, BufRows, MinDy, MaxDy, Idx: Integer;
+  Slot, BufRows, MinDy, MaxDy, Idx, RowCell: Integer;
   HueDist, HueWeight, Falloff, Coverage, HsvH, HsvS, HsvV, Thresh: Double;
   HaveThresh: Boolean;
-  Tile: TScreenTile;
+  ColCell: array of Integer;   // numer komorki rastra kolumny (szarosci)
+  Ink: TRisoPalette;   // kolory druku warstw (PrintInks)
   BandHues: array of Double;
   Src: TBitmap;
   SrcLines, DstLines: array of PRGBTripleArray;
@@ -323,6 +450,7 @@ begin
   N := Length(Pal);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
+  Ink := PrintInks(Pal, Reversed);
 
   SetLength(BandHues, N);
   DarkInk := 0;
@@ -334,8 +462,9 @@ begin
       DarkInk := B;
   end;
 
-  T := 4 * Cell;
-  Tile := InitScreenTile(T);
+  SetLength(ColCell, W);
+  for X := 0 to W - 1 do
+    ColCell[X] := Floor((X + GOX) / Tile.T);
 
   Src := TBitmap.Create;
   try
@@ -372,6 +501,7 @@ begin
 
     for Y := 0 to H - 1 do
     begin
+      RowCell := Floor((Y + GOY) / Tile.T);
       for B := 0 to N - 1 do
       begin
         Sy := Y - Pal[B].Dy;
@@ -425,7 +555,7 @@ begin
               // więc dysk nigdy nie wychodzi poza swój kafelek), każda farba dostaje
               // 1/N komórek. NIE (X+Y) mod N (poziom piksela): rozbiłoby kropkę na
               // 1-px przekątne pasy wszystkich farb = tekstura "solankowa" (1px < T).
-              if (((X + GOX) div T) + ((Y + GOY) div T)) mod N = B then
+              if (ColCell[X] + RowCell) mod N = B then
                 HueWeight := 1.0
               else
                 HueWeight := 0.0;
@@ -441,9 +571,9 @@ begin
               end;
               if Coverage > Thresh then
               begin
-                DstLines[Y][X].R := Pal[B].R;
-                DstLines[Y][X].G := Pal[B].G;
-                DstLines[Y][X].B := Pal[B].B;
+                DstLines[Y][X].R := Ink[B].R;
+                DstLines[Y][X].G := Ink[B].G;
+                DstLines[Y][X].B := Ink[B].B;
               end;
             end;
           end;
@@ -455,15 +585,16 @@ begin
   end;
 end;
 
-procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette);
+procedure DoRisoV4(Bitmap: TBitmap; const Pal: TRisoPalette;
+  Reversed: Boolean = False);
 begin
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  DoRisoV4Cell(Bitmap, Pal, RisoCell(Bitmap.Width, Bitmap.Height),
-    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
+  DoRisoV4Cell(Bitmap, Pal, RisoTile(Bitmap.Width, Bitmap.Height, cScreenSetupAuto),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height), Reversed);
 end;
 
 procedure DoRisoV4Cell(Bitmap: TBitmap; const Pal: TRisoPalette;
-  Cell, GOX, GOY: Integer);
+  const Tile: TScreenTile; GOX, GOY: Integer; Reversed: Boolean = False);
   // ScreenThresh (uPixelEngine) z siatka przesunieta o OU, OV komorek
   function ThreshOff(const Tile: TScreenTile; X, Y: Integer;
     OU, OV: Double): Double;
@@ -483,7 +614,7 @@ var
   Order: array of Integer;
   Lum: array of Integer;
   Cov: TArray<Byte>;   // krycie 0..255 (uInkSeparation.PixelCoverage)
-  Tile: TScreenTile;
+  Ink: TRisoPalette;   // kolory druku warstw (PrintInks)
   Dst: PRGBTripleArray;
   C: Double;
 begin
@@ -492,6 +623,7 @@ begin
   N := Min(Length(Pal), cSepMaxInks);
   if (W = 0) or (H = 0) or (N = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
+  Ink := PrintInks(Pal, Reversed);
 
   SetLength(Inks, N);
   SetLength(Lum, N);
@@ -517,7 +649,6 @@ begin
 
   // krycie z oryginalu, zanim obraz zostanie zamalowany papierem
   Cov := PixelCoverage(Bitmap, Inks);
-  Tile := InitScreenTile(4 * Cell);
 
   for Y := 0 to H - 1 do
   begin
@@ -549,13 +680,52 @@ begin
           cRisoV4Offs[B, 0], cRisoV4Offs[B, 1]) then
         begin
           // farba polprzezroczysta: mnozenie przez kolor farby
-          Dst[X].R := Dst[X].R * Pal[B].R div 255;
-          Dst[X].G := Dst[X].G * Pal[B].G div 255;
-          Dst[X].B := Dst[X].B * Pal[B].B div 255;
+          Dst[X].R := Dst[X].R * Ink[B].R div 255;
+          Dst[X].G := Dst[X].G * Ink[B].G div 255;
+          Dst[X].B := Dst[X].B * Ink[B].B div 255;
         end;
       end;
     end;
   end;
+end;
+
+function RisoTile(W, H: Integer; const Setup: TScreenSetup;
+  CellMult: Integer = 1): TScreenTile;
+begin
+  Result := ScreenTileFor(W, H, 4 * RisoCell(W, H, CellMult), Setup);
+end;
+
+procedure DoRisoPart(Bitmap: TBitmap; Kind: Integer; const Pal: TRisoPalette;
+  Reversed: Boolean; const Setup: TScreenSetup; const Tile: TScreenTile;
+  GOX, GOY: Integer);
+var
+  Inks: TRisoPalette;
+  I: Integer;
+begin
+  Inks := Copy(Pal);
+  // sito w lpi = odbitka jak z drukarni: farby spasowane; przesuniecie warstw
+  // z zestawu zostaje przy sicie automatycznym
+  if Setup.Lpi > 0 then
+    for I := 0 to High(Inks) do
+    begin
+      Inks[I].Dx := 0;
+      Inks[I].Dy := 0;
+    end;
+  case Kind of
+    1: DoRisoV1Cell(Bitmap, Inks, Tile, GOX, GOY, Reversed);
+    2: DoRisoV2Cell(Bitmap, Inks, Tile, GOX, GOY, Reversed);
+  else
+    DoRisoV4Cell(Bitmap, Inks, Tile, GOX, GOY, Reversed);
+  end;
+end;
+
+procedure DoRiso(Bitmap: TBitmap; Kind: Integer; const Pal: TRisoPalette;
+  Reversed: Boolean; const Setup: TScreenSetup);
+begin
+  // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
+  DoRisoPart(Bitmap, Kind, Pal, Reversed, Setup,
+    RisoTile(Bitmap.Width, Bitmap.Height, Setup),
+    EffectOrgX(Bitmap.Width), EffectOrgY(Bitmap.Height));
 end;
 
 // Risografia V3 (p_RisoCoreV3 z image_fx_effects.hws:1739):

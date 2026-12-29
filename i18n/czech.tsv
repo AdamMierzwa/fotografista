@@ -168,7 +168,7 @@
 171	Půltón - rostoucí body podle jasu
 172	Tečkování - hustota bodů podle jasu
 173	Kostky - vzor ok kostek
-174	Vícebarevný sítotisk — hotové sady barev, posunuté vrstvy
+174	Vícebarevný sítotisk — sady CMYK nebo libovolné dvě z 18 barev
 175	Jednobarevný sítotisk - šedá + půltón na pozadí
 176	Soudkové / poduškové zkreslení
 177	Obloukové zkreslení - prohnout obrázek
@@ -375,7 +375,6 @@
 445	Pozadí (originál)
 446	Karmínová + Azurová
 447	Černá + Žlutá
-448	Modrá + Oranžová
 449	Karmínová + Azurová + Žlutá
 450	Černá + Karmínová + Žlutá
 451	CMYK (4 barvy)
@@ -507,7 +506,7 @@
 595	Zapamatovat velikost a pozici okna
 596	Počet nedávných souborů:
 597	Ukončit bez uložení změn
-598	Reliéf...
+598	Basreliéf...
 599	Materiálový basreliéf z jasu obrázku
 600	Hloubka (1-100):
 601	Sádra / bílý kámen
@@ -726,7 +725,7 @@
 837	Vyplňte všechna pole.
 838	Zpracováno
 839	chyb
-840	Makro obsahuje krok změny velikosti. Kombinace s dávkovým škálováním může vést k neočekávaným výsledkům.
+840	Makro obsahuje krok „Přizpůsobit velikosti s oříznutím“. Při zapnutém škálování se tento krok vynechá: fotografie změní velikost, ale neoříznou se. Pokračovat?
 841	Škálovat na dlouhou hranu
 842	px:
 843	Makro nespouštět
@@ -781,7 +780,7 @@
 893	Fotografie
 894	Pixelizace
 895	Předvolba:
-896	Raster
+896	Rastr
 897	Obnovit originál
 898	Kvalita uložení
 899	Škálovat na delší stranu, px:
@@ -873,24 +872,14 @@
 989	  Nejnáročnějším úkolem byl: %s
 990	Azurová + Purpurová
 991	Azurová + Žlutá
-992	Azurová + Černá
+992	Černá + Azurová
 993	Purpurová + Žlutá
-994	Purpurová + Černá
-995	Žlutá + Černá
+994	Černá + Purpurová
 996	Azurová + Purpurová + Žlutá
-997	Azurová + Purpurová + Černá
-998	Azurová + Žlutá + Černá
-999	Purpurová + Žlutá + Černá
-1000	Azurová + Purpurová + Žlutá + Černá
-1001	Zelená + Růžová
-1002	Tmavě modrá + Žlutá
-1003	Fialová + Žlutá
-1004	Tyrkysová + Korálová
-1005	Vínová + Mátová
-1006	Tmavě modrá + Růžová
-1007	Zelená + Oranžová
-1008	Fialová + Korálová
-1009	Tyrkysová + Žlutá
+997	Černá + Azurová + Purpurová
+998	Černá + Azurová + Žlutá
+999	Černá + Purpurová + Žlutá
+1000	Černá + Azurová + Purpurová + Žlutá
 1010	Posunout obrázek
 1011	Mezerník + LMB
 1012	nebo MMB
@@ -901,7 +890,7 @@
 1017	V systému není enkodér TIFF.
 1018	Chyba uložení TIFF
 1019	Nepodporovaný formát uložení: %s
-933	Reliéf
+933	Basreliéf
 934	Falešný bokeh
 829	Tilt-shift (miniatura)
 830	Kvalita exportu
@@ -1013,33 +1002,33 @@
 1124	Opravte sbíhavé linie - přetáhněte 4 rohy
 1125	Přetáhněte čtyři rohy na okraje obdélníku
 1126	Sledování tvaru (0–100):
-1127	Liniový raster...
-1128	Liniový raster - linie proměnné tloušťky
-1129	Liniový raster
+1127	Liniový rastr...
+1128	Liniový rastr - linie proměnné tloušťky
+1129	Liniový rastr
 1130	Vzorové rastry
 1131	Obraz z kostek...
 1132	Obraz z kostek
 1136	Počet kostek:
 1133	Velikost buňky (24–64 px):
-1137	Křížový raster...
-1138	Křížový raster
+1137	Křížový rastr...
+1138	Křížový rastr
 1139	Maximální tloušťka čar (1–64):
 1140	Úhel čáry 1 (0–179°):
 1141	Úhel čáry 2 (0–179°):
-1142	Tečkovaný raster...
-1143	Tečkovaný raster
+1142	Tečkovaný rastr...
+1143	Tečkovaný rastr
 1144	Úhel tečkové sítě (0–45°):
 1145	Maximální velikost tečky (10–100 %):
 1146	Tónová křivka (30–300, 100 = lineární):
 1147	Vyhlazení hran (0,0–2,0 px):
-1148	Křížový raster - dva soubory čar nastavitelných úhlů
-1149	Tečkovaný raster - pootočená tečková síť s tónovou křivkou
-1150	Poissonův raster...
-1151	Poissonův raster
+1148	Křížový rastr - dva soubory čar nastavitelných úhlů
+1149	Tečkovaný rastr - pootočená tečková síť s tónovou křivkou
+1150	Poissonův rastr...
+1151	Poissonův rastr
 1152	Poissonovy body (experimentální)
 1153	Velikost tečky (% kratší strany):
 1154	Tónová křivka (10–500, 100 = lineární):
-1155	Poissonův raster - rozptýlené tečky v Poissonově rozdělení
+1155	Poissonův rastr - rozptýlené tečky v Poissonově rozdělení
 1156	Komiks...
 1157	Komiks
 1158	Komiks - posterizované barvy s výraznými obrysy
@@ -1120,7 +1109,7 @@
 1233	Rybí oko - vyboulí střed fotografie
 1234	Kruh
 1235	Odstranění červených očí
-1236	Nejprve vyberte zornici.
+1236	Nejprve vyberte jedno oko nebo obě oči. Program sám najde červené zornice.
 1237	Zesvětlení (0-100):
 1238	Paměť: %s volné
 1239	Nedostatek paměti – odstraněny nejstarší kroky Zpět: %d
@@ -1164,8 +1153,8 @@
 1278	Kresba
 1279	Rastr:
 1280	Žádný
-1281	Hrubý (53 lpi)
-1282	Jemný (106 lpi)
+1281	Hrubý (53 LPI)
+1282	Jemný (106 LPI)
 1283	Hustota:
 1284	Úroveň skenování:
 1285	Aktuální vzhled
@@ -1215,7 +1204,7 @@
 1331	%d × %d pixelů, %s KB
 1332	%d bitové barvy
 1333	Paleta (%d barev)
-1334	%d × %d dpi
+1334	%d × %d DPI
 1335	(výřez)
 1336	Stručný návod
 1337	Otevřít stručný návod ve webovém prohlížeči
@@ -1390,9 +1379,9 @@
 1507	Ukládání SVG funguje jen pro černobílé obrázky. Nejprve použijte Linoryt nebo Práh.
 1508	Obrázek obsahuje příliš mnoho drobných bodů (rastr, rozptylování nebo šum po Prahu). Soubor SVG by byl pro vektorové programy příliš velký. Nejprve použijte Linoryt.
 1509	Editor rastrové grafiky pro Windows
-1510	Napsán v Delphi (Object Pascal/VCL) jako nativní kód.
-1511	Nevyžaduje .NET, Javu ani žádné další instalace.
-1512	Práce bez vrstev — posuvníky a živý náhled efektů.
+1510	Napsán v Delphi (Object Pascal/VCL) jako nativní kód
+1511	Nevyžaduje .NET, Javu ani žádné další instalace
+1512	Práce bez vrstev — posuvníky a živý náhled efektů
 1513	Podpora souborů SVG: knihovna Skia
 1514	Stíny a světla...
 1515	Stíny a světla
@@ -1742,3 +1731,171 @@
 1863	Modré stíny
 1864	Soubory JPEG XL vyžadují systém Windows 11 24H2 nebo novější.
 1865	Podržením klávesy P zobrazíte fotografii bez tohoto efektu
+1866	Přerušeno
+1867	Soubor s makry byl poškozen. Makra byla obnovena ze záložní kopie; poslední změny mohou chybět.
+1868	Soubor s makry byl poškozen a některá makra se nepodařilo načíst.
+1869	Fotografie se ještě zpracovávají. Přerušit a zavřít program?
+1870	Rozměr obrázku je příliš velký. Maximum je %d megapixelů.
+1871	Červená zornice nebyla nalezena. Vyberte jen samotnou zornici, co nejtěsněji.
+1872	Soubor „%s“ je ve formátu %s. Změnit příponu na %s?
+1873	Příště se neptat
+1874	Příponu souboru se nepodařilo změnit: %s
+1875	Ptát se na změnu nesprávné přípony souboru
+1876	Chránit světlou oblohu
+1877	Zaškrtněte, pokud světlá obloha po odstranění oparu ztmavne
+1878	Fotografie na papíře...
+1879	Fotografie na papíře
+1880	Fotografie jako za starých časů: formát, papír a rovný nebo zoubkovaný okraj
+1881	Papír
+1882	Hladký polomatný
+1883	Tvrdý se strukturou
+1884	Okraj
+1885	Rovný
+1886	Zoubkovaný
+1887	Oříznout znovu
+1888	Prst na objektivu (experimentální)...
+1889	Prst na objektivu
+1890	Obnoví fotografii pod neostrým okrajem prstu
+1891	Prst
+1892	Hraniční čára
+1893	Klikněte na prst v náhledu.
+1894	Klikněte na několik bodů podél okraje prstu. Bod lze přetáhnout myší a pravým tlačítkem odstranit. Tečkované konce čáry se doplní samy. Výsledek uvidíte, když sjedete kurzorem z fotografie.
+1895	Tady prst není vidět. Klikněte na střed prstu, který se dotýká okraje fotografie.
+1896	Obnova okraje:
+1897	Ztmavení zakryté části:
+1898	Vyplnit strukturou okolí
+1899	Zdroj struktury
+1900	Klikněte na místo, ze kterého se má struktura převzít. Jeho obrys je vidět v náhledu.
+1901	Odtud nelze strukturu převzít. Klikněte na větší jednolité místo dál od prstu.
+1902	Vedle prstu není jednolité místo. Klikněte na místo, ze kterého se má struktura převzít.
+1903	Oříznout zakrytou část
+1904	Přetažením čáry v náhledu nastavíte místo řezu.
+1905	Pouze datum
+1906	V zamalované oblasti nebylo nalezeno datum.
+1907	Video ve fotografii
+1908	Mapa HDR
+1909	při uložení se ztratí
+1910	Původ
+1911	neověřeno
+1912	vytvořeno pomocí AI
+1913	částečně vytvořeno pomocí AI
+1914	Obnova z poškozených souborů...
+1915	Obnova z poškozených souborů
+1916	Najde, co zbylo z fotografie v poškozeném souboru
+1917	Vybrat soubor...
+1918	Vybrat složku...
+1919	Uložit...
+1920	Otevřít v programu
+1921	Nalezeno:
+1922	Menší fotografie
+1923	Obal alba
+1924	Jiný obrázek
+1925	nic nenalezeno
+1926	neuloženo
+1927	obnoveno
+1928	Tento soubor není poškozený.
+1929	Fotografie je poškozená, zachovala se jen část.
+1930	Tento soubor nelze otevřít.
+1931	Podařilo se přečíst jen část souboru. Disk nebo paměťová karta mohou být poškozené.
+1932	Nalezen celý náhled fotografie: %s.
+1933	Nalezena celá fotografie v menší velikosti: %s.
+1934	Fotografie nebyla nalezena. Je zde jen obal alba ze souboru MP3: %s.
+1935	Nalezen obrázek, který možná nepatří k této fotografii: %s.
+1936	Jiný obrázek v souboru není.
+1937	V tomto souboru není co obnovit.
+1938	Uloženo:
+1939	Zkontrolováno souborů: %d. Poškozené: %d. Obnoveno obrázků: %d.
+1940	Nezkontrolováno kvůli chybějícímu kodeku: %d.
+1941	Neúplný náhled
+1942	Nalezena část náhledu fotografie: %s.
+1943	Ukázat, co se našlo...
+1944	Nezkontrolováno, fotoaparát není podporován: %d.
+1945	Soubory RAW, které nebylo možné zkontrolovat: %d. Uložit i obrázky, které se v nich našly?
+1946	Doplnit chybějící část
+1947	Chybějící část lze doplnit, bude ale neostrá.
+1948	Obnovené a uložené: %d
+1949	Ostatní obrázky, neuložené: %d
+1950	Nic nenalezeno: %d
+1951	Ponechat beze změny
+1952	Lze doplnit chybějící část (bude neostrá), nebo si prohlédnout, co se našlo.
+1953	Štětec efektu
+1954	Efekt
+1955	Vmalovat efekt
+1956	Setřít efekt
+1957	Vrátit celý efekt
+1958	Pravé tlačítko vrací malování
+1959	Nejprve použijte efekt nebo korekci
+1960	Vmaluje poslední efekt do vybraných míst nebo ho setře
+1961	Nedostatek paměti k zapamatování efektu
+1962	Tento soubor PICT nelze otevřít, protože obsahuje vektorovou kresbu nebo nepodporovaný typ obrazu.
+1963	Barevnost podle fotografie...
+1964	Barevnost podle fotografie
+1965	Převzít jas, sytost a barevný nádech z jiné fotografie
+1966	Načíst fotografii...
+1967	Barevný nádech:
+1968	Štětec teploty...
+1969	Štětec teploty
+1970	Dělá barvy pod štětcem teplejšími nebo chladnějšími
+1971	Oteplení
+1972	Ochlazení
+1973	Odstranění stínu
+1974	Odstranění stínu (experimentální)...
+1975	Nejlépe funguje u knih a listů papíru. Stín zhruba zamalujte, světlé mezery smažte pravým tlačítkem. Enter potvrdí, Esc zruší.
+1976	Šířka okraje
+1977	Kolem stínu je příliš málo osvětlené plochy.
+1978	Zamalování
+1979	Vzorky
+1980	Klikněte na osvětlené místo, potom na stejný povrch ve stínu. Tažením nakreslete čáru, kterou stín nepřekročí. Pravé tlačítko maže, Enter potvrdí, Esc zruší.
+1981	Dosah
+1982	Každou dvojici vzorků vezměte ze stejného povrchu: nejdříve na světle, potom ve stínu.
+1983	Obrázek je příliš velký pro zpracování ve 32bitovém režimu.
+1984	Použít
+1985	Zobrazit efekt
+1986	Macintosh...
+1987	Macintosh
+1988	Mapovat na paletu klasického Macintoshe s ditheringem
+1989	Černobílá
+1990	16 barev
+1991	256 barev
+1992	Odstranění stínu (experimentální)
+1993	Prst na objektivu (experimentální)
+1994	Komiks – tečky
+1995	Obrácené pořadí barev
+1996	Dlaždic v řadě: asi %s
+1997	Jen jedno okno programu
+1998	Obrazovka počítače
+1999	256 × 192 pixelů a dvě barvy v každém poli 8 × 8, jako na skutečné obrazovce
+2000	160 × 200 pixelů a čtyři barvy v každém poli 4 × 8, jako na skutečné obrazovce
+2001	Počet souborů, které už ve výstupní složce jsou: %d. Co s nimi udělat?
+2002	Uložit seznam...
+2003	Přeskočené (už jsou ve výstupní složce)
+2004	Shift + kolečko myši
+2005	Vypnuto
+2006	Fotografie si zachová rozměry, zvětší se pixely obrazovky
+2007	Paleta Workbench 1.x (OCS)...
+2008	Paleta Workbench 2.x/3.x...
+2009	HAM6 - 16 barev + Hold-Modify...
+2010	HAM8 - 64 barev + Hold-Modify...
+2011	512 × 342 (první Macintoshe)
+2012	Úhel síta:
+2013	Síto:
+2014	Formát papíru:
+2015	Automatické (podle fotografie)
+2016	Počet řad bodů na palec výtisku. Automatické volí velikost bodu podle fotografie.
+2017	Fotografie vyplní celý list, na výšku nebo na šířku.
+2018	Fotografie má pro toto síto příliš málo pixelů. Nejjemnější vhodné: %d LPI.
+2019	Fotografie má pro tento formát papíru příliš málo pixelů.
+2020	Funkce „%s“ se do maker neukládá.
+2021	Nahrávání nebylo přerušeno.
+2022	Vínová
+2023	Tmavě zelená
+2024	Hrušková
+2025	Barvy:
+2026	Dvě barvy
+2027	První barva
+2028	Druhá barva
+2029	Olivová
+2030	Světle modrá
+2031	Staré stříbro
+2032	Stříbro
+2033	Zlato

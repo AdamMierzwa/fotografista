@@ -174,6 +174,44 @@ type
     property OnDone: TNavDoneEvent read FOnDone write FOnDone;
   end;
 
+  // Podglad 100% efektow, ktore zaleza od calego zdjecia (Wiatr: tlo, Filtr
+  // gwiazdkowy: najsilniejsze swiatla), wiec wycinka nie da sie policzyc
+  // osobno (2026-12-28). Cale zdjecie liczone w tle po zatrzymaniu suwaka,
+  // okienko pokazuje jego fragment - dokladnie to, co da OK. Ruch ramki nic nie
+  // liczy. Sam podpina malowanie pboxZoom, mysz nad pboxNav i pole 200%.
+  // Okno: Create, Recalc po kazdej zmianie, DrawFrame w malowaniu lewego
+  // podgladu, Stop przed policzeniem wyniku.
+  TFullZoom = class(TComponent)
+  private
+    FDlg: TFotoForm;
+    FNav, FZoom: TPaintBox;
+    FChk: TCheckBox;
+    FStatus: TLabel;         // napis na czas liczenia albo nil
+    FBusy: string;
+    FSrc: TBitmap;           // zdjecie, nie na wlasnosc
+    FFull: TBitmap;          // ostatni gotowy wynik; nil = jeszcze nie ma
+    FPart: TBitmap;          // fragment do okienka
+    FX, FY, FW, FH: Integer; // fragment w pikselach zdjecia
+    FBg: TNavBackground;
+    FTimer: TTimer;
+    FProc: TNavProc;
+    procedure Render;
+    procedure Tick(Sender: TObject);
+    procedure Done(Work: TBitmap);
+    procedure ZoomPaint(Sender: TObject);
+    procedure NavMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure ChkClick(Sender: TObject);
+    procedure SetStatus(const S: string);
+  public
+    // ANav ma juz wymiary miniatury; AZoom dostaje takie same
+    constructor Create(ADlg: TFotoForm; ANav, AZoom: TPaintBox; AChk: TCheckBox;
+      ASrc: TBitmap; AStatus: TLabel; const ABusy: string); reintroduce;
+    destructor Destroy; override;
+    procedure Recalc(const AProc: TNavProc);
+    procedure DrawFrame;
+    procedure Stop;
+  end;
+
 // Najmniejsza szerokosc kolumny kontrolek pod para podgladow: najszersza
 // etykieta, suwak nie wezszy niz 25 cyfr (jak SliderMinW w frmComicDlg).
 // Przy malym wycinku para podgladow bywa wezsza niz napisy.
@@ -182,7 +220,7 @@ function MinControlColumnW(Dlg: TFotoForm; const Lbls: array of TLabel): Integer
 implementation
 
 uses
-  uPrefs;
+  uPrefs, uEffectScale;
 
 var
   gClipBuf: TBitmap = nil;
@@ -280,6 +318,167 @@ begin
   FWorker := TNavWorker.Create(ASrc, AProc);
   FWorker.Start;
   FTimer.Enabled := True;
+end;
+
+{ TFullZoom }
+
+constructor TFullZoom.Create(ADlg: TFotoForm; ANav, AZoom: TPaintBox;
+  AChk: TCheckBox; ASrc: TBitmap; AStatus: TLabel; const ABusy: string);
+begin
+  inherited Create(ADlg);
+  FDlg := ADlg;
+  FNav := ANav;
+  FZoom := AZoom;
+  FChk := AChk;
+  FSrc := ASrc;
+  FStatus := AStatus;
+  FBusy := ABusy;
+  FZoom.Width := FNav.Width;
+  FZoom.Height := FNav.Height;
+  FNav.ControlStyle := FNav.ControlStyle + [csOpaque];
+  FZoom.ControlStyle := FZoom.ControlStyle + [csOpaque];
+  FW := FZoom.Width;
+  FH := FZoom.Height;
+  FX := Max(0, (FSrc.Width - FW) div 2);
+  FY := Max(0, (FSrc.Height - FH) div 2);
+  FPart := TBitmap.Create;
+  FPart.PixelFormat := pf24bit;
+  FBg := TNavBackground.Create(Self);
+  FBg.OnDone := Done;
+  FTimer := TTimer.Create(Self);
+  FTimer.Enabled := False;
+  FTimer.Interval := cNavDelayMs;
+  FTimer.OnTimer := Tick;
+  FZoom.OnPaint := ZoomPaint;
+  FNav.OnMouseMove := NavMouseMove;
+  FChk.OnClick := ChkClick;
+  SetStatus('');
+  Render;
+end;
+
+destructor TFullZoom.Destroy;
+begin
+  Stop;
+  FPart.Free;
+  inherited;
+end;
+
+procedure TFullZoom.Stop;
+begin
+  FTimer.Enabled := False;
+  FreeAndNil(FBg);     // przerywa liczenie i czeka na watek
+  FreeAndNil(FFull);   // pamiec dla wyniku
+end;
+
+procedure TFullZoom.SetStatus(const S: string);
+begin
+  if FStatus <> nil then
+    FStatus.Caption := S;
+end;
+
+procedure TFullZoom.Recalc(const AProc: TNavProc);
+begin
+  if FBg = nil then Exit;
+  FProc := AProc;
+  FBg.Cancel;   // wynik dla poprzednich ustawien juz niepotrzebny
+  SetStatus(FBusy);
+  FTimer.Enabled := False;
+  FTimer.Enabled := True;
+end;
+
+procedure TFullZoom.Tick(Sender: TObject);
+begin
+  FTimer.Enabled := False;
+  if FBg = nil then Exit;
+  try
+    FBg.Start(FSrc, FProc);
+  except
+    // brak pamieci na kopie duzego zdjecia: okienko zostaje bez podgladu
+    // efektu, reszta okna dziala
+    on E: EOutOfMemory do SetStatus('');
+    on E: EOutOfResources do SetStatus('');
+    on E: EInvalidGraphic do SetStatus('');
+  end;
+end;
+
+procedure TFullZoom.Done(Work: TBitmap);
+begin
+  if FFull = nil then
+    FFull := TBitmap.Create;
+  FFull.Assign(Work);
+  SetStatus('');
+  Render;
+end;
+
+procedure TFullZoom.Render;
+var
+  Src: TBitmap;
+begin
+  Src := FFull;
+  if Src = nil then
+    Src := FSrc;
+  FPart.SetSize(FW, FH);
+  FPart.Canvas.CopyRect(Rect(0, 0, FW, FH), Src.Canvas,
+    Rect(FX, FY, FX + FW, FY + FH));
+  FZoom.Invalidate;
+end;
+
+procedure TFullZoom.ZoomPaint(Sender: TObject);
+begin
+  FZoom.Canvas.Brush.Color := ThemeFace;
+  FZoom.Canvas.FillRect(FZoom.ClientRect);
+  // poza zaznaczeniem oryginal (uEffectScale)
+  EffectMaskZoom(FPart, FSrc, FX, FY);
+  DrawZoomBitmap(FZoom.Canvas, FDlg.BeforeZoom(FPart, FSrc, FX, FY),
+    FW, FH, FChk.Checked);
+end;
+
+procedure TFullZoom.NavMouseMove(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+var
+  NX, NY: Integer;
+begin
+  NX := EnsureRange(Round(X * FSrc.Width / FNav.Width) - FW div 2, 0,
+    Max(0, FSrc.Width - FW));
+  NY := EnsureRange(Round(Y * FSrc.Height / FNav.Height) - FH div 2, 0,
+    Max(0, FSrc.Height - FH));
+  if (NX = FX) and (NY = FY) then Exit;
+  FX := NX;
+  FY := NY;
+  Render;
+  FNav.Invalidate;
+end;
+
+procedure TFullZoom.ChkClick(Sender: TObject);
+begin
+  ToggleZoom2(FChk, FZoom, FSrc, FX, FY, FW, FH);
+  Render;
+  FNav.Invalidate;
+end;
+
+// Ramka fragmentu na miniaturze, jak w pozostalych oknach z podgladem 100%.
+procedure TFullZoom.DrawFrame;
+var
+  R: TRect;
+  Sx, Sy: Double;
+begin
+  Sx := FNav.Width / FSrc.Width;
+  Sy := FNav.Height / FSrc.Height;
+  R.Left := Max(0, Round(FX * Sx));
+  R.Top := Max(0, Round(FY * Sy));
+  R.Right := Min(FNav.Width, Round((FX + FW) * Sx));
+  R.Bottom := Min(FNav.Height, Round((FY + FH) * Sy));
+  with FNav.Canvas do
+  begin
+    Brush.Style := bsClear;
+    Pen.Style := psSolid;
+    Pen.Width := 1;
+    Pen.Color := clBlack;
+    Rectangle(R);
+    Pen.Color := clWhite;
+    FrameRect(Rect(R.Left - 1, R.Top - 1, R.Right + 1, R.Bottom + 1));
+    Brush.Style := bsSolid;
+  end;
 end;
 
 procedure TNavBackground.Cancel;

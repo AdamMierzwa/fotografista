@@ -369,7 +369,11 @@ begin
   for I := Low(Radios) to High(Radios) do
     Radios[I].Width := gbTIFF.ClientWidth - Radios[I].Left - M;
   chkGIFDither.Width := gbGIF.ClientWidth - chkGIFDither.Left - M;
+  // sama zmiana Width nie przelicza wysokosci etykiety z AutoSize - drugi
+  // wiersz byl uciety; ponowne wlaczenie AutoSize liczy ja od nowa
+  lblMetaFormats.AutoSize := False;
   lblMetaFormats.Width := gbMeta.ClientWidth - lblMetaFormats.Left - M;
+  lblMetaFormats.AutoSize := True;
   chkKeepMetadata.Width := gbMeta.ClientWidth - chkKeepMetadata.Left - M;
   chkStripGPS.Width := gbMeta.ClientWidth - chkStripGPS.Left - M;
   // suwaki na cala szerokosc ramki, odczyt wysrodkowany pod suwakiem

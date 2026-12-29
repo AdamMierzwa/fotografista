@@ -25,6 +25,9 @@ type
     FOriginalPreview: TBitmap;
     FWorkingPreview: TBitmap;
     FSourceBmp: TBitmap;
+    // palety z calego zdjecia: podglad pokazuje te same kolory co wynik
+    // (miniatura dawala przy kilku kolorach inna palete)
+    FCut: TMedianCut;
     procedure ApplyPreview;
     procedure ApplyFull;
   end;
@@ -54,6 +57,12 @@ begin
   try
     Dlg := TQuantizeDlg.Create(Application);
     Dlg.FSourceBmp := Bitmap;
+    Screen.Cursor := crHourGlass;
+    try
+      Dlg.FCut := TMedianCut.Create(Bitmap);
+    finally
+      Screen.Cursor := crDefault;
+    end;
 
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
@@ -125,6 +134,7 @@ procedure TQuantizeDlg.FormDestroy(Sender: TObject);
 begin
   FOriginalPreview.Free;
   FWorkingPreview.Free;
+  FCut.Free;
 end;
 
 procedure TQuantizeDlg.tbColorsChange(Sender: TObject);
@@ -142,13 +152,13 @@ procedure TQuantizeDlg.ApplyPreview;
 begin
   if not Assigned(FOriginalPreview) or not Assigned(FWorkingPreview) then Exit;
   FWorkingPreview.Canvas.Draw(0, 0, FOriginalPreview);
-  DoQuantize(FWorkingPreview, tbColors.Position, rgDither.ItemIndex = 0);
+  MapToPalette(FWorkingPreview, FCut.Palette(tbColors.Position), rgDither.ItemIndex = 0);
   pboxPreview.Invalidate;
 end;
 
 procedure TQuantizeDlg.ApplyFull;
 begin
-  DoQuantize(FSourceBmp, tbColors.Position, rgDither.ItemIndex = 0);
+  MapToPalette(FSourceBmp, FCut.Palette(tbColors.Position), rgDither.ItemIndex = 0);
 end;
 
 procedure TQuantizeDlg.pboxPreviewPaint(Sender: TObject);

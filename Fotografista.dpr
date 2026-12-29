@@ -31,6 +31,8 @@ uses
   uHiddenMessage in 'uHiddenMessage.pas',
   frmHiddenMessageDlg in 'frmHiddenMessageDlg.pas',
   frmExifFrameDlg in 'frmExifFrameDlg.pas',
+  uPhotoPrint in 'uPhotoPrint.pas',
+  frmPhotoPrintDlg in 'frmPhotoPrintDlg.pas',
   frmAsciiArtDlg in 'frmAsciiArtDlg.pas',
   frmStencilDlg in 'frmStencilDlg.pas' {StencilDlg},
   frmEngravingDlg in 'frmEngravingDlg.pas' {EngravingDlg},
@@ -88,8 +90,17 @@ uses
   uAutoCorrect in 'uAutoCorrect.pas',
   uHealBrush in 'uHealBrush.pas',
   uObjectRemoval in 'uObjectRemoval.pas',
+  uShadowRemoval in 'uShadowRemoval.pas',
+  uShadowPaint in 'uShadowPaint.pas',
+  uDateMask in 'uDateMask.pas',
+  uPhotoExtras in 'uPhotoExtras.pas',
   uPrintRestore in 'uPrintRestore.pas',
   frmOldPrintDlg in 'frmOldPrintDlg.pas' {OldPrintDlg},
+  uFingerFix in 'uFingerFix.pas',
+  uPreviewRecovery in 'uPreviewRecovery.pas',
+  uPreviewFill in 'uPreviewFill.pas',
+  frmRecoverDlg in 'frmRecoverDlg.pas',
+  frmFingerDlg in 'frmFingerDlg.pas' {FingerDlg},
   frmAutoCorrectDlg in 'frmAutoCorrectDlg.pas' {AutoCorrectDlg},
   frmCanvasSizeDlg in 'frmCanvasSizeDlg.pas' {CanvasSizeDlg},
   frmDpiDlg in 'frmDpiDlg.pas' {DpiDlg},
@@ -121,7 +132,15 @@ uses
   uDistortOld in 'uDistortOld.pas',
   uWrappedCheck in 'uWrappedCheck.pas',
   uAutochrome in 'uAutochrome.pas',
-  frmAutochromeDlg in 'frmAutochromeDlg.pas' {AutochromeDlg};
+  frmAutochromeDlg in 'frmAutochromeDlg.pas' {AutochromeDlg},
+  uPict in 'uPict.pas',
+  uPhotoLook in 'uPhotoLook.pas',
+  frmPhotoLookDlg in 'frmPhotoLookDlg.pas' {PhotoLookDlg},
+  frmMacintoshDlg in 'frmMacintoshDlg.pas' {MacintoshDlg},
+  uComicSiatka in 'uComicSiatka.pas',
+  uSingleInstance in 'uSingleInstance.pas',
+  uRetroScreen in 'uRetroScreen.pas',
+  uScreenSetup in 'uScreenSetup.pas';
 
 {$R *.res}
 
@@ -146,6 +165,15 @@ begin
   // eksport CMYK do druku: /zapisz <wejście> <wyjście .tif/.jpg> <profil.icc>
   if (ParamCount = 4) and (ParamStr(1) = '/zapisz') then
     Halt(CmdLineSave(ParamStr(2), ParamStr(3), ParamStr(4)));
+  // próby odzyskiwania podglądów: /odzysk <plik> <folder> - podglądy i raport.txt
+  if (ParamCount = 3) and (ParamStr(1) = '/odzysk') then
+    Halt(CmdLineRecover(ParamStr(2), ParamStr(3)));
+  // próby uzupełniania z miniatury: /uzupelnij <plik> <wynik.png>, maska obok
+  if (ParamCount = 3) and (ParamStr(1) = '/uzupelnij') then
+    Halt(CmdLineFill(ParamStr(2), ParamStr(3)));
+  // jedno okno programu: plik przejmuje okno, ktore juz dziala
+  if Prefs.SingleWindow and HandOverToRunning then
+    Halt(0);
   Application.DefaultFont.Size := Application.DefaultFont.Size + Prefs.UIFontSize;
   Screen.MenuFont.Size := Screen.MenuFont.Size + Prefs.UIFontSize;
   // komunikaty i pytania VCL (MessageDlg, InputQuery) biora Screen.MessageFont
@@ -153,6 +181,7 @@ begin
   Screen.MessageFont.Size := Application.DefaultFont.Size;
   Application.Title := 'Fotografista';
   Application.CreateForm(TfrmMain, frmMain);
+  EndSingleStart;
   if Prefs.Language >= 0 then
     SetLanguage(TLanguage(Prefs.Language))
   else

@@ -136,6 +136,13 @@
     Caption = '85'
     StyleElements = [seClient, seBorder]
   end
+  object lblTiles: TLabel
+    Left = 15
+    Top = 160
+    Width = 3
+    Height = 15
+    StyleElements = [seClient, seBorder]
+  end
   object btnOK: TButton
     Left = 570
     Top = 420

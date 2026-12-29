@@ -63,7 +63,7 @@
     Width = 160
     Height = 25
     Caption = 'Choose colour...'
-    TabOrder = 0
+    TabOrder = 5
     OnClick = btnCanvasBGClick
   end
   object chkRememberWin: TCheckBox
@@ -72,6 +72,14 @@
     Width = 300
     Height = 17
     Caption = 'Remember window size and position'
+    TabOrder = 0
+  end
+  object chkSingleWindow: TCheckBox
+    Left = 16
+    Top = 132
+    Width = 300
+    Height = 17
+    Caption = 'Only one program window'
     TabOrder = 1
   end
   object spinFontSize: TSpinEdit
@@ -111,7 +119,7 @@
     Height = 23
     AutoDropDownWidth = True
     Style = csDropDownList
-    TabOrder = 5
+    TabOrder = 6
     OnChange = cmbBrushCursorChange
   end
   object chkBrushCrosshairCenter: TCheckBox
@@ -120,7 +128,7 @@
     Width = 300
     Height = 17
     Caption = 'Show crosshair in brush outline'
-    TabOrder = 6
+    TabOrder = 7
   end
   object chkLoadICC: TCheckBox
     Left = 16
@@ -128,7 +136,7 @@
     Width = 300
     Height = 17
     Caption = 'Use embedded colour profiles (ICC)'
-    TabOrder = 7
+    TabOrder = 8
   end
   object lblLoadICCInfo: TLabel
     Left = 16
@@ -143,6 +151,14 @@
     StyleElements = [seClient, seBorder]
     WordWrap = True
   end
+  object chkFixExt: TCheckBox
+    Left = 16
+    Top = 504
+    Width = 300
+    Height = 17
+    Caption = 'Ask about changing a wrong file extension'
+    TabOrder = 9
+  end
   object btnOK: TButton
     Left = 150
     Top = 440
@@ -151,7 +167,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 8
+    TabOrder = 10
   end
   object btnCancel: TButton
     Left = 242
@@ -161,6 +177,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 9
+    TabOrder = 11
   end
 end

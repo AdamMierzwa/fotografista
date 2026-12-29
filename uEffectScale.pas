@@ -44,11 +44,15 @@ function EffectAreaScale: Double;
 function EffectMinSide(W, H: Integer): Double;
 // Podglad jak w Photoshopie: poza zaznaczeniem oryginal. Work = caly wycinek w
 // skali podgladu; Orig = ten sam obraz bez efektu (ten sam rozmiar albo wycinek
-// w innej skali - probkowanie). Bez maski nic nie robi.
+// w innej skali - probkowanie). Bez maski nic nie robi. Mozna wolac przy kazdym
+// malowaniu: Work juz zmieszany zostaje bez zmian (inaczej wtapiana krawedz
+// znikalaby z kazdym odmalowaniem).
 procedure EffectMaskPreview(Work, Orig: TBitmap);
 // Fragment 1:1 (podglad 100%): piksel (X, Y) Work = piksel (X0 + X, Y0 + Y)
 // wycinka Src.
 procedure EffectMaskZoom(Work, Src: TBitmap; X0, Y0: Integer);
+// Zapomina zmieszane podglady (koniec okna efektu).
+procedure EffectMaskReset;
 // Mieszanie piksela 24-bit: Dst = Dst * Alpha + Src * (255 - Alpha).
 procedure BlendPixel(Dst, Src: PByte; Alpha: Byte);
 // Rog wycinka w pikselach obrazu W x H (wycinek albo jego podglad).
@@ -68,6 +72,49 @@ implementation
 
 uses
   System.Math, System.Types;
+
+type
+  // wynik ostatniego mieszania: po nim widac, ze bitmapa jest juz zmieszana
+  TMaskedCopy = record
+    W, H, X0, Y0: Integer;
+    Data: TBytes;
+  end;
+
+var
+  gMaskedPreview, gMaskedZoom: TMaskedCopy;
+
+procedure EffectMaskReset;
+begin
+  gMaskedPreview := Default(TMaskedCopy);
+  gMaskedZoom := Default(TMaskedCopy);
+end;
+
+function AlreadyMasked(const C: TMaskedCopy; Work: TBitmap; X0, Y0: Integer): Boolean;
+var
+  Y, RowLen: Integer;
+begin
+  Result := False;
+  if (Length(C.Data) = 0) or (C.W <> Work.Width) or (C.H <> Work.Height) or
+     (C.X0 <> X0) or (C.Y0 <> Y0) then Exit;
+  RowLen := C.W * 3;
+  for Y := 0 to C.H - 1 do
+    if not CompareMem(Work.ScanLine[Y], @C.Data[Y * RowLen], RowLen) then Exit;
+  Result := True;
+end;
+
+procedure KeepMasked(var C: TMaskedCopy; Work: TBitmap; X0, Y0: Integer);
+var
+  Y, RowLen: Integer;
+begin
+  C.W := Work.Width;
+  C.H := Work.Height;
+  C.X0 := X0;
+  C.Y0 := Y0;
+  RowLen := C.W * 3;
+  SetLength(C.Data, RowLen * C.H);
+  for Y := 0 to C.H - 1 do
+    Move(Work.ScanLine[Y]^, C.Data[Y * RowLen], RowLen);
+end;
 
 function EffectAreaScale: Double;
 begin
@@ -98,6 +145,7 @@ begin
   if (Work.Width = 0) or (Work.Height = 0) or (Orig.Width = 0) or (Orig.Height = 0) then Exit;
   if Work.PixelFormat <> pf24bit then Work.PixelFormat := pf24bit;
   if Orig.PixelFormat <> pf24bit then Orig.PixelFormat := pf24bit;
+  if AlreadyMasked(gMaskedPreview, Work, 0, 0) then Exit;
   Same := (Orig.Width = Work.Width) and (Orig.Height = Work.Height);
   for Y := 0 to Work.Height - 1 do
   begin
@@ -121,6 +169,7 @@ begin
       end;
     end;
   end;
+  KeepMasked(gMaskedPreview, Work, 0, 0);
 end;
 
 procedure EffectMaskZoom(Work, Src: TBitmap; X0, Y0: Integer);
@@ -132,6 +181,7 @@ begin
   if (Src.Width <> gEffectSelW) or (Src.Height <> gEffectSelH) or (Work.Width = 0) then Exit;
   if Work.PixelFormat <> pf24bit then Work.PixelFormat := pf24bit;
   if Src.PixelFormat <> pf24bit then Src.PixelFormat := pf24bit;
+  if AlreadyMasked(gMaskedZoom, Work, X0, Y0) then Exit;
   for Y := 0 to Work.Height - 1 do
   begin
     SY := Y0 + Y;
@@ -145,6 +195,7 @@ begin
       BlendPixel(@WP[X * 3], @SP[SX * 3], gEffectSelMask[SY * gEffectSelW + SX]);
     end;
   end;
+  KeepMasked(gMaskedZoom, Work, X0, Y0);
 end;
 
 function EffectOrgX(W: Integer): Integer;

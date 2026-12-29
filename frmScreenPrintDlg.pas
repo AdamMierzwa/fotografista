@@ -5,7 +5,8 @@ interface
 uses
   Winapi.Windows, System.SysUtils, System.Classes, System.Math, System.Diagnostics,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs,
-  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uPreviewFit, uPixelEngine, uTitleBar, uMacros;
+  Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, uPreviewFit, uPixelEngine, uTitleBar, uMacros,
+  uScreenSetup;
 
 type
   TScreenPrintDlg = class(TFotoForm)
@@ -36,6 +37,7 @@ type
     FSourceBmp: TBitmap;
     FInk: TColor;
     FPaper: TColor;
+    FScreen: TScreenSetupBox;   // kat sita, sito w lpi, kartka
     FNavW, FNavH: Integer;
     FZoomW, FZoomH: Integer;
     FZoomX, FZoomY: Integer;
@@ -43,6 +45,7 @@ type
     FZoomTimer: TTimer;
     FZoomDirty: Boolean;
     procedure UpdateSwatches;
+    procedure ScreenChange(Sender: TObject);
     procedure ApplyPreview;
     procedure ApplyFull;
     procedure RenderFragment;
@@ -55,7 +58,9 @@ type
   end;
 
 function ShowScreenPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
-procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer);
+procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer); overload;
+procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer;
+  const Setup: TScreenSetup); overload;
 
 implementation
 
@@ -76,27 +81,22 @@ type
 
 // Sitodruk jednokolorowy (p_RenderScreenPrint z image_fx_effects.hws:1415):
 // grayscale + raster radialny (d2/Dmax2, Cell >= 2) -> piksel w kolorze tuszu albo papieru.
-// Rdzeń działa na dowolnym bitmapie; Cell i fazę rastra (OffX/OffY) podaje
+// Rdzeń działa na dowolnym bitmapie; kafelek (ScreenPrintTile) i fazę rastra (OffX/OffY) podaje
 // wywołujący, żeby podgląd 1:1 mógł użyć parametrów z PEŁNEGO obrazu. Raster
 // jest funkcją punktową (X, Y), więc wycinek z OffX/OffY daje wynik identyczny
 // z pełnym obrazem (bez marginesu).
 procedure ApplyScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor;
-  Threshold, Cell, OffX, OffY: Integer);
+  Threshold: Integer; const Tile: TScreenTile; OffX, OffY: Integer);
 var
-  W, H, X, Y, T: Integer;
+  W, H, X, Y: Integer;
   Ir, Ig, Ib, Pr, Pg, Pb: Integer;
   Lum, Coverage: Double;
-  Tile: TScreenTile;
   Lines: array of PRGBTripleArray;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
   Bitmap.PixelFormat := pf24bit;
-
-  if Cell < 1 then Cell := 1;
-  T := 4 * Cell;
-  Tile := InitScreenTile(T);
 
   // TColor: $00BBGGRR -> składowe R/G/B
   Ir := (Ink and $0000FF);
@@ -135,17 +135,30 @@ begin
   end;
 end;
 
+// Kafelek rastra dla obrazu W x H.
+function ScreenPrintTile(W, H: Integer; const Setup: TScreenSetup): TScreenTile;
+begin
+  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
+  Result := ScreenTileFor(W, H,
+    4 * Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0)), Setup);
+end;
+
 procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer);
+begin
+  DoScreenPrint(Bitmap, Ink, Paper, Threshold, cScreenSetupAuto);
+end;
+
+procedure DoScreenPrint(Bitmap: TBitmap; Ink, Paper: TColor; Threshold: Integer;
+  const Setup: TScreenSetup);
 var
-  W, H, Cell: Integer;
+  W, H: Integer;
 begin
   W := Bitmap.Width;
   H := Bitmap.Height;
   if (W = 0) or (H = 0) then Exit;
-  // x EffectAreaScale: przy wycinku zaznaczenia kropka jak na calym zdjeciu
-  Cell := Max(2, Round(Sqrt(W * H) * EffectAreaScale / 700.0));
   // siatka od rogu calego zdjecia - przy wycinku zaznaczenia (uEffectScale)
-  ApplyScreenPrint(Bitmap, Ink, Paper, Threshold, Cell, EffectOrgX(W), EffectOrgY(H));
+  ApplyScreenPrint(Bitmap, Ink, Paper, Threshold, ScreenPrintTile(W, H, Setup),
+    EffectOrgX(W), EffectOrgY(H));
 end;
 
 function ShowScreenPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
@@ -163,6 +176,7 @@ begin
   Dlg := TScreenPrintDlg.Create(Application);
   try
     Dlg.FSourceBmp := Bitmap;
+    Dlg.FScreen := TScreenSetupBox.Create(Dlg, Dlg.ContentParent, Bitmap, Dlg.ScreenChange);
 
     Scale := Min(400.0 / Bitmap.Width, 400.0 / Bitmap.Height);
     if Scale > 1.0 then Scale := 1.0;
@@ -214,7 +228,8 @@ begin
     begin
       SW := TStopwatch.StartNew;
       gMacroPending.Code := 'SCREENPRINT';
-      gMacroPending.Params := IntToStr(Integer(Dlg.FInk)) + '|' + IntToStr(Integer(Dlg.FPaper)) + '|' + IntToStr(Dlg.tbThresh.Position);
+      gMacroPending.Params := IntToStr(Integer(Dlg.FInk)) + '|' + IntToStr(Integer(Dlg.FPaper)) + '|' + IntToStr(Dlg.tbThresh.Position) +
+        ScreenSetupToStr(Dlg.FScreen.Setup);   // od 2.1: |kat x 10|lpi|kartka
       Dlg.ApplyFull;
       ElapsedSec := SW.Elapsed.TotalSeconds;
       Result := True;
@@ -238,11 +253,14 @@ begin
   if FNavW = 0 then Exit;
   Canvas.Font.Assign(Font);
   FitButtonGroup([btnInk, btnPaper]);
+  FScreen.Fit(SliderColumnW(Self));
   LayoutDualPreview(Self, pboxPreview, pboxZoom, chkZoom2,
     [lblThresh],
     [tbThresh],
     [lblThreshVal],
-    btnOK, btnCancel, [DualCell(swInk, btnInk), DualCell(swPaper, btnPaper)], 2);
+    btnOK, btnCancel, [DualCell(swInk, btnInk), DualCell(swPaper, btnPaper),
+      DualCell(FScreen.LblAngle, FScreen.CbAngle), DualCell(FScreen.LblLpi, FScreen.CbLpi),
+      DualCell(FScreen.LblPaper, FScreen.CbPaper), DualCell(nil, FScreen.LblWarn)], 2);
 end;
 
 procedure TScreenPrintDlg.FormCreate(Sender: TObject);
@@ -299,6 +317,11 @@ begin
   end;
 end;
 
+procedure TScreenPrintDlg.ScreenChange(Sender: TObject);
+begin
+  ApplyPreview;
+end;
+
 procedure TScreenPrintDlg.tbThreshChange(Sender: TObject);
 begin
   lblThreshVal.Caption := IntToStr(tbThresh.Position);
@@ -308,8 +331,11 @@ end;
 procedure TScreenPrintDlg.ApplyPreview;
 begin
   if (FWorkingPreview = nil) or (FOriginalPreview = nil) or (FSourceBmp = nil) then Exit;
-  FWorkingPreview.Assign(FOriginalPreview);
-  DoScreenPrint(FWorkingPreview, FInk, FPaper, tbThresh.Position);
+  FScreen.RunPreview(FWorkingPreview, FOriginalPreview,
+    procedure(B: TBitmap)
+    begin
+      DoScreenPrint(B, FInk, FPaper, tbThresh.Position, FScreen.Setup);
+    end);
   RenderFragment;
   pboxPreview.Invalidate;
   pboxZoom.Invalidate;
@@ -317,7 +343,7 @@ end;
 
 procedure TScreenPrintDlg.ApplyFull;
 begin
-  DoScreenPrint(FSourceBmp, FInk, FPaper, tbThresh.Position);
+  DoScreenPrint(FSourceBmp, FInk, FPaper, tbThresh.Position, FScreen.Setup);
 end;
 
 procedure TScreenPrintDlg.pboxPreviewPaint(Sender: TObject);
@@ -407,12 +433,12 @@ begin
     FZoomTimer.Enabled := True;
 end;
 
-// Podgląd 100% — raster jest funkcją punktową (X, Y), więc wycinek z Cell i fazą
+// Podgląd 100% — raster jest funkcją punktową (X, Y), więc wycinek z kafelkiem i fazą
 // rastra (OffX/OffY) liczoną z PEŁNEGO obrazu daje wynik identyczny z pełnym
 // obrazem, bez marginesu.
 procedure TScreenPrintDlg.RenderFragment;
 var
-  X0, Y0, X1, Y1, CW, CH, Cell: Integer;
+  X0, Y0, X1, Y1, CW, CH: Integer;
   SrcRegion: TBitmap;
 begin
   if (FZoomBmp = nil) or (FSourceBmp = nil) then Exit;
@@ -427,14 +453,14 @@ begin
   CW := X1 - X0;
   CH := Y1 - Y0;
   if (CW <= 0) or (CH <= 0) then Exit;
-  Cell := Max(2, Round(Sqrt(FSourceBmp.Width * FSourceBmp.Height) * EffectAreaScale / 700.0));
   SrcRegion := TBitmap.Create;
   try
     SrcRegion.PixelFormat := pf24bit;
     SrcRegion.SetSize(CW, CH);
     SrcRegion.Canvas.CopyRect(Rect(0, 0, CW, CH), FSourceBmp.Canvas,
       Rect(X0, Y0, X0 + CW, Y0 + CH));
-    ApplyScreenPrint(SrcRegion, FInk, FPaper, tbThresh.Position, Cell,
+    ApplyScreenPrint(SrcRegion, FInk, FPaper, tbThresh.Position,
+      ScreenPrintTile(FSourceBmp.Width, FSourceBmp.Height, FScreen.Setup),
       X0 + EffectOrgX(FSourceBmp.Width), Y0 + EffectOrgY(FSourceBmp.Height));
     FZoomBmp.Canvas.CopyRect(Rect(0, 0, CW, CH), SrcRegion.Canvas,
       Rect(0, 0, CW, CH));

@@ -23,8 +23,10 @@ procedure ApplyWaterRipple(Bmp: TBitmap; Source, StrengthPct, Density: Integer);
 procedure ApplyPolar(Bmp: TBitmap; AngleDeg, RadiusPct, HolePct, RotDeg: Integer; InsideOut: Boolean);
 // StrengthPct: 0..100; 0 bez kola = bez zmian. Circle: kolo wpisane w krotszy bok, poza nim czern.
 procedure ApplyFisheye(Bmp: TBitmap; StrengthPct: Integer; Circle: Boolean);
-// Sel: zaznaczenie na zrenicy; zmienia tylko okolice oka.
-procedure ApplyRedEye(Bmp: TBitmap; const Sel: TRect);
+// Sel: zaznaczenie na zrenicy albo luzniejsze (cale oko, oboje oczu); zmienia
+// tylko okolice zrenic.
+// False: w zaznaczeniu nie ma czerwonej zrenicy ani samej zrenicy, bez zmian
+function ApplyRedEye(Bmp: TBitmap; const Sel: TRect): Boolean;
 
 implementation
 
@@ -38,7 +40,8 @@ type
   PRGBTripleArray = ^TRGBTripleArray;
   TRGBTripleArray = array[0..MaxInt div SizeOf(TRGBTriple) - 1] of TRGBTriple;
 
-procedure GetPixelBilinear(Lines: array of PRGBTripleArray; W, H: Integer; X, Y: Double; out R, G, B: Byte);
+// const: bez niego lista wierszy byla kopiowana przy kazdym pikselu (24 MP: 18 s)
+procedure GetPixelBilinear(const Lines: array of PRGBTripleArray; W, H: Integer; X, Y: Double; out R, G, B: Byte);
 var
   X0, Y0, X1, Y1: Integer;
   Dx, Dy: Double;
@@ -543,8 +546,17 @@ end;
 // Usuwanie czerwonych oczu (2026-10-31). Sel: zaznaczona zrenica. Kolor nie jest
 // parametrem: odblask i teczowke odczytujemy z obszaru, a maska to jeden gladki
 // kontur, wiec nie ma plamek. Maly jasny punkt odblasku zostaje.
-procedure ApplyRedEye(Bmp: TBitmap; const Sel: TRect);
+// False (2026-12-25): zaznaczenie nie jest sama zrenica z odblaskiem, obraz bez
+// zmian. Odblask jest jednolity, inny niz otoczenie i nasycony albo bardzo
+// jasny; oko, skora i twarz nie sa.
+function FixRedPupil(Bmp: TBitmap; const Sel: TRect): Boolean;
 const
+  cMinSame = 0.55;      // czesc srodka w kolorze odblasku
+  cMinOther = 0.7;      // czesc otoczenia w innym kolorze
+  cMinSat = 60;         // nasycenie odblasku (maks. - min. kanalu)
+  cMinHue = 20;         // roznica R - G wzgledem otoczenia
+  cSkinShare = 0.5;     // skora: (R - G) / R mniejsze niz w czerwonej zrenicy
+  cSkinHue = 0.35;      // i (R - G) / (R - min.) wieksze niz w zoltym odblasku
   cRays = 72;
   cSelScale = 0.8;      // elipsa mniejsza od zaznaczenia; wybrane na probkach
   cExpandPx = 1.0;
@@ -563,11 +575,12 @@ var
   Src, Blur: array of array[0..2] of Double;
   Glint: array of Double;
   HGlow, HIris: TChannelHist;
-  NGlow, NIris: Integer;
+  NGlow, NIris, NSame, NOther: Integer;
   Glow, Iris: array[0..2] of Double;
   Radius, TmpR: array[0..cRays - 1] of Double;
   Win: array[0..10] of Double;
   Px: PRGBTriple;
+  LikeSkin: Boolean;
 
   function SmoothS(AA, BB, V: Double): Double;
   begin
@@ -612,6 +625,7 @@ var
 begin
   W := Bmp.Width;
   H := Bmp.Height;
+  Result := False;
   if (Sel.Width < 4) or (Sel.Height < 4) then Exit;
   Bmp.PixelFormat := pf24bit;
 
@@ -708,6 +722,33 @@ begin
     MedianOfHist(HGlow, NGlow, Glow);
     MedianOfHist(HIris, NIris, Iris);
     Thr := 0.6 * Sqrt(Sqr(Glow[0] - Iris[0]) + Sqr(Glow[1] - Iris[1]) + Sqr(Glow[2] - Iris[2]));
+
+    NSame := 0;
+    NOther := 0;
+    for Y := 0 to CH - 1 do
+      for X := 0 to CW - 1 do
+      begin
+        Dn := Hypot((X0 + X - Cx) / Rx, (Y0 + Y - Cy) / Ry);
+        if Dn >= 1.9 then Continue;
+        Dg := Sqrt(Sqr(Src[Y * CW + X][0] - Glow[0]) + Sqr(Src[Y * CW + X][1] - Glow[1]) +
+          Sqr(Src[Y * CW + X][2] - Glow[2]));
+        if (Dn < 0.7) and (Glint[Y * CW + X] < 0.1) and (Dg < Thr) then
+          Inc(NSame)
+        else if (Dn > 1.5) and (Dg > Thr) then
+          Inc(NOther);
+      end;
+    L := 0.299 * Glow[0] + 0.587 * Glow[1] + 0.114 * Glow[2];
+    BestL := 0.299 * Iris[0] + 0.587 * Iris[1] + 0.114 * Iris[2];
+    if (NSame < cMinSame * NGlow) or (NOther < cMinOther * NIris) then Exit;
+    // skora obok oka jest nasycona i inna niz ciemne otoczenie, a to nie
+    // odblask (2026-12-29: czarna plama na zdrowym oku)
+    LikeSkin := (Glow[0] > Glow[1]) and (Glow[0] - Glow[1] < cSkinShare * Glow[0]) and
+      (Glow[0] - Glow[1] >= cSkinHue * (Glow[0] - Min(Glow[1], Glow[2])));
+    if (LikeSkin or
+        (Max(Glow[0], Max(Glow[1], Glow[2])) - Min(Glow[0], Min(Glow[1], Glow[2])) < cMinSat) or
+        (Abs((Glow[0] - Glow[1]) - (Iris[0] - Iris[1])) < cMinHue)) and
+       ((L < 150) or (L - BestL < 50) or (NOther < 0.9 * NIris)) then Exit;
+
     Steps := Round((cSearchTo - cSearchFrom) / cSearchStep);
     for I := 0 to cRays - 1 do
     begin
@@ -752,6 +793,7 @@ begin
     MeanAlongRays;
   end;
 
+  Result := True;
   // Usuniecie koloru i przyciemnienie do ciemnej szarosci z odrobina tekstury
   for Y := 0 to CH - 1 do
     for X := 0 to CW - 1 do
@@ -782,6 +824,401 @@ begin
         end;
       end;
     end;
+end;
+
+// Czerwone zrenice w luznej ramce (2026-12-25): okragle plamy wyraznie
+// czerwiensze niz reszta ramki i niz pierscien wokol nich. Od czerwieni
+// odejmowana jest jej mediana w ramce, wiec skora i rudy zafarb odbitki nie
+// przeszkadzaja, a ramka ciasna na zrenicy daje pusta liste. Wynik: prostokaty
+// samych plam.
+function FindRedPupils(Bmp: TBitmap; const Sel: TRect): TArray<TRect>;
+const
+  cMaxArea = 16000000;      // wieksza ramka to nie oko
+  cMinPeak = 0.2;
+  cWeakPeak = 0.3;          // ponizej: drobna plamka (kacik oka) sie nie liczy
+  cMinLevel = 0.15;
+  cLevels: array[0..1] of Double = (0.55, 0.4);
+  cRing = 0.45;
+  cMinShare = 0.36;         // (R - G) / R plamy; nos i skora maja mniej
+  cMinRedHue = 0.7;         // (R - G) / (R - min.): zolta teczowka i ruda siersc mniej
+  cMinDiff = 30;            // R - G; prawie czarna siersc ma mniej
+  // Blada czerwien (2026-12-29, zaczerwieniony kacik zdrowego oka): blysk
+  // dodaje czerwonego swiatla, wiec zrenica ma go wiecej niz otoczenie, kacik
+  // mniej niz skora obok; nie moze tez byc drobina w duzej ramce
+  cFaintShare = 0.5;
+  cFaintGain = 1.2;         // R plamy wzgledem mediany R pierscienia
+  cFaintSize = 12;          // co najmniej 1/12 krotszego boku ramki
+type
+  TBlob = record
+    R: TRect;
+    N: Integer;
+    Mean, Score: Double;
+  end;
+var
+  Q: TArray<Single>;
+  Seen: TArray<Boolean>;
+  Stack: TArray<Integer>;
+  Lines: array of PRGBTripleArray;
+  Hist: array[0..1000] of Integer;
+  RingHist: array[0..255] of Integer;
+  RingR, RingSum: Integer;
+  Blobs: TArray<TBlob>;
+  Blob: TBlob;
+  L, T, W, H, X, Y, I, J, K, SP, Cur, N, SR, SG, SB, Pass, Best, NRing: Integer;
+  BX0, BY0, BX1, BY1, BW, BH: Integer;
+  Med, Peak, Level, Sum, Ring, Cx, Cy, Dn, MR, MG, MB: Double;
+
+  procedure Push(AIdx: Integer);
+  begin
+    if Seen[AIdx] or (Q[AIdx] < Level) then Exit;
+    Seen[AIdx] := True;
+    if SP = Length(Stack) then
+      SetLength(Stack, Max(1024, Length(Stack) * 2));
+    Stack[SP] := AIdx;
+    Inc(SP);
+  end;
+
+begin
+  Result := nil;
+  L := Max(0, Sel.Left);
+  T := Max(0, Sel.Top);
+  W := Min(Bmp.Width, Sel.Right) - L;
+  H := Min(Bmp.Height, Sel.Bottom) - T;
+  if (W < 4) or (H < 4) or (Int64(W) * H > cMaxArea) then Exit;
+
+  SetLength(Lines, H);
+  for Y := 0 to H - 1 do
+    Lines[Y] := Bmp.ScanLine[T + Y];
+
+  // Czerwien 0..1 z otoczenia 3 x 3 i jej mediana
+  SetLength(Q, W * H);
+  FillChar(Hist, SizeOf(Hist), 0);
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+    begin
+      SR := 0;
+      SG := 0;
+      SB := 0;
+      N := 0;
+      for J := Max(0, Y - 1) to Min(H - 1, Y + 1) do
+        for I := Max(0, X - 1) to Min(W - 1, X + 1) do
+        begin
+          Inc(SR, Lines[J][L + I].R);
+          Inc(SG, Lines[J][L + I].G);
+          Inc(SB, Lines[J][L + I].B);
+          Inc(N);
+        end;
+      if (SR >= 50 * N) and (SR - SG >= 20 * N) and (SR >= SB) then
+        Q[Y * W + X] := (SR - SG) / SR
+      else
+        Q[Y * W + X] := 0;
+      Inc(Hist[Trunc(Q[Y * W + X] * 1000)]);
+    end;
+  N := 0;
+  K := 0;
+  while (K < 1000) and (N + Hist[K] <= W * H div 2) do
+  begin
+    Inc(N, Hist[K]);
+    Inc(K);
+  end;
+  Med := K / 1000;
+  Peak := -1;
+  for I := 0 to High(Q) do
+  begin
+    Q[I] := Q[I] - Med;
+    if Q[I] > Peak then
+      Peak := Q[I];
+  end;
+  if Peak < cMinPeak then Exit;
+
+  for Pass := 0 to High(cLevels) do
+  begin
+    Level := Max(cMinLevel, cLevels[Pass] * Peak);
+    Seen := nil;
+    SetLength(Seen, W * H);
+    Blobs := nil;
+    Best := -1;
+    for K := 0 to High(Q) do
+    begin
+      if Seen[K] or (Q[K] < Level) then Continue;
+      SP := 0;
+      Push(K);
+      BX0 := W;
+      BY0 := H;
+      BX1 := 0;
+      BY1 := 0;
+      N := 0;
+      Sum := 0;
+      MR := 0;
+      MG := 0;
+      MB := 0;
+      while SP > 0 do
+      begin
+        Dec(SP);
+        Cur := Stack[SP];
+        X := Cur mod W;
+        Y := Cur div W;
+        BX0 := Min(BX0, X);
+        BY0 := Min(BY0, Y);
+        BX1 := Max(BX1, X + 1);
+        BY1 := Max(BY1, Y + 1);
+        Inc(N);
+        Sum := Sum + Q[Cur];
+        MR := MR + Lines[Y][L + X].R;
+        MG := MG + Lines[Y][L + X].G;
+        MB := MB + Lines[Y][L + X].B;
+        if X > 0 then Push(Cur - 1);
+        if X < W - 1 then Push(Cur + 1);
+        if Y > 0 then Push(Cur - W);
+        if Y < H - 1 then Push(Cur + W);
+      end;
+      BW := BX1 - BX0;
+      BH := BY1 - BY0;
+      if (Min(BW, BH) < 4) or (Max(BW, BH) > 2 * Min(BW, BH)) or
+         (Int64(N) * 2 < Int64(BW) * BH) then Continue;
+      if (Peak < cWeakPeak) and (Min(BW, BH) * 6 < Min(W, H)) then Continue;
+
+      // barwa plamy: czerwien, nie zolc ani pomarancz (oczy i siersc zwierzat)
+      if (MR - MG < cMinDiff * N) or (MR - MG < cMinShare * MR) or
+         (MR - MG < cMinRedHue * (MR - Min(MG, MB))) then Continue;
+
+      // pierscien wokol plamy: duzo mniej czerwony niz ona sama
+      Cx := (BX0 + BX1 - 1) / 2;
+      Cy := (BY0 + BY1 - 1) / 2;
+      Ring := 0;
+      NRing := 0;
+      FillChar(RingHist, SizeOf(RingHist), 0);
+      for Y := Max(0, BY0 - BH) to Min(H - 1, BY1 + BH) do
+        for X := Max(0, BX0 - BW) to Min(W - 1, BX1 + BW) do
+        begin
+          Dn := Hypot((X - Cx) / (BW / 2), (Y - Cy) / (BH / 2));
+          if (Dn > 1.3) and (Dn < 1.8) then
+          begin
+            Ring := Ring + Q[Y * W + X];
+            Inc(RingHist[Lines[Y][L + X].R]);
+            Inc(NRing);
+          end;
+        end;
+      Blob.Mean := Sum / N;
+      if (NRing > 0) and (Ring / NRing > cRing * Blob.Mean) then Continue;
+      if MR - MG < cFaintShare * MR then
+      begin
+        if Min(BW, BH) * cFaintSize < Min(W, H) then Continue;
+        RingR := 0;
+        RingSum := RingHist[0];
+        while (RingR < 255) and (RingSum * 2 < NRing) do
+        begin
+          Inc(RingR);
+          Inc(RingSum, RingHist[RingR]);
+        end;
+        if MR < cFaintGain * RingR * N then Continue;
+      end;
+      Blob.R := TRect.Create(BX0, BY0, BX1, BY1);
+      Blob.N := N;
+      Blob.Score := Blob.Mean * Sqrt(N);
+      Blobs := Blobs + [Blob];
+      if (Best < 0) or (Blob.Score > Blobs[Best].Score) then
+        Best := High(Blobs);
+    end;
+    if Best < 0 then Continue;
+
+    // najlepsza plama i podobne do niej (drugie oko, inne osoby)
+    for I := 0 to High(Blobs) do
+    begin
+      Blob := Blobs[I];
+      if (Blob.Mean < 0.6 * Blobs[Best].Mean) or
+         (Int64(Blob.N) * 4 < Blobs[Best].N) or
+         (Blob.N > Int64(Blobs[Best].N) * 4) then Continue;
+      Result := Result + [TRect.Create(L + Blob.R.Left, T + Blob.R.Top,
+        L + Blob.R.Right, T + Blob.R.Bottom)];
+    end;
+    Exit;
+  end;
+end;
+
+// Usuniecie czerwieni ze znalezionej zrenicy (2026-12-25). Piksel to mieszanka
+// czerwonego odblasku i tego, co byloby bez niego; odejmowane jest tyle
+// odblasku, ile go w pikselu jest, i wstawiana ciemna szarosc. Teczowka,
+// miekki brzeg i bialy blysk zostaja ze zdjecia, nic nie jest zamalowywane.
+procedure RemoveRedGlow(Bmp: TBitmap; const Blob: TRect);
+const
+  cDarkMax = 32.0;          // jasnosc zrenicy po usunieciu czerwieni
+  cFadeFrom = 1.25;         // zasieg w promieniach plamy
+  cFadeTo = 1.6;
+type
+  THist = array[0..1000] of Integer;
+var
+  HRed, HSat, HRingRed, HRingSat: THist;
+  HGlow: array[0..2] of THist;
+  Lines: array of PRGBTripleArray;
+  Px: PRGBTriple;
+  X, Y, X0, Y0, X1, Y1, N, NRing, Red: Integer;
+  Cx, Cy, Rx, Ry, Dn, Red0, Red1, Sat0, Sat1, A, Gate, Dark, OldR, NewR, NewG, NewB: Double;
+  Glow: array[0..2] of Double;
+
+  function MedianOf(const Hist: THist; Total: Integer): Integer;
+  var
+    Sum: Integer;
+  begin
+    Result := 0;
+    Sum := Hist[0];
+    while (Result < 1000) and (Sum * 2 < Total) do
+    begin
+      Inc(Result);
+      Inc(Sum, Hist[Result]);
+    end;
+  end;
+
+  function SmoothS(AA, BB, V: Double): Double;
+  begin
+    Result := EnsureRange((V - AA) / (BB - AA), 0.0, 1.0);
+    Result := Result * Result * (3 - 2 * Result);
+  end;
+
+  function SatOf(P: PRGBTriple): Double;
+  begin
+    Result := (P^.R - P^.G) / Max(1, Integer(P^.R));
+  end;
+
+begin
+  Cx := (Blob.Left + Blob.Right - 1) / 2;
+  Cy := (Blob.Top + Blob.Bottom - 1) / 2;
+  Rx := Blob.Width / 2;
+  Ry := Blob.Height / 2;
+  if (Rx < 1) or (Ry < 1) then Exit;
+  X0 := Max(0, Floor(Cx - Rx * 2));
+  Y0 := Max(0, Floor(Cy - Ry * 2));
+  X1 := Min(Bmp.Width - 1, Ceil(Cx + Rx * 2));
+  Y1 := Min(Bmp.Height - 1, Ceil(Cy + Ry * 2));
+  if (X1 < X0) or (Y1 < Y0) then Exit;
+  SetLength(Lines, Y1 - Y0 + 1);
+  for Y := Y0 to Y1 do
+    Lines[Y - Y0] := Bmp.ScanLine[Y];
+
+  // Czerwien R - G: mediana w plamie i w pierscieniu (teczowka) wokol niej
+  FillChar(HRed, SizeOf(HRed), 0);
+  FillChar(HRingRed, SizeOf(HRingRed), 0);
+  FillChar(HRingSat, SizeOf(HRingSat), 0);
+  N := 0;
+  NRing := 0;
+  for Y := Y0 to Y1 do
+    for X := X0 to X1 do
+    begin
+      Dn := Hypot((X - Cx) / Rx, (Y - Cy) / Ry);
+      Px := @Lines[Y - Y0][X];
+      Red := Px^.R - Px^.G;
+      if Dn < 0.8 then
+      begin
+        Inc(HRed[Red + 255]);
+        Inc(N);
+      end
+      else if (Dn > 1.5) and (Dn < 1.9) then
+      begin
+        Inc(HRingRed[Red + 255]);
+        Inc(HRingSat[EnsureRange(Integer(Round(SatOf(Px) * 500)) + 500, 0, 1000)]);
+        Inc(NRing);
+      end;
+    end;
+  if N = 0 then Exit;
+  Red1 := MedianOf(HRed, N) - 255;
+  if Red1 < 1 then Exit;
+
+  // Kolor odblasku: piksele plamy bez bialego blysku
+  FillChar(HRed, SizeOf(HRed), 0);
+  FillChar(HSat, SizeOf(HSat), 0);
+  FillChar(HGlow, SizeOf(HGlow), 0);
+  N := 0;
+  for Y := Y0 to Y1 do
+    for X := X0 to X1 do
+    begin
+      if Hypot((X - Cx) / Rx, (Y - Cy) / Ry) >= 0.8 then Continue;
+      Px := @Lines[Y - Y0][X];
+      Red := Px^.R - Px^.G;
+      if Red < 0.7 * Red1 then Continue;
+      Inc(HRed[Red + 255]);
+      Inc(HSat[EnsureRange(Integer(Round(SatOf(Px) * 500)) + 500, 0, 1000)]);
+      Inc(HGlow[0][Px^.R]);
+      Inc(HGlow[1][Px^.G]);
+      Inc(HGlow[2][Px^.B]);
+      Inc(N);
+    end;
+  if N = 0 then Exit;
+  Red0 := 0;
+  Sat0 := 0;
+  if NRing >= 8 then
+  begin
+    Red0 := MedianOf(HRingRed, NRing) - 255;
+    Sat0 := (MedianOf(HRingSat, NRing) - 500) / 500;
+  end;
+  Red0 := Min(Red0, 0.5 * Red1);
+  Red1 := MedianOf(HRed, N) - 255;
+  Sat1 := (MedianOf(HSat, N) - 500) / 500;
+  Sat0 := Min(Sat0, 0.8 * Sat1);
+  if (Red1 - Red0 < 1) or (Sat1 - Sat0 < 0.01) then Exit;
+  for X := 0 to 2 do
+    Glow[X] := MedianOf(HGlow[X], N);
+  Dark := Min(cDarkMax, 0.299 * Glow[0] + 0.587 * Glow[1] + 0.114 * Glow[2]);
+
+  for Y := Y0 to Y1 do
+    for X := X0 to X1 do
+    begin
+      Dn := Hypot((X - Cx) / Rx, (Y - Cy) / Ry);
+      if Dn >= cFadeTo then Continue;
+      Px := @Lines[Y - Y0][X];
+      A := EnsureRange((Px^.R - Px^.G - Red0) / (Red1 - Red0), 0.0, 2.0);
+      // poza plama tylko piksele nasycone jak odblask, nie rumiana skora
+      Gate := EnsureRange(2 * (SatOf(Px) - Sat0) / (Sat1 - Sat0), 0.0, 1.0);
+      A := A * (1 - SmoothS(0.85, 1.0, Dn) * (1 - Gate)) *
+        (1 - SmoothS(cFadeFrom, cFadeTo, Dn));
+      if A <= 0 then Continue;
+      NewR := Px^.R + A * (Dark - Glow[0]);
+      NewG := Px^.G + A * (Dark - Glow[1]);
+      NewB := Px^.B + A * (Dark - Glow[2]);
+      // nie odejmowac wiecej czerwieni, niz jest: bez zielonego nalotu
+      OldR := Px^.R;
+      NewR := Max(NewR, Min(OldR, Min(NewG, NewB)));
+      Px^.R := EnsureRange(Integer(Round(NewR)), 0, 255);
+      Px^.G := EnsureRange(Integer(Round(NewG)), 0, 255);
+      Px^.B := EnsureRange(Integer(Round(NewB)), 0, 255);
+    end;
+end;
+
+// Najpierw szukanie czerwonych zrenic w ramce. Ramka ciasna na zrenicy nie ma
+// z czym porownac czerwieni, wtedy szuka w szerszej i bierze tylko zrenice ze
+// srodkiem w ramce. Bez wyniku (blada zrenica, oczy zwierzat): cala ramka,
+// jesli wyglada na sama zrenice.
+function ApplyRedEye(Bmp: TBitmap; const Sel: TRect): Boolean;
+var
+  Pupils, Found: TArray<TRect>;
+  Wide: TRect;
+  I, Pass, Grow: Integer;
+  MidX, MidY: Double;
+begin
+  Bmp.PixelFormat := pf24bit;
+  Pupils := FindRedPupils(Bmp, Sel);
+  Pass := 0;
+  while (Length(Pupils) = 0) and (Pass < 2) do
+  begin
+    Grow := Max(Sel.Width, Sel.Height);
+    if Pass = 1 then
+      Grow := Grow * 5 div 2;
+    Wide := TRect.Create(Sel.Left - Grow, Sel.Top - Grow, Sel.Right + Grow, Sel.Bottom + Grow);
+    Found := FindRedPupils(Bmp, Wide);
+    for I := 0 to High(Found) do
+    begin
+      MidX := (Found[I].Left + Found[I].Right) / 2;
+      MidY := (Found[I].Top + Found[I].Bottom) / 2;
+      if (MidX > Sel.Left) and (MidX < Sel.Right) and
+         (MidY > Sel.Top) and (MidY < Sel.Bottom) then
+        Pupils := Pupils + [Found[I]];
+    end;
+    Inc(Pass);
+  end;
+  if Length(Pupils) = 0 then
+    Exit(FixRedPupil(Bmp, Sel));
+  for I := 0 to High(Pupils) do
+    RemoveRedGlow(Bmp, Pupils[I]);
+  Result := True;
 end;
 
 end.

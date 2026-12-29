@@ -51,6 +51,17 @@
     TabOrder = 1
     OnClick = rgDitherClick
   end
+  object chkScreen: TCheckBox
+    Left = 15
+    Top = 496
+    Width = 200
+    Height = 17
+    Caption = 'Computer screen'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    OnClick = chkScreenClick
+  end
   object btnOK: TButton
     Left = 240
     Top = 496
@@ -59,7 +70,7 @@
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 331
@@ -69,6 +80,6 @@
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

@@ -518,6 +518,14 @@
         Hint = 'Left button paints, right erases, Enter removes'
         OnClick = mnuObjectRemovalClick
       end
+      object mnuShadowRemoval: TMenuItem
+        Caption = 'Shadow removal (experimental)...'
+        Hint = 
+          'Works best on books and sheets of paper. Paint rough' +
+          'ly over the shadow, erase bright gaps with the right' +
+          ' button. Enter applies, Esc cancels.'
+        OnClick = mnuShadowRemovalClick
+      end
       object mnuRemoveRedEye: TMenuItem
         Caption = 'Red eye removal'
         Hint = 'Remove red eye in the selected pupil'
@@ -527,6 +535,11 @@
         Caption = 'Restore old print...'
         Hint = 'Restores faded colours of an old print and matches a folded part'
         OnClick = mnuOldPrintClick
+      end
+      object mnuFinger: TMenuItem
+        Caption = 'Finger over the lens (experimental)...'
+        Hint = 'Recovers the photo from under the blurred edge of a finger'
+        OnClick = mnuFingerClick
       end
       object N23: TMenuItem
         Caption = '-'
@@ -569,9 +582,19 @@
         Hint = 'Strengthens or weakens colours under the brush'
         OnClick = mnuRetouchToolClick
       end
+      object mnuTempBrush: TMenuItem
+        Caption = 'Temperature brush...'
+        Hint = 'Warms or cools the colours under the brush'
+        OnClick = mnuRetouchToolClick
+      end
       object mnuReplaceBrush: TMenuItem
         Caption = 'Colour replacement brush...'
         Hint = 'Changes one colour into another under the brush'
+        OnClick = mnuRetouchToolClick
+      end
+      object mnuEffectBrush: TMenuItem
+        Caption = 'Effect brush'
+        Hint = 'Paints the last effect into chosen places or wipes it off'
         OnClick = mnuRetouchToolClick
       end
       object N40: TMenuItem
@@ -675,6 +698,11 @@
         Caption = 'Look from LUT file (.cube)...'
         Hint = 'Apply a ready-made colour look from a .cube file'
         OnClick = mnuLutClick
+      end
+      object mnuPhotoLook: TMenuItem
+        Caption = 'Colours from a photo...'
+        Hint = 'Take the brightness, saturation and colour tint from another photo'
+        OnClick = mnuPhotoLookClick
       end
       object mnuFilmGrain: TMenuItem
         Caption = 'Film grain...'
@@ -888,12 +916,12 @@
       object mnuAmiga: TMenuItem
         Caption = 'Amiga'
         object mnuWB1: TMenuItem
-          Caption = 'Workbench 1.x palette (OCS)'
+          Caption = 'Workbench 1.x palette (OCS)...'
           Hint = '4-colour palette - Workbench 1.x (OCS)'
           OnClick = mnuWB1Click
         end
         object mnuWB2: TMenuItem
-          Caption = 'Workbench 2.x/3.x palette'
+          Caption = 'Workbench 2.x/3.x palette...'
           Hint = '4-colour palette - Workbench 2.x/3.x'
           OnClick = mnuWB2Click
         end
@@ -923,12 +951,12 @@
           OnClick = mnuMagicWBClick
         end
         object mnuHAM6: TMenuItem
-          Caption = 'HAM6 - 16 colours + Hold-Modify'
+          Caption = 'HAM6 - 16 colours + Hold-Modify...'
           Hint = 'HAM6 simulation (16 base colours with hold-modify modes)'
           OnClick = mnuHAM6Click
         end
         object mnuHAM8: TMenuItem
-          Caption = 'HAM8 - 64 colours + Hold-Modify'
+          Caption = 'HAM8 - 64 colours + Hold-Modify...'
           Hint = 'HAM8 simulation (64 base colours with hold-modify modes)'
           OnClick = mnuHAM8Click
         end
@@ -964,6 +992,11 @@
           Caption = 'ZX Spectrum...'
           Hint = 'Map to ZX Spectrum palette with dithering'
           OnClick = mnuZXSpectrumClick
+        end
+        object mnuMacintosh: TMenuItem
+          Caption = 'Macintosh...'
+          Hint = 'Map to a classic Macintosh palette with dithering'
+          OnClick = mnuMacintoshClick
         end
         object mnuGameBoy: TMenuItem
           Caption = 'Game Boy '#8212' DMG / Pocket...'
@@ -1063,7 +1096,7 @@
       end
       object mnuRiso: TMenuItem
         Caption = 'Multicolour screen print...'
-        Hint = 'Multicolour screen print '#8212' ready ink sets, offset layers'
+        Hint = 'Multicolour screen print '#8212' CMYK sets or any two of 18 inks'
         OnClick = mnuRisoClick
       end
       object mnuRisoV3: TMenuItem
@@ -1128,6 +1161,11 @@
         Hint = 'Frame with the camera, lens and exposure from EXIF under the photo'
         OnClick = mnuExifFrameClick
       end
+      object mnuPhotoPrint: TMenuItem
+        Caption = 'Photo print...'
+        Hint = 'Print from the old days: size, paper and a straight or deckled edge'
+        OnClick = mnuPhotoPrintClick
+      end
       object mnuWatermark: TMenuItem
         Caption = 'Watermark...'
         Hint = 'Sign the photo with text or a logo'
@@ -1168,6 +1206,11 @@
         Caption = 'Hidden message...'
         Hint = 'Hide text in the image, invisible to the eye, or read it'
         OnClick = mnuHideMessageClick
+      end
+      object mnuRecover: TMenuItem
+        Caption = 'Recovery from damaged files...'
+        Hint = 'Finds what is left of a photo in a damaged file'
+        OnClick = mnuRecoverClick
       end
     end
     object mnuMacro: TMenuItem

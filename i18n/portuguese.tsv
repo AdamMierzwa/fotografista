@@ -168,7 +168,7 @@
 171	Meios-tons - pontos de tamanho variável conforme a luminosidade
 172	Pontilhado - densidade de pontos conforme a luminosidade
 173	Dados - padrão de pontos de dado
-174	Serigrafia multicolor — conjuntos de tintas prontos, camadas desalinhadas
+174	Serigrafia multicolor — conjuntos CMYK ou quaisquer duas de 18 tintas
 175	Serigrafia monocromática - escala de cinzentos + meios-tons sobre o fundo
 176	Distorção de barril / almofada
 177	Distorção em arco - curvar a imagem
@@ -375,7 +375,6 @@
 445	Fundo (original)
 446	Carmesim + Ciano
 447	Preto + Amarelo
-448	Azul + Laranja
 449	Carmesim + Ciano + Amarelo
 450	Preto + Carmesim + Amarelo
 451	CMYK (4 cores)
@@ -507,7 +506,7 @@
 595	Memorizar o tamanho e a posição da janela
 596	Número de ficheiros recentes:
 597	Sair sem guardar as alterações
-598	Relevo...
+598	Baixo-relevo...
 599	Relevo do material a partir da luminância da imagem
 600	Profundidade (1-100):
 601	Gesso / pedra branca
@@ -726,7 +725,7 @@
 837	Preencha todos os campos.
 838	Processadas
 839	erros
-840	A macro contém um passo de redimensionamento. Combiná‑la com a escala em lote pode gerar resultados inesperados.
+840	A macro contém o passo «Ajustar ao tamanho com recorte». Com o redimensionamento ativado, este passo é ignorado: as fotografias mudam de tamanho, mas não são recortadas. Continuar?
 841	Escalar para o lado longo
 842	px:
 843	Não executar a macro
@@ -873,24 +872,14 @@
 989	  O desafio mais pesado foi: %s
 990	Ciano + Magenta
 991	Ciano + Amarelo
-992	Ciano + Preto
+992	Preto + Ciano
 993	Magenta + Amarelo
-994	Magenta + Preto
-995	Amarelo + Preto
+994	Preto + Magenta
 996	Ciano + Magenta + Amarelo
-997	Ciano + Magenta + Preto
-998	Ciano + Amarelo + Preto
-999	Magenta + Amarelo + Preto
-1000	Ciano + Magenta + Amarelo + Preto
-1001	Verde + Rosa
-1002	Azul-marinho + Amarelo
-1003	Roxo + Amarelo
-1004	Turquesa + Coral
-1005	Bordô + Menta
-1006	Azul-marinho + Rosa
-1007	Verde + Laranja
-1008	Roxo + Coral
-1009	Turquesa + Amarelo
+997	Preto + Ciano + Magenta
+998	Preto + Ciano + Amarelo
+999	Preto + Magenta + Amarelo
+1000	Preto + Ciano + Magenta + Amarelo
 1010	Mover imagem
 1011	Espaço + LMB
 1012	ou MMB
@@ -901,7 +890,7 @@
 1017	Não há codificador TIFF no sistema.
 1018	Erro ao guardar TIFF
 1019	Formato de gravação não suportado: %s
-933	Relevo
+933	Baixo-relevo
 934	Bokeh falso
 829	Tilt-shift (miniatura)
 830	Qualidade de exportação
@@ -1120,7 +1109,7 @@
 1233	Olho de peixe - abaula o centro da fotografia
 1234	Círculo
 1235	Remoção de olhos vermelhos
-1236	Selecione primeiro a pupila.
+1236	Selecione primeiro um olho ou os dois olhos. O programa encontrará sozinho as pupilas vermelhas.
 1237	Clareamento (0-100):
 1238	Memória: %s livre
 1239	Memória insuficiente – removidos os passos Anular mais antigos: %d
@@ -1164,8 +1153,8 @@
 1278	Traço
 1279	Retícula:
 1280	Nenhuma
-1281	Grossa (53 lpi)
-1282	Fina (106 lpi)
+1281	Grossa (53 LPI)
+1282	Fina (106 LPI)
 1283	Densidade:
 1284	Nível de digitalização:
 1285	Aspeto atual
@@ -1215,7 +1204,7 @@
 1331	%d × %d píxeis, %s KB
 1332	Cor de %d bits
 1333	Paleta (%d cores)
-1334	%d × %d ppp
+1334	%d × %d DPI
 1335	(fragmento)
 1336	Guia rápido
 1337	Abrir o guia rápido no navegador web
@@ -1390,9 +1379,9 @@
 1507	A gravação SVG só funciona com imagens a preto e branco. Aplique primeiro Linogravura ou Limiar.
 1508	A imagem tem demasiados pontos pequenos (retícula, pontilhado ou ruído após Limiar). O ficheiro SVG seria demasiado grande para os programas vetoriais. Aplique primeiro Linogravura.
 1509	Editor de gráficos raster para Windows
-1510	Escrito em Delphi (Object Pascal/VCL) como código nativo.
-1511	Não requer .NET, Java nem qualquer instalação adicional.
-1512	Trabalho sem camadas — controlos deslizantes e pré-visualização dos efeitos em tempo real.
+1510	Escrito em Delphi (Object Pascal/VCL) como código nativo
+1511	Não requer .NET, Java nem qualquer instalação adicional
+1512	Trabalho sem camadas — controlos deslizantes e pré-visualização dos efeitos em tempo real
 1513	Suporte de ficheiros SVG: biblioteca Skia
 1514	Sombras e realces...
 1515	Sombras e realces
@@ -1742,3 +1731,171 @@
 1863	Sombras azuis
 1864	Os ficheiros JPEG XL requerem o Windows 11 24H2 ou posterior.
 1865	Mantenha premida a tecla P para ver a fotografia sem este efeito
+1866	Interrompido
+1867	O ficheiro de macros estava danificado. As macros foram restauradas a partir de uma cópia de segurança; podem faltar as últimas alterações.
+1868	O ficheiro de macros estava danificado e não foi possível ler algumas macros.
+1869	As fotografias ainda estão a ser processadas. Interromper e fechar o programa?
+1870	O tamanho da imagem é demasiado grande. O máximo é de %d megapíxeis.
+1871	Não foi encontrada nenhuma pupila vermelha. Selecione apenas a pupila, o mais justo possível.
+1872	O ficheiro «%s» está no formato %s. Alterar a extensão para %s?
+1873	Não perguntar novamente
+1874	Não foi possível alterar a extensão do ficheiro: %s
+1875	Perguntar se deve alterar uma extensão de ficheiro errada
+1876	Proteger o céu claro
+1877	Selecionar se um céu claro escurecer após a remoção da névoa
+1878	Cópia em papel...
+1879	Cópia em papel
+1880	Cópia como antigamente: formato, papel e rebordo liso ou recortado
+1881	Papel
+1882	Liso semimate
+1883	Grosso com textura
+1884	Rebordo
+1885	Liso
+1886	Recortado
+1887	Cortar de novo
+1888	Dedo na objetiva (experimental)...
+1889	Dedo na objetiva
+1890	Recupera a fotografia sob a margem desfocada de um dedo
+1891	Dedo
+1892	Linha limite
+1893	Clique no dedo na pré-visualização.
+1894	Clique em alguns pontos ao longo da margem do dedo. Arraste um ponto para o mover ou clique nele com o botão direito para o remover. As extremidades ponteadas da linha são acrescentadas automaticamente. Retire o ponteiro da fotografia para ver o resultado.
+1895	Não foi encontrado nenhum dedo aqui. Clique no centro de um dedo que toque na margem da fotografia.
+1896	Recuperação da margem:
+1897	Escurecimento da parte coberta:
+1898	Preencher com a textura circundante
+1899	Origem da textura
+1900	Clique no local de onde retirar a textura. O contorno é visível na pré-visualização.
+1901	Não é possível retirar a textura daqui. Clique numa zona uniforme maior, longe do dedo.
+1902	Não há uma zona uniforme junto ao dedo. Clique no local de onde retirar a textura.
+1903	Recortar a parte coberta
+1904	Arraste a linha na pré-visualização para definir onde cortar a fotografia.
+1905	Apenas a data
+1906	Nenhuma data encontrada na área pintada.
+1907	Vídeo na fotografia
+1908	Mapa de ganho HDR
+1909	perde-se ao guardar
+1910	Origem
+1911	não verificado
+1912	gerado por IA
+1913	parcialmente gerado por IA
+1914	Recuperação de ficheiros danificados...
+1915	Recuperação de ficheiros danificados
+1916	Encontra o que resta de uma fotografia num ficheiro danificado
+1917	Escolher ficheiro...
+1918	Escolher pasta...
+1919	Guardar...
+1920	Abrir no programa
+1921	Encontrado:
+1922	Fotografia mais pequena
+1923	Capa de um álbum
+1924	Outra imagem
+1925	nada encontrado
+1926	não guardada
+1927	recuperado
+1928	Este ficheiro não está danificado.
+1929	A fotografia está danificada, só se conserva uma parte.
+1930	Não é possível abrir este ficheiro.
+1931	Só foi possível ler uma parte do ficheiro. O disco ou o cartão de memória pode estar avariado.
+1932	Foi encontrada uma miniatura completa da fotografia: %s.
+1933	Foi encontrada a fotografia completa num tamanho menor: %s.
+1934	Nenhuma fotografia encontrada. Há apenas a capa de um álbum de um ficheiro MP3: %s.
+1935	Foi encontrada uma imagem que pode não pertencer a esta fotografia: %s.
+1936	Não há outra imagem no ficheiro.
+1937	Não há nada a recuperar neste ficheiro.
+1938	Guardado:
+1939	Ficheiros verificados: %d. Danificados: %d. Imagens recuperadas: %d.
+1940	Não verificados, falta o codec: %d.
+1941	Miniatura incompleta
+1942	Foi encontrada uma parte da miniatura da fotografia: %s.
+1943	Ver o que foi encontrado...
+1944	Não verificados, câmara não suportada: %d.
+1945	Ficheiros RAW que não foi possível verificar: %d. Guardar também as imagens encontradas neles?
+1946	Completar a parte em falta
+1947	A parte em falta pode ser completada, mas ficará desfocada.
+1948	Recuperadas e guardadas: %d
+1949	Outras imagens, não guardadas: %d
+1950	Nada encontrado: %d
+1951	Deixar como está
+1952	É possível completar a parte em falta (ficará desfocada) ou ver o que foi encontrado.
+1953	Pincel de efeito
+1954	Efeito
+1955	Pintar o efeito
+1956	Apagar o efeito
+1957	Anular todo o efeito
+1958	O botão direito anula a pintura
+1959	Aplicar primeiro um efeito ou uma correção
+1960	Pinta o último efeito nos locais escolhidos ou apaga-o
+1961	Memória insuficiente para guardar o efeito
+1962	Não é possível abrir este ficheiro PICT porque contém um desenho vetorial ou um tipo de imagem não suportado.
+1963	Cores de outra fotografia...
+1964	Cores de outra fotografia
+1965	Obter a luminosidade, a saturação e o tom de cor de outra fotografia
+1966	Carregar fotografia...
+1967	Tom de cor:
+1968	Pincel de temperatura...
+1969	Pincel de temperatura
+1970	Torna mais quentes ou mais frias as cores sob o pincel
+1971	Mais quente
+1972	Mais frio
+1973	Remoção de sombra
+1974	Remoção de sombra (experimental)...
+1975	Funciona melhor em livros e folhas de papel. Pinte a sombra de forma aproximada, apague as aberturas claras com o botão direito. Enter aplica, Esc cancela.
+1976	Largura do contorno
+1977	Área iluminada insuficiente à volta da sombra.
+1978	Pintar a sombra
+1979	Amostras
+1980	Clique num local iluminado e depois na mesma superfície à sombra. Arraste para traçar uma linha que a sombra não ultrapassará. O botão direito apaga, Enter aplica, Esc cancela.
+1981	Alcance
+1982	Retire cada par de amostras da mesma superfície: primeiro na luz, depois na sombra.
+1983	A imagem é demasiado grande para ser processada em modo de 32 bits.
+1984	Aplicar
+1985	Mostrar efeito
+1986	Macintosh...
+1987	Macintosh
+1988	Converter para uma paleta do Macintosh clássico com reticulação
+1989	Preto e branco
+1990	16 cores
+1991	256 cores
+1992	Remoção de sombra (experimental)
+1993	Dedo na objetiva (experimental)
+1994	Banda desenhada – pontos
+1995	Ordem inversa das tintas
+1996	Ladrilhos por fila: aprox. %s
+1997	Apenas uma janela do programa
+1998	Ecrã do computador
+1999	256 × 192 píxeis e duas cores em cada célula de 8 × 8, como no ecrã real
+2000	160 × 200 píxeis e quatro cores em cada célula de 4 × 8, como no ecrã real
+2001	Número de ficheiros que já existem na pasta de destino: %d. O que fazer com eles?
+2002	Guardar lista...
+2003	Ignorados (já estão na pasta de destino)
+2004	Shift + roda do rato
+2005	Desativado
+2006	A fotografia mantém as dimensões, os píxeis do ecrã são ampliados
+2007	Paleta Workbench 1.x (OCS)...
+2008	Paleta Workbench 2.x/3.x...
+2009	HAM6 - 16 cores + Hold-Modify...
+2010	HAM8 - 64 cores + Hold-Modify...
+2011	512 × 342 (primeiros Macintosh)
+2012	Ângulo da retícula:
+2013	Lineatura:
+2014	Formato do papel:
+2015	Automática (conforme a fotografia)
+2016	Linhas de pontos por polegada na impressão. Automática adapta o tamanho do ponto à fotografia.
+2017	A fotografia preenche toda a folha, ao alto ou ao baixo.
+2018	A fotografia tem poucos píxeis para esta retícula. A mais fina adequada: %d LPI.
+2019	A fotografia tem poucos píxeis para este formato de papel.
+2020	A função «%s» não é guardada nas macros.
+2021	A gravação não foi interrompida.
+2022	Bordô
+2023	Verde-escuro
+2024	Verde-pera
+2025	Tintas:
+2026	Duas tintas
+2027	Primeira tinta
+2028	Segunda tinta
+2029	Verde-azeitona
+2030	Azul-claro
+2031	Prata envelhecida
+2032	Prata
+2033	Ouro

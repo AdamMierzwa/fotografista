@@ -64,7 +64,8 @@ uses
 
 var
   // ustawienia pamietane do zamkniecia programu
-  gClStrength: Integer = 0;
+  // od 2.1 na start +40: przy zerze samo OK nic nie robilo (autor)
+  gClStrength: Integer = 40;
   gClRadius: Integer = 30;
 
 function ClarityStrengthText(Strength: Integer): string;
@@ -162,12 +163,35 @@ begin
     end);
 end;
 
-// Powiekszenie 2x z wstawieniem zer i rozmyciem 5-punktowym x4.
+// Odwrotnosc sumy wag jadra [1, 4, 6, 4, 1] / 16, ktore przy powiekszaniu
+// trafiaja na prawdziwe probki (indeksy parzyste), dla kazdej pozycji 0..N-1.
+// W srodku zawsze 2. Przy brzegu powielanie krawedzi zmienia sume (1,5 raza
+// za duzo na poczatku, 0,5 na koncu przy parzystym N) i bez tej poprawki
+// zostawal pasek o zlej jasnosci wzdluz krawedzi zdjecia (blad w 2.0).
+function UpsampleNorm(N: Integer): TArray<Single>;
+const
+  cKernel: array[-2..2] of Integer = (1, 4, 6, 4, 1);
+var
+  I, K, Sum: Integer;
+begin
+  SetLength(Result, N);
+  for I := 0 to N - 1 do
+  begin
+    Sum := 0;
+    for K := -2 to 2 do
+      if not Odd(EnsureRange(I + K, 0, N - 1)) then
+        Inc(Sum, cKernel[K]);
+    Result[I] := 16.0 / Sum;
+  end;
+end;
+
+// Powiekszenie 2x z wstawieniem zer i rozmyciem 5-punktowym, z wyrownaniem
+// wag przy brzegach (UpsampleNorm; w srodku obrazu mnoznik 2 x 2 = 4).
 procedure Upsample(const Src: TFloatLevel; var Dst: TFloatLevel;
   var ZeroBuf, Tmp: TArray<Single>);
 var
   DW, DH, SW, SH: Integer;
-  LZero, LSrc, LDst: TArray<Single>;
+  LZero, LSrc, LDst, NormX, NormY: TArray<Single>;
 begin
   DW := Dst.W;
   DH := Dst.H;
@@ -188,14 +212,18 @@ begin
     end);
   Blur5(ZeroBuf, Dst.Data, Tmp, DW, DH);
   LDst := Dst.Data;
+  NormX := UpsampleNorm(DW);
+  NormY := UpsampleNorm(DH);
   TParallel.For(0, DH - 1,
     procedure(Y: Integer)
     var
       X, Base: Integer;
+      NY: Single;
     begin
       Base := Y * DW;
+      NY := NormY[Y];
       for X := 0 to DW - 1 do
-        LDst[Base + X] := LDst[Base + X] * 4.0;
+        LDst[Base + X] := LDst[Base + X] * NormX[X] * NY;
     end);
 end;
 

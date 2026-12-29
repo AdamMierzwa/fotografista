@@ -62,7 +62,9 @@ type
     procedure RefitButtons; override;
   end;
 
-function ShowOldPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
+// AOnlySelection: Bitmap = wycinek zaznaczenia, kolory mierzone tylko z niego
+function ShowOldPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double;
+  AOnlySelection: Boolean): Boolean;
 
 implementation
 
@@ -71,7 +73,8 @@ uses
 
 {$R *.dfm}
 
-function ShowOldPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double): Boolean;
+function ShowOldPrintDlg(Bitmap: TBitmap; out ElapsedSec: Double;
+  AOnlySelection: Boolean): Boolean;
 const
   // wiekszy niz zwykle 400: zalamanie trzeba trafic mysza
   cMaxW = 560.0;
@@ -89,7 +92,11 @@ begin
   Dlg := TOldPrintDlg.Create(Application);
   try
     TranslateForm(Dlg);
-    Dlg.FRestorer.Analyse(Bitmap);
+    // przy zaznaczeniu mierzone jest tylko ono, bez marginesu wycinka
+    if AOnlySelection then
+      Dlg.FRestorer.Analyse(Bitmap, gEffectSelMask, gEffectSelW, gEffectSelH)
+    else
+      Dlg.FRestorer.Analyse(Bitmap, nil, 0, 0);
 
     Scale := Min(1.0, Min(cMaxW / Bitmap.Width, cMaxH / Bitmap.Height));
     PW := Max(1, Round(Bitmap.Width * Scale));

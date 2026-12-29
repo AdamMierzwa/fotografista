@@ -53,14 +53,97 @@
     TabOrder = 6
     OnClick = rbSepClick
   end
+  object pnlInks: TPanel
+    Left = 15
+    Top = 40
+    Width = 230
+    Height = 20
+    BevelOuter = bvNone
+    TabOrder = 8
+    object lblInks: TLabel
+      Left = 0
+      Top = 2
+      Width = 25
+      Height = 15
+      Caption = 'Inks:'
+      StyleElements = [seClient, seBorder]
+    end
+    object rbCmyk: TRadioButton
+      Left = 40
+      Top = 1
+      Width = 60
+      Height = 17
+      Caption = 'CMYK'
+      Checked = True
+      TabOrder = 0
+      TabStop = True
+      OnClick = rbInksClick
+    end
+    object rbPair: TRadioButton
+      Left = 110
+      Top = 1
+      Width = 80
+      Height = 17
+      Caption = 'Two inks'
+      TabOrder = 1
+      OnClick = rbInksClick
+    end
+  end
+  object lblInk1: TLabel
+    Left = 15
+    Top = 65
+    Width = 45
+    Height = 15
+    Caption = 'First ink'
+    StyleElements = [seClient, seBorder]
+    Visible = False
+  end
+  object lblInk2: TLabel
+    Left = 135
+    Top = 65
+    Width = 60
+    Height = 15
+    Caption = 'Second ink'
+    StyleElements = [seClient, seBorder]
+    Visible = False
+  end
+  object lstInk1: TListBox
+    Left = 15
+    Top = 85
+    Width = 110
+    Height = 220
+    Style = lbOwnerDrawFixed
+    ItemHeight = 15
+    TabOrder = 9
+    Visible = False
+    OnClick = lstInkClick
+    OnKeyDown = lstSideKeyDown
+    OnDrawItem = lstInkDrawItem
+  end
+  object lstInk2: TListBox
+    Left = 135
+    Top = 85
+    Width = 110
+    Height = 220
+    Style = lbOwnerDrawFixed
+    ItemHeight = 15
+    TabOrder = 10
+    Visible = False
+    OnClick = lstInkClick
+    OnKeyDown = lstSideKeyDown
+    OnDrawItem = lstInkDrawItem
+  end
   object lstPalettes: TListBox
     Left = 15
     Top = 15
     Width = 230
     Height = 395
+    Style = lbOwnerDrawFixed
     ItemHeight = 15
     TabOrder = 0
     OnClick = lstPalettesClick
+    OnKeyDown = lstSideKeyDown
+    OnDrawItem = lstPalettesDrawItem
   end
   object pboxPreview: TPaintBox
     Left = 260
@@ -85,6 +168,15 @@
     Caption = '200%'
     TabOrder = 5
     OnClick = chkZoom2Click
+  end
+  object chkReverse: TCheckBox
+    Left = 260
+    Top = 416
+    Width = 200
+    Height = 17
+    Caption = 'Reverse ink order'
+    TabOrder = 7
+    OnClick = chkReverseClick
   end
   object btnOK: TButton
     Left = 450

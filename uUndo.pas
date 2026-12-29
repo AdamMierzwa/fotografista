@@ -44,6 +44,9 @@ function UndoCanRedo: Boolean;
 // Obraz sprzed ostatniego zatwierdzonego kroku, tylko do odczytu (nil gdy
 // brak); dla podgladu poprzedniego stanu (klawisz P w fMain), bez zmiany stosu.
 function UndoPeekTop: TBitmap;
+// Ile ostatnich zatwierdzonych krokow z rzedu ma nazwe AName. ABefore: obraz
+// sprzed pierwszego z nich, tylko do odczytu (nil, gdy takich krokow nie ma).
+function UndoTopRun(const AName: string; out ABefore: TBitmap): Integer;
 // Nazwa operacji, ktora cofnie Cofnij / przywroci Ponow ('' gdy brak).
 function UndoTopName: string;
 function RedoTopName: string;
@@ -481,30 +484,30 @@ begin
     UndoProtStack[I].Free;
   SetLength(UndoProtStack, 0);
 
-  // Wyczy�� dotychczasowy stos Redo
+  // Wyczyść dotychczasowy stos Redo
   UndoClearRedo;
 
-  // Przenie� obecny obraz na stos Redo jako pierwszy krok powrotny
+  // Przenieś obecny obraz na stos Redo jako pierwszy krok powrotny
   SetLength(RedoStack, Length(RedoStack) + 1);
   RedoStack[High(RedoStack)] := TBitmap.Create;
   RedoStack[High(RedoStack)].Assign(ABmp);
 
-  // Przenie� pozosta�e stany z Undo do Redo (od najnowszego do drugiego najstarszego),
-  // aby u�ytkownik m�g� ewentualnie przechodzi� przez nie po przywr�ceniu
+  // Przenieś pozostałe stany z Undo do Redo (od najnowszego do drugiego najstarszego),
+  // aby użytkownik mógł ewentualnie przechodzić przez nie po przywróceniu
   for I := High(UndoStack) downto 1 do
   begin
     SetLength(RedoStack, Length(RedoStack) + 1);
     RedoStack[High(RedoStack)] := UndoStack[I];
   end;
 
-  // Najstarsza bitmapa (orygina�) to pierwszy element w UndoStack
+  // Najstarsza bitmapa (oryginał) to pierwszy element w UndoStack
   OrigBmp := UndoStack[0];
   ABmp.Assign(OrigBmp);
   OrigBmp.Free;
 
-  // Wyczyszczenie stosu Undo (zostaje pusty, bo wr�cili�my do stanu 0)
+  // Wyczyszczenie stosu Undo (zostaje pusty, bo wróciliśmy do stanu 0)
   SetLength(UndoStack, 0);
-  // Maski alfa i protekcja: w RedoStack trzymane jako nil - wyr�wnanie d�ugo�ci stos�w.
+  // Maski alfa i protekcja: w RedoStack trzymane jako nil - wyrównanie długości stosów.
   for I := 0 to High(RedoMaskStack) do
     RedoMaskStack[I].Free;
   SetLength(RedoMaskStack, Length(RedoStack));
@@ -571,6 +574,20 @@ begin
   Idx := High(UndoStack) - Ord(UndoPending);
   if Idx >= 0 then
     Result := UndoStack[Idx];
+end;
+
+function UndoTopRun(const AName: string; out ABefore: TBitmap): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  ABefore := nil;
+  for I := UndoDepth - 1 downto 0 do
+  begin
+    if UndoNames[I] <> AName then Exit;
+    Inc(Result);
+    ABefore := UndoStack[I];
+  end;
 end;
 
 function UndoCanRedo: Boolean;

@@ -47,6 +47,10 @@ const
   cLam = 60.0;                 // kara za odleglosc zrodla
   cSharp = 0.15;               // ostrosc glosowania
   cEdgeProg = 60;              // zgodnosc brzegu: |dR| + |dG| + |dB|
+  // Dwie kopie obok siebie w dziurze: gdy kazda przewiduje w miejscu drugiej
+  // zupelnie inny kolor (suma roznic R, G, B), jest tam prawdziwa krawedz.
+  // Wyrownanie kolorow rozmazywalo ja w jasna plame (metka na ciemnym tle).
+  cSeamProg = 120;
   cSeed = 1;
   // Szczyt piramidy przeszukiwany jest w calosci. Dopiero przy bardzo dlugich
   // obiektach (kabel przez cale zdjecie) co ktores zrodlo: sztywny limit 3000
@@ -134,6 +138,7 @@ type
     function RunLevel(AEmCount: Integer): Boolean;
     procedure KeepNNF;
     function DetDot(const A, B: TArray<Double>): Double;
+    function SeamFits(A, B: Integer): Boolean;
     function SolvePoisson: Boolean;
     // czesci rownolegle
     procedure FeatRows(ALo, AHi: Integer);
@@ -964,6 +969,15 @@ begin
   end;
 end;
 
+// Czy kolory pikseli A i B sa na tyle bliskie, ze wolno je wyrownac. Rysy
+// (FDefect) bez zmian: zawsze wyrownane.
+function TObjectRemover.SeamFits(A, B: Integer): Boolean;
+begin
+  Result := FDefect or (Abs(FRGB[A * 3] - FRGB[B * 3]) +
+    Abs(FRGB[A * 3 + 1] - FRGB[B * 3 + 1]) +
+    Abs(FRGB[A * 3 + 2] - FRGB[B * 3 + 2]) < cSeamProg);
+end;
+
 // Uklad rownan: FLink = z ktorymi sasiadami z dziury piksel jest zwiazany
 // (bity 0..3), bity 4..7 = zwiazany z tlem; FDeg = liczba wiazan.
 procedure TObjectRemover.LinkRange(ALo, AHi: Integer);
@@ -993,7 +1007,8 @@ begin
         if D = 3 then FDn[K] := J;
         V := EnsureRange(FBy[J] - cDY[D], 0, FH - 1) * FW +
           EnsureRange(FBx[J] - cDX[D], 0, FW - 1);
-        if G1 or (FForbid[V] = 0) then
+        if (G1 and SeamFits(U, FBy[J] * FW + FBx[J])) or
+          ((FForbid[V] = 0) and SeamFits(V, FBy[K] * FW + FBx[K])) then
         begin
           FLink[K] := FLink[K] or (1 shl D);
           Inc(FDeg[K]);

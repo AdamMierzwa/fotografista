@@ -11,6 +11,7 @@ type
   // Metoda probkowania w oknie Zmiana rozmiaru (tylko ImageResizeSampled)
   TResampleMethod = (rsmNearest, rsmBilinear, rsmBicubic, rsmLanczos);
 
+procedure StraightenCropRect(W, H: Integer; AngleDeg: Double; out Crop: TRect);
 procedure RotateAndCrop(Bmp: TBitmap; AngleDeg: Double);
 // Obrot o dowolny kat (2026-12-20). Geometria: OW x OH = obraz obrocony
 // w calosci; Crop = czesc do zostawienia (Expand: cale OW x OH, inaczej
@@ -35,20 +36,71 @@ procedure ImageTile(Bmp: TBitmap; TargetW, TargetH: Integer;
 procedure PerspectiveOutputSize(const Quad: TQuad; out OutW, OutH: Integer);
 function QuadIsConvex(const Q: TQuad): Boolean;
 function PerspectiveWarp(Src: TBitmap; const Quad: TQuad; OutW, OutH: Integer): TBitmap;
+// Wymazane piksele (Mask = 0) nie dalej niz Radius od widocznych dostaja kolor
+// najblizszych widocznych; dalsze zostaja. Mask: pf8bit albo szara pf24bit.
+// Bez tego interpolacja mieszala brzeg obiektu z kolorem ukrytym pod wymazaniem.
+procedure FillErasedEdge(Bmp, Mask: TBitmap; Radius: Integer);
+// Proc (geometria: rozmiar, obrot, perspektywa) na obrazie i jego masce
+// przezroczystosci pf8bit; wynik = nowa maska (0..255, miekki brzeg). Radius =
+// zasieg interpolacji w pikselach zrodla. Kolor ukryty pod wymazaniem zostaje
+// (pedzel przywracania).
+function TransformMasked(Bmp, Mask: TBitmap; Radius: Integer;
+  const Proc: TProc<TBitmap>): TBitmap;
+// Radius dla zmniejszenia SrcW x SrcH do NewW x NewH (Lanczos: 3 piksele wyniku)
+function ResizeRadius(SrcW, SrcH, NewW, NewH: Integer): Integer;
 
 implementation
 
 uses
   GR32, GR32_Resamplers;
 
+// Prostokat wycinany po obrocie o maly kat, we wspolrzednych obrazu W x H.
+// Zwykle zdjecia: wzor jak zawsze (makra). Bardzo szerokie i bardzo wysokie
+// obrazy (z boku zostalaby najwyzej polowa) dawniej nie byly przycinane
+// i zostawaly czarne rogi - tam wzor z RotateGeometry (2026-12-27).
+procedure StraightenCropRect(W, H: Integer; AngleDeg: Double; out Crop: TRect);
+var
+  Rad, AbsCos, AbsSin, Cos2, IW, IH: Double;
+  X, Y, CW, CH, OW, OH: Integer;
+begin
+  Rad := AngleDeg * Pi / 180.0;
+  AbsCos := Abs(Cos(Rad));
+  AbsSin := Abs(Sin(Rad));
+  Cos2 := Cos(2 * Rad);
+  if Abs(Cos2) > 0.01 then
+  begin
+    IW := (W * AbsCos - H * AbsSin) / Cos2;
+    IH := (H * AbsCos - W * AbsSin) / Cos2;
+    if (IW > W * 0.5) and (IH > H * 0.5) then
+    begin
+      X := Integer(Trunc((W - IW) / 2));
+      Y := Integer(Trunc((H - IH) / 2));
+      CW := Max(1, Min(Integer(Trunc(IW)), W - X));
+      CH := Max(1, Min(Integer(Trunc(IH)), H - Y));
+      Crop := Rect(X, Y, X + CW, Y + CH);
+      Exit;
+    end;
+  end;
+  RotateGeometry(W, H, AngleDeg, False, OW, OH, Crop);
+  CW := Min(Crop.Width, W);
+  CH := Min(Crop.Height, H);
+  X := (W - CW) div 2;
+  Y := (H - CH) div 2;
+  Crop := Rect(X, Y, X + CW, Y + CH);
+end;
+
 procedure RotateAndCrop(Bmp: TBitmap; AngleDeg: Double);
+const
+  // powielony brzeg wokol zdjecia: wycinany prostokat przez zaokraglenie
+  // wystaje rogami o ulamek piksela za krawedz i lapal czarne tlo (2026-12-27)
+  cEdge = 2.0;
 var
   SrcGP: TGPBitmap;
   G: TGPGraphics;
+  Attr: TGPImageAttributes;
   RotM: TGPMatrix;
   W, H: Integer;
-  Rad, AbsCos, AbsSin, Cos2: Double;
-  IW, IH: Double;
+  Crop: TRect;
   CW, CH, CropX, CropY: Integer;
   RotBmp: TBitmap;
   Y: Integer;
@@ -80,7 +132,15 @@ begin
         try
           RotM.RotateAt(AngleDeg, MakePoint(W / 2.0, H / 2.0));
           G.SetTransform(RotM);
-          G.DrawImage(SrcGP, 0, 0, W, H);
+          Attr := TGPImageAttributes.Create;
+          try
+            Attr.SetWrapMode(WrapModeTileFlipXY);
+            G.DrawImage(SrcGP,
+              Winapi.GDIPAPI.MakeRect(-cEdge, -cEdge, W + 2 * cEdge, H + 2 * cEdge),
+              -cEdge, -cEdge, W + 2 * cEdge, H + 2 * cEdge, UnitPixel, Attr);
+          finally
+            Attr.Free;
+          end;
         finally
           RotM.Free;
         end;
@@ -92,29 +152,11 @@ begin
     end;
 
     // 3. Wyliczenie czystego docięcia (Inscribed Rectangle)
-    Rad := AngleDeg * Pi / 180.0;
-    AbsCos := Abs(Cos(Rad));
-    AbsSin := Abs(Sin(Rad));
-    Cos2 := Cos(2 * Rad);
-
-    CW := W;
-    CH := H;
-    CropX := 0;
-    CropY := 0;
-
-    if Abs(Cos2) > 0.01 then
-    begin
-      IW := (W * AbsCos - H * AbsSin) / Cos2;
-      IH := (H * AbsCos - W * AbsSin) / Cos2;
-
-      if (IW > W * 0.5) and (IH > H * 0.5) then
-      begin
-        CropX := Integer(Trunc((W - IW) / 2));
-        CropY := Integer(Trunc((H - IH) / 2));
-        CW := Min(Integer(Trunc(IW)), W - CropX);
-        CH := Min(Integer(Trunc(IH)), H - CropY);
-      end;
-    end;
+    StraightenCropRect(W, H, AngleDeg, Crop);
+    CropX := Crop.Left;
+    CropY := Crop.Top;
+    CW := Crop.Width;
+    CH := Crop.Height;
 
     // 4. Jeśli trzeba przyciąć - po prostu przepisujemy szybkim Move (bez ponownej interpolacji!)
     if (CW < W) or (CH < H) then
@@ -658,6 +700,204 @@ begin
     Dst.Free;
     raise;
   end;
+end;
+
+procedure FillErasedEdge(Bmp, Mask: TBitmap; Radius: Integer);
+const
+  cDX: array[0..7] of Integer = (-1, 0, 1, -1, 1, -1, 0, 1);
+  cDY: array[0..7] of Integer = (-1, -1, -1, 0, 0, 1, 1, 1);
+var
+  W, H, X, Y, NX, NY, I, K, R, Step, Cnt, NextCnt, N, SB, SG, SR: Integer;
+  Rows: array of PByte;
+  State: TBytes;               // 0 = wymazany, 1 = ma kolor, 2 = w kolejce
+  Cur, Next: TArray<Integer>;
+  MP, P: PByte;
+
+  procedure Add(Idx: Integer);
+  begin
+    if NextCnt = Length(Next) then
+      SetLength(Next, Max(1024, NextCnt * 2));
+    Next[NextCnt] := Idx;
+    Inc(NextCnt);
+    State[Idx] := 2;
+  end;
+
+begin
+  if (Bmp = nil) or (Mask = nil) or (Radius < 1) then Exit;
+  W := Bmp.Width;
+  H := Bmp.Height;
+  if (W = 0) or (H = 0) or (Mask.Width <> W) or (Mask.Height <> H) or
+     (Bmp.PixelFormat <> pf24bit) then Exit;
+  if Mask.PixelFormat = pf8bit then Step := 1
+  else if Mask.PixelFormat = pf24bit then Step := 3
+  else Exit;
+
+  SetLength(State, NativeInt(W) * H);
+  Cnt := 0;
+  for Y := 0 to H - 1 do
+  begin
+    MP := Mask.ScanLine[Y];
+    for X := 0 to W - 1 do
+      if MP[X * Step] <> 0 then
+        State[Y * W + X] := 1
+      else
+        Inc(Cnt);
+  end;
+  if (Cnt = 0) or (Cnt = W * H) then Exit;
+
+  SetLength(Rows, H);
+  for Y := 0 to H - 1 do
+    Rows[Y] := Bmp.ScanLine[Y];
+
+  // pierwszy pas: wymazane tuz przy widocznych
+  NextCnt := 0;
+  for Y := 0 to H - 1 do
+    for X := 0 to W - 1 do
+      if State[Y * W + X] = 0 then
+        for K := 0 to 7 do
+        begin
+          NX := X + cDX[K];
+          NY := Y + cDY[K];
+          if (NX >= 0) and (NY >= 0) and (NX < W) and (NY < H) and
+             (State[NY * W + NX] = 1) then
+          begin
+            Add(Y * W + X);
+            Break;
+          end;
+        end;
+
+  for R := 1 to Radius do
+  begin
+    if NextCnt = 0 then Break;
+    Cur := Next;
+    Cnt := NextCnt;
+    Next := nil;
+    NextCnt := 0;
+    // kolor = srednia sasiadow z poprzednich pasow
+    for I := 0 to Cnt - 1 do
+    begin
+      X := Cur[I] mod W;
+      Y := Cur[I] div W;
+      N := 0; SB := 0; SG := 0; SR := 0;
+      for K := 0 to 7 do
+      begin
+        NX := X + cDX[K];
+        NY := Y + cDY[K];
+        if (NX >= 0) and (NY >= 0) and (NX < W) and (NY < H) and
+           (State[NY * W + NX] = 1) then
+        begin
+          P := Rows[NY];
+          Inc(P, NX * 3);
+          Inc(SB, P[0]); Inc(SG, P[1]); Inc(SR, P[2]);
+          Inc(N);
+        end;
+      end;
+      if N > 0 then
+      begin
+        P := Rows[Y];
+        Inc(P, X * 3);
+        P[0] := (SB + N div 2) div N;
+        P[1] := (SG + N div 2) div N;
+        P[2] := (SR + N div 2) div N;
+      end;
+    end;
+    for I := 0 to Cnt - 1 do
+      State[Cur[I]] := 1;
+    if R = Radius then Break;
+    for I := 0 to Cnt - 1 do
+    begin
+      X := Cur[I] mod W;
+      Y := Cur[I] div W;
+      for K := 0 to 7 do
+      begin
+        NX := X + cDX[K];
+        NY := Y + cDY[K];
+        if (NX >= 0) and (NY >= 0) and (NX < W) and (NY < H) and
+           (State[NY * W + NX] = 0) then
+          Add(NY * W + NX);
+      end;
+    end;
+  end;
+end;
+
+function TransformMasked(Bmp, Mask: TBitmap; Radius: Integer;
+  const Proc: TProc<TBitmap>): TBitmap;
+var
+  Gray, Filled: TBitmap;
+  X, Y: Integer;
+  S, D, F: PByte;
+  Opaque: Boolean;
+begin
+  Gray := nil;
+  Filled := nil;
+  Result := TBitmap.Create;
+  try
+    try
+      Result.PixelFormat := pf8bit;
+      Gray := TBitmap.Create;
+      Gray.PixelFormat := pf24bit;
+      Gray.SetSize(Mask.Width, Mask.Height);
+      Opaque := True;
+      for Y := 0 to Mask.Height - 1 do
+      begin
+        S := Mask.ScanLine[Y];
+        D := Gray.ScanLine[Y];
+        for X := 0 to Mask.Width - 1 do
+        begin
+          D[X * 3] := S[X];
+          D[X * 3 + 1] := S[X];
+          D[X * 3 + 2] := S[X];
+          if S[X] <> 255 then Opaque := False;
+        end;
+      end;
+      if Opaque then
+      begin
+        // nic nie wymazane: obraz jak bez maski
+        Proc(Bmp);
+        Result.SetSize(Bmp.Width, Bmp.Height);
+        for Y := 0 to Result.Height - 1 do
+          FillChar(Result.ScanLine[Y]^, Result.Width, 255);
+        Exit;
+      end;
+      Proc(Gray);
+      Filled := TBitmap.Create;
+      Filled.Assign(Bmp);
+      FillErasedEdge(Filled, Mask, Radius);
+      Proc(Filled);
+      Result.SetSize(Gray.Width, Gray.Height);
+      Proc(Bmp);
+      if (Filled.Width <> Bmp.Width) or (Filled.Height <> Bmp.Height) or
+         (Gray.Width <> Bmp.Width) or (Gray.Height <> Bmp.Height) then
+        raise Exception.Create('TransformMasked');
+      for Y := 0 to Result.Height - 1 do
+      begin
+        S := Gray.ScanLine[Y];
+        D := Result.ScanLine[Y];
+        for X := 0 to Result.Width - 1 do
+          D[X] := S[X * 3 + 1];
+        S := Filled.ScanLine[Y];
+        F := Bmp.ScanLine[Y];
+        for X := 0 to Result.Width - 1 do
+          if D[X] <> 0 then
+          begin
+            F[X * 3] := S[X * 3];
+            F[X * 3 + 1] := S[X * 3 + 1];
+            F[X * 3 + 2] := S[X * 3 + 2];
+          end;
+      end;
+    except
+      Result.Free;
+      raise;
+    end;
+  finally
+    Filled.Free;
+    Gray.Free;
+  end;
+end;
+
+function ResizeRadius(SrcW, SrcH, NewW, NewH: Integer): Integer;
+begin
+  Result := Ceil(3 * Max(1.0, Max(SrcW / Max(1, NewW), SrcH / Max(1, NewH)))) + 1;
 end;
 
 end.

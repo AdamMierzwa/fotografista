@@ -3,7 +3,7 @@
   Top = 0
   BorderStyle = bsDialog
   Caption = 'Game Boy — DMG / Pocket'
-  ClientHeight = 456
+  ClientHeight = 501
   ClientWidth = 430
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -51,24 +51,43 @@
     TabOrder = 1
     OnClick = rgDitherClick
   end
+  object lblScreen: TLabel
+    Left = 15
+    Top = 445
+    Width = 100
+    Height = 15
+    Caption = 'Computer screen'
+    StyleElements = [seClient, seBorder]
+  end
+  object cbScreen: TComboBox
+    Left = 130
+    Top = 441
+    Width = 200
+    Height = 23
+    Style = csDropDownList
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    OnChange = cbScreenChange
+  end
   object btnOK: TButton
     Left = 240
-    Top = 431
+    Top = 476
     Width = 85
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 3
   end
   object btnCancel: TButton
     Left = 331
-    Top = 431
+    Top = 476
     Width = 85
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 3
+    TabOrder = 4
   end
 end

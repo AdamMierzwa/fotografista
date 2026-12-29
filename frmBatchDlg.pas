@@ -125,6 +125,38 @@ begin
   end;
 end;
 
+// Czy obie sciezki prowadza do tego samego folderu, takze gdy sa zapisane
+// inaczej (dysk sieciowy, SUBST, dowiazanie, nazwa 8.3): porownanie numeru
+// folderu na dysku. Folder, ktorego jeszcze nie ma, jest inny.
+function SameFolder(const A, B: string): Boolean;
+
+  function FolderId(const APath: string; out Info: TByHandleFileInformation): Boolean;
+  var
+    H: THandle;
+  begin
+    H := CreateFile(PChar(APath), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or
+      FILE_SHARE_DELETE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
+    Result := H <> INVALID_HANDLE_VALUE;
+    if not Result then Exit;
+    Result := GetFileInformationByHandle(H, Info);
+    CloseHandle(H);
+  end;
+
+var
+  PA, PB: string;
+  IA, IB: TByHandleFileInformation;
+begin
+  PA := IncludeTrailingPathDelimiter(ExpandFileName(A));
+  PB := IncludeTrailingPathDelimiter(ExpandFileName(B));
+  Result := SameText(PA, PB);
+  if not Result and FolderId(PA, IA) and FolderId(PB, IB) then
+    // numer 0 = system plikow dysku sieciowego go nie podaje
+    Result := (IA.nFileIndexHigh or IA.nFileIndexLow <> 0) and
+      (IA.dwVolumeSerialNumber = IB.dwVolumeSerialNumber) and
+      (IA.nFileIndexHigh = IB.nFileIndexHigh) and
+      (IA.nFileIndexLow = IB.nFileIndexLow);
+end;
+
 // Po wybraniu folderu pole pokazuje koniec sciezki (nazwe folderu), a nie
 // poczatek: kursor na koncu tekstu przewija pole (wymaga fokusu).
 procedure ShowPathEnd(E: TEdit);
@@ -227,8 +259,7 @@ begin
     end;
   // ten sam folder = wynik nadpisalby oryginaly; zapis ma byc swiadomy.
   // Wyjatek: samo kopiowanie pod nowa nazwa, ktora nie trafia na zaden plik.
-  SameDir := SameText(IncludeTrailingPathDelimiter(ExpandFileName(Trim(edSrc.Text))),
-    IncludeTrailingPathDelimiter(ExpandFileName(Trim(edDst.Text))));
+  SameDir := SameFolder(Trim(edSrc.Text), Trim(edDst.Text));
   if SameDir and not chkCopyOnly.Checked then
   begin
     MessageDlg(T('The output folder must be different from the source folder.'),
@@ -294,7 +325,7 @@ begin
     end;
     if HasResize then
     begin
-      if FotoMessageDlg(T('Macro contains a resize step. Combining it with batch scaling may give unexpected results.'),
+      if FotoMessageDlg(T('The macro contains the "Fit to size with crop" step. When scaling is on, this step is skipped: the photos will be resized but not cropped. Continue?'),
           mtWarning, [mbYes, mbNo], mbYes) <> mrYes then
         Exit;
     end;
